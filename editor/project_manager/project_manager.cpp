@@ -56,6 +56,7 @@
 #include "editor/project_manager/project_tag.h"
 #include "editor/project_manager/quick_settings_dialog.h"
 #include "editor/settings/editor_settings.h"
+#include "editor/themes/editor_ps3_overlay.h"
 #include "editor/themes/editor_scale.h"
 #include "editor/themes/editor_theme_manager.h"
 #include "main/main.h"
@@ -1606,6 +1607,8 @@ ProjectManager::ProjectManager() {
 	root_container = memnew(MarginContainer);
 	add_child(root_container);
 	root_container->set_anchors_and_offsets_preset(Control::PRESET_FULL_RECT);
+
+	EditorPs3Overlay::attach_to(this, false);
 
 	main_vbox = memnew(VBoxContainer);
 	root_container->add_child(main_vbox);

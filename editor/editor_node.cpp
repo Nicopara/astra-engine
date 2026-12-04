@@ -154,6 +154,7 @@
 #include "editor/shader/shader_editor_plugin.h"
 #include "editor/shader/shader_text_editor.h"
 #include "editor/themes/editor_color_map.h"
+#include "editor/themes/editor_ps3_overlay.h"
 #include "editor/themes/editor_scale.h"
 #include "editor/themes/editor_theme_manager.h"
 #include "editor/translations/editor_translation_parser.h"
@@ -8977,6 +8978,8 @@ EditorNode::EditorNode() {
 	gui_base->set_anchor(SIDE_RIGHT, Control::ANCHOR_END);
 	gui_base->set_anchor(SIDE_BOTTOM, Control::ANCHOR_END);
 	gui_base->set_end(Point2(0, 0));
+
+	EditorPs3Overlay::attach_to(gui_base, true);
 
 	main_vbox = memnew(VBoxContainer);
 
