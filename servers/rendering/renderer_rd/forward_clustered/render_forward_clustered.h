@@ -36,6 +36,8 @@
 #include "servers/rendering/renderer_rd/cluster_builder_rd.h"
 #include "servers/rendering/renderer_rd/effects/dlss.h"
 #include "servers/rendering/renderer_rd/effects/fsr2.h"
+#include "servers/rendering/renderer_rd/effects/fsr3.h"
+#include "servers/rendering/renderer_rd/effects/xess.h"
 #include "servers/rendering/renderer_rd/effects/motion_vectors_store.h"
 #include "servers/rendering/renderer_rd/effects/planar_reflections.h"
 #include "servers/rendering/renderer_rd/effects/ss_effects.h"
@@ -118,6 +120,8 @@ public:
 		RenderSceneBuffersRD *render_buffers = nullptr;
 		RendererRD::FSR2Context *fsr2_context = nullptr;
 		RendererRD::DLSSContext *dlss_context = nullptr;
+		RendererRD::XeSSEffectContext *xess_context = nullptr;
+		RendererRD::FSR3EffectContext *fsr3_context = nullptr;
 #ifdef METAL_MFXTEMPORAL_ENABLED
 		RendererRD::MFXTemporalContext *mfx_temporal_context = nullptr;
 #endif
@@ -320,6 +324,12 @@ public:
 
 		void ensure_dlss(RendererRD::DLSSEffect *effect);
 		RendererRD::DLSSContext *get_dlss_context() const { return dlss_context; }
+
+		void ensure_xess(RendererRD::XeSSEffect *effect);
+		RendererRD::XeSSEffectContext *get_xess_context() const { return xess_context; }
+
+		void ensure_fsr3(RendererRD::FSR3Effect *effect);
+		RendererRD::FSR3EffectContext *get_fsr3_context() const { return fsr3_context; }
 
 #ifdef METAL_MFXTEMPORAL_ENABLED
 		bool ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect);
@@ -1595,6 +1605,8 @@ protected:
 	RendererRD::TAA *taa = nullptr;
 	RendererRD::FSR2Effect *fsr2_effect = nullptr;
 	RendererRD::DLSSEffect *dlss_effect = nullptr;
+	RendererRD::XeSSEffect *xess_effect = nullptr;
+	RendererRD::FSR3Effect *fsr3_effect = nullptr;
 	RendererRD::SSEffects *ss_effects = nullptr;
 	RendererRD::PlanarReflections *planar_reflections_effect = nullptr;
 
@@ -1669,6 +1681,8 @@ protected:
 		SCALE_3D_FSR2,
 		SCALE_3D_MFX,
 		SCALE_3D_DLSS,
+		SCALE_3D_XESS,
+		SCALE_3D_FSR3,
 	};
 
 	// Optional DLSS Ray Reconstruction guide buffers. Supplied by the caller so

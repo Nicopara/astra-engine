@@ -72,6 +72,19 @@ static const char *STREAMLINE_RUNTIME_FILES[] = {
 	"nis.license.txt",
 };
 
+// XeSS and FSR runtimes, installed next to the editor (see
+// docs/upscalers-xess-fsr.md). They are Intel/AMD binaries under their own
+// licenses and are never part of the editor or export template downloads.
+static const char *XESS_RUNTIME_FILES[] = {
+	"libxess.dll",
+};
+
+static const char *FSR_RUNTIME_FILES[] = {
+	"amd_fidelityfx_loader_vk.dll",
+	"amd_fidelityfx_upscaler_vk.dll",
+	"amd_fidelityfx_framegeneration_vk.dll",
+};
+
 bool NativeRuntimeExportPlugin::supports_platform(const Ref<EditorExportPlatform> &p_export_platform) const {
 	return p_export_platform.is_valid() && p_export_platform->get_os_name() == "Windows";
 }
@@ -79,6 +92,8 @@ bool NativeRuntimeExportPlugin::supports_platform(const Ref<EditorExportPlatform
 void NativeRuntimeExportPlugin::_get_export_options(const Ref<EditorExportPlatform> &p_export_platform, List<EditorExportPlatform::ExportOption> *r_options) const {
 	r_options->push_back(EditorExportPlatform::ExportOption(PropertyInfo(Variant::BOOL, "native_runtime/include_physx_libraries"), true));
 	r_options->push_back(EditorExportPlatform::ExportOption(PropertyInfo(Variant::BOOL, "native_runtime/include_nvidia_dlss"), true));
+	r_options->push_back(EditorExportPlatform::ExportOption(PropertyInfo(Variant::BOOL, "native_runtime/include_intel_xess"), true));
+	r_options->push_back(EditorExportPlatform::ExportOption(PropertyInfo(Variant::BOOL, "native_runtime/include_amd_fsr"), true));
 }
 
 void NativeRuntimeExportPlugin::_export_begin(const HashSet<String> &p_features, bool p_debug, const String &p_path, int p_flags) {
@@ -97,12 +112,38 @@ void NativeRuntimeExportPlugin::_export_begin(const HashSet<String> &p_features,
 	if (bool(get_option("native_runtime/include_nvidia_dlss"))) {
 		if (!FileAccess::exists(editor_dir.path_join("sl.interposer.dll"))) {
 			print_line("NVIDIA DLSS isn't installed next to the editor (use the editor's \"Get NVIDIA DLSS...\" button): the exported game runs without DLSS.");
-			return;
+		} else {
+			for (const char *file : STREAMLINE_RUNTIME_FILES) {
+				String path = editor_dir.path_join(file);
+				if (FileAccess::exists(path)) {
+					add_shared_object(path, tags);
+				}
+			}
 		}
-		for (const char *file : STREAMLINE_RUNTIME_FILES) {
-			String path = editor_dir.path_join(file);
-			if (FileAccess::exists(path)) {
-				add_shared_object(path, tags);
+	}
+
+	if (bool(get_option("native_runtime/include_intel_xess"))) {
+		if (!FileAccess::exists(editor_dir.path_join("libxess.dll"))) {
+			print_line("Intel XeSS isn't installed next to the editor: the exported game runs without XeSS.");
+		} else {
+			for (const char *file : XESS_RUNTIME_FILES) {
+				String path = editor_dir.path_join(file);
+				if (FileAccess::exists(path)) {
+					add_shared_object(path, tags);
+				}
+			}
+		}
+	}
+
+	if (bool(get_option("native_runtime/include_amd_fsr"))) {
+		if (!FileAccess::exists(editor_dir.path_join("amd_fidelityfx_loader_vk.dll"))) {
+			print_line("AMD FSR isn't installed next to the editor: the exported game runs without FSR.");
+		} else {
+			for (const char *file : FSR_RUNTIME_FILES) {
+				String path = editor_dir.path_join(file);
+				if (FileAccess::exists(path)) {
+					add_shared_object(path, tags);
+				}
 			}
 		}
 	}

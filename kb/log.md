@@ -1,5 +1,13 @@
 # Update log
 
+## 2026-12-04 (XeSS and FSR upscaling)
+
+* **Added**: [XeSS and AMD FSR upscaling over Vulkan](/project/upscalers-xess-fsr.md):
+  runtime loading, FSR version pinning by name, XeSS instance/device
+  negotiation, depth/velocity/jitter conventions, frame-generation
+  feasibility, and the measured smoke-test results.
+* **Added**: [A feature macro that the build never defines hides a whole class](/mistakes/feature-macro-mismatch.md).
+
 ## 2026-12-01 (OSC-GI denoising)
 
 * **Added**: [Denoising OSC-GI in cache space](/osc-gi/denoising.md):

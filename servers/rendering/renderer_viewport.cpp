@@ -55,6 +55,14 @@
 #include "drivers/streamline/streamline_context.h"
 #endif
 
+#ifdef XESS_ENABLED
+#include "drivers/xess/xess_context.h"
+#endif
+
+#ifdef FSR3_ENABLED
+#include "drivers/ffx/ffx_context.h"
+#endif
+
 static Transform2D _canvas_get_transform(RendererViewport::Viewport *p_viewport, RendererCanvasCull::Canvas *p_canvas, RendererViewport::Viewport::CanvasData *p_canvas_data, const Vector2 &p_vp_size) {
 	Transform2D xf = p_viewport->global_transform;
 
@@ -153,6 +161,20 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 			if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_DLSS) {
 #ifdef STREAMLINE_ENABLED
 				upscaler_available = p_viewport->dlss_enabled && StreamlineContext::get().slDLSSSetOptions != nullptr && StreamlineContext::get().streamline_capabilities.dlss_available;
+#else
+				upscaler_available = false;
+#endif
+			} else if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_XESS) {
+#ifdef XESS_ENABLED
+				XeSSContext::get().load();
+				upscaler_available = XeSSContext::get().is_loaded() && XeSSContext::get().is_device_supported();
+#else
+				upscaler_available = false;
+#endif
+			} else if (scaling_3d_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR3) {
+#ifdef FSR3_ENABLED
+				FFXContext::get().load();
+				upscaler_available = FFXContext::get().is_loaded();
 #else
 				upscaler_available = false;
 #endif
@@ -269,6 +291,8 @@ void RendererViewport::_configure_3d_render_buffers(Viewport *p_viewport) {
 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR:
 				case RSE::VIEWPORT_SCALING_3D_MODE_FSR2:
 				case RSE::VIEWPORT_SCALING_3D_MODE_DLSS:
+				case RSE::VIEWPORT_SCALING_3D_MODE_XESS:
+				case RSE::VIEWPORT_SCALING_3D_MODE_FSR3:
 					target_width = p_viewport->size.width;
 					target_height = p_viewport->size.height;
 					render_width = MAX(ceilf((float)target_width * scaling_3d_scale), 1.0); // target_width / (target_width * scaling)
@@ -1085,6 +1109,14 @@ void RendererViewport::viewport_set_scaling_3d_mode(RID p_viewport, RSE::Viewpor
 			WARN_PRINT_ONCE_ED("DLSS 3D scaling is only available when using the Forward+ renderer.");
 			return;
 		}
+		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_XESS) {
+			WARN_PRINT_ONCE_ED("XeSS 3D scaling is only available when using the Forward+ renderer.");
+			return;
+		}
+		if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR3) {
+			WARN_PRINT_ONCE_ED("FSR 3.1 3D scaling is only available when using the Forward+ renderer.");
+			return;
+		}
 	}
 	if (rendering_method == "gl_compatibility" && p_mode == RSE::VIEWPORT_SCALING_3D_MODE_METALFX_SPATIAL) {
 		WARN_PRINT_ONCE_ED("MetalFX Spatial 3D scaling is only available when using the Forward+ or Mobile renderer.");
@@ -1096,6 +1128,28 @@ void RendererViewport::viewport_set_scaling_3d_mode(RID p_viewport, RSE::Viewpor
 #else
 		if (StreamlineContext::get().slInit == nullptr) {
 			ERR_PRINT_ONCE_ED("DLSS is not available because Streamline failed to initialize (sl.interposer.dll not found or failed to load). Please download the Streamline SDK from GitHub (NVIDIA-RTX/Streamline) and make sure the Streamline SDK binaries are in the same directory as the Godot executable, and restart Godot.");
+		}
+#endif
+	}
+	if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_XESS) {
+#ifndef XESS_ENABLED
+		ERR_PRINT_ONCE_ED("XeSS is not available because XeSS support was not compiled into the engine.");
+#else
+		XeSSContext::get().load();
+		if (!XeSSContext::get().is_loaded()) {
+			ERR_PRINT_ONCE_ED("XeSS is not available because libxess.dll could not be loaded. Use the XeSS installer in the editor settings and restart Godot.");
+		} else if (!XeSSContext::get().is_device_supported()) {
+			ERR_PRINT_ONCE_ED("XeSS is not available because this GPU or Vulkan driver does not support its required Vulkan extensions and features.");
+		}
+#endif
+	}
+	if (p_mode == RSE::VIEWPORT_SCALING_3D_MODE_FSR3) {
+#ifndef FSR3_ENABLED
+		ERR_PRINT_ONCE_ED("FSR 3.1 is not available because FSR 3 support was not compiled into the engine.");
+#else
+		FFXContext::get().load();
+		if (!FFXContext::get().is_loaded()) {
+			ERR_PRINT_ONCE_ED("FSR 3.1 is not available because the AMD FidelityFX loader could not be loaded. Use the FSR installer in the editor settings and restart Godot.");
 		}
 #endif
 	}

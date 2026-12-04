@@ -43,6 +43,10 @@
 #include "drivers/vulkan/rendering_device_driver_vulkan.h"
 #include "drivers/vulkan/vulkan_hooks.h"
 
+#ifdef XESS_ENABLED
+#include "drivers/xess/xess_context.h"
+#endif
+
 #ifndef DEV_ENABLED
 #include "core/os/os.h"
 #endif
@@ -448,6 +452,27 @@ Error RenderingContextDriverVulkan::_initialize_instance_extensions() {
 	// This extension allows us to use colorspaces other than SRGB.
 	_register_requested_instance_extension(VK_EXT_SWAPCHAIN_COLOR_SPACE_EXTENSION_NAME, false);
 
+#ifdef XESS_ENABLED
+	// XeSS is loaded here, before the instance exists, because it needs its
+	// instance extensions enabled at vkCreateInstance. The DLL is optional:
+	// without it everything else works and XeSS is just unavailable.
+	XeSSContext::get().load();
+	if (XeSSContext::get().is_loaded()) {
+		Vector<const char *> xess_instance_extensions;
+		uint32_t xess_min_api_version = 0;
+		if (XeSSContext::get().get_instance_extensions(xess_instance_extensions, xess_min_api_version)) {
+			for (const char *extension : xess_instance_extensions) {
+				CharString extension_name(extension);
+				if (!requested_instance_extensions.has(extension_name)) {
+					_register_requested_instance_extension(extension_name, false);
+				}
+			}
+			required_instance_api_version = MAX(required_instance_api_version, xess_min_api_version);
+			print_verbose(vformat("XeSS: needs Vulkan API %d.%d for its instance.", VK_API_VERSION_MAJOR(xess_min_api_version), VK_API_VERSION_MINOR(xess_min_api_version)));
+		}
+	}
+#endif
+
 #if defined(USE_VOLK) && (defined(MACOS_ENABLED) || defined(IOS_ENABLED))
 	_register_requested_instance_extension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME, true);
 #endif
@@ -716,6 +741,10 @@ Error RenderingContextDriverVulkan::_initialize_instance() {
 	// version, devices can still support newer versions of Vulkan. The exception is when we're on Vulkan 1.0, we should not set this
 	// to anything but 1.0. Note that this value is only used by validation layers to warn us about version issues.
 	uint32_t application_api_version = instance_api_version == VK_API_VERSION_1_0 ? VK_API_VERSION_1_0 : VK_API_VERSION_1_2;
+	// A runtime (XeSS) can ask for a newer instance API than we develop against.
+	if (required_instance_api_version != 0 && instance_api_version != VK_API_VERSION_1_0) {
+		application_api_version = CLAMP(required_instance_api_version, application_api_version, instance_api_version);
+	}
 
 	CharString cs = GLOBAL_GET("application/config/name").operator String().utf8();
 	VkApplicationInfo app_info = {};

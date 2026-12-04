@@ -442,10 +442,13 @@ expects) and the licenses; `version.txt` comes from the template binary
 templates: `NativeRuntimeExportPlugin`
 (`editor/export/native_runtime_export_plugin.cpp`) copies them from the
 editor's folder next to every exported Windows game, and the NVIDIA
-Streamline / DLSS files too when they are installed there (the editor's
-DLSS installer). Export options: `native_runtime/include_physx_libraries`,
-`native_runtime/include_nvidia_dlss`. So games made with this editor ship
-DLSS, but the public editor and template downloads never contain it.
+Streamline / DLSS, Intel XeSS and AMD FidelityFX files too when they are
+installed there (the editor's DLSS installer, or Settings > "Install XeSS /
+FSR Runtimes..."). Export options:
+`native_runtime/include_physx_libraries`, `native_runtime/include_nvidia_dlss`,
+`native_runtime/include_intel_xess`, `native_runtime/include_amd_fsr`. So games
+made with this editor ship whichever upscaler runtimes are installed, but the
+public editor and template downloads never contain them.
 
 ## Test
 

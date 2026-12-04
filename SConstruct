@@ -209,6 +209,8 @@ opts.Add(BoolVariable("d3d12", "Enable the Direct3D 12 rendering driver on suppo
 opts.Add(BoolVariable("metal", "Enable the Metal rendering driver on supported platforms (Apple arm64 only)", False))
 opts.Add(BoolVariable("use_volk", "Use the volk library to load the Vulkan loader dynamically", True))
 opts.Add(BoolVariable("use_streamline", "Enable Streamline support", True))
+opts.Add(BoolVariable("use_xess", "Enable Intel XeSS support", True))
+opts.Add(BoolVariable("use_fsr3", "Enable AMD FidelityFX FSR support", True))
 opts.Add(BoolVariable("use_aftermath", "Enable NVIDIA Nsight Aftermath GPU crash dump support", False))
 opts.Add(BoolVariable("accesskit", "Enable the AccessKit driver for screen reader support", True))
 opts.Add(BoolVariable("angle", "Enable the ANGLE rendering driver for OpenGL ES 3.0 on supported platforms", True))
@@ -625,6 +627,18 @@ if env["use_streamline"]:
         env.AppendUnique(CPPDEFINES=["STREAMLINE_ENABLED"])
     else:
         env["use_streamline"] = False
+
+if env["use_xess"]:
+    if env["platform"] == "windows" and env["vulkan"]:
+        env.AppendUnique(CPPDEFINES=["XESS_ENABLED"])
+    else:
+        env["use_xess"] = False
+
+if env["use_fsr3"]:
+    if env["platform"] == "windows" and env["vulkan"]:
+        env.AppendUnique(CPPDEFINES=["FSR3_ENABLED"])
+    else:
+        env["use_fsr3"] = False
 
 if env["use_aftermath"]:
     if env["platform"] == "windows":

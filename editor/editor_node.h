@@ -102,6 +102,7 @@ class ExportTemplateManager;
 class EditorQuickOpenDialog;
 class FBXImporterManager;
 class StreamlineInstaller;
+class UpscalerInstaller;
 class FileSystemDock;
 class HistoryDock;
 class OrphanResourcesDialog;
@@ -204,6 +205,7 @@ public:
 		EDITOR_MANAGE_EXPORT_TEMPLATES,
 		EDITOR_CONFIGURE_FBX_IMPORTER,
 		EDITOR_INSTALL_STREAMLINE,
+		EDITOR_INSTALL_UPSCALERS,
 
 		LAYOUT_SAVE,
 		LAYOUT_DELETE,
@@ -291,6 +293,7 @@ private:
 
 	FBXImporterManager *fbx_importer_manager = nullptr;
 	StreamlineInstaller *streamline_installer = nullptr;
+	UpscalerInstaller *upscaler_installer = nullptr;
 
 	Vector<EditorPlugin *> editor_plugins;
 	bool _initializing_plugins = false;

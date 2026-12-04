@@ -42,6 +42,10 @@
 #include "drivers/streamline/streamline.h"
 #endif
 
+#ifdef XESS_ENABLED
+#include "drivers/xess/xess_context.h"
+#endif
+
 #include "drivers/aftermath/aftermath.h"
 
 #if defined(SWAPPY_FRAME_PACING_ENABLED)
@@ -644,6 +648,23 @@ Error RenderingDeviceDriverVulkan::_initialize_device_extensions() {
 	}
 
 	_register_requested_device_extension(VK_KHR_DRIVER_PROPERTIES_EXTENSION_NAME, false);
+
+#ifdef XESS_ENABLED
+	// XeSS needs a few device extensions (mutable descriptors, ...) at
+	// vkCreateDevice. They are optional here: a GPU or driver without them
+	// simply does not offer XeSS, and everything else keeps working.
+	if (XeSSContext::get().is_loaded()) {
+		Vector<const char *> xess_device_extensions;
+		if (XeSSContext::get().get_device_extensions(context_driver->instance_get(), physical_device, xess_device_extensions)) {
+			for (const char *extension : xess_device_extensions) {
+				CharString extension_name(extension);
+				if (!requested_device_extensions.has(extension_name)) {
+					_register_requested_device_extension(extension_name, false);
+				}
+			}
+		}
+	}
+#endif
 
 	uint32_t device_extension_count = 0;
 	VkResult err = vkEnumerateDeviceExtensionProperties(physical_device, nullptr, &device_extension_count, nullptr);
@@ -1594,6 +1615,38 @@ Error RenderingDeviceDriverVulkan::_initialize_device(const LocalVector<VkDevice
 		}
 	}
 
+	void *create_info_next_without_xess = create_info_next;
+	bool xess_features_active = false;
+#ifdef XESS_ENABLED
+	// XeSS patches the pNext chain with the features it needs. It must be the
+	// VkPhysicalDeviceFeatures2 chain (pEnabledFeatures has to be null), so
+	// the core features go there too. Duplicated sTypes are avoided by
+	// passing the whole chain: the library only patches what is missing.
+	if (XeSSContext::get().is_loaded() && XeSSContext::get().is_device_supported() && context_driver->functions_get().GetPhysicalDeviceFeatures2 != nullptr) {
+		Vector<const char *> xess_device_extensions;
+		bool all_extensions_enabled = XeSSContext::get().get_device_extensions(context_driver->instance_get(), physical_device, xess_device_extensions);
+		for (const char *extension : xess_device_extensions) {
+			if (!enabled_device_extension_names.has(CharString(extension))) {
+				all_extensions_enabled = false;
+				break;
+			}
+		}
+		if (all_extensions_enabled) {
+			VkPhysicalDeviceFeatures2 xess_features2 = {};
+			xess_features2.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2;
+			xess_features2.features = requested_device_features;
+			xess_features2.pNext = create_info_next;
+			void *xess_chain = &xess_features2;
+			if (XeSSContext::get().apply_device_features(context_driver->instance_get(), physical_device, &xess_chain)) {
+				create_info_next = xess_chain;
+				xess_features_active = true;
+			}
+		} else {
+			XeSSContext::get().set_device_supported(false);
+		}
+	}
+#endif
+
 	VkDeviceCreateInfo create_info = {};
 	create_info.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
 	create_info.pNext = create_info_next;
@@ -1601,15 +1654,34 @@ Error RenderingDeviceDriverVulkan::_initialize_device(const LocalVector<VkDevice
 	create_info.pQueueCreateInfos = p_queue_create_info.ptr();
 	create_info.enabledExtensionCount = enabled_extension_names.size();
 	create_info.ppEnabledExtensionNames = enabled_extension_names.ptr();
-	create_info.pEnabledFeatures = &requested_device_features;
+	create_info.pEnabledFeatures = xess_features_active ? nullptr : &requested_device_features;
 
+	VkResult create_err = VK_SUCCESS;
 	if (VulkanHooks::get_singleton() != nullptr) {
 		bool device_created = VulkanHooks::get_singleton()->create_vulkan_device(&create_info, &vk_device);
-		ERR_FAIL_COND_V_MSG(!device_created, ERR_CANT_CREATE, "Couldn't create a Vulkan device through the VulkanHooks singleton.");
+		if (!device_created) {
+			create_err = VK_ERROR_INITIALIZATION_FAILED;
+		}
 	} else {
-		VkResult err = vkCreateDevice(physical_device, &create_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_DEVICE), &vk_device);
-		ERR_FAIL_COND_V_MSG(err != VK_SUCCESS, ERR_CANT_CREATE, vformat("Couldn't create Vulkan device (VkResult error %d).", err));
+		create_err = vkCreateDevice(physical_device, &create_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_DEVICE), &vk_device);
 	}
+#ifdef XESS_ENABLED
+	if (create_err != VK_SUCCESS && xess_features_active) {
+		// Some drivers report an extension but not every feature behind it.
+		// Retry without XeSS so the engine still starts, and stop offering it.
+		WARN_PRINT("XeSS: the Vulkan device rejected its required features; creating the device without XeSS.");
+		XeSSContext::get().set_device_supported(false);
+		create_info.pNext = create_info_next_without_xess;
+		create_info.pEnabledFeatures = &requested_device_features;
+		if (VulkanHooks::get_singleton() != nullptr) {
+			bool device_created = VulkanHooks::get_singleton()->create_vulkan_device(&create_info, &vk_device);
+			create_err = device_created ? VK_SUCCESS : VK_ERROR_INITIALIZATION_FAILED;
+		} else {
+			create_err = vkCreateDevice(physical_device, &create_info, VKC::get_allocation_callbacks(VK_OBJECT_TYPE_DEVICE), &vk_device);
+		}
+	}
+#endif
+	ERR_FAIL_COND_V_MSG(create_err != VK_SUCCESS, ERR_CANT_CREATE, vformat("Couldn't create Vulkan device (VkResult error %d).", create_err));
 
 	for (uint32_t i = 0; i < queue_families.size(); i++) {
 		for (uint32_t j = 0; j < queue_families[i].size(); j++) {

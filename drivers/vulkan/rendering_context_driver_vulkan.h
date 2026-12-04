@@ -99,6 +99,8 @@ private:
 
 	VkInstance instance = VK_NULL_HANDLE;
 	uint32_t instance_api_version = VK_API_VERSION_1_0;
+	// Minimum Vulkan API version requested by a runtime (XeSS); 0 when none.
+	uint32_t required_instance_api_version = 0;
 	HashMap<CharString, bool> requested_instance_extensions;
 	HashSet<CharString> enabled_instance_extension_names;
 	TightLocalVector<Device> driver_devices;

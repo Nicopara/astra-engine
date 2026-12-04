@@ -149,6 +149,7 @@
 #include "editor/settings/editor_settings_dialog.h"
 #include "editor/settings/project_settings_editor.h"
 #include "editor/settings/streamline_installer.h"
+#include "editor/settings/upscaler_installer.h"
 #include "editor/shader/editor_native_shader_source_visualizer.h"
 #include "editor/shader/shader_editor_plugin.h"
 #include "editor/shader/shader_text_editor.h"
@@ -3990,6 +3991,11 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
 		case EDITOR_INSTALL_STREAMLINE: {
 #if defined(WINDOWS_ENABLED) && defined(STREAMLINE_ENABLED)
 			streamline_installer->popup_installer();
+#endif
+		} break;
+		case EDITOR_INSTALL_UPSCALERS: {
+#if defined(WINDOWS_ENABLED)
+			upscaler_installer->popup_installer();
 #endif
 		} break;
 		case EDITOR_MANAGE_FEATURE_PROFILES: {
@@ -8398,6 +8404,11 @@ void EditorNode::_build_settings_menu(bool p_dark_mode) {
 	settings_menu->add_item(TTRC("Install NVIDIA DLSS (Streamline SDK)..."), EDITOR_INSTALL_STREAMLINE);
 	settings_menu->set_item_tooltip(-1, TTRC("Download NVIDIA's Streamline SDK and install its DLSS runtime DLLs next to the editor. Shows every step and asks you to accept NVIDIA's license first."));
 #endif
+#if defined(WINDOWS_ENABLED)
+	settings_menu->add_separator();
+	settings_menu->add_item(TTRC("Install XeSS / FSR Runtimes..."), EDITOR_INSTALL_UPSCALERS);
+	settings_menu->set_item_tooltip(-1, TTRC("Copy Intel XeSS and AMD FidelityFX Vulkan runtime DLLs from the SDKs you have next to the editor."));
+#endif
 }
 
 void EditorNode::_build_help_menu(bool p_dark_mode) {
@@ -9273,6 +9284,11 @@ EditorNode::EditorNode() {
 #if defined(WINDOWS_ENABLED) && defined(STREAMLINE_ENABLED)
 	streamline_installer = memnew(StreamlineInstaller);
 	gui_base->add_child(streamline_installer);
+#endif
+
+#if defined(WINDOWS_ENABLED)
+	upscaler_installer = memnew(UpscalerInstaller);
+	gui_base->add_child(upscaler_installer);
 #endif
 
 #ifndef ANDROID_ENABLED

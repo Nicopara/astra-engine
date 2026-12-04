@@ -103,6 +103,18 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_dlss(Rende
 	}
 }
 
+void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_xess(RendererRD::XeSSEffect *effect) {
+	if (xess_context == nullptr) {
+		xess_context = effect->create_context(render_buffers->get_internal_size(), render_buffers->get_target_size());
+	}
+}
+
+void RenderForwardClustered::RenderBufferDataForwardClustered::ensure_fsr3(RendererRD::FSR3Effect *effect) {
+	if (fsr3_context == nullptr) {
+		fsr3_context = effect->create_context(render_buffers->get_internal_size(), render_buffers->get_target_size());
+	}
+}
+
 #ifdef METAL_MFXTEMPORAL_ENABLED
 bool RenderForwardClustered::RenderBufferDataForwardClustered::ensure_mfx_temporal(RendererRD::MFXTemporalEffect *p_effect) {
 	if (mfx_temporal_context == nullptr) {
@@ -184,6 +196,16 @@ void RenderForwardClustered::RenderBufferDataForwardClustered::free_data() {
 	if (dlss_context) {
 		memdelete(dlss_context);
 		dlss_context = nullptr;
+	}
+
+	if (xess_context) {
+		memdelete(xess_context);
+		xess_context = nullptr;
+	}
+
+	if (fsr3_context) {
+		memdelete(fsr3_context);
+		fsr3_context = nullptr;
 	}
 
 	if (!render_sdfgi_uniform_set.is_null() && RD::get_singleton()->uniform_set_is_valid(render_sdfgi_uniform_set)) {
@@ -2171,6 +2193,10 @@ RenderForwardClustered::Scale3DMode RenderForwardClustered::_resolve_scale_3d_mo
 			return SCALE_3D_FSR2;
 		case RSE::VIEWPORT_SCALING_3D_MODE_DLSS:
 			return SCALE_3D_DLSS;
+		case RSE::VIEWPORT_SCALING_3D_MODE_XESS:
+			return SCALE_3D_XESS;
+		case RSE::VIEWPORT_SCALING_3D_MODE_FSR3:
+			return SCALE_3D_FSR3;
 		case RSE::VIEWPORT_SCALING_3D_MODE_METALFX_TEMPORAL:
 #ifdef METAL_MFXTEMPORAL_ENABLED
 			return SCALE_3D_MFX;
@@ -2291,6 +2317,74 @@ void RenderForwardClustered::_render_3d_upscaling(const RenderDataRD *p_render_d
 
 			rb->set_upscaler_ready(dlss_effect->is_ready(rb_data->get_dlss_context()));
 			dlss_effect->upscale(params);
+		}
+	} else if (p_scale_type == SCALE_3D_XESS) {
+		RENDER_TIMESTAMP("XeSS");
+		rb_data->ensure_xess(xess_effect);
+
+		RID exposure;
+		if (RSG::camera_attributes->camera_attributes_uses_auto_exposure(p_render_data->camera_attributes)) {
+			exposure = luminance->get_current_luminance_buffer(rb);
+		}
+
+		for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+			real_t fov = p_render_data->scene_data->cam_projection.get_fov();
+			real_t aspect = p_render_data->scene_data->cam_projection.get_aspect();
+			real_t fovy = p_render_data->scene_data->cam_projection.get_fovy(fov, 1.0 / aspect);
+			RendererRD::XeSSEffectContext::Parameters params;
+			params.context = rb_data->get_xess_context();
+			params.internal_size = rb->get_internal_size();
+			params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
+			params.color = rb->get_internal_texture(v);
+			params.depth = rb->get_depth_texture(v);
+			params.velocity = rb->get_velocity_buffer(false, v);
+			params.reactive = rb->get_internal_texture_reactive(v);
+			params.exposure = exposure;
+			params.output = rb->get_upscaled_texture(v);
+			params.z_near = p_render_data->scene_data->z_near;
+			params.z_far = p_render_data->scene_data->z_far;
+			params.fovy = fovy;
+			params.reverse_depth = true;
+			params.jitter = p_render_data->scene_data->taa_jitter;
+			params.delta_time = float(p_time_step);
+			params.reset_accumulation = false;
+
+			rb->set_upscaler_ready(xess_effect->is_ready(rb_data->get_xess_context()));
+			xess_effect->upscale(params);
+		}
+	} else if (p_scale_type == SCALE_3D_FSR3) {
+		RENDER_TIMESTAMP("FSR3");
+		rb_data->ensure_fsr3(fsr3_effect);
+
+		RID exposure;
+		if (RSG::camera_attributes->camera_attributes_uses_auto_exposure(p_render_data->camera_attributes)) {
+			exposure = luminance->get_current_luminance_buffer(rb);
+		}
+
+		for (uint32_t v = 0; v < rb->get_view_count(); v++) {
+			real_t fov = p_render_data->scene_data->cam_projection.get_fov();
+			real_t aspect = p_render_data->scene_data->cam_projection.get_aspect();
+			real_t fovy = p_render_data->scene_data->cam_projection.get_fovy(fov, 1.0 / aspect);
+			RendererRD::FSR3EffectContext::Parameters params;
+			params.context = rb_data->get_fsr3_context();
+			params.internal_size = rb->get_internal_size();
+			params.sharpness = CLAMP(1.0f - (rb->get_fsr_sharpness() / 2.0f), 0.0f, 1.0f);
+			params.color = rb->get_internal_texture(v);
+			params.depth = rb->get_depth_texture(v);
+			params.velocity = rb->get_velocity_buffer(false, v);
+			params.reactive = rb->get_internal_texture_reactive(v);
+			params.exposure = exposure;
+			params.output = rb->get_upscaled_texture(v);
+			params.z_near = p_render_data->scene_data->z_near;
+			params.z_far = p_render_data->scene_data->z_far;
+			params.fovy = fovy;
+			params.reverse_depth = true;
+			params.jitter = p_render_data->scene_data->taa_jitter;
+			params.delta_time = float(p_time_step);
+			params.reset_accumulation = false;
+
+			rb->set_upscaler_ready(fsr3_effect->is_ready(rb_data->get_fsr3_context()));
+			fsr3_effect->upscale(params);
 		}
 	} else if (p_scale_type == SCALE_3D_MFX) {
 #ifdef METAL_MFXTEMPORAL_ENABLED
@@ -6553,6 +6647,8 @@ RenderForwardClustered::RenderForwardClustered() {
 	taa = memnew(RendererRD::TAA);
 	fsr2_effect = memnew(RendererRD::FSR2Effect);
 	dlss_effect = memnew(RendererRD::DLSSEffect);
+	xess_effect = memnew(RendererRD::XeSSEffect);
+	fsr3_effect = memnew(RendererRD::FSR3Effect);
 	ss_effects = memnew(RendererRD::SSEffects);
 	planar_reflections_effect = memnew(RendererRD::PlanarReflections);
 	{
@@ -6620,6 +6716,16 @@ RenderForwardClustered::~RenderForwardClustered() {
 	if (dlss_effect) {
 		memdelete(dlss_effect);
 		dlss_effect = nullptr;
+	}
+
+	if (xess_effect) {
+		memdelete(xess_effect);
+		xess_effect = nullptr;
+	}
+
+	if (fsr3_effect) {
+		memdelete(fsr3_effect);
+		fsr3_effect = nullptr;
 	}
 
 	RD::get_singleton()->free_rid(shadow_sampler);

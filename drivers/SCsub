@@ -72,6 +72,12 @@ SConscript("png/SCsub")
 # Streamline
 SConscript("streamline/SCsub")
 
+# Intel XeSS
+SConscript("xess/SCsub")
+
+# AMD FidelityFX (FSR 2 / 3.1 / 4.1.2)
+SConscript("ffx/SCsub")
+
 # Aftermath
 SConscript("aftermath/SCsub")
 
