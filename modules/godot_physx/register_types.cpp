@@ -33,6 +33,7 @@
 #include "godot_physx_project_settings.h"
 #include "godot_physx_server_3d.h"
 #include "physx_info.h"
+#include "servers/physics_3d/physics_server_3d_manager.h"
 #ifdef GODOT_PHYSX_BLAST
 #include "blast/godot_physx_blast_probe.h"
 #include "blast/physx_blast_asset.h"
