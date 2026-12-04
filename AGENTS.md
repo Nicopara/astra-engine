@@ -1,9 +1,33 @@
 # Agent instructions
 
-This is a custom Godot 4 engine build combining official Godot master, NVIDIA's
-DLSS/path tracer fork, and a PhysX 5 module. Before updating, merging, building or
-debugging it, read [CUSTOM_BUILD.md](CUSTOM_BUILD.md). It has the sources, the update
-procedure, the conflict rules, the build commands and the smoke tests.
+This is **Ad Astra Engine** (`astra-engine-0.3.0-physx`), a private custom Godot 4.8
+`.NET`/Mono engine fork combining `Diginaat/godot` (OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS)
+and `uno1982/godot`'s `modules/godot_physx/` (PhysX 5), plus `arch_physx_abi`,
+Ad Astra branding, and the built-in PS3 XMB overlay.
+
+Before updating, merging, building, or debugging it, read
+[ASTRA_BUILD.md](ASTRA_BUILD.md) first (and [CUSTOM_BUILD.md](CUSTOM_BUILD.md) for
+upstream Diginaat context).
+
+## Ad Astra workflow improvements
+
+- **3-folder fork separation:** Keep `E:\godot-dev\diginaat` (stock Diginaat) and
+  `E:\godot-dev\uno` (stock `uno1982`) clean; perform all custom work, builds, and
+  pushes in `E:\godot-dev\astra-engine` (`origin` → `Nicopara/astra-engine`,
+  `diginaat-upstream` locked with `no_push`).
+- **Safe upstream syncs:** Merge `diginaat-upstream/module/osc-gi` for engine/OSC-GI/upscaler
+  updates, and vendor only `modules/godot_physx/` from `uno-local/master` (never
+  whole-tree merge 4.7 `uno` into 4.8). Re-verify `PS3DE::` / `PS3DT::` 4.8 deltas.
+- **Reproducible Windows `.NET` builds:** Run SCons via
+  `uvx --from scons --with zstandard scons ...`, regenerate Mono glue and rebuild
+  `GodotSharp` via `uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin`,
+  and delete stale `bin\obj\` files for `version.h` dependents if `methods.py` changes.
+- **Built-in branding & PS3 overlay:** Keep `EditorPs3Overlay` (`editor/themes/editor_ps3_overlay.{h,cpp}`)
+  non-blocking (`call_deferred("move_child", ...)`), pure-black splash (`main/main_builders.py`),
+  and Ad Astra icons/name (`methods.py`, `TitleBarLogo.svg`, `main/app_icon.png`, `platform/windows/godot*.ico`).
+- **Centralized project docs archive:** `Frutiger World` documentation snapshots are
+  archived under [docs/frutiger-world-archive/](docs/frutiger-world-archive/) to keep
+  upstream `docs/` conflict-free.
 
 After every sync, update the "Sync state log" table in `CUSTOM_BUILD.md`.
 
