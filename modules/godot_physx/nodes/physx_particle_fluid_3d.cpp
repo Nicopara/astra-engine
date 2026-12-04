@@ -377,13 +377,13 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 			}
 			PhysicsServer3D::get_singleton()->shape_set_data(_mpm_query_shape, mpm_domain_size * 0.5f);
 
-			PS3DT::ShapeParameters qp;
+			PhysicsDirectSpaceState3D::ShapeParameters qp;
 			qp.shape_rid = _mpm_query_shape;
 			qp.transform = get_global_transform();
 			qp.collide_with_bodies = true;
 			qp.collide_with_areas = false;
 
-			PS3DT::ShapeResult res[COLLIDER_BUDGET];
+			PhysicsDirectSpaceState3D::ShapeResult res[COLLIDER_BUDGET];
 			const int hits = ss->intersect_shape(qp, res, COLLIDER_BUDGET);
 
 			struct AutoCand {
@@ -1061,6 +1061,53 @@ PackedVector3Array PhysXParticleFluid3D::get_particle_positions() const {
 		return PackedVector3Array();
 	}
 	return server->particle_fluid_get_positions(fluid);
+}
+
+void PhysXParticleFluid3D::sample_particle_positions(int p_max, PackedVector3Array &r_out) const {
+	r_out.clear();
+	if (p_max <= 0) {
+		return;
+	}
+	if (mpm != nullptr) {
+		if (!spawned) {
+			return;
+		}
+		// 12 floats per particle (identity basis + origin); the origin is at 3, 7, 11.
+		const PackedFloat32Array mm = mpm->get_multimesh_buffer();
+		const int count = MIN(mpm->get_particle_count(), mm.size() / 12);
+		if (count <= 0) {
+			return;
+		}
+		const int stride = (count + p_max - 1) / p_max;
+		r_out.resize((count + stride - 1) / stride);
+		Vector3 *w = r_out.ptrw();
+		const float *f = mm.ptr();
+		int j = 0;
+		for (int i = 0; i < count; i += stride) {
+			const float *o = f + i * 12;
+			w[j++] = Vector3(o[3], o[7], o[11]);
+		}
+		r_out.resize(j);
+		return;
+	}
+	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
+	if (!server || fluid.is_null()) {
+		return;
+	}
+	const Vector<Vector3> all = server->particle_fluid_get_positions(fluid);
+	const int count = all.size();
+	if (count <= p_max) {
+		r_out = all;
+		return;
+	}
+	const int stride = (count + p_max - 1) / p_max;
+	r_out.resize((count + stride - 1) / stride);
+	Vector3 *w = r_out.ptrw();
+	int j = 0;
+	for (int i = 0; i < count; i += stride) {
+		w[j++] = all[i];
+	}
+	r_out.resize(j);
 }
 
 float PhysXParticleFluid3D::get_submersion(const AABB &p_world_aabb) const {

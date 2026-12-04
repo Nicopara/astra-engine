@@ -265,8 +265,6 @@ Vector3 PhysXCloth3D::_sample_wind(double p_delta) {
 	}
 	Vector3 result = physx_cloth_sample_wind(wind, area, wind_turbulence, wind_time, center);
 	if (use_global_wind) {
-		// The world's wind from the weather module, looked up by name so the
-		// module stays optional.
 		Object *wind_server = Engine::get_singleton()->has_singleton("WindServer") ? Engine::get_singleton()->get_singleton_object("WindServer") : nullptr;
 		if (wind_server) {
 			result += Vector3(wind_server->call(SNAME("sample"), center));
@@ -416,7 +414,7 @@ void PhysXCloth3D::_collide() {
 	}
 	ps->shape_set_data(collision_sphere, radius);
 
-	PS3DT::ShapeParameters params;
+	PhysicsDirectSpaceState3D::ShapeParameters params;
 	params.shape_rid = collision_sphere;
 	params.collision_mask = collision_mask;
 	params.collide_with_bodies = true;
@@ -430,7 +428,7 @@ void PhysXCloth3D::_collide() {
 			continue;
 		}
 		params.transform = Transform3D(Basis(), pos[i]);
-		PS3DT::ShapeRestInfo info;
+		PhysicsDirectSpaceState3D::ShapeRestInfo info;
 		if (!ss->rest_info(params, &info)) {
 			continue;
 		}

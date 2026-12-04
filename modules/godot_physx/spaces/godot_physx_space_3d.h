@@ -30,8 +30,10 @@
 
 #pragma once
 
+#include "core/math/dynamic_bvh.h"
 #include "core/math/math_funcs.h"
 #include "core/math/vector3.h"
+#include "core/templates/hash_map.h"
 #include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
 #include "core/templates/rid.h"
@@ -82,6 +84,17 @@ class GodotPhysXSpace3D {
 	// off): with a monitor callback (their events, area-area polls) and with a gravity / damping / wind override.
 	HashSet<GodotPhysXArea3D *> monitoring_areas;
 	HashSet<GodotPhysXArea3D *> override_areas;
+	// The areas holding area-overlap records (has_area_overlaps()): only these are told when an area leaves (#39:
+	// telling every area made removing n areas O(n^2), 155 ms for 9,300). Kept by _detect_area_overlaps(), the only
+	// place records are added, and by unregister_area().
+	HashSet<GodotPhysXArea3D *> area_overlap_trackers;
+	// The area-area polling's broad phase (#38): a bounds tree of the areas a step polls (monitorable, layers that
+	// can meet a monitoring area's), so each monitoring area only visits the ones its bounds meet, not all of them.
+	// A leaf is moved only when its area's bounds change. area_by_rid finds the areas a monitoring area was touching
+	// (their exits).
+	DynamicBVH area_poll_tree;
+	HashMap<RID, GodotPhysXArea3D *> area_by_rid;
+	uint64_t area_poll_step = 0;
 	HashSet<GodotPhysXParticleFluid3D *> fluids;
 	HashSet<GodotPhysXCloth3D *> cloths;
 	HashSet<GodotPhysXSoftBody3D *> soft_bodies;
@@ -161,8 +174,8 @@ public:
 	void set_gravity_vector(const Vector3 &p_gravity);
 	void set_gravity_magnitude(real_t p_magnitude);
 	void set_gravity_direction(const Vector3 &p_direction);
-	void set_param(PS3DE::SpaceParameter p_param, real_t p_value);
-	real_t get_param(PS3DE::SpaceParameter p_param) const;
+	void set_param(PhysicsServer3D::SpaceParameter p_param, real_t p_value);
+	real_t get_param(PhysicsServer3D::SpaceParameter p_param) const;
 
 	void register_body(GodotPhysXBody3D *p_body) { bodies.insert(p_body); }
 	void unregister_body(GodotPhysXBody3D *p_body) {
@@ -230,10 +243,7 @@ public:
 		}
 	}
 
-	void register_area(GodotPhysXArea3D *p_area) {
-		areas.insert(p_area);
-		update_area_role(p_area);
-	}
+	void register_area(GodotPhysXArea3D *p_area);
 	// After an area's callbacks or overrides changed.
 	void update_area_role(GodotPhysXArea3D *p_area);
 	bool is_override_area(GodotPhysXArea3D *p_area) const { return override_areas.has(p_area); }
@@ -257,7 +267,7 @@ public:
 	void step(real_t p_step);
 	void call_queries();
 
-	bool test_body_motion(GodotPhysXBody3D *p_body, const PS3DT::MotionParameters &p_params, PS3DT::MotionResult *r_result);
+	bool test_body_motion(GodotPhysXBody3D *p_body, const PhysicsServer3D::MotionParameters &p_params, PhysicsServer3D::MotionResult *r_result);
 
 	GodotPhysXDirectSpaceState3D *get_direct_state();
 

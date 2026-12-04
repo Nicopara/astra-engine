@@ -353,15 +353,15 @@ void GodotPhysXSpace3D::set_gravity_direction(const Vector3 &p_direction) {
 	set_gravity_vector(gravity_direction * gravity_magnitude);
 }
 
-void GodotPhysXSpace3D::set_param(PS3DE::SpaceParameter p_param, real_t p_value) {
+void GodotPhysXSpace3D::set_param(PhysicsServer3D::SpaceParameter p_param, real_t p_value) {
 	switch (p_param) {
-		case PS3DE::SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD:
+		case PhysicsServer3D::SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD:
 			sleep_threshold_linear = p_value;
 			break;
-		case PS3DE::SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD:
+		case PhysicsServer3D::SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD:
 			sleep_threshold_angular = p_value;
 			break;
-		case PS3DE::SPACE_PARAM_BODY_TIME_TO_SLEEP:
+		case PhysicsServer3D::SPACE_PARAM_BODY_TIME_TO_SLEEP:
 			time_before_sleep = p_value;
 			break;
 		default:
@@ -371,13 +371,13 @@ void GodotPhysXSpace3D::set_param(PS3DE::SpaceParameter p_param, real_t p_value)
 	}
 }
 
-real_t GodotPhysXSpace3D::get_param(PS3DE::SpaceParameter p_param) const {
+real_t GodotPhysXSpace3D::get_param(PhysicsServer3D::SpaceParameter p_param) const {
 	switch (p_param) {
-		case PS3DE::SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD:
+		case PhysicsServer3D::SPACE_PARAM_BODY_LINEAR_VELOCITY_SLEEP_THRESHOLD:
 			return sleep_threshold_linear;
-		case PS3DE::SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD:
+		case PhysicsServer3D::SPACE_PARAM_BODY_ANGULAR_VELOCITY_SLEEP_THRESHOLD:
 			return sleep_threshold_angular;
-		case PS3DE::SPACE_PARAM_BODY_TIME_TO_SLEEP:
+		case PhysicsServer3D::SPACE_PARAM_BODY_TIME_TO_SLEEP:
 			return time_before_sleep;
 		default:
 			return 0.0;
@@ -544,22 +544,64 @@ void GodotPhysXSpace3D::update_area_role(GodotPhysXArea3D *p_area) {
 	}
 }
 
+void GodotPhysXSpace3D::register_area(GodotPhysXArea3D *p_area) {
+	areas.insert(p_area);
+	area_by_rid.insert(p_area->get_self(), p_area);
+	p_area->poll_tree_id = DynamicBVH::ID(); // (a leaf of another space's tree means nothing here)
+	p_area->poll_step = 0;
+	if (p_area->has_area_overlaps()) {
+		area_overlap_trackers.insert(p_area); // (records kept from before it left a space)
+	}
+	update_area_role(p_area);
+}
+
 void GodotPhysXSpace3D::unregister_area(GodotPhysXArea3D *p_area) {
 	areas.erase(p_area);
 	monitoring_areas.erase(p_area);
 	override_areas.erase(p_area);
-	for (GodotPhysXArea3D *area : areas) {
+	area_by_rid.erase(p_area->get_self());
+	if (p_area->poll_tree_id.is_valid()) {
+		area_poll_tree.remove(p_area->poll_tree_id);
+		p_area->poll_tree_id = DynamicBVH::ID();
+	}
+	area_overlap_trackers.erase(p_area);
+	if (area_overlap_trackers.is_empty()) {
+		return;
+	}
+	LocalVector<GodotPhysXArea3D *> emptied;
+	for (GodotPhysXArea3D *area : area_overlap_trackers) {
 		area->area_removed(p_area);
+		if (!area->has_area_overlaps()) {
+			emptied.push_back(area);
+		}
+	}
+	for (GodotPhysXArea3D *area : emptied) {
+		area_overlap_trackers.erase(area);
 	}
 }
 
+namespace {
+struct AreaPollCollector {
+	LocalVector<GodotPhysXArea3D *> *out = nullptr;
+	bool operator()(void *p_data) {
+		out->push_back(static_cast<GodotPhysXArea3D *>(p_data));
+		return false; // all of them
+	}
+};
+struct AreaPollOrder {
+	bool operator()(const GodotPhysXArea3D *p_a, const GodotPhysXArea3D *p_b) const { return p_a->poll_order < p_b->poll_order; }
+};
+} //namespace
+
 void GodotPhysXSpace3D::_detect_area_overlaps() {
-	// O(n^2) over every (monitoring, monitorable) pair per step, but only pairs whose world bounds meet get an exact
-	// shape test (it showed up on a profile: a playtest island with 28 monitoring rock-wake areas went from ~35 ms of
-	// polls a step to a fraction of a millisecond). A real broad-phase (a bounds tree) would be the next lever.
-	// Only the monitorable areas whose layer / mask can meet some monitoring area's are polled (poll_area_overlap
-	// rejects every other pair by the same layer test before it touches any state, so the events are the same), in
-	// the same order; and each one's world bounds are refreshed once per step (kept while it doesn't move).
+	// Each monitoring area is checked against the monitorable areas whose layer / mask can meet some monitoring
+	// area's ("polled"), but poll_area_overlap() only does anything for a pair whose world bounds meet or that was
+	// touching (to report the exit): every other pair returns untouched. So a bounds tree of the polled areas finds
+	// the pairs worth calling (#38: calling all 930 x 9,300 pairs was 52 ms a step, nearly all of them apart), plus
+	// each monitoring area's touching records; they are called in the order the full loop over `areas` called them,
+	// so the events and their order are the same. Bounds are refreshed once per step and kept, with the tree leaf,
+	// while an area doesn't move. (The exact shape tests only run where the shapes' bounds meet: a playtest island
+	// with 28 monitoring rock-wake areas of ~80 shapes each was ~35 ms of polls a step before that.)
 	LocalVector<GodotPhysXArea3D *> monitoring;
 	uint32_t monitoring_layers = 0;
 	uint32_t monitoring_masks = 0;
@@ -573,21 +615,55 @@ void GodotPhysXSpace3D::_detect_area_overlaps() {
 	if (monitoring.is_empty()) {
 		return;
 	}
-	LocalVector<GodotPhysXArea3D *> polled;
+	area_poll_step++;
+	uint32_t order = 0;
 	for (GodotPhysXArea3D *area : areas) {
 		const bool reachable = area->is_monitorable() && ((area->get_collision_layer() & monitoring_masks) || (area->get_collision_mask() & monitoring_layers));
-		if (reachable) {
-			polled.push_back(area);
-		}
+		bool moved = false;
 		if (reachable || area->wants_area_monitoring()) {
-			area->refresh_poll_bounds();
+			moved = area->refresh_poll_bounds();
+		}
+		if (reachable) {
+			area->poll_step = area_poll_step;
+			area->poll_order = order++;
+		}
+		if (reachable && area->has_poll_bounds()) {
+			if (!area->poll_tree_id.is_valid()) {
+				area->poll_tree_id = area_poll_tree.insert(area->get_poll_aabb(), area);
+			} else if (moved) {
+				area_poll_tree.update(area->poll_tree_id, area->get_poll_aabb());
+			}
+		} else if (area->poll_tree_id.is_valid()) {
+			area_poll_tree.remove(area->poll_tree_id);
+			area->poll_tree_id = DynamicBVH::ID();
 		}
 	}
+	LocalVector<GodotPhysXArea3D *> candidates;
+	AreaPollCollector collector;
+	collector.out = &candidates;
 	for (GodotPhysXArea3D *area : monitoring) {
-		for (GodotPhysXArea3D *other : polled) {
-			if (other != area) {
+		candidates.clear();
+		if (area->has_poll_bounds()) {
+			area_poll_tree.aabb_query(area->get_poll_aabb(), collector); // (inclusive: a superset of AABB::intersects)
+		}
+		area->for_each_touching_area([&](const RID &p_rid) {
+			GodotPhysXArea3D **other = area_by_rid.getptr(p_rid);
+			if (other && (*other)->poll_step == area_poll_step) {
+				candidates.push_back(*other);
+			}
+		});
+		candidates.sort_custom<AreaPollOrder>();
+		GodotPhysXArea3D *last = nullptr;
+		for (GodotPhysXArea3D *other : candidates) {
+			if (other != area && other != last) {
 				area->poll_area_overlap(other);
 			}
+			last = other;
+		}
+		if (area->has_area_overlaps()) {
+			area_overlap_trackers.insert(area);
+		} else {
+			area_overlap_trackers.erase(area);
 		}
 	}
 }
@@ -611,7 +687,7 @@ void GodotPhysXSpace3D::_apply_area_overrides() {
 		}
 		for (const KeyValue<GodotPhysXBody3D *, uint32_t> &E : area->get_overlapping_bodies()) {
 			GodotPhysXBody3D *body = E.key;
-			if (body->get_mode() != PS3DE::BODY_MODE_RIGID && body->get_mode() != PS3DE::BODY_MODE_RIGID_LINEAR) {
+			if (body->get_mode() != PhysicsServer3D::BODY_MODE_RIGID && body->get_mode() != PhysicsServer3D::BODY_MODE_RIGID_LINEAR) {
 				continue;
 			}
 			if (body->is_omitting_force_integration()) {
@@ -639,36 +715,36 @@ void GodotPhysXSpace3D::_apply_area_overrides() {
 
 		for (GodotPhysXArea3D *area : list) {
 			switch (area->get_gravity_mode()) {
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE:
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
 					grav += area->gravity_at(pos);
 					break;
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE:
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
 					grav = area->gravity_at(pos);
 					break;
 				default:
 					break;
 			}
 			switch (area->get_linear_damp_mode()) {
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE:
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
 					lin_damp += area->get_linear_damp_value();
 					break;
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE:
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
 					lin_damp = area->get_linear_damp_value();
 					break;
 				default:
 					break;
 			}
 			switch (area->get_angular_damp_mode()) {
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE:
-				case PS3DE::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_COMBINE_REPLACE:
 					ang_damp += area->get_angular_damp_value();
 					break;
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE:
-				case PS3DE::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE:
+				case PhysicsServer3D::AREA_SPACE_OVERRIDE_REPLACE_COMBINE:
 					ang_damp = area->get_angular_damp_value();
 					break;
 				default:
@@ -1000,12 +1076,12 @@ RoundContact round_mesh_contact(const PxGeometry &p_geom, const PxTransform &p_p
 
 } //namespace
 
-bool GodotPhysXSpace3D::test_body_motion(GodotPhysXBody3D *p_body, const PS3DT::MotionParameters &p_params, PS3DT::MotionResult *r_result) {
+bool GodotPhysXSpace3D::test_body_motion(GodotPhysXBody3D *p_body, const PhysicsServer3D::MotionParameters &p_params, PhysicsServer3D::MotionResult *r_result) {
 	ERR_FAIL_NULL_V(px_scene, false);
 	ERR_FAIL_NULL_V(p_body, false);
 
 	if (r_result) {
-		*r_result = PS3DT::MotionResult();
+		*r_result = PhysicsServer3D::MotionResult();
 		r_result->travel = p_params.motion;
 		r_result->collision_safe_fraction = 1.0;
 		r_result->collision_unsafe_fraction = 1.0;
@@ -1337,7 +1413,7 @@ bool GodotPhysXSpace3D::test_body_motion(GodotPhysXBody3D *p_body, const PS3DT::
 
 		if (has_hit) {
 			GodotPhysXBody3D *other = static_cast<GodotPhysXBody3D *>(best_hit.actor->userData);
-			PS3DT::MotionCollision &c = r_result->collisions[0];
+			PhysicsServer3D::MotionCollision &c = r_result->collisions[0];
 			c.position = to_godot(best_hit.position);
 			c.normal = to_godot(best_hit.normal);
 			c.collider = other ? other->get_self() : RID();
@@ -1350,7 +1426,7 @@ bool GodotPhysXSpace3D::test_body_motion(GodotPhysXBody3D *p_body, const PS3DT::
 			r_result->collision_depth = margin;
 		} else if (recovery_hit) {
 			GodotPhysXBody3D *other = static_cast<GodotPhysXBody3D *>(rec_actor->userData);
-			PS3DT::MotionCollision &c = r_result->collisions[0];
+			PhysicsServer3D::MotionCollision &c = r_result->collisions[0];
 			c.position = to_godot(rec_point);
 			c.normal = to_godot(rec_normal);
 			c.collider = other ? other->get_self() : RID();
@@ -1432,7 +1508,7 @@ void GodotPhysXSpace3D::_apply_separation_rays(real_t p_step) {
 
 			// Friction: cancel the contact's sliding velocity (as it will be
 			// after the push), at most mu * jn.
-			PxReal mu = (PxReal)(real_t)body->get_param(PS3DE::BODY_PARAM_FRICTION);
+			PxReal mu = (PxReal)(real_t)body->get_param(PhysicsServer3D::BODY_PARAM_FRICTION);
 			PxMaterial *other_material = nullptr;
 			if (rh.block.shape && rh.block.shape->getNbMaterials() > 0) {
 				rh.block.shape->getMaterials(&other_material, 1);

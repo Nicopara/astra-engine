@@ -30,6 +30,7 @@
 
 #pragma once
 
+#include "core/math/dynamic_bvh.h"
 #include "core/math/transform_3d.h"
 #include "core/object/object_id.h"
 #include "core/templates/hash_map.h"
@@ -57,13 +58,13 @@ class GodotPhysXBody3D;
 //
 // Area-area overlap (one Area3D detecting another) is NOT delivered by a PhysX
 // trigger event -- PhysX never reports trigger-trigger pairs at all, only
-// trigger-vs-rigid. Instead GodotPhysXSpace3D polls every (monitoring area,
-// monitorable area) pair once per step with a manual shape-vs-shape overlap
-// test and diffs the result against last step's state to find enter/exit
-// transitions (see GodotPhysXSpace3D::_detect_area_overlaps() and
-// poll_area_overlap() below). This is real per-pair work every step, unlike
-// the free trigger-vs-body path -- see README.md's Area3D section for the
-// cost tradeoff.
+// trigger-vs-rigid. Instead GodotPhysXSpace3D polls, once per step, each
+// monitoring area against the monitorable areas its bounds meet (a bounds tree)
+// or that it was touching, with a manual shape-vs-shape overlap test, and diffs
+// the result against last step's state to find enter/exit transitions (see
+// GodotPhysXSpace3D::_detect_area_overlaps() and poll_area_overlap() below).
+// This is real work every step, unlike the free trigger-vs-body path -- see
+// README.md's known limitations for the cost.
 class GodotPhysXArea3D {
 public:
 	// An area's actor is kinematic (a PxRigidDynamic), named with this pointer so the scene's active-actor pass can
@@ -97,15 +98,15 @@ private:
 	bool ray_pickable = true; // input_ray_pickable: hit by the viewport's picking ray
 
 	// Space overrides applied to overlapping bodies (see apply_overrides()).
-	PS3DE::AreaSpaceOverrideMode gravity_override_mode = PS3DE::AREA_SPACE_OVERRIDE_DISABLED;
+	PhysicsServer3D::AreaSpaceOverrideMode gravity_override_mode = PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED;
 	real_t gravity = 9.8;
 	Vector3 gravity_vector = Vector3(0, -1, 0);
 	bool gravity_is_point = false;
 	real_t gravity_point_unit_distance = 0.0;
 
-	PS3DE::AreaSpaceOverrideMode linear_damp_override_mode = PS3DE::AREA_SPACE_OVERRIDE_DISABLED;
+	PhysicsServer3D::AreaSpaceOverrideMode linear_damp_override_mode = PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED;
 	real_t linear_damp = 0.1;
-	PS3DE::AreaSpaceOverrideMode angular_damp_override_mode = PS3DE::AREA_SPACE_OVERRIDE_DISABLED;
+	PhysicsServer3D::AreaSpaceOverrideMode angular_damp_override_mode = PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED;
 	real_t angular_damp = 0.1;
 
 	real_t wind_force_magnitude = 0.0;
@@ -232,16 +233,16 @@ public:
 	// only "does this area actively look for other areas" signal that exists.
 	bool wants_area_monitoring() const { return !area_monitor_callback.is_null(); }
 
-	void set_param(PS3DE::AreaParameter p_param, const Variant &p_value);
-	Variant get_param(PS3DE::AreaParameter p_param) const;
+	void set_param(PhysicsServer3D::AreaParameter p_param, const Variant &p_value);
+	Variant get_param(PhysicsServer3D::AreaParameter p_param) const;
 
 	int get_priority() const { return priority; }
 
 	// True if this area changes gravity, damping or wind for overlapping bodies.
 	bool has_force_override() const {
-		return gravity_override_mode != PS3DE::AREA_SPACE_OVERRIDE_DISABLED ||
-				linear_damp_override_mode != PS3DE::AREA_SPACE_OVERRIDE_DISABLED ||
-				angular_damp_override_mode != PS3DE::AREA_SPACE_OVERRIDE_DISABLED ||
+		return gravity_override_mode != PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED ||
+				linear_damp_override_mode != PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED ||
+				angular_damp_override_mode != PhysicsServer3D::AREA_SPACE_OVERRIDE_DISABLED ||
 				wind_force_magnitude != 0.0;
 	}
 
@@ -250,9 +251,9 @@ public:
 	Vector3 wind_at(const Vector3 &p_position) const;
 
 	const HashMap<GodotPhysXBody3D *, uint32_t> &get_overlapping_bodies() const { return overlapping_bodies; }
-	PS3DE::AreaSpaceOverrideMode get_gravity_mode() const { return gravity_override_mode; }
-	PS3DE::AreaSpaceOverrideMode get_linear_damp_mode() const { return linear_damp_override_mode; }
-	PS3DE::AreaSpaceOverrideMode get_angular_damp_mode() const { return angular_damp_override_mode; }
+	PhysicsServer3D::AreaSpaceOverrideMode get_gravity_mode() const { return gravity_override_mode; }
+	PhysicsServer3D::AreaSpaceOverrideMode get_linear_damp_mode() const { return linear_damp_override_mode; }
+	PhysicsServer3D::AreaSpaceOverrideMode get_angular_damp_mode() const { return angular_damp_override_mode; }
 	real_t get_linear_damp_value() const { return linear_damp; }
 	real_t get_angular_damp_value() const { return angular_damp; }
 
@@ -269,19 +270,39 @@ public:
 	// One of `p_body`'s shapes left its actor (swapped / disabled in place): take that shape's overlaps back.
 	void body_shape_gone(GodotPhysXBody3D *p_body, int p_body_shape);
 
-	// Called once per physics step, once per (this, p_other) pair where this
-	// area wants_area_monitoring() and p_other->is_monitorable() -- see
+	// Called once per physics step for each (this, p_other) pair where this
+	// area wants_area_monitoring(), p_other->is_monitorable(), and their bounds
+	// meet or they were touching -- see
 	// GodotPhysXSpace3D::_detect_area_overlaps(). Runs a manual shape-vs-shape
 	// overlap test (PhysX has no trigger-trigger event to drive this from
 	// instead) and diffs against touching_areas to queue enter/exit events.
 	void poll_area_overlap(GodotPhysXArea3D *p_other);
-	void refresh_poll_bounds();
+	// Returns whether the bounds changed (they are kept while the area stays put).
+	bool refresh_poll_bounds();
 	bool has_poll_bounds() const { return poll_aabb_valid; }
 	const AABB &get_poll_aabb() const { return poll_aabb; }
+	// Calls p_func(RID) for each other area this one has a touching record with (once per area, in any order).
+	template <typename F>
+	void for_each_touching_area(F &&p_func) const {
+		RID last;
+		for (const AreaOverlapKey &key : touching_areas) {
+			if (key.other_area_rid != last) {
+				last = key.other_area_rid;
+				p_func(last);
+			}
+		}
+	}
+	// Kept by the space's area-overlap polling: this area's leaf in its bounds tree of polled areas (invalid while
+	// it isn't in it), and the step it was last polled in with its place in that step's poll order.
+	DynamicBVH::ID poll_tree_id;
+	uint64_t poll_step = 0;
+	uint32_t poll_order = 0;
 	// Called when another area leaves the space while still touching this one.
 	// Matches body_removed()'s precedent: drops the stale state without
 	// synthesizing an exit event for it.
 	void area_removed(GodotPhysXArea3D *p_other);
+	// Whether this area holds any area-overlap records (only those areas need area_removed()).
+	bool has_area_overlaps() const { return !touching_areas.is_empty(); }
 
 	// Called from flush_queries.
 	void call_queries();

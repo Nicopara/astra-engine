@@ -6,8 +6,6 @@ _notified = False
 
 
 def get_opts(platform):
-    # Registered as SCons options, so they can also come from custom.py (or a
-    # profile), not only from the command line or the environment variables.
     from SCons.Variables import BoolVariable
 
     return [
@@ -65,12 +63,14 @@ def get_doc_classes():
         "PhysXBlastFractureTask",
         "PhysXFlow3D",
         "PhysXFlowEmitter3D",
+        "PhysXFlowPointEmitter3D",
         "PhysXFlowRenderEffect",
         "PhysXLensDirt3D",
         "PhysXLensFlare3D",
         "PhysXLensFlareSettings",
         "PhysXLightShafts3D",
         "PhysXMirror3D",
+        "PhysXSkyAtmosphere3D",
         "PXTGI3D",
         "PXTGIEmissionMeter",
         "PhysXShaderOptimizer",
@@ -83,15 +83,6 @@ def get_doc_classes():
         "PhysXBoat3D",
         "PhysXWaterWake3D",
         "PhysXWaterSpray3D",
-        "PhysXGranular3D",
-        "PhysXGas3D",
-        "PhysXGasEmitter3D",
-        "PhysXBlastAuthoring",
-        "WaterRippleProbe",
-        "GodotPhysXVehicleProbe",
-        "GodotPhysXMotorcycleProbe",
-        "GodotPhysXTankProbe",
-        "GodotPhysXBlastProbe",
     ]
 
 

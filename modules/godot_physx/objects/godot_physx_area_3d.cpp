@@ -458,19 +458,19 @@ void GodotPhysXArea3D::report_body_overlap(GodotPhysXBody3D *p_body, int p_body_
 	st.delta += p_entered ? 1 : -1;
 }
 
-void GodotPhysXArea3D::refresh_poll_bounds() {
+bool GodotPhysXArea3D::refresh_poll_bounds() {
 	// Unchanged while the actor stays where they were read and its shapes weren't edited (_build_actor and
 	// _edit_shape_in_place mark them dirty): re-reading every shape's world bounds of thousands of resting areas each
 	// step was most of the polling's cost.
 	if (px_actor && !poll_bounds_dirty && px_actor->getGlobalPose() == poll_pose) {
-		return;
+		return false;
 	}
 	poll_aabb_valid = false;
 	poll_shapes.clear();
 	poll_shape_aabbs.clear();
 	if (!px_actor) {
 		poll_bounds_dirty = true;
-		return;
+		return true;
 	}
 	poll_bounds_dirty = false;
 	poll_pose = px_actor->getGlobalPose();
@@ -478,7 +478,7 @@ void GodotPhysXArea3D::refresh_poll_bounds() {
 	poll_shapes.resize(nb);
 	poll_shape_aabbs.resize(nb);
 	if (nb == 0) {
-		return;
+		return true;
 	}
 	px_actor->getShapes(poll_shapes.ptr(), nb);
 	for (PxU32 i = 0; i < nb; i++) {
@@ -488,6 +488,7 @@ void GodotPhysXArea3D::refresh_poll_bounds() {
 		poll_aabb = poll_aabb_valid ? poll_aabb.merge(a) : a;
 		poll_aabb_valid = true;
 	}
+	return true;
 }
 
 void GodotPhysXArea3D::poll_area_overlap(GodotPhysXArea3D *p_other) {
@@ -604,48 +605,48 @@ void GodotPhysXArea3D::area_removed(GodotPhysXArea3D *p_other) {
 	}
 }
 
-void GodotPhysXArea3D::set_param(PS3DE::AreaParameter p_param, const Variant &p_value) {
+void GodotPhysXArea3D::set_param(PhysicsServer3D::AreaParameter p_param, const Variant &p_value) {
 	switch (p_param) {
-		case PS3DE::AREA_PARAM_GRAVITY_OVERRIDE_MODE:
-			gravity_override_mode = (PS3DE::AreaSpaceOverrideMode)(int)p_value;
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_OVERRIDE_MODE:
+			gravity_override_mode = (PhysicsServer3D::AreaSpaceOverrideMode)(int)p_value;
 			break;
-		case PS3DE::AREA_PARAM_GRAVITY:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY:
 			gravity = p_value;
 			break;
-		case PS3DE::AREA_PARAM_GRAVITY_VECTOR:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_VECTOR:
 			gravity_vector = p_value;
 			break;
-		case PS3DE::AREA_PARAM_GRAVITY_IS_POINT:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_IS_POINT:
 			gravity_is_point = p_value;
 			break;
-		case PS3DE::AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE:
 			gravity_point_unit_distance = p_value;
 			break;
-		case PS3DE::AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE:
-			linear_damp_override_mode = (PS3DE::AreaSpaceOverrideMode)(int)p_value;
+		case PhysicsServer3D::AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE:
+			linear_damp_override_mode = (PhysicsServer3D::AreaSpaceOverrideMode)(int)p_value;
 			break;
-		case PS3DE::AREA_PARAM_LINEAR_DAMP:
+		case PhysicsServer3D::AREA_PARAM_LINEAR_DAMP:
 			linear_damp = p_value;
 			break;
-		case PS3DE::AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE:
-			angular_damp_override_mode = (PS3DE::AreaSpaceOverrideMode)(int)p_value;
+		case PhysicsServer3D::AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE:
+			angular_damp_override_mode = (PhysicsServer3D::AreaSpaceOverrideMode)(int)p_value;
 			break;
-		case PS3DE::AREA_PARAM_ANGULAR_DAMP:
+		case PhysicsServer3D::AREA_PARAM_ANGULAR_DAMP:
 			angular_damp = p_value;
 			break;
-		case PS3DE::AREA_PARAM_PRIORITY:
+		case PhysicsServer3D::AREA_PARAM_PRIORITY:
 			priority = p_value;
 			break;
-		case PS3DE::AREA_PARAM_WIND_FORCE_MAGNITUDE:
+		case PhysicsServer3D::AREA_PARAM_WIND_FORCE_MAGNITUDE:
 			wind_force_magnitude = p_value;
 			break;
-		case PS3DE::AREA_PARAM_WIND_SOURCE:
+		case PhysicsServer3D::AREA_PARAM_WIND_SOURCE:
 			wind_source = p_value;
 			break;
-		case PS3DE::AREA_PARAM_WIND_DIRECTION:
+		case PhysicsServer3D::AREA_PARAM_WIND_DIRECTION:
 			wind_direction = p_value;
 			break;
-		case PS3DE::AREA_PARAM_WIND_ATTENUATION_FACTOR:
+		case PhysicsServer3D::AREA_PARAM_WIND_ATTENUATION_FACTOR:
 			wind_attenuation_factor = p_value;
 			break;
 		default:
@@ -656,35 +657,35 @@ void GodotPhysXArea3D::set_param(PS3DE::AreaParameter p_param, const Variant &p_
 	}
 }
 
-Variant GodotPhysXArea3D::get_param(PS3DE::AreaParameter p_param) const {
+Variant GodotPhysXArea3D::get_param(PhysicsServer3D::AreaParameter p_param) const {
 	switch (p_param) {
-		case PS3DE::AREA_PARAM_GRAVITY_OVERRIDE_MODE:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_OVERRIDE_MODE:
 			return gravity_override_mode;
-		case PS3DE::AREA_PARAM_GRAVITY:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY:
 			return gravity;
-		case PS3DE::AREA_PARAM_GRAVITY_VECTOR:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_VECTOR:
 			return gravity_vector;
-		case PS3DE::AREA_PARAM_GRAVITY_IS_POINT:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_IS_POINT:
 			return gravity_is_point;
-		case PS3DE::AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE:
+		case PhysicsServer3D::AREA_PARAM_GRAVITY_POINT_UNIT_DISTANCE:
 			return gravity_point_unit_distance;
-		case PS3DE::AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE:
+		case PhysicsServer3D::AREA_PARAM_LINEAR_DAMP_OVERRIDE_MODE:
 			return linear_damp_override_mode;
-		case PS3DE::AREA_PARAM_LINEAR_DAMP:
+		case PhysicsServer3D::AREA_PARAM_LINEAR_DAMP:
 			return linear_damp;
-		case PS3DE::AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE:
+		case PhysicsServer3D::AREA_PARAM_ANGULAR_DAMP_OVERRIDE_MODE:
 			return angular_damp_override_mode;
-		case PS3DE::AREA_PARAM_ANGULAR_DAMP:
+		case PhysicsServer3D::AREA_PARAM_ANGULAR_DAMP:
 			return angular_damp;
-		case PS3DE::AREA_PARAM_PRIORITY:
+		case PhysicsServer3D::AREA_PARAM_PRIORITY:
 			return priority;
-		case PS3DE::AREA_PARAM_WIND_FORCE_MAGNITUDE:
+		case PhysicsServer3D::AREA_PARAM_WIND_FORCE_MAGNITUDE:
 			return wind_force_magnitude;
-		case PS3DE::AREA_PARAM_WIND_SOURCE:
+		case PhysicsServer3D::AREA_PARAM_WIND_SOURCE:
 			return wind_source;
-		case PS3DE::AREA_PARAM_WIND_DIRECTION:
+		case PhysicsServer3D::AREA_PARAM_WIND_DIRECTION:
 			return wind_direction;
-		case PS3DE::AREA_PARAM_WIND_ATTENUATION_FACTOR:
+		case PhysicsServer3D::AREA_PARAM_WIND_ATTENUATION_FACTOR:
 			return wind_attenuation_factor;
 		default:
 			return Variant();
@@ -728,7 +729,7 @@ void GodotPhysXArea3D::call_queries() {
 			if (E.value.delta == 0) {
 				continue;
 			}
-			args[0] = E.value.delta > 0 ? PS3DE::AREA_BODY_ADDED : PS3DE::AREA_BODY_REMOVED;
+			args[0] = E.value.delta > 0 ? PhysicsServer3D::AREA_BODY_ADDED : PhysicsServer3D::AREA_BODY_REMOVED;
 			args[1] = E.key.body_rid;
 			args[2] = E.value.instance_id;
 			args[3] = (int)(E.key.shape_pair >> 16); // body shape
@@ -749,7 +750,7 @@ void GodotPhysXArea3D::call_queries() {
 			if (E.value.delta == 0) {
 				continue;
 			}
-			args[0] = E.value.delta > 0 ? PS3DE::AREA_BODY_ADDED : PS3DE::AREA_BODY_REMOVED;
+			args[0] = E.value.delta > 0 ? PhysicsServer3D::AREA_BODY_ADDED : PhysicsServer3D::AREA_BODY_REMOVED;
 			args[1] = E.key.other_area_rid;
 			args[2] = E.value.instance_id;
 			args[3] = (int)(E.key.shape_pair >> 16); // other area's shape

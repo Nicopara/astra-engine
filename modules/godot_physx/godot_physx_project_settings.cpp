@@ -39,6 +39,7 @@ void GodotPhysXProjectSettings::register_settings() {
 	GLOBAL_DEF(PropertyInfo(Variant::BOOL, "physics/physx_3d/simulation/stabilization"), true);
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "physics/physx_3d/simulation/cpu_worker_threads", PROPERTY_HINT_RANGE, U"0,32,1"), 0);
 	GLOBAL_DEF(PropertyInfo(Variant::FLOAT, "physics/physx_3d/simulation/max_depenetration_velocity", PROPERTY_HINT_RANGE, "0,100,0.1,suffix:m/s"), 0.0);
+	// Both solver paths use these (a CPU-only build used to leave them unregistered, so jointed bodies got 1 / 1).
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "physics/physx_3d/simulation/jointed_position_iterations", PROPERTY_HINT_RANGE, "1,32,1"), 8);
 	GLOBAL_DEF(PropertyInfo(Variant::INT, "physics/physx_3d/simulation/jointed_velocity_iterations", PROPERTY_HINT_RANGE, "1,32,1"), 2);
 #ifdef GODOT_PHYSX_GPU
