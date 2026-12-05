@@ -27,7 +27,7 @@ SVG_DIAGRAMS = {
   <rect x="8" y="8" width="844" height="254" rx="10" fill="#0b0f17" stroke="#232d40"/>
   <rect x="28" y="26" width="804" height="48" rx="8" fill="#141e30" stroke="#355182"/>
   <text x="430" y="47" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Game Layer (.NET 10 / C# + GodotSharp 4.8)</text>
-  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, NativeLibrary P/Invoke)</text>
+  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, Astra.HordeNav)</text>
 
   <rect x="28" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#2b4269"/>
   <text x="155" y="120" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Mcp 2.0 (2026-07-28)</text>
@@ -42,7 +42,7 @@ SVG_DIAGRAMS = {
   <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
   <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
   <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_mcp | astra_animation</text>
-  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">arch_physx_abi (extern "C")</text>
+  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_horde_nav | arch_physx_abi</text>
 
   <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
   <text x="430" y="213" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">Ad Astra Native Engine Core (Godot 4.8 C++ + Vulkan + PhysX 5)</text>

@@ -34,3 +34,11 @@ Integrated from `uno1982/godot` and adapted for Godot 4.8:
 - Uses `PS3DE::` (`PhysicsServer3DEnums`) and `PS3DT::` (`PhysicsServer3DTypes`) across physics server bindings.
 - Adds `PhysXCloth3D.use_global_wind` so PhysX cloth simulation samples the native `WindServer` global wind field automatically.
 - Exposes fluids, granular simulation, destructibles, water surfaces, vehicles, and `PXTGI3D` / atmosphere nodes when built with `physx_sdk=...`.
+
+--- 4. Astra Horde Navigation ABI (`modules/astra_horde_nav/`) ---
+
+`astra_horde_nav_abi.h` and `managed/Astra.HordeNav.csproj` move crowd Dijkstra flow fields and spatial hashing into native C++17:
+
+- Multi-Channel Flow Fields: `astra_horde_flow_create`, `recenter`, `stamp_circle`, `stamp_box`, `stamp_height_samples`, `rebuild_channel` (zero-allocation reusable min-heap), `sample_direction`, and `can_traverse`.
+- Lock-Free Spatial Hash: `astra_horde_spatial_create`, `clear`, `insert`, `query_separation` (`8192` open-chained buckets for O(1) neighbor separation and alignment).
+- Fused Crowd Steering: `astra_horde_eval_agent_steer` (`AstraHordeAgentStepIn` 80B / `AstraHordeAgentStepOut` 48B) and `astra_horde_eval_agents_batch` compute arrival, flow, separation, alignment, wall sliding, and yaw integration per tick. Set `ASTRA_DISABLE_HORDE_NATIVE=1` to force the managed fallback.

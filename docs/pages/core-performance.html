@@ -49,9 +49,10 @@
 <div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\astra-engine
 uvx --from scons --with zstandard scons platform=windows target=editor tests=yes object_prefix=t_ extra_suffix=tests -j 16
 .\bin\godot.windows.editor.x86_64.tests.console.exe --test --test-case=&quot;*OSCGI*&quot;</code></pre></div>
-<p>Managed engine SDK tests (<code>Astra.Mcp</code> &amp; <code>Astra.Audio</code>):</p>
+<p>Managed engine SDK tests (<code>Astra.Mcp</code>, <code>Astra.Audio</code>, &amp; <code>Astra.HordeNav</code>):</p>
 <div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj&quot;
-dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj&quot; -c Release</code></pre></div>
+dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj&quot; -c Release
+dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_horde_nav\tests\AstraHordeNavTests.csproj&quot; -c Release</code></pre></div>
 <p>Animation ABI headless test (<code>modules/astra_animation/tests/</code>):</p>
 <div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet build &quot;E:\godot-dev\astra-engine\modules\astra_animation\tests\AstraAnimationTests.sln&quot;
 .\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path &quot;E:\godot-dev\astra-engine\modules\astra_animation\tests&quot;</code></pre></div>

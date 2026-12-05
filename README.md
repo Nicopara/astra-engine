@@ -4,6 +4,7 @@ Custom **Godot 4.8 `.NET` / Mono** engine fork featuring:
 
 - **`Astra.Mcp` 2.0 (`modules/astra_mcp/`)** — Pure stateless MCP `2026-07-28` server, Code Mode 2.0, `io.modelcontextprotocol/tasks`, MRTR `input_required`, SSE `subscriptions/listen`, Unity-style `AstraMcp` C# API, and `astra_mcp_*` native telemetry/capture C++ ABI.
 - **`Astra.Audio` (`modules/astra_audio/`)** — Vercidium CPU acoustic raytracing + OpenAL Soft HRTF spatial playback.
+- **`Astra.HordeNav` (`modules/astra_horde_nav/`)** — Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hashing, and fused crowd steering (`astra_horde_*` ABI + Unity-style `AstraHordeNav` API).
 - **Native Performance ABIs** — `modules/astra_animation/` (`Skeleton3D` batch pose/transform v1/v2) and `modules/arch_physx_abi/` (batched PhysX raycasts, joint drives, and articulation ragdolls).
 - **World & Rendering** — NVIDIA PhysX 5 (`modules/godot_physx/`), `osc_gi` radiance cache + DDGI + Path Tracing, Intel XeSS 3.0.2 & AMD FSR (`use_xess=yes use_fsr3=yes`), native `WindServer` & `Weather` (`modules/weather/`), `level_streaming`, `texture_streaming`, and built-in PS3 XMB theme & particle overlay.
 
