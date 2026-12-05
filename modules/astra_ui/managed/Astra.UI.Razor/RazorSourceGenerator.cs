@@ -447,7 +447,8 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                     if (TryParsePx(val, out float gap)) sb.Append($"__s.GapRow = {gap}f; __s.GapColumn = {gap}f; ");
                     break;
                 case "width":
-                    if (TryParsePx(val, out float w)) sb.Append($"__s.Width = UIValue.Px({w}f); ");
+                    if (val.StartsWith("@")) sb.Append($"__s.Width = UIValue.Percent({val.Substring(1)}); ");
+                    else if (TryParsePx(val, out float w)) sb.Append($"__s.Width = UIValue.Px({w}f); ");
                     break;
                 case "height":
                     if (TryParsePx(val, out float h)) sb.Append($"__s.Height = UIValue.Px({h}f); ");
@@ -463,7 +464,8 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                     break;
                 case "background-color":
                 case "background":
-                    if (TryParseHexColor(val, out var bg)) sb.Append($"__s.BackgroundColor = new UIColor({bg.r}f, {bg.g}f, {bg.b}f, {bg.a}f); ");
+                    if (val.StartsWith("@")) sb.Append($"__s.BackgroundColor = {val.Substring(1)}; ");
+                    else if (TryParseHexColor(val, out var bg)) sb.Append($"__s.BackgroundColor = new UIColor({bg.r}f, {bg.g}f, {bg.b}f, {bg.a}f); ");
                     break;
                 case "color":
                     if (TryParseHexColor(val, out var fg)) sb.Append($"__s.TextColor = new UIColor({fg.r}f, {fg.g}f, {fg.b}f, {fg.a}f); ");
