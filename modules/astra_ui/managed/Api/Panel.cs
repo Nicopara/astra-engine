@@ -19,6 +19,9 @@ public class UIPanel : IDisposable
     public UIRoot Root => _root;
     public UIPanel? Parent { get; private set; }
     public IReadOnlyList<UIPanel> Children => _children;
+    public string Tag { get; private set; } = string.Empty;
+    public string IdAttr { get; private set; } = string.Empty;
+    public string Classes { get; private set; } = string.Empty;
 
     public ref UIStyleNative Style
     {
@@ -120,6 +123,9 @@ public class UIPanel : IDisposable
 
     public void SetMeta(string tag, string? idAttr, string? classes)
     {
+        Tag = tag ?? string.Empty;
+        IdAttr = idAttr ?? string.Empty;
+        Classes = classes ?? string.Empty;
         unsafe
         {
             if (!AstraUINativeAbi.IsAvailable)

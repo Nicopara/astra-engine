@@ -6,6 +6,15 @@ namespace Astra.UI;
 
 public sealed class UIRoot : IDisposable
 {
+    private static readonly List<UIRoot> _activeRoots = new();
+    public static IReadOnlyList<UIRoot> ActiveRoots
+    {
+        get
+        {
+            lock (_activeRoots) { return _activeRoots.ToArray(); }
+        }
+    }
+
     private readonly long _nativeRootId;
     private readonly bool _ownsNativeRoot;
     private readonly Dictionary<long, UIPanel> _panelMap = new();
@@ -15,6 +24,7 @@ public sealed class UIRoot : IDisposable
 
     public long NativeRootId => _nativeRootId;
     public UIPanel RootPanel { get; }
+    public int PanelCount => _panelMap.Count;
 
     public UIRoot(long existingNativeRootId, bool ownsNativeRoot = false)
     {
@@ -30,7 +40,10 @@ public sealed class UIRoot : IDisposable
         }
         RootPanel = new UIPanel(this, rootPanelId);
         _panelMap[rootPanelId] = RootPanel;
+        lock (_activeRoots) { _activeRoots.Add(this); }
     }
+
+    public UIPanel? GetPanel(long nativeId) => _panelMap.TryGetValue(nativeId, out var p) ? p : null;
 
     public static UIRoot CreateHeadless(float width = 1280f, float height = 720f)
     {
@@ -112,6 +125,17 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void FeedKey(int keycode, uint unicode, bool pressed, int modifiers = 0)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                AstraUINativeAbi.FeedKeyFn(_nativeRootId, keycode, unicode, pressed ? 1 : 0, modifiers);
+            }
+        }
+    }
+
     public void FeedPointerUV(float u, float v, float viewportWidth, float viewportHeight, int button = 0, bool pressed = false, bool hasButtonEvent = false)
     {
         float x = Math.Clamp(u, 0f, 1f) * viewportWidth;
@@ -189,6 +213,7 @@ public sealed class UIRoot : IDisposable
             return;
         }
         _disposed = true;
+        lock (_activeRoots) { _activeRoots.Remove(this); }
         _panelMap.Clear();
         _components.Clear();
         unsafe
