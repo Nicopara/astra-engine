@@ -64,3 +64,86 @@ ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_apply_skeleton_
 ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_slerp_poses(
         const AstraAnimationTransform *prev_poses, const AstraAnimationTransform *curr_poses,
         float alpha, int32_t count, AstraAnimationTransform *out_poses);
+
+// ============================================================================
+// Version 3: Shared Animation <-> Euphoria Pose Buffer, Spring/Twist/Retarget/IK,
+// and Traversal Kinematics Solvers
+// ============================================================================
+
+typedef struct AstraSpringNodeState {
+    AstraAnimationVector3 pos;
+    AstraAnimationVector3 prev_pos;
+    AstraAnimationVector3 rest_local_dir;
+    float length;
+    float stiffness;
+    float damping;
+    float gravity_scale;
+} AstraSpringNodeState;
+
+typedef struct AstraTraversalKinematicsInput {
+    int32_t mode; // 0=Locomotion, 1=LedgeMantle, 2=WallKick, 3=SlideRoll, 4=Shootdodge, 5=AnthemFlight
+    float vel_x, vel_y, vel_z;
+    float fwd_x, fwd_y, fwd_z;
+    float ground_nx, ground_ny, ground_nz;
+    float ledge_height_m;
+    float dt;
+} AstraTraversalKinematicsInput;
+
+typedef struct AstraTraversalKinematicsOutput {
+    float pelvis_offset_y;
+    float spine_pitch_rad;
+    float spine_roll_rad;
+    float euphoria_stiffness_scale;
+    float euphoria_damping_scale;
+    float hit_impulse_gain;
+} AstraTraversalKinematicsOutput;
+
+ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_publish_pose_buffer(
+        uint64_t actor_id,
+        const AstraAnimationVector3 *positions,
+        const AstraAnimationQuaternion *rotations,
+        int32_t bone_count);
+
+ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_read_pose_buffer(
+        uint64_t actor_id,
+        AstraAnimationVector3 *out_positions,
+        AstraAnimationQuaternion *out_rotations,
+        int32_t max_bones);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_clear_pose_buffers(void);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_spring_chain(
+        AstraSpringNodeState *nodes,
+        int32_t count,
+        const AstraAnimationVector3 *root_pos,
+        const AstraAnimationQuaternion *root_rot,
+        float dt,
+        const AstraAnimationVector3 *wind_accel);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_twist_bones(
+        const AstraAnimationQuaternion *source_rots,
+        const float *weights,
+        int32_t count,
+        AstraAnimationQuaternion *out_twist_rots);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_retarget_fk(
+        const AstraAnimationQuaternion *src_local_rots,
+        const AstraAnimationQuaternion *src_rest_rots,
+        const AstraAnimationQuaternion *dst_rest_rots,
+        const int32_t *dst_to_src_map,
+        int32_t dst_count,
+        int32_t src_count,
+        AstraAnimationQuaternion *out_dst_rots);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_two_bone_ik(
+        const AstraAnimationVector3 *root_pos,
+        const AstraAnimationVector3 *mid_pos,
+        const AstraAnimationVector3 *end_pos,
+        const AstraAnimationVector3 *target_pos,
+        const AstraAnimationVector3 *pole_pos,
+        AstraAnimationVector3 *out_mid_pos,
+        AstraAnimationVector3 *out_end_pos);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_kinematics(
+        const AstraTraversalKinematicsInput *input,
+        AstraTraversalKinematicsOutput *output);

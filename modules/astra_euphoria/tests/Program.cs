@@ -119,6 +119,32 @@ static class Program
                 && hasTask && taskOut.Contains("taskId");
         });
 
+        Check("AnimationEuphoriaUnifiedBridge", () =>
+        {
+            var pos = new System.Numerics.Vector3[4];
+            var rot = new System.Numerics.Quaternion[4];
+            for (int i = 0; i < 4; i++)
+            {
+                pos[i] = new System.Numerics.Vector3(0, i * 0.5f, 0);
+                rot[i] = System.Numerics.Quaternion.Identity;
+            }
+            int pub = AstraAnimationEuphoriaBridge.SyncAnimationTargetPose(77, pos, rot);
+            var outPos = new System.Numerics.Vector3[4];
+            var outRot = new System.Numerics.Quaternion[4];
+            var trav = new AstraTraversalKinematicsInput { Mode = (int)AstraTraversalMode.Shootdodge, VelZ = 8f, Dt = 0.016f };
+            var kin = AstraAnimationEuphoriaBridge.ComputeTraversalActiveRagdollState(77, in trav, outPos, outRot, out int boneCount);
+
+            AstraAnimationKinematics.SolveTwoBoneIk(
+                System.Numerics.Vector3.Zero,
+                new System.Numerics.Vector3(0, 0.5f, 0.1f),
+                new System.Numerics.Vector3(0, 1.0f, 0),
+                new System.Numerics.Vector3(0, 0.8f, 0.4f),
+                new System.Numerics.Vector3(0, 0.5f, 1.0f),
+                out var mid, out var end);
+
+            return pub == 4 && boneCount == 4 && kin.EuphoriaStiffnessScale < 0.7f && end.Z > 0.35f && mid.Z > 0f;
+        });
+
         Console.WriteLine($"ASTRA_EUPHORIA_TEST passed={passed} failed={failed}");
         return failed == 0 ? 0 : 1;
     }
