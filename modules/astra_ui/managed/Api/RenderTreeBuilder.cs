@@ -11,6 +11,7 @@ internal sealed class RenderNodeFrame
     public string? Classes;
     public bool HasInlineStyle;
     public bool IsTextInput;
+    public bool IsMultilineInput;
     public ulong TextureRidId;
     public string? TexturePath;
     public ulong MaterialRidId;
@@ -28,6 +29,7 @@ internal sealed class RenderNodeFrame
     public Action<UIEventNative>? OnPointerLeave;
     public Action<UIEventNative>? OnScroll;
     public Action<string>? OnValueChanged;
+    public List<Func<UIPanel, IDisposable>>? SignalBindings;
     public readonly List<RenderNodeFrame> Children = new();
 }
 
@@ -47,7 +49,8 @@ public sealed class RenderTreeBuilder
         {
             Tag = tag,
             Key = key,
-            IsTextInput = string.Equals(tag, "input", StringComparison.OrdinalIgnoreCase),
+            IsTextInput = string.Equals(tag, "input", StringComparison.OrdinalIgnoreCase) || string.Equals(tag, "textarea", StringComparison.OrdinalIgnoreCase),
+            IsMultilineInput = string.Equals(tag, "textarea", StringComparison.OrdinalIgnoreCase),
         };
         if (frame.IsTextInput || string.Equals(tag, "button", StringComparison.OrdinalIgnoreCase))
         {
@@ -99,6 +102,17 @@ public sealed class RenderTreeBuilder
     public void OnPointerLeave(Action<UIEventNative> handler) => _stack.Peek().OnPointerLeave = handler;
     public void OnScroll(Action<UIEventNative> handler) => _stack.Peek().OnScroll = handler;
     public void OnValueChanged(Action<string> handler) => _stack.Peek().OnValueChanged = handler;
+
+    public void BindText<T>(IUISignal<T> signal, Func<T, string>? formatter = null)
+    {
+        var f = _stack.Peek();
+        f.SignalBindings ??= new List<Func<UIPanel, IDisposable>>();
+        f.SignalBindings.Add(panel =>
+        {
+            panel.Text = formatter != null ? formatter(signal.Value) : (signal.Value?.ToString() ?? string.Empty);
+            return signal.Subscribe(v => panel.Text = formatter != null ? formatter(v) : (v?.ToString() ?? string.Empty));
+        });
+    }
 
     public void CloseElement()
     {

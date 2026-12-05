@@ -316,6 +316,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetMaterialFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, float, float, void> PanelSetScrollFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, int, int, void> PanelSetCaretFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, float, float, int> PanelHitTestCharFn;
     internal static readonly delegate* unmanaged[Cdecl]<byte*, void> ClipboardSetFn;
     internal static readonly delegate* unmanaged[Cdecl]<byte*, int, int> ClipboardGetFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, UILayoutRect*, int> PanelGetLayoutRectFn;
@@ -429,6 +430,8 @@ internal static unsafe class AstraUINativeAbi
             PanelSetFontPathFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setFontPath;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_caret", out nint setCaret))
             PanelSetCaretFn = (delegate* unmanaged[Cdecl]<long, long, int, int, void>)setCaret;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_hit_test_char", out nint hitChar))
+            PanelHitTestCharFn = (delegate* unmanaged[Cdecl]<long, long, float, float, int>)hitChar;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_clipboard_set", out nint cbSet))
             ClipboardSetFn = (delegate* unmanaged[Cdecl]<byte*, void>)cbSet;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_clipboard_get", out nint cbGet))

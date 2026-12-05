@@ -156,6 +156,7 @@
     <Compile Include="..\..\..\..\astra_ui\managed\Api\Panel.cs" Link="AstraUI\Api\Panel.cs" />
     <Compile Include="..\..\..\..\astra_ui\managed\Api\RenderTreeBuilder.cs" Link="AstraUI\Api\RenderTreeBuilder.cs" />
     <Compile Include="..\..\..\..\astra_ui\managed\Api\UIRoot.cs" Link="AstraUI\Api\UIRoot.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\Signals.cs" Link="AstraUI\Api\Signals.cs" />
     <Compile Include="..\..\..\..\astra_ui\managed\Api\Widgets.cs" Link="AstraUI\Api\Widgets.cs" />
   </ItemGroup>
 

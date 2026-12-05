@@ -10,6 +10,7 @@ public abstract class UIComponent
     private RenderNodeFrame? _previousTree;
     private int _lastHash;
     private bool _forceDirty = true;
+    private readonly List<IDisposable> _signalSubs = new();
 
     protected UIPanel Host => _host;
 
@@ -35,13 +36,19 @@ public abstract class UIComponent
         _forceDirty = false;
         _lastHash = hash;
 
+        foreach (IDisposable sub in _signalSubs)
+        {
+            sub.Dispose();
+        }
+        _signalSubs.Clear();
+
         var builder = new RenderTreeBuilder();
         BuildRenderTree(builder);
         ReconcileChildren(_host, _previousTree?.Children, builder.RootFrame.Children);
         _previousTree = builder.RootFrame;
     }
 
-    private static void ReconcileChildren(
+    private void ReconcileChildren(
         UIPanel parentPanel,
         List<RenderNodeFrame>? oldList,
         List<RenderNodeFrame> newList)
@@ -87,7 +94,7 @@ public abstract class UIComponent
         }
     }
 
-    private static void MountNewFrame(UIPanel parentPanel, RenderNodeFrame frame, int index)
+    private void MountNewFrame(UIPanel parentPanel, RenderNodeFrame frame, int index)
     {
         UIPanel panel = parentPanel.Root.CreatePanel();
         frame.Panel = panel;
@@ -106,7 +113,7 @@ public abstract class UIComponent
         }
     }
 
-    private static void ApplyFrame(RenderNodeFrame frame)
+    private void ApplyFrame(RenderNodeFrame frame)
     {
         UIPanel panel = frame.Panel!;
         panel.SetMeta(frame.Tag, frame.IdAttr, frame.Classes);
@@ -123,6 +130,7 @@ public abstract class UIComponent
             panel.ClearInlineStyle();
         }
         panel.IsTextInput = frame.IsTextInput;
+        panel.IsMultilineInput = frame.IsMultilineInput;
         if (!string.IsNullOrEmpty(frame.TexturePath))
         {
             panel.SetTexturePath(frame.TexturePath);
@@ -137,6 +145,13 @@ public abstract class UIComponent
             panel.SetA11y(frame.Role, frame.AriaLabel);
         }
         panel.Text = frame.Text;
+        if (frame.SignalBindings != null)
+        {
+            foreach (Func<UIPanel, IDisposable> bind in frame.SignalBindings)
+            {
+                _signalSubs.Add(bind(panel));
+            }
+        }
         panel.OnClick = frame.OnClick;
         panel.OnPointerEnter = frame.OnPointerEnter;
         panel.OnPointerLeave = frame.OnPointerLeave;

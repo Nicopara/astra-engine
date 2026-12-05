@@ -236,6 +236,7 @@ ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_font_path(int64_t root_id, in
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_material(int64_t root_id, int64_t panel_id, uint64_t material_rid_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_scroll(int64_t root_id, int64_t panel_id, float scroll_x, float scroll_y);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_caret(int64_t root_id, int64_t panel_id, int32_t caret_pos, int32_t sel_start);
+ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_panel_hit_test_char(int64_t root_id, int64_t panel_id, float local_x, float local_y);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_clipboard_set(const char *utf8_text);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_clipboard_get(char *out_utf8, int32_t max_bytes);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_panel_get_layout_rect(int64_t root_id, int64_t panel_id, AstraUILayoutRect *out_rect);

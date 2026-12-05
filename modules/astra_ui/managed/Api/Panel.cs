@@ -76,6 +76,7 @@ public class UIPanel : IDisposable
     public Action<UIEventNative>? OnKeyUp { get; set; }
     public Action<string>? OnValueChanged { get; set; }
     public bool IsTextInput { get; set; }
+    public bool IsMultilineInput { get; set; }
 
     public void Focus() => _root.FocusPanel(this);
 
@@ -327,7 +328,13 @@ public class UIPanel : IDisposable
             case UIEventType.Click: OnClick?.Invoke(ev); break;
             case UIEventType.PointerEnter: OnPointerEnter?.Invoke(ev); break;
             case UIEventType.PointerLeave: OnPointerLeave?.Invoke(ev); break;
-            case UIEventType.PointerDown: OnPointerDown?.Invoke(ev); break;
+            case UIEventType.PointerDown:
+                if (IsTextInput)
+                {
+                    HandleTextPointerDown(ev);
+                }
+                OnPointerDown?.Invoke(ev);
+                break;
             case UIEventType.PointerUp: OnPointerUp?.Invoke(ev); break;
             case UIEventType.Scroll: OnScroll?.Invoke(ev); break;
             case UIEventType.Focus: OnFocus?.Invoke(ev); break;
@@ -405,6 +412,61 @@ public class UIPanel : IDisposable
         OnValueChanged?.Invoke(_text);
     }
 
+    private void HandleTextPointerDown(in UIEventNative ev)
+    {
+        int hit = _text.Length;
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.PanelHitTestCharFn != null)
+            {
+                UILayoutRect rect = GetLayoutRect();
+                hit = AstraUINativeAbi.PanelHitTestCharFn(_root.NativeRootId, _nativeId, ev.X - rect.X, ev.Y - rect.Y);
+            }
+        }
+        bool shift = (ev.Modifiers & 1) != 0;
+        if (shift && _selectionAnchor < 0)
+        {
+            _selectionAnchor = _caretIndex;
+        }
+        else if (!shift)
+        {
+            _selectionAnchor = -1;
+        }
+        _caretIndex = Math.Clamp(hit, 0, _text.Length);
+        PushCaret();
+    }
+
+    private void MoveCaretVertical(int deltaLine, bool shift)
+    {
+        int len = _text.Length;
+        _caretIndex = Math.Clamp(_caretIndex, 0, len);
+        if (shift && _selectionAnchor < 0) _selectionAnchor = _caretIndex;
+        else if (!shift) _selectionAnchor = -1;
+
+        int lineStart = _text.LastIndexOf('\n', Math.Max(0, _caretIndex - 1));
+        lineStart = lineStart < 0 ? 0 : lineStart + 1;
+        int col = _caretIndex - lineStart;
+
+        if (deltaLine < 0)
+        {
+            if (lineStart == 0) { _caretIndex = 0; PushCaret(); return; }
+            int prevEnd = lineStart - 1;
+            int prevStart = prevEnd > 0 ? _text.LastIndexOf('\n', prevEnd - 1) : -1;
+            prevStart = prevStart < 0 ? 0 : prevStart + 1;
+            _caretIndex = Math.Min(prevEnd, prevStart + col);
+        }
+        else
+        {
+            int lineEnd = _text.IndexOf('\n', _caretIndex);
+            if (lineEnd < 0) { _caretIndex = len; PushCaret(); return; }
+            int nextStart = lineEnd + 1;
+            int nextEnd = _text.IndexOf('\n', nextStart);
+            if (nextEnd < 0) nextEnd = len;
+            _caretIndex = Math.Min(nextEnd, nextStart + col);
+        }
+        PushCaret();
+    }
+
     private void HandleTextInputKey(in UIEventNative ev)
     {
         bool shift = (ev.Modifiers & 1) != 0;
@@ -448,10 +510,18 @@ public class UIPanel : IDisposable
                 string clip = GetClipboard();
                 if (!string.IsNullOrEmpty(clip))
                 {
-                    ReplaceSelectionOrInsert(clip.Replace("\r", string.Empty).Replace("\n", string.Empty));
+                    string clean = IsMultilineInput ? clip.Replace("\r", string.Empty) : clip.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                    ReplaceSelectionOrInsert(clean);
                 }
                 return;
             }
+        }
+
+        if (IsMultilineInput)
+        {
+            if (ev.Keycode == 4194320) { MoveCaretVertical(-1, shift); return; }
+            if (ev.Keycode == 4194322) { MoveCaretVertical(1, shift); return; }
+            if (ev.Keycode == 4194309) { ReplaceSelectionOrInsert("\n"); return; }
         }
 
         // Godot Key::LEFT=4194319, RIGHT=4194321, HOME=4194317, END=4194318

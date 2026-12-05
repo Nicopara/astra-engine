@@ -114,6 +114,29 @@ internal static class Program
         input.SetFontPath("res://fonts/main.ttf");
         root.FocusPanel(input);
 
+        // Verify fine-grained UISignal + UIComputed O(1) panel updates
+        var hpSig = new UISignal<int>(100);
+        var maxSig = new UISignal<int>(200);
+        using var hpText = UIComputed<string>.From(hpSig, maxSig, (h, m) => $"{h}/{m}");
+        UIPanel sigLabel = root.RootPanel.AddChild(root.CreatePanel());
+        using IDisposable sigSub = hpText.Subscribe(t => sigLabel.Text = t);
+        sigLabel.Text = hpText.Value;
+        Assert(sigLabel.Text == "100/200", "UIComputed initial value");
+        hpSig.Value = 75;
+        Assert(sigLabel.Text == "75/200", "UISignal updates panel in O(1) without BuildRenderTree");
+
+        // Verify multi-line <textarea> Enter + Up/Down caret
+        UIPanel ta = root.RootPanel.AddChild(root.CreatePanel());
+        ta.IsTextInput = true;
+        ta.IsMultilineInput = true;
+        ta.Text = "abc";
+        ta.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 4194309 }); // Enter
+        ta.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = 'd' });
+        Assert(ta.Text == "abc\nd", "Textarea Enter inserts newline");
+        ta.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 4194320 }); // Up
+        ta.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = '!' });
+        Assert(ta.Text == "a!bc\nd", "Textarea Up moves caret to previous line");
+
         Console.WriteLine("AstraUITests: ALL PASSED");
         return 0;
     }

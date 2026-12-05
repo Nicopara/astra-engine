@@ -32,6 +32,7 @@ struct AstraUIPanel {
 	Vector<int64_t> children;
 	uint64_t own_ci_rid = 0;
 	uint64_t glass_ci_rid = 0;
+	uint64_t sdf_ci_rid = 0;
 	float backdrop_blur = 0.0f;
 	uint64_t texture_rid_id = 0;
 	uint64_t material_rid_id = 0;
@@ -75,6 +76,8 @@ public:
 	uint64_t debug_ci_rid = 0;
 	uint64_t glass_shader_rid = 0;
 	uint64_t glass_material_rid = 0;
+	uint64_t sdf_shader_rid = 0;
+	uint64_t sdf_material_rid = 0;
 
 	int64_t hovered_panel_id = 0;
 	int64_t active_panel_id = 0;

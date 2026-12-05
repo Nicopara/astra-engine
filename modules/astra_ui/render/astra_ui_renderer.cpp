@@ -140,7 +140,7 @@ void fragment() {
 			if (p_panel->glass_ci_rid == 0) {
 				gci = rs->canvas_item_create();
 				rs->canvas_item_set_parent(gci, draw_ci);
-				rs->canvas_item_set_draw_index(gci, -1);
+				rs->canvas_item_set_draw_index(gci, -2);
 				rs->canvas_item_set_material(gci, RID::from_uint64(p_root->glass_material_rid));
 				p_panel->glass_ci_rid = gci.get_id();
 			} else {
@@ -162,55 +162,106 @@ void fragment() {
 			rs->canvas_item_set_visible(gci, false);
 		}
 
-		// Box shadow (3 soft concentric passes)
 		Color sc_col = to_godot_color(p_panel->style.shadow_color, opacity);
-		if (sc_col.a > 0.001f) {
-			float blur = std::max(0.0f, p_panel->style.shadow_blur);
-			for (int pass = 2; pass >= 0; --pass) {
-				float expand = blur * (static_cast<float>(pass + 1) / 3.0f);
-				Rect2 srect(
-						rect.position.x + p_panel->style.shadow_offset_x - expand * 0.5f,
-						rect.position.y + p_panel->style.shadow_offset_y - expand * 0.5f,
-						rect.size.x + expand,
-						rect.size.y + expand);
-				Color pass_col = sc_col;
-				pass_col.a *= (1.0f - static_cast<float>(pass) * 0.28f) * 0.45f;
-				Vector<Vector2> spts;
-				build_rounded_rect_points(srect, p_panel->style.border_radius, spts);
-				Vector<Color> scols;
-				scols.push_back(pass_col);
-				rs->canvas_item_add_polygon(draw_ci, spts, scols);
-			}
-		}
-
 		Color bg = to_godot_color(p_panel->style.background_color, opacity);
 		Color bg_end = p_panel->style.has_gradient ? to_godot_color(p_panel->style.background_color_end, opacity) : bg;
 		bool has_radius = (p_panel->style.border_radius[0] > 0.5f ||
 				p_panel->style.border_radius[1] > 0.5f ||
 				p_panel->style.border_radius[2] > 0.5f ||
 				p_panel->style.border_radius[3] > 0.5f);
+		float bw = p_panel->style.border_width[0];
+		Color bc = to_godot_color(p_panel->style.border_color, opacity);
+		bool has_shadow = (sc_col.a > 0.001f);
+		bool use_sdf = (p_panel->material_rid_id == 0) && (has_radius || has_shadow || p_panel->style.has_gradient);
 
-		if (bg.a > 0.001f || bg_end.a > 0.001f) {
-			if (!has_radius && !p_panel->style.has_gradient) {
-				rs->canvas_item_add_rect(draw_ci, rect, bg);
+		if (use_sdf) {
+			if (p_root->sdf_shader_rid == 0) {
+				RID sh = rs->shader_create();
+				rs->shader_set_code(sh, R"(
+shader_type canvas_item;
+instance uniform vec2 astra_size = vec2(100.0, 100.0);
+instance uniform float astra_pad = 0.0;
+instance uniform vec4 astra_radii = vec4(0.0);
+instance uniform vec4 astra_bg0 = vec4(0.0);
+instance uniform vec4 astra_bg1 = vec4(0.0);
+instance uniform vec2 astra_grad_dir = vec2(0.0, 1.0);
+instance uniform vec4 astra_border_col = vec4(0.0);
+instance uniform float astra_border_w = 0.0;
+instance uniform vec4 astra_shadow_col = vec4(0.0);
+instance uniform vec3 astra_shadow_params = vec3(0.0);
+float sd_rounded_box(vec2 p, vec2 b, vec4 r) {
+	r.xy = (p.x > 0.0) ? r.yz : r.xw;
+	r.x  = (p.y > 0.0) ? r.y  : r.x;
+	vec2 q = abs(p) - b + r.x;
+	return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
+}
+void fragment() {
+	vec2 total = astra_size + vec2(astra_pad * 2.0);
+	vec2 px = (UV - 0.5) * total;
+	vec2 half_b = astra_size * 0.5;
+	float d = sd_rounded_box(px, half_b, astra_radii);
+	vec4 out_col = vec4(0.0);
+	if (astra_shadow_col.a > 0.001) {
+		float ds = sd_rounded_box(px - astra_shadow_params.xy, half_b, astra_radii);
+		float blur = max(1.0, astra_shadow_params.z);
+		float sa = 1.0 - smoothstep(-blur * 0.35, blur * 0.85 + 1.0, ds);
+		out_col = vec4(astra_shadow_col.rgb, astra_shadow_col.a * sa);
+	}
+	float fill_a = 1.0 - smoothstep(-0.75, 0.75, d);
+	vec2 norm_p = clamp(px / max(astra_size, vec2(1.0)) + 0.5, 0.0, 1.0);
+	float gt = clamp(dot(norm_p - 0.5, astra_grad_dir) + 0.5, 0.0, 1.0);
+	vec4 fill_c = mix(astra_bg0, astra_bg1, gt);
+	out_col = mix(out_col, vec4(fill_c.rgb, 1.0), fill_a * fill_c.a);
+	if (astra_border_w > 0.05 && astra_border_col.a > 0.001) {
+		float ba = fill_a * smoothstep(-astra_border_w - 0.75, -astra_border_w + 0.75, d);
+		out_col = mix(out_col, vec4(astra_border_col.rgb, 1.0), ba * astra_border_col.a);
+	}
+	COLOR = out_col;
+}
+)");
+				RID mat = rs->material_create();
+				rs->material_set_shader(mat, sh);
+				p_root->sdf_shader_rid = sh.get_id();
+				p_root->sdf_material_rid = mat.get_id();
+			}
+			RID sci;
+			if (p_panel->sdf_ci_rid == 0) {
+				sci = rs->canvas_item_create();
+				rs->canvas_item_set_parent(sci, draw_ci);
+				rs->canvas_item_set_draw_index(sci, -1);
+				rs->canvas_item_set_material(sci, RID::from_uint64(p_root->sdf_material_rid));
+				p_panel->sdf_ci_rid = sci.get_id();
 			} else {
-				Vector<Vector2> pts;
-				build_rounded_rect_points(rect, p_panel->style.border_radius, pts);
-				Vector<Color> cols;
-				if (!p_panel->style.has_gradient) {
-					cols.push_back(bg);
-				} else {
-					bool horiz = std::abs(p_panel->style.background_gradient_angle - 90.0f) < 45.0f ||
-							std::abs(p_panel->style.background_gradient_angle - 270.0f) < 45.0f;
-					cols.resize(pts.size());
-					for (int i = 0; i < pts.size(); ++i) {
-						float t = horiz
-								? std::clamp((pts[i].x - rect.position.x) / std::max(1.0f, rect.size.x), 0.0f, 1.0f)
-								: std::clamp((pts[i].y - rect.position.y) / std::max(1.0f, rect.size.y), 0.0f, 1.0f);
-						cols.write[i] = bg.lerp(bg_end, t);
-					}
-				}
-				rs->canvas_item_add_polygon(draw_ci, pts, cols);
+				sci = RID::from_uint64(p_panel->sdf_ci_rid);
+				rs->canvas_item_clear(sci);
+			}
+			float pad = has_shadow ? (std::max(0.0f, p_panel->style.shadow_blur) + std::max(std::abs(p_panel->style.shadow_offset_x), std::abs(p_panel->style.shadow_offset_y)) + 2.0f) : 1.0f;
+			float rad_ang = p_panel->style.background_gradient_angle * (3.14159265f / 180.0f);
+			rs->canvas_item_set_visible(sci, true);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_size", Vector2(w, h));
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_pad", pad);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_radii", Vector4(
+				p_panel->style.border_radius[0],
+				p_panel->style.border_radius[1],
+				p_panel->style.border_radius[2],
+				p_panel->style.border_radius[3]));
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_bg0", bg);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_bg1", bg_end);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_grad_dir", Vector2(std::sin(rad_ang), -std::cos(rad_ang)));
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_border_col", bc);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_border_w", bw);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_shadow_col", sc_col);
+			rs->canvas_item_set_instance_shader_parameter(sci, "astra_shadow_params", Vector3(p_panel->style.shadow_offset_x, p_panel->style.shadow_offset_y, p_panel->style.shadow_blur));
+			Rect2 srect(rect.position.x - pad, rect.position.y - pad, rect.size.x + pad * 2.0f, rect.size.y + pad * 2.0f);
+			rs->canvas_item_add_rect(sci, srect, Color(1.0f, 1.0f, 1.0f, 1.0f));
+		} else {
+			if (p_panel->sdf_ci_rid != 0) {
+				RID sci = RID::from_uint64(p_panel->sdf_ci_rid);
+				rs->canvas_item_clear(sci);
+				rs->canvas_item_set_visible(sci, false);
+			}
+			if (bg.a > 0.001f) {
+				rs->canvas_item_add_rect(draw_ci, rect, bg);
 			}
 		}
 
@@ -221,25 +272,11 @@ void fragment() {
 			}
 		}
 
-		// Uniform border support (top/left/right/bottom)
-		float bw = p_panel->style.border_width[0];
-		Color bc = to_godot_color(p_panel->style.border_color, opacity);
-		if (bw > 0.1f && bc.a > 0.001f) {
-			if (!has_radius) {
-				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y, rect.size.x, bw), bc);
-				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y + rect.size.y - bw, rect.size.x, bw), bc);
-				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y, bw, rect.size.y), bc);
-				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + rect.size.x - bw, rect.position.y, bw, rect.size.y), bc);
-			} else {
-				Vector<Vector2> pts;
-				build_rounded_rect_points(rect, p_panel->style.border_radius, pts);
-				if (!pts.is_empty()) {
-					pts.push_back(pts[0]);
-					Vector<Color> cols;
-					cols.push_back(bc);
-					rs->canvas_item_add_polyline(draw_ci, pts, cols, bw, true);
-				}
-			}
+		if (!use_sdf && bw > 0.1f && bc.a > 0.001f) {
+			rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y, rect.size.x, bw), bc);
+			rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y + rect.size.y - bw, rect.size.x, bw), bc);
+			rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x, rect.position.y, bw, rect.size.y), bc);
+			rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + rect.size.x - bw, rect.position.y, bw, rect.size.y), bc);
 		}
 
 		// Text & Caret/Selection rendering
@@ -270,13 +307,24 @@ void fragment() {
 				float ascent = font->get_ascent(font_size);
 				Vector2 pos(rect.position.x + pad_l, rect.position.y + pad_t + ascent);
 
+				float line_h = font->get_height(font_size);
 				if (is_focused_input && p_panel->sel_start >= 0 && p_panel->sel_start != p_panel->caret_pos && !p_panel->text.is_empty()) {
 					int len = p_panel->text.length();
 					int s0 = CLAMP(MIN(p_panel->sel_start, p_panel->caret_pos), 0, len);
 					int s1 = CLAMP(MAX(p_panel->sel_start, p_panel->caret_pos), 0, len);
-					float x0 = font->get_string_size(p_panel->text.substr(0, s0), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
-					float x1 = font->get_string_size(p_panel->text.substr(0, s1), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
-					rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + pad_l + x0, rect.position.y + pad_t, std::max(2.0f, x1 - x0), static_cast<float>(font_size) * 1.2f), Color(0.25f, 0.55f, 0.95f, 0.35f * opacity));
+					Vector<String> lines = p_panel->text.split("\n", true);
+					int off = 0;
+					for (int li = 0; li < lines.size(); ++li) {
+						int line_end = off + lines[li].length();
+						int a = MAX(s0, off);
+						int b = MIN(s1, line_end);
+						if (a < b) {
+							float x0 = font->get_string_size(lines[li].substr(0, a - off), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+							float x1 = font->get_string_size(lines[li].substr(0, b - off), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+							rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + pad_l + x0, rect.position.y + pad_t + li * line_h, std::max(2.0f, x1 - x0), line_h), Color(0.25f, 0.55f, 0.95f, 0.35f * opacity));
+						}
+						off = line_end + 1;
+					}
 				}
 
 				if (!p_panel->text.is_empty()) {
@@ -307,9 +355,18 @@ void fragment() {
 
 				if (is_focused_input) {
 					int cpos = CLAMP(p_panel->caret_pos, 0, p_panel->text.length());
-					float caret_x = p_panel->text.is_empty() ? 0.0f : font->get_string_size(p_panel->text.substr(0, cpos), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+					int line_idx = 0;
+					int line_start = 0;
+					for (int ci = 0; ci < cpos; ++ci) {
+						if (p_panel->text[ci] == '\n') {
+							line_idx++;
+							line_start = ci + 1;
+						}
+					}
+					String cur_sub = p_panel->text.substr(line_start, cpos - line_start);
+					float caret_x = cur_sub.is_empty() ? 0.0f : font->get_string_size(cur_sub, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
 					float cx = rect.position.x + pad_l + caret_x + 1.0f;
-					float cy = rect.position.y + pad_t;
+					float cy = rect.position.y + pad_t + line_idx * line_h;
 					rs->canvas_item_add_rect(draw_ci, Rect2(cx, cy, 2.0f, static_cast<float>(font_size) * 1.15f), tc);
 				}
 			}

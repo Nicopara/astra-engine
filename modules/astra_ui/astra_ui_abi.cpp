@@ -4,6 +4,9 @@
 #include "render/astra_ui_renderer.h"
 
 #include "core/templates/hash_map.h"
+#include "scene/resources/font.h"
+#include "scene/resources/theme.h"
+#include "scene/theme/theme_db.h"
 #include "servers/display/display_server.h"
 
 #include <algorithm>
@@ -261,6 +264,52 @@ void ASTRA_UI_CALL astra_ui_panel_set_caret(int64_t root_id, int64_t panel_id, i
 			}
 		}
 	}
+}
+
+int32_t ASTRA_UI_CALL astra_ui_panel_hit_test_char(int64_t root_id, int64_t panel_id, float local_x, float local_y) {
+	AstraUIRootState *state = find_root(root_id);
+	AstraUIPanel *p = state ? state->get_panel(panel_id) : nullptr;
+	if (!p || p->text.is_empty()) {
+		return 0;
+	}
+	Ref<Font> font;
+	if (!p->font_path.is_empty()) {
+		if (const HashMap<String, Ref<Font>>::ConstIterator fit = state->font_cache.find(p->font_path)) {
+			font = fit->value;
+		}
+	}
+	if (font.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+		font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+	}
+	int font_size = static_cast<int>(p->style.font_size > 1.0f ? p->style.font_size : 16.0f);
+	float pad_l = p->style.padding[0].unit == ASTRA_UI_UNIT_PX ? p->style.padding[0].value : 0.0f;
+	float pad_t = p->style.padding[1].unit == ASTRA_UI_UNIT_PX ? p->style.padding[1].value : 0.0f;
+	float tx = MAX(0.0f, local_x - pad_l);
+	float ty = MAX(0.0f, local_y - pad_t);
+	float line_h = font.is_valid() ? font->get_height(font_size) : (static_cast<float>(font_size) * 1.25f);
+	int target_line = MAX(0, static_cast<int>(ty / MAX(1.0f, line_h)));
+
+	Vector<String> lines = p->text.split("\n", true);
+	if (target_line >= lines.size()) {
+		target_line = lines.size() - 1;
+	}
+	int char_offset = 0;
+	for (int i = 0; i < target_line; ++i) {
+		char_offset += lines[i].length() + 1;
+	}
+	const String &line = lines[target_line];
+	if (font.is_null()) {
+		return char_offset + line.length();
+	}
+	float prev_w = 0.0f;
+	for (int i = 1; i <= line.length(); ++i) {
+		float w = font->get_string_size(line.substr(0, i), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+		if (tx < (prev_w + w) * 0.5f) {
+			return char_offset + (i - 1);
+		}
+		prev_w = w;
+	}
+	return char_offset + line.length();
 }
 
 void ASTRA_UI_CALL astra_ui_clipboard_set(const char *utf8_text) {

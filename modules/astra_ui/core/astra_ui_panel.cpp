@@ -127,6 +127,9 @@ AstraUIRootState::~AstraUIRootState() {
 			if (kv.value->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
 				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->glass_ci_rid));
 			}
+			if (kv.value->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->sdf_ci_rid));
+			}
 			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
 			}
@@ -148,6 +151,14 @@ AstraUIRootState::~AstraUIRootState() {
 	if (glass_shader_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(glass_shader_rid));
 		glass_shader_rid = 0;
+	}
+	if (sdf_material_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(sdf_material_rid));
+		sdf_material_rid = 0;
+	}
+	if (sdf_shader_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(sdf_shader_rid));
+		sdf_shader_rid = 0;
 	}
 	if (yg_config) {
 		YGConfigFree(yg_config);
@@ -204,6 +215,10 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 	if (panel->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->glass_ci_rid));
 		panel->glass_ci_rid = 0;
+	}
+	if (panel->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->sdf_ci_rid));
+		panel->sdf_ci_rid = 0;
 	}
 	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
@@ -1034,6 +1049,9 @@ void AstraUIRootState::move_focus_directional(float p_dir_x, float p_dir_y) {
 }
 
 void AstraUIRootState::feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers) {
+	AstraUIPanel *focused = focused_panel_id != 0 ? get_panel(focused_panel_id) : nullptr;
+	bool is_text = focused && (focused->tag == "input" || focused->tag == "textarea");
+	bool is_multiline = focused && focused->tag == "textarea";
 	if (p_pressed) {
 		// Godot Key::TAB = 4194306, ASCII '\t' = 9
 		if (p_keycode == 4194306 || p_keycode == 9) {
@@ -1041,24 +1059,24 @@ void AstraUIRootState::feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pr
 			return;
 		}
 		// Godot Key::LEFT=4194319, UP=4194320, RIGHT=4194321, DOWN=4194322
-		if (p_keycode == 4194319) {
+		if (!is_text && p_keycode == 4194319) {
 			move_focus_directional(-1.0f, 0.0f);
 			return;
 		}
-		if (p_keycode == 4194320) {
+		if (!is_multiline && p_keycode == 4194320) {
 			move_focus_directional(0.0f, -1.0f);
 			return;
 		}
-		if (p_keycode == 4194321) {
+		if (!is_text && p_keycode == 4194321) {
 			move_focus_directional(1.0f, 0.0f);
 			return;
 		}
-		if (p_keycode == 4194322) {
+		if (!is_multiline && p_keycode == 4194322) {
 			move_focus_directional(0.0f, 1.0f);
 			return;
 		}
-		// Enter (4194309) activates focused panel
-		if (p_keycode == 4194309 && focused_panel_id != 0) {
+		// Enter (4194309) activates focused panel (unless multiline textarea)
+		if (!is_multiline && p_keycode == 4194309 && focused_panel_id != 0) {
 			push_event(ASTRA_UI_EVENT_CLICK, focused_panel_id, 0.0f, 0.0f, 1, p_keycode, p_unicode, p_modifiers);
 		}
 	}
