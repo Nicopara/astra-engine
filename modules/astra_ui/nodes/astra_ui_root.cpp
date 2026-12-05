@@ -18,6 +18,7 @@ void AstraUIRoot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_dedicated_hud_viewport", "enabled"), &AstraUIRoot::set_dedicated_hud_viewport);
 	ClassDB::bind_method(D_METHOD("is_dedicated_hud_viewport"), &AstraUIRoot::is_dedicated_hud_viewport);
 	ClassDB::bind_method(D_METHOD("get_hud_texture_rid"), &AstraUIRoot::get_hud_texture_rid);
+	ClassDB::bind_method(D_METHOD("set_debug_overlay", "enabled"), &AstraUIRoot::set_debug_overlay);
 }
 
 AstraUIRoot::AstraUIRoot() {
@@ -108,6 +109,12 @@ RID AstraUIRoot::get_hud_texture_rid() const {
 		return RID();
 	}
 	return rs->viewport_get_texture(hud_viewport_rid);
+}
+
+void AstraUIRoot::set_debug_overlay(bool p_enabled) {
+	if (root_id != 0) {
+		astra_ui_root_set_debug(root_id, p_enabled ? 1 : 0);
+	}
 }
 
 int64_t AstraUIRoot::get_root_panel_id() const {

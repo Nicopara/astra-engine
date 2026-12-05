@@ -167,6 +167,22 @@ public class UIPanel : IDisposable
         }
     }
 
+    public void SetTexturePath(string? resPath)
+    {
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.PanelSetTexturePathFn == null)
+            {
+                return;
+            }
+            byte[] bytes = Encoding.UTF8.GetBytes((resPath ?? string.Empty) + "\0");
+            fixed (byte* ptr = bytes)
+            {
+                AstraUINativeAbi.PanelSetTexturePathFn(_root.NativeRootId, _nativeId, ptr);
+            }
+        }
+    }
+
     public void SetMaterial(ulong materialRidId)
     {
         unsafe

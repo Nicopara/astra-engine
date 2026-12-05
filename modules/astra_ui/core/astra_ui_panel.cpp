@@ -1,5 +1,6 @@
 #include "astra_ui_panel.h"
 
+#include "core/io/resource_loader.h"
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
 #include "servers/rendering/rendering_server.h"
@@ -122,11 +123,8 @@ AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
 AstraUIRootState::~AstraUIRootState() {
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value) {
-			if (kv.value->clip_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->clip_ci_rid));
-			}
-			if (kv.value->mat_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->mat_ci_rid));
+			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
 			}
 			if (kv.value->yg_node) {
 				YGNodeFree(kv.value->yg_node);
@@ -135,6 +133,10 @@ AstraUIRootState::~AstraUIRootState() {
 		}
 	}
 	panels.clear();
+	if (debug_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(debug_ci_rid));
+		debug_ci_rid = 0;
+	}
 	if (yg_config) {
 		YGConfigFree(yg_config);
 		yg_config = nullptr;
@@ -187,13 +189,9 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 		focused_panel_id = 0;
 	}
 
-	if (panel->clip_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->clip_ci_rid));
-		panel->clip_ci_rid = 0;
-	}
-	if (panel->mat_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->mat_ci_rid));
-		panel->mat_ci_rid = 0;
+	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
+		panel->own_ci_rid = 0;
 	}
 	if (panel->yg_node) {
 		YGNodeFree(panel->yg_node);
@@ -330,7 +328,11 @@ void AstraUIRootState::step_transitions(float p_dt) {
 				ancestors.push_back({ cur_p->tag, cur_p->id_attr, cur_p->classes, cur_p->state_flags });
 				cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
 			}
-			stylesheet.resolve_style(ancestors, resolved);
+			String bg_image;
+			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image);
+			if (!bg_image.is_empty()) {
+				set_texture_path(p->id, bg_image);
+			}
 			p->target_style = resolved;
 			if (resolved.transition_duration <= 0.001f) {
 				p->style = resolved;
@@ -354,6 +356,7 @@ void AstraUIRootState::step_transitions(float p_dt) {
 				p->style.transform_scale = prev_ts;
 			}
 			sync_yoga_style(p);
+			p->dirty_paint = true;
 			layout_dirty = true;
 			paint_dirty = true;
 		}
@@ -385,6 +388,7 @@ void AstraUIRootState::step_transitions(float p_dt) {
 				p->style.transform_y = p->target_style.transform_y;
 			}
 			if (changed) {
+				p->dirty_paint = true;
 				paint_dirty = true;
 			}
 		}
@@ -426,6 +430,24 @@ void AstraUIRootState::set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id
 	panel->texture_rid_id = p_texture_rid_id;
 	panel->dirty_paint = true;
 	paint_dirty = true;
+}
+
+void AstraUIRootState::set_texture_path(int64_t p_panel_id, const String &p_res_path) {
+	if (p_res_path.is_empty()) {
+		set_texture(p_panel_id, 0);
+		return;
+	}
+	Ref<Texture2D> tex;
+	if (HashMap<String, Ref<Texture2D>>::Iterator it = texture_cache.find(p_res_path)) {
+		tex = it->value;
+	} else {
+		Ref<Resource> res = ResourceLoader::load(p_res_path);
+		tex = res;
+		if (tex.is_valid()) {
+			texture_cache.insert(p_res_path, tex);
+		}
+	}
+	set_texture(p_panel_id, tex.is_valid() ? tex->get_rid().get_id() : 0);
 }
 
 void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
@@ -535,6 +557,7 @@ void AstraUIRootState::compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x
 	if (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) {
 		p_panel->scroll_x = std::clamp(p_panel->scroll_x, 0.0f, std::max(0.0f, p_panel->content_width - p_panel->width));
 		p_panel->scroll_y = std::clamp(p_panel->scroll_y, 0.0f, std::max(0.0f, p_panel->content_height - p_panel->height));
+		p_panel->dirty_paint = true;
 	}
 }
 

@@ -294,6 +294,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, void> DestroyRootFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, float, float, void> RootSetViewportSizeFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, byte*, void> RootSetStylesheetFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetDebugFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> RootGetRootPanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> CreatePanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> DestroyPanelFn;
@@ -305,6 +306,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> PanelClearInlineStyleFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetTextFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetTextureFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetTexturePathFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetMaterialFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, float, float, void> PanelSetScrollFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, UILayoutRect*, int> PanelGetLayoutRectFn;
@@ -348,6 +350,7 @@ internal static unsafe class AstraUINativeAbi
             !NativeLibrary.TryGetExport(lib, "astra_ui_destroy_root", out nint dRoot) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_root_set_viewport_size", out nint setVp) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_root_set_stylesheet", out nint setCss) ||
+            !NativeLibrary.TryGetExport(lib, "astra_ui_root_set_debug", out nint setDbg) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_root_get_root_panel", out nint getRootP) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_create_panel", out nint cPanel) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_destroy_panel", out nint dPanel) ||
@@ -359,6 +362,7 @@ internal static unsafe class AstraUINativeAbi
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_clear_inline_style", out nint clrInline) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_text", out nint setText) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_texture", out nint setTex) ||
+            !NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_texture_path", out nint setTexPath) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_material", out nint setMat) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_scroll", out nint setScroll) ||
             !NativeLibrary.TryGetExport(lib, "astra_ui_panel_get_layout_rect", out nint getRect) ||
@@ -378,6 +382,7 @@ internal static unsafe class AstraUINativeAbi
         DestroyRootFn = (delegate* unmanaged[Cdecl]<long, void>)dRoot;
         RootSetViewportSizeFn = (delegate* unmanaged[Cdecl]<long, float, float, void>)setVp;
         RootSetStylesheetFn = (delegate* unmanaged[Cdecl]<long, byte*, void>)setCss;
+        RootSetDebugFn = (delegate* unmanaged[Cdecl]<long, int, void>)setDbg;
         RootGetRootPanelFn = (delegate* unmanaged[Cdecl]<long, long>)getRootP;
         CreatePanelFn = (delegate* unmanaged[Cdecl]<long, long>)cPanel;
         DestroyPanelFn = (delegate* unmanaged[Cdecl]<long, long, void>)dPanel;
@@ -389,6 +394,7 @@ internal static unsafe class AstraUINativeAbi
         PanelClearInlineStyleFn = (delegate* unmanaged[Cdecl]<long, long, void>)clrInline;
         PanelSetTextFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setText;
         PanelSetTextureFn = (delegate* unmanaged[Cdecl]<long, long, ulong, void>)setTex;
+        PanelSetTexturePathFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setTexPath;
         PanelSetMaterialFn = (delegate* unmanaged[Cdecl]<long, long, ulong, void>)setMat;
         PanelSetScrollFn = (delegate* unmanaged[Cdecl]<long, long, float, float, void>)setScroll;
         PanelGetLayoutRectFn = (delegate* unmanaged[Cdecl]<long, long, UILayoutRect*, int>)getRect;

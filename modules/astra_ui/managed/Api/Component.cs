@@ -123,7 +123,14 @@ public abstract class UIComponent
             panel.ClearInlineStyle();
         }
         panel.IsTextInput = frame.IsTextInput;
-        panel.SetTexture(frame.TextureRidId);
+        if (!string.IsNullOrEmpty(frame.TexturePath))
+        {
+            panel.SetTexturePath(frame.TexturePath);
+        }
+        else if (frame.TextureRidId != 0)
+        {
+            panel.SetTexture(frame.TextureRidId);
+        }
         panel.SetMaterial(frame.MaterialRidId);
         panel.Text = frame.Text;
         panel.OnClick = frame.OnClick;

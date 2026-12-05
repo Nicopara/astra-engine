@@ -212,6 +212,7 @@ ASTRA_UI_API int64_t ASTRA_UI_CALL astra_ui_create_root(uint64_t canvas_item_rid
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_destroy_root(int64_t root_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_viewport_size(int64_t root_id, float width, float height);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_stylesheet(int64_t root_id, const char *utf8_css);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_debug(int64_t root_id, int32_t enabled);
 ASTRA_UI_API int64_t ASTRA_UI_CALL astra_ui_root_get_root_panel(int64_t root_id);
 
 ASTRA_UI_API int64_t ASTRA_UI_CALL astra_ui_create_panel(int64_t root_id);
@@ -225,6 +226,7 @@ ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_style(int64_t root_id, int64_
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_clear_inline_style(int64_t root_id, int64_t panel_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_text(int64_t root_id, int64_t panel_id, const char *utf8_text);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_texture(int64_t root_id, int64_t panel_id, uint64_t texture_rid_id);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_texture_path(int64_t root_id, int64_t panel_id, const char *utf8_res_path);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_material(int64_t root_id, int64_t panel_id, uint64_t material_rid_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_scroll(int64_t root_id, int64_t panel_id, float scroll_x, float scroll_y);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_panel_get_layout_rect(int64_t root_id, int64_t panel_id, AstraUILayoutRect *out_rect);

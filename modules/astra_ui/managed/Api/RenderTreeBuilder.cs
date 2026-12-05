@@ -12,6 +12,7 @@ internal sealed class RenderNodeFrame
     public bool HasInlineStyle;
     public bool IsTextInput;
     public ulong TextureRidId;
+    public string? TexturePath;
     public ulong MaterialRidId;
     public object? Key;
     public UIPanel? Panel;
@@ -81,6 +82,7 @@ public sealed class RenderTreeBuilder
     }
 
     public void SetTexture(ulong textureRidId) => _stack.Peek().TextureRidId = textureRidId;
+    public void SetTexturePath(string? resPath) => _stack.Peek().TexturePath = resPath;
     public void SetMaterial(ulong materialRidId) => _stack.Peek().MaterialRidId = materialRidId;
 
     public void OnClick(Action<UIEventNative> handler) => _stack.Peek().OnClick = handler;

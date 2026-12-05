@@ -27,6 +27,8 @@ struct AstraCSSRule {
 	Vector<AstraCSSRuleSegment> chain; // [0..N-1], last element is target
 	int32_t specificity = 0;
 	int32_t order = 0;
+	float min_vp_width = 0.0f;
+	float max_vp_width = 1e9f;
 	Vector<AstraCSSDecl> declarations;
 };
 
@@ -48,9 +50,11 @@ public:
 	// p_ancestors[0] is the target panel, p_ancestors[1] is its parent, etc.
 	void resolve_style(
 			const Vector<AstraCSSPanelNode> &p_ancestors,
-			AstraUIStyle &r_style) const;
+			float p_viewport_width,
+			AstraUIStyle &r_style,
+			String *r_bg_image = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style);
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

@@ -36,6 +36,7 @@ public:
 	void set_dedicated_hud_viewport(bool p_enabled);
 	bool is_dedicated_hud_viewport() const { return dedicated_hud_viewport; }
 	RID get_hud_texture_rid() const;
+	void set_debug_overlay(bool p_enabled);
 
 	virtual void input(const Ref<InputEvent> &p_event) override;
 };

@@ -46,13 +46,8 @@ void build_rounded_rect_points(const Rect2 &p_rect, const float p_radii[4], Vect
 	add_arc(x + rbl, y + h - rbl, rbl, PI_F * 0.5f, PI_F);
 }
 
-void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_ci, float p_parent_opacity) {
-	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
-		return;
-	}
-
-	float opacity = p_parent_opacity * std::clamp(p_panel->style.opacity, 0.0f, 1.0f);
-	if (opacity <= 0.001f) {
+void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity) {
+	if (!p_panel) {
 		return;
 	}
 
@@ -61,6 +56,27 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		return;
 	}
 
+	RID draw_ci = p_panel->own_ci_rid != 0 ? RID::from_uint64(p_panel->own_ci_rid) : RID();
+	if (!draw_ci.is_valid()) {
+		draw_ci = rs->canvas_item_create();
+		p_panel->own_ci_rid = draw_ci.get_id();
+		p_panel->dirty_paint = true;
+	}
+	rs->canvas_item_set_parent(draw_ci, p_parent_ci);
+	rs->canvas_item_set_draw_index(draw_ci, p_draw_index);
+
+	if (p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
+		rs->canvas_item_set_visible(draw_ci, false);
+		return;
+	}
+
+	float opacity = p_parent_opacity * std::clamp(p_panel->style.opacity, 0.0f, 1.0f);
+	if (opacity <= 0.001f) {
+		rs->canvas_item_set_visible(draw_ci, false);
+		return;
+	}
+	rs->canvas_item_set_visible(draw_ci, true);
+
 	float sc = p_panel->style.transform_scale > 0.01f ? p_panel->style.transform_scale : 1.0f;
 	float w = p_panel->width * sc;
 	float h = p_panel->height * sc;
@@ -68,23 +84,29 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 	float y = p_panel->abs_y + p_panel->style.transform_y + (p_panel->height - h) * 0.5f;
 	Rect2 rect(x, y, w, h);
 
-	RID draw_ci = p_ci;
-	if (p_panel->material_rid_id != 0) {
-		RID mat_rid = RID::from_uint64(p_panel->material_rid_id);
-		if (mat_rid.is_valid()) {
-			RID mci = p_panel->mat_ci_rid != 0 ? RID::from_uint64(p_panel->mat_ci_rid) : RID();
-			if (!mci.is_valid()) {
-				mci = rs->canvas_item_create();
-				p_panel->mat_ci_rid = mci.get_id();
-			}
-			rs->canvas_item_set_parent(mci, p_ci);
-			rs->canvas_item_clear(mci);
-			rs->canvas_item_set_material(mci, mat_rid);
-			draw_ci = mci;
-		}
+	bool rect_changed = (std::abs(x - p_panel->last_paint_x) > 0.05f ||
+			std::abs(y - p_panel->last_paint_y) > 0.05f ||
+			std::abs(w - p_panel->last_paint_w) > 0.05f ||
+			std::abs(h - p_panel->last_paint_h) > 0.05f);
+
+	bool clips = (p_panel->style.overflow != ASTRA_UI_OVERFLOW_VISIBLE && rect.size.x > 0.0f && rect.size.y > 0.0f);
+	rs->canvas_item_set_clip(draw_ci, clips);
+	if (clips) {
+		rs->canvas_item_set_custom_rect(draw_ci, true, rect);
 	}
 
-	if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
+	if (p_panel->dirty_paint || rect_changed) {
+		rs->canvas_item_clear(draw_ci);
+		RID mat_rid = p_panel->material_rid_id != 0 ? RID::from_uint64(p_panel->material_rid_id) : RID();
+		rs->canvas_item_set_material(draw_ci, mat_rid.is_valid() ? mat_rid : RID());
+
+		p_panel->last_paint_x = x;
+		p_panel->last_paint_y = y;
+		p_panel->last_paint_w = w;
+		p_panel->last_paint_h = h;
+		p_panel->dirty_paint = false;
+
+		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
 		// Box shadow (3 soft concentric passes)
 		Color sc_col = to_godot_color(p_panel->style.shadow_color, opacity);
 		if (sc_col.a > 0.001f) {
@@ -102,7 +124,7 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 				build_rounded_rect_points(srect, p_panel->style.border_radius, spts);
 				Vector<Color> scols;
 				scols.push_back(pass_col);
-				rs->canvas_item_add_polygon(p_ci, spts, scols);
+				rs->canvas_item_add_polygon(draw_ci, spts, scols);
 			}
 		}
 
@@ -217,24 +239,32 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 				}
 			}
 		}
-	}
+		} // end rect > 0
+
+		// Scrollbar thumbs on scrollable containers (drawn on draw_ci when dirty)
+		if (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && rect.size.x > 8.0f && rect.size.y > 8.0f) {
+			Color thumb_col(1.0f, 1.0f, 1.0f, 0.32f * opacity);
+			if (p_panel->content_height > p_panel->height + 1.0f) {
+				float ratio = p_panel->height / p_panel->content_height;
+				float thumb_h = std::max(16.0f, rect.size.y * ratio);
+				float max_scroll = p_panel->content_height - p_panel->height;
+				float t = max_scroll > 0.0f ? (p_panel->scroll_y / max_scroll) : 0.0f;
+				float thumb_y = rect.position.y + t * (rect.size.y - thumb_h);
+				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + rect.size.x - 6.0f, thumb_y, 4.0f, thumb_h), thumb_col);
+			}
+			if (p_panel->content_width > p_panel->width + 1.0f) {
+				float ratio = p_panel->width / p_panel->content_width;
+				float thumb_w = std::max(16.0f, rect.size.x * ratio);
+				float max_scroll = p_panel->content_width - p_panel->width;
+				float t = max_scroll > 0.0f ? (p_panel->scroll_x / max_scroll) : 0.0f;
+				float thumb_x = rect.position.x + t * (rect.size.x - thumb_w);
+				rs->canvas_item_add_rect(draw_ci, Rect2(thumb_x, rect.position.y + rect.size.y - 6.0f, thumb_w, 4.0f), thumb_col);
+			}
+		}
+	} // end if dirty_paint || rect_changed
 
 	if (p_panel->children.is_empty()) {
 		return;
-	}
-
-	RID child_ci = p_ci;
-	if (p_panel->style.overflow != ASTRA_UI_OVERFLOW_VISIBLE && rect.size.x > 0.0f && rect.size.y > 0.0f) {
-		RID clip_rid = p_panel->clip_ci_rid != 0 ? RID::from_uint64(p_panel->clip_ci_rid) : RID();
-		if (!clip_rid.is_valid()) {
-			clip_rid = rs->canvas_item_create();
-			p_panel->clip_ci_rid = clip_rid.get_id();
-		}
-		rs->canvas_item_set_parent(clip_rid, p_ci);
-		rs->canvas_item_clear(clip_rid);
-		rs->canvas_item_set_clip(clip_rid, true);
-		rs->canvas_item_set_custom_rect(clip_rid, true, rect);
-		child_ci = clip_rid;
 	}
 
 	Vector<AstraUIPanel *> ordered;
@@ -252,28 +282,7 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 	});
 
 	for (int i = 0; i < count; ++i) {
-		draw_panel_recursive(p_root, ordered[i], child_ci, opacity);
-	}
-
-	// Scrollbar thumbs on scrollable containers
-	if (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && rect.size.x > 8.0f && rect.size.y > 8.0f) {
-		Color thumb_col(1.0f, 1.0f, 1.0f, 0.32f * opacity);
-		if (p_panel->content_height > p_panel->height + 1.0f) {
-			float ratio = p_panel->height / p_panel->content_height;
-			float thumb_h = std::max(16.0f, rect.size.y * ratio);
-			float max_scroll = p_panel->content_height - p_panel->height;
-			float t = max_scroll > 0.0f ? (p_panel->scroll_y / max_scroll) : 0.0f;
-			float thumb_y = rect.position.y + t * (rect.size.y - thumb_h);
-			rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + rect.size.x - 6.0f, thumb_y, 4.0f, thumb_h), thumb_col);
-		}
-		if (p_panel->content_width > p_panel->width + 1.0f) {
-			float ratio = p_panel->width / p_panel->content_width;
-			float thumb_w = std::max(16.0f, rect.size.x * ratio);
-			float max_scroll = p_panel->content_width - p_panel->width;
-			float t = max_scroll > 0.0f ? (p_panel->scroll_x / max_scroll) : 0.0f;
-			float thumb_x = rect.position.x + t * (rect.size.x - thumb_w);
-			rs->canvas_item_add_rect(draw_ci, Rect2(thumb_x, rect.position.y + rect.size.y - 6.0f, thumb_w, 4.0f), thumb_col);
-		}
+		draw_panel_recursive(p_root, ordered[i], draw_ci, i, opacity);
 	}
 }
 
@@ -292,10 +301,42 @@ void AstraUIRenderer::render(AstraUIRootState *p_root) {
 		return;
 	}
 
-	rs->canvas_item_clear(ci);
 	AstraUIPanel *root_panel = p_root->get_panel(p_root->root_panel_id);
 	if (root_panel) {
-		draw_panel_recursive(p_root, root_panel, ci, 1.0f);
+		draw_panel_recursive(p_root, root_panel, ci, 0, 1.0f);
 	}
+
+	if (p_root->debug_overlay) {
+		RID dci = p_root->debug_ci_rid != 0 ? RID::from_uint64(p_root->debug_ci_rid) : RID();
+		if (!dci.is_valid()) {
+			dci = rs->canvas_item_create();
+			p_root->debug_ci_rid = dci.get_id();
+		}
+		rs->canvas_item_set_parent(dci, ci);
+		rs->canvas_item_set_draw_index(dci, 999999);
+		rs->canvas_item_set_visible(dci, true);
+		rs->canvas_item_clear(dci);
+
+		const AstraUIPanel *hov = p_root->get_panel(p_root->hovered_panel_id);
+		if (hov && hov->width > 0.0f && hov->height > 0.0f) {
+			Rect2 r(hov->abs_x, hov->abs_y, hov->width, hov->height);
+			rs->canvas_item_add_rect(dci, r, Color(0.22f, 0.74f, 0.97f, 0.22f));
+			rs->canvas_item_add_rect(dci, Rect2(r.position.x, r.position.y, r.size.x, 1.5f), Color(0.22f, 0.74f, 0.97f, 0.95f));
+			rs->canvas_item_add_rect(dci, Rect2(r.position.x, r.position.y + r.size.y - 1.5f, r.size.x, 1.5f), Color(0.22f, 0.74f, 0.97f, 0.95f));
+			if (ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+				Ref<Font> font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+				if (font.is_valid()) {
+					String label = (hov->tag.is_empty() ? String("panel") : hov->tag) +
+							(hov->id_attr.is_empty() ? String() : String("#") + hov->id_attr) +
+							" (" + itos(static_cast<int>(hov->width)) + "x" + itos(static_cast<int>(hov->height)) + ")";
+					Vector2 tip(r.position.x, std::max(14.0f, r.position.y - 4.0f));
+					font->draw_string(dci, tip, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, 13, Color(0.95f, 0.98f, 1.0f, 1.0f));
+				}
+			}
+		}
+	} else if (p_root->debug_ci_rid != 0) {
+		rs->canvas_item_set_visible(RID::from_uint64(p_root->debug_ci_rid), false);
+	}
+
 	p_root->paint_dirty = false;
 }

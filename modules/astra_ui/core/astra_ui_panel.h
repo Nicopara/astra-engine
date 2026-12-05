@@ -6,6 +6,7 @@
 #include "core/string/ustring.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/vector.h"
+#include "scene/resources/texture.h"
 
 #include <yoga/Yoga.h>
 
@@ -24,10 +25,13 @@ struct AstraUIPanel {
 	bool dirty_style = false;
 
 	Vector<int64_t> children;
-	uint64_t clip_ci_rid = 0;
-	uint64_t mat_ci_rid = 0;
+	uint64_t own_ci_rid = 0;
 	uint64_t texture_rid_id = 0;
 	uint64_t material_rid_id = 0;
+	float last_paint_x = -1.0f;
+	float last_paint_y = -1.0f;
+	float last_paint_w = -1.0f;
+	float last_paint_h = -1.0f;
 
 	// Computed layout in root space
 	float abs_x = 0.0f;
@@ -57,6 +61,8 @@ public:
 
 	bool layout_dirty = true;
 	bool paint_dirty = true;
+	bool debug_overlay = false;
+	uint64_t debug_ci_rid = 0;
 
 	int64_t hovered_panel_id = 0;
 	int64_t active_panel_id = 0;
@@ -66,6 +72,7 @@ public:
 	float drag_scroll_start_offset_y = 0.0f;
 
 	HashMap<int64_t, AstraUIPanel *> panels;
+	HashMap<String, Ref<Texture2D>> texture_cache;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
 
@@ -85,6 +92,7 @@ public:
 	void clear_inline_style(int64_t p_panel_id);
 	void set_text(int64_t p_panel_id, const String &p_text);
 	void set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id);
+	void set_texture_path(int64_t p_panel_id, const String &p_res_path);
 	void set_material(int64_t p_panel_id, uint64_t p_material_rid_id);
 	void set_scroll(int64_t p_panel_id, float p_scroll_x, float p_scroll_y);
 

@@ -94,6 +94,11 @@ void ASTRA_UI_CALL astra_ui_root_set_viewport_size(int64_t root_id, float width,
 	}
 	state->viewport_width = std::max(1.0f, width);
 	state->viewport_height = std::max(1.0f, height);
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : state->panels) {
+		if (kv.value && !kv.value->has_inline_style && kv.key != state->root_panel_id) {
+			kv.value->dirty_style = true;
+		}
+	}
 	if (AstraUIPanel *root_panel = state->get_panel(state->root_panel_id)) {
 		AstraUIStyle s = root_panel->style;
 		s.width = { state->viewport_width, ASTRA_UI_UNIT_PX };
@@ -142,6 +147,13 @@ void ASTRA_UI_CALL astra_ui_root_set_stylesheet(int64_t root_id, const char *utf
 	}
 }
 
+void ASTRA_UI_CALL astra_ui_root_set_debug(int64_t root_id, int32_t enabled) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->debug_overlay = (enabled != 0);
+		state->paint_dirty = true;
+	}
+}
+
 void ASTRA_UI_CALL astra_ui_panel_set_meta(int64_t root_id, int64_t panel_id, const char *tag, const char *id_attr, const char *classes_space_sep) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_panel_meta(
@@ -177,6 +189,12 @@ void ASTRA_UI_CALL astra_ui_panel_set_text(int64_t root_id, int64_t panel_id, co
 void ASTRA_UI_CALL astra_ui_panel_set_texture(int64_t root_id, int64_t panel_id, uint64_t texture_rid_id) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_texture(panel_id, texture_rid_id);
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_panel_set_texture_path(int64_t root_id, int64_t panel_id, const char *utf8_res_path) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_texture_path(panel_id, utf8_res_path ? String::utf8(utf8_res_path) : String());
 	}
 }
 

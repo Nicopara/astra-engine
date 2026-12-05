@@ -437,6 +437,17 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 sb.Append("        __b.SetClass(\"").Append(EscapeString(classVal)).AppendLine("\");");
             }
         }
+        if (attrs.TryGetValue("src", out string? srcVal))
+        {
+            if (srcVal.StartsWith("@"))
+            {
+                sb.Append("        __b.SetTexturePath(").Append(srcVal.Substring(1)).AppendLine(");");
+            }
+            else
+            {
+                sb.Append("        __b.SetTexturePath(\"").Append(EscapeString(srcVal)).AppendLine("\");");
+            }
+        }
         if (attrs.TryGetValue("@bind", out string? bindProp))
         {
             sb.Append("        __b.SetText(").Append(bindProp).AppendLine(");");

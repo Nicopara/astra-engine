@@ -182,7 +182,10 @@ bool simple_matches(const AstraCSSSimpleSelector &p_sel, const AstraCSSPanelNode
 	return true;
 }
 
-bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p_ancestors) {
+bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p_ancestors, float p_viewport_width) {
+	if (p_viewport_width < p_rule.min_vp_width || p_viewport_width > p_rule.max_vp_width) {
+		return false;
+	}
 	if (p_rule.chain.is_empty() || p_ancestors.is_empty()) {
 		return false;
 	}
@@ -222,33 +225,58 @@ bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p
 	return true;
 }
 
-} // namespace
-
-void AstraUIStyleSheet::clear() {
-	variables.clear();
-	rules.clear();
-}
-
-void AstraUIStyleSheet::parse(const String &p_css) {
-	clear();
-	String clean = strip_comments(p_css);
-	int len = clean.length();
+void parse_css_block(
+		const String &p_clean,
+		float p_min_vp,
+		float p_max_vp,
+		int32_t &r_order,
+		HashMap<String, String> &r_vars,
+		Vector<AstraCSSRule> &r_rules) {
+	int len = p_clean.length();
 	int i = 0;
-	int32_t order = 0;
 
 	while (i < len) {
-		int open = clean.find_char('{', i);
+		int open = p_clean.find_char('{', i);
 		if (open < 0) {
 			break;
 		}
-		int close = clean.find_char('}', open + 1);
-		if (close < 0) {
+		String sel_block = p_clean.substr(i, open - i).strip_edges();
+
+		// Find matching '}' supporting nested @media blocks
+		int depth = 1;
+		int close = open + 1;
+		while (close < len && depth > 0) {
+			if (p_clean[close] == '{') depth++;
+			else if (p_clean[close] == '}') depth--;
+			if (depth > 0) close++;
+		}
+		if (depth != 0) {
 			break;
 		}
 
-		String sel_block = clean.substr(i, open - i).strip_edges();
-		String body = clean.substr(open + 1, close - open - 1);
+		String body = p_clean.substr(open + 1, close - open - 1);
 		i = close + 1;
+
+		if (sel_block.to_lower().begins_with("@media")) {
+			float min_w = p_min_vp;
+			float max_w = p_max_vp;
+			int lp = sel_block.find_char('(');
+			int rp = sel_block.find_char(')');
+			if (lp >= 0 && rp > lp) {
+				String cond = sel_block.substr(lp + 1, rp - lp - 1).to_lower();
+				int col = cond.find_char(':');
+				if (col > 0) {
+					String k = cond.substr(0, col).strip_edges();
+					float px = 0.0f;
+					if (parse_px_float(cond.substr(col + 1), px)) {
+						if (k == "min-width") min_w = std::max(min_w, px);
+						else if (k == "max-width") max_w = std::min(max_w, px);
+					}
+				}
+			}
+			parse_css_block(body, min_w, max_w, r_order, r_vars, r_rules);
+			continue;
+		}
 
 		Vector<AstraCSSDecl> decls;
 		Vector<String> lines = body.split(";", false);
@@ -260,7 +288,7 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 			String prop = raw_decl.substr(0, colon).strip_edges();
 			String val = raw_decl.substr(colon + 1).strip_edges();
 			if (prop.begins_with("--")) {
-				variables.insert(prop, val);
+				r_vars.insert(prop, val);
 			} else {
 				decls.push_back({ prop.to_lower(), val });
 			}
@@ -272,19 +300,37 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 
 		Vector<String> selectors = sel_block.split(",", false);
 		for (const String &sel : selectors) {
-			AstraCSSRule rule = parse_single_selector(sel, order++);
+			AstraCSSRule rule = parse_single_selector(sel, r_order++);
+			rule.min_vp_width = p_min_vp;
+			rule.max_vp_width = p_max_vp;
 			rule.declarations = decls;
-			rules.push_back(rule);
+			r_rules.push_back(rule);
 		}
 	}
 }
 
+} // namespace
+
+void AstraUIStyleSheet::clear() {
+	variables.clear();
+	rules.clear();
+}
+
+void AstraUIStyleSheet::parse(const String &p_css) {
+	clear();
+	String clean = strip_comments(p_css);
+	int32_t order = 0;
+	parse_css_block(clean, 0.0f, 1e9f, order, variables, rules);
+}
+
 void AstraUIStyleSheet::resolve_style(
 		const Vector<AstraCSSPanelNode> &p_ancestors,
-		AstraUIStyle &r_style) const {
+		float p_viewport_width,
+		AstraUIStyle &r_style,
+		String *r_bg_image) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
-		if (rule_matches(rules[i], p_ancestors)) {
+		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
 			matched.push_back(&rules[i]);
 		}
 	}
@@ -299,7 +345,7 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style);
+			apply_declaration(d.property, d.value, variables, r_style, r_bg_image);
 		}
 	}
 }
@@ -368,9 +414,20 @@ bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
 	return false;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style) {
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image) {
 	String v = resolve_vars(p_val, p_vars);
 	String vl = v.to_lower();
+
+	if (p_prop == "background-image" && r_bg_image) {
+		if (vl.begins_with("url(") && vl.ends_with(")")) {
+			String inner = v.substr(4, v.length() - 5).strip_edges();
+			if ((inner.begins_with("\"") && inner.ends_with("\"")) || (inner.begins_with("'") && inner.ends_with("'"))) {
+				inner = inner.substr(1, inner.length() - 2);
+			}
+			*r_bg_image = inner;
+			return true;
+		}
+	}
 
 	if (p_prop == "display") {
 		r_style.display = (vl == "none") ? ASTRA_UI_DISPLAY_NONE : ASTRA_UI_DISPLAY_FLEX;

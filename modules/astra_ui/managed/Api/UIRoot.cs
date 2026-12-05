@@ -77,6 +77,17 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void SetDebugOverlay(bool enabled)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetDebugFn != null)
+            {
+                AstraUINativeAbi.RootSetDebugFn(_nativeRootId, enabled ? 1 : 0);
+            }
+        }
+    }
+
     public UIPanel CreatePanel()
     {
         long id = 0;

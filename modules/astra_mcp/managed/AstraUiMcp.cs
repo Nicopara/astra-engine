@@ -276,6 +276,27 @@ public static class AstraUiMcp
             category: "ui",
             tags: new[] { "ui", "astra_ui", "input", "keyboard" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "ui_set_debug",
+            "Toggle the live Astra.UI box-model debug overlay on an active UIRoot.",
+            Schema(new JsonObject
+            {
+                ["rootId"] = Prop("integer", "Optional nativeRootId"),
+                ["enabled"] = Prop("boolean", "Enable or disable box-model overlay"),
+            }, "enabled"),
+            args =>
+            {
+                UIRoot? root = ResolveRoot(args);
+                if (root == null) return AstraMcpToolResult.Complete(Err("No active UIRoot found."));
+                bool enabled = args["enabled"]?.GetValue<bool>() ?? false;
+                root.SetDebugOverlay(enabled);
+                root.Tick(0.016f);
+                return AstraMcpToolResult.Complete(Ok(o => o["debugOverlay"] = enabled));
+            },
+            category: "ui",
+            tags: new[] { "ui", "astra_ui", "debug", "layout" }
+        ));
     }
 
     private static UIRoot? ResolveRoot(JsonObject args)
