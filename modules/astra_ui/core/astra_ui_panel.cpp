@@ -3,6 +3,7 @@
 #include "core/io/resource_loader.h"
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
+#include "servers/display/display_server.h"
 #include "servers/rendering/rendering_server.h"
 
 #include <algorithm>
@@ -344,6 +345,22 @@ void AstraUIRootState::step_transitions(float p_dt) {
 			p->dirty_style = false;
 			AstraUIStyle resolved{};
 			astra_ui_style_default(&resolved);
+			if (p->tag == "p" || p->tag == "span" || p->tag == "b" || p->tag == "strong" || p->tag == "em") {
+				if (p->tag == "span" || !p->children.is_empty()) {
+					resolved.flex_direction = ASTRA_UI_FLEX_ROW;
+					resolved.flex_wrap = ASTRA_UI_WRAP_WRAP;
+					resolved.align_items = ASTRA_UI_ALIGN_BASELINE;
+				}
+				if (AstraUIPanel *parent = p->parent_id != 0 ? get_panel(p->parent_id) : nullptr) {
+					if (parent->id != root_panel_id) {
+						resolved.text_color = parent->style.text_color;
+						resolved.font_size = parent->style.font_size;
+						if (p->font_path.is_empty() && !parent->font_path.is_empty()) {
+							set_font_path(p->id, parent->font_path);
+						}
+					}
+				}
+			}
 			Vector<AstraCSSPanelNode> ancestors;
 			const AstraUIPanel *cur_p = p;
 			while (cur_p) {
@@ -351,9 +368,15 @@ void AstraUIRootState::step_transitions(float p_dt) {
 				cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
 			}
 			String bg_image;
-			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image);
+			String font_path;
+			AstraGridDef grid_def;
+			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def);
+			p->grid = grid_def;
 			if (!bg_image.is_empty()) {
 				set_texture_path(p->id, bg_image);
+			}
+			if (!font_path.is_empty()) {
+				set_font_path(p->id, font_path);
 			}
 			p->target_style = resolved;
 			if (resolved.transition_duration <= 0.001f) {
@@ -472,6 +495,23 @@ void AstraUIRootState::set_texture_path(int64_t p_panel_id, const String &p_res_
 	set_texture(p_panel_id, tex.is_valid() ? tex->get_rid().get_id() : 0);
 }
 
+void AstraUIRootState::set_font_path(int64_t p_panel_id, const String &p_res_path) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel || panel->font_path == p_res_path) {
+		return;
+	}
+	if (!p_res_path.is_empty() && !font_cache.has(p_res_path)) {
+		Ref<Resource> res = ResourceLoader::load(p_res_path);
+		Ref<Font> fnt = res;
+		if (fnt.is_valid()) {
+			font_cache.insert(p_res_path, fnt);
+		}
+	}
+	panel->font_path = p_res_path;
+	panel->dirty_paint = true;
+	paint_dirty = true;
+}
+
 void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
 	if (!panel || panel->material_rid_id == p_material_rid_id) {
@@ -562,16 +602,107 @@ void AstraUIRootState::compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x
 	float child_sx = (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) ? p_panel->scroll_x : 0.0f;
 	float child_sy = (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) ? p_panel->scroll_y : 0.0f;
 
-	for (int64_t child_id : p_panel->children) {
-		AstraUIPanel *child = get_panel(child_id);
-		if (!child || child->style.display == ASTRA_UI_DISPLAY_NONE) {
-			continue;
+	if (p_panel->grid.is_grid && !p_panel->grid.columns.is_empty()) {
+		float pad_l = (p_panel->style.padding[0].unit == ASTRA_UI_UNIT_PX) ? p_panel->style.padding[0].value : 0.0f;
+		float pad_t = (p_panel->style.padding[1].unit == ASTRA_UI_UNIT_PX) ? p_panel->style.padding[1].value : 0.0f;
+		float pad_r = (p_panel->style.padding[2].unit == ASTRA_UI_UNIT_PX) ? p_panel->style.padding[2].value : 0.0f;
+		int cols = p_panel->grid.columns.size();
+		float gx = p_panel->grid.gap_x;
+		float gy = p_panel->grid.gap_y;
+		float avail_w = std::max(0.0f, p_panel->width - pad_l - pad_r - gx * static_cast<float>(MAX(0, cols - 1)));
+
+		Vector<float> col_widths;
+		col_widths.resize(cols);
+		float used_w = 0.0f;
+		float total_fr = 0.0f;
+		Vector<float> fr_vals;
+		fr_vals.resize(cols);
+		for (int c = 0; c < cols; ++c) {
+			String tr = p_panel->grid.columns[c].strip_edges().to_lower();
+			fr_vals.write[c] = 0.0f;
+			if (tr.ends_with("fr")) {
+				fr_vals.write[c] = MAX(0.01f, static_cast<float>(tr.substr(0, tr.length() - 2).to_float()));
+				total_fr += fr_vals[c];
+				col_widths.write[c] = 0.0f;
+			} else if (tr.ends_with("%")) {
+				col_widths.write[c] = avail_w * (static_cast<float>(tr.substr(0, tr.length() - 1).to_float()) / 100.0f);
+				used_w += col_widths[c];
+			} else if (tr.ends_with("px")) {
+				col_widths.write[c] = static_cast<float>(tr.substr(0, tr.length() - 2).to_float());
+				used_w += col_widths[c];
+			} else {
+				fr_vals.write[c] = 1.0f;
+				total_fr += 1.0f;
+				col_widths.write[c] = 0.0f;
+			}
 		}
-		compute_abs_rects(child, p_panel->abs_x, p_panel->abs_y, child_sx, child_sy);
-		float cr = YGNodeLayoutGetLeft(child->yg_node) + child->width;
-		float cb = YGNodeLayoutGetTop(child->yg_node) + child->height;
-		max_right = std::max(max_right, cr);
-		max_bottom = std::max(max_bottom, cb);
+		float rem_w = std::max(0.0f, avail_w - used_w);
+		if (total_fr > 0.0f) {
+			for (int c = 0; c < cols; ++c) {
+				if (fr_vals[c] > 0.0f) {
+					col_widths.write[c] = rem_w * (fr_vals[c] / total_fr);
+				}
+			}
+		}
+
+		Vector<AstraUIPanel *> vis_children;
+		for (int64_t child_id : p_panel->children) {
+			AstraUIPanel *child = get_panel(child_id);
+			if (child && child->style.display != ASTRA_UI_DISPLAY_NONE) {
+				vis_children.push_back(child);
+			}
+		}
+
+		int rows = (vis_children.size() + cols - 1) / cols;
+		Vector<float> row_heights;
+		row_heights.resize(rows);
+		for (int r = 0; r < rows; ++r) {
+			float rh = 0.0f;
+			if (r < p_panel->grid.rows.size()) {
+				String rt = p_panel->grid.rows[r].strip_edges().to_lower();
+				if (rt.ends_with("px")) {
+					rh = static_cast<float>(rt.substr(0, rt.length() - 2).to_float());
+				}
+			}
+			for (int c = 0; c < cols; ++c) {
+				int idx = r * cols + c;
+				if (idx >= vis_children.size()) break;
+				AstraUIPanel *ch = vis_children[idx];
+				YGNodeCalculateLayout(ch->yg_node, col_widths[c], YGUndefined, YGDirectionLTR);
+				rh = std::max(rh, YGNodeLayoutGetHeight(ch->yg_node));
+			}
+			row_heights.write[r] = rh;
+		}
+
+		float cur_y = pad_t;
+		for (int r = 0; r < rows; ++r) {
+			float cur_x = pad_l;
+			for (int c = 0; c < cols; ++c) {
+				int idx = r * cols + c;
+				if (idx >= vis_children.size()) break;
+				AstraUIPanel *ch = vis_children[idx];
+				YGNodeCalculateLayout(ch->yg_node, col_widths[c], row_heights[r], YGDirectionLTR);
+				compute_abs_rects(ch, p_panel->abs_x + cur_x - YGNodeLayoutGetLeft(ch->yg_node), p_panel->abs_y + cur_y - YGNodeLayoutGetTop(ch->yg_node), child_sx, child_sy);
+				ch->width = col_widths[c];
+				ch->height = std::max(ch->height, row_heights[r]);
+				max_right = std::max(max_right, cur_x + ch->width);
+				max_bottom = std::max(max_bottom, cur_y + ch->height);
+				cur_x += col_widths[c] + gx;
+			}
+			cur_y += row_heights[r] + gy;
+		}
+	} else {
+		for (int64_t child_id : p_panel->children) {
+			AstraUIPanel *child = get_panel(child_id);
+			if (!child || child->style.display == ASTRA_UI_DISPLAY_NONE) {
+				continue;
+			}
+			compute_abs_rects(child, p_panel->abs_x, p_panel->abs_y, child_sx, child_sy);
+			float cr = YGNodeLayoutGetLeft(child->yg_node) + child->width;
+			float cb = YGNodeLayoutGetTop(child->yg_node) + child->height;
+			max_right = std::max(max_right, cr);
+			max_bottom = std::max(max_bottom, cb);
+		}
 	}
 
 	p_panel->content_width = max_right;
@@ -698,6 +829,20 @@ void AstraUIRootState::set_focused_panel(int64_t p_new_id) {
 		if (AstraUIPanel *new_p = get_panel(focused_panel_id)) {
 			new_p->state_flags |= ASTRA_UI_STATE_FOCUSED;
 			new_p->dirty_style = true;
+			if (tts_on_focus) {
+				if (DisplayServer *ds = DisplayServer::get_singleton()) {
+					String spoken = !new_p->aria_label.is_empty() ? new_p->aria_label : new_p->text;
+					if (!spoken.is_empty()) {
+						if (!new_p->role.is_empty()) {
+							spoken = new_p->role + ", " + spoken;
+						}
+						PackedStringArray voices = ds->tts_get_voices_for_language("en");
+						if (!voices.is_empty()) {
+							ds->tts_speak(spoken, voices[0], 60, 1.0f, 1.0f, 0, true);
+						}
+					}
+				}
+			}
 		}
 		push_event(ASTRA_UI_EVENT_FOCUS, focused_panel_id);
 	}

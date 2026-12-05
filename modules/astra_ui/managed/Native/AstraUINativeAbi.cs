@@ -298,6 +298,8 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, byte*, byte*, void> RootSetCssVarFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, void> RootClearCssVarsFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> RootFocusPanelFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetA11yTtsFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, byte*, void> PanelSetA11yFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> RootGetRootPanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> CreatePanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> DestroyPanelFn;
@@ -310,6 +312,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetTextFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetTextureFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetTexturePathFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetFontPathFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetMaterialFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, float, float, void> PanelSetScrollFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, int, int, void> PanelSetCaretFn;
@@ -418,6 +421,12 @@ internal static unsafe class AstraUINativeAbi
 
         if (NativeLibrary.TryGetExport(lib, "astra_ui_root_focus_panel", out nint focusPanel))
             RootFocusPanelFn = (delegate* unmanaged[Cdecl]<long, long, void>)focusPanel;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_set_a11y_tts", out nint setA11yTts))
+            RootSetA11yTtsFn = (delegate* unmanaged[Cdecl]<long, int, void>)setA11yTts;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_a11y", out nint setA11y))
+            PanelSetA11yFn = (delegate* unmanaged[Cdecl]<long, long, byte*, byte*, void>)setA11y;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_font_path", out nint setFontPath))
+            PanelSetFontPathFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setFontPath;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_caret", out nint setCaret))
             PanelSetCaretFn = (delegate* unmanaged[Cdecl]<long, long, int, int, void>)setCaret;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_clipboard_set", out nint cbSet))

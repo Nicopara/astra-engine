@@ -270,6 +270,7 @@ void parse_css_block(
 		float p_max_vp,
 		int32_t &r_order,
 		HashMap<String, String> &r_vars,
+		HashMap<String, String> &r_fonts,
 		Vector<AstraCSSRule> &r_rules) {
 	int len = p_clean.length();
 	int i = 0;
@@ -313,7 +314,37 @@ void parse_css_block(
 					}
 				}
 			}
-			parse_css_block(body, min_w, max_w, r_order, r_vars, r_rules);
+			parse_css_block(body, min_w, max_w, r_order, r_vars, r_fonts, r_rules);
+			continue;
+		}
+
+		if (sel_block.to_lower() == "@font-face") {
+			String fam;
+			String src_path;
+			Vector<String> lines = body.split(";", false);
+			for (const String &raw_decl : lines) {
+				int colon = raw_decl.find_char(':');
+				if (colon <= 0) continue;
+				String prop = raw_decl.substr(0, colon).strip_edges().to_lower();
+				String val = raw_decl.substr(colon + 1).strip_edges();
+				if (prop == "font-family") {
+					fam = val;
+					if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
+						fam = fam.substr(1, fam.length() - 2);
+					}
+				} else if (prop == "src") {
+					String vl = val.to_lower();
+					if (vl.begins_with("url(") && vl.ends_with(")")) {
+						src_path = val.substr(4, val.length() - 5).strip_edges();
+						if ((src_path.begins_with("\"") && src_path.ends_with("\"")) || (src_path.begins_with("'") && src_path.ends_with("'"))) {
+							src_path = src_path.substr(1, src_path.length() - 2);
+						}
+					}
+				}
+			}
+			if (!fam.is_empty() && !src_path.is_empty()) {
+				r_fonts.insert(fam.to_lower(), src_path);
+			}
 			continue;
 		}
 
@@ -352,6 +383,7 @@ void parse_css_block(
 
 void AstraUIStyleSheet::clear() {
 	variables.clear();
+	font_faces.clear();
 	rules.clear();
 }
 
@@ -359,7 +391,7 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 	clear();
 	String clean = strip_comments(p_css);
 	int32_t order = 0;
-	parse_css_block(clean, 0.0f, 1e9f, order, variables, rules);
+	parse_css_block(clean, 0.0f, 1e9f, order, variables, font_faces, rules);
 }
 
 void AstraUIStyleSheet::resolve_style(
@@ -367,7 +399,9 @@ void AstraUIStyleSheet::resolve_style(
 		float p_viewport_width,
 		AstraUIStyle &r_style,
 		String *r_bg_image,
-		const HashMap<String, String> *p_var_overrides) const {
+		const HashMap<String, String> *p_var_overrides,
+		String *r_font_path,
+		AstraGridDef *r_grid) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -385,7 +419,7 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides);
+			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid);
 		}
 	}
 }
@@ -454,9 +488,87 @@ bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
 	return false;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides) {
+static Vector<String> parse_grid_tracks(const String &p_val) {
+	Vector<String> out;
+	String s = p_val.strip_edges();
+	int i = 0;
+	while (i < s.length()) {
+		while (i < s.length() && (s[i] == ' ' || s[i] == '\t')) i++;
+		if (i >= s.length()) break;
+		if (s.substr(i).to_lower().begins_with("repeat(")) {
+			int open = i + 7;
+			int close = s.find_char(')', open);
+			if (close > open) {
+				String inner = s.substr(open, close - open);
+				int comma = inner.find_char(',');
+				if (comma > 0) {
+					int count = MAX(1, inner.substr(0, comma).strip_edges().to_int());
+					String track = inner.substr(comma + 1).strip_edges();
+					for (int k = 0; k < count; ++k) {
+						out.push_back(track);
+					}
+				}
+				i = close + 1;
+				continue;
+			}
+		}
+		int next_ws = i;
+		while (next_ws < s.length() && s[next_ws] != ' ' && s[next_ws] != '\t') next_ws++;
+		out.push_back(s.substr(i, next_ws - i));
+		i = next_ws;
+	}
+	return out;
+}
+
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
+
+	if (r_grid) {
+		if (p_prop == "display" && vl == "grid") {
+			r_grid->is_grid = true;
+			r_style.display = ASTRA_UI_DISPLAY_FLEX;
+			return true;
+		}
+		if (p_prop == "grid-template-columns") {
+			r_grid->columns = parse_grid_tracks(v);
+			return true;
+		}
+		if (p_prop == "grid-template-rows") {
+			r_grid->rows = parse_grid_tracks(v);
+			return true;
+		}
+		if (p_prop == "grid-gap" || p_prop == "gap") {
+			Vector<String> parts = split_ws(vl);
+			float g0 = 0.0f;
+			if (!parts.is_empty() && parse_px_float(parts[0], g0)) {
+				float g1 = g0;
+				if (parts.size() >= 2) parse_px_float(parts[1], g1);
+				r_grid->gap_y = g0;
+				r_grid->gap_x = g1;
+				r_style.gap_row = g0;
+				r_style.gap_column = g1;
+				return true;
+			}
+		}
+	}
+
+	if (p_prop == "font-family" && r_font_path) {
+		String fam = v.strip_edges();
+		if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
+			fam = fam.substr(1, fam.length() - 2);
+		}
+		if (p_fonts) {
+			if (const HashMap<String, String>::ConstIterator fit = p_fonts->find(fam.to_lower())) {
+				*r_font_path = fit->value;
+				return true;
+			}
+		}
+		if (fam.begins_with("res://") || fam.begins_with("user://")) {
+			*r_font_path = fam;
+			return true;
+		}
+	}
 
 	if (p_prop == "background-image" && r_bg_image) {
 		if (vl.begins_with("url(") && vl.ends_with(")")) {

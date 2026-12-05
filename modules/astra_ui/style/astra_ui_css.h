@@ -32,6 +32,14 @@ struct AstraCSSRule {
 	Vector<AstraCSSDecl> declarations;
 };
 
+struct AstraGridDef {
+	bool is_grid = false;
+	Vector<String> columns;
+	Vector<String> rows;
+	float gap_x = 0.0f;
+	float gap_y = 0.0f;
+};
+
 struct AstraCSSPanelNode {
 	String tag;
 	String id_attr;
@@ -42,6 +50,7 @@ struct AstraCSSPanelNode {
 class AstraUIStyleSheet {
 public:
 	HashMap<String, String> variables;
+	HashMap<String, String> font_faces;
 	Vector<AstraCSSRule> rules;
 
 	void parse(const String &p_css);
@@ -53,9 +62,11 @@ public:
 			float p_viewport_width,
 			AstraUIStyle &r_style,
 			String *r_bg_image = nullptr,
-			const HashMap<String, String> *p_var_overrides = nullptr) const;
+			const HashMap<String, String> *p_var_overrides = nullptr,
+			String *r_font_path = nullptr,
+			AstraGridDef *r_grid = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr);
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

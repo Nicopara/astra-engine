@@ -382,6 +382,8 @@ public static class AstraUiMcp
             ["id"] = panel.IdAttr,
             ["classes"] = panel.Classes,
             ["text"] = panel.Text,
+            ["role"] = panel.Role,
+            ["ariaLabel"] = panel.AriaLabel,
             ["rect"] = new JsonObject
             {
                 ["x"] = Math.Round(rect.X, 1),

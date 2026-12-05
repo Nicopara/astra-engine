@@ -132,6 +132,10 @@ public abstract class UIComponent
             panel.SetTexture(frame.TextureRidId);
         }
         panel.SetMaterial(frame.MaterialRidId);
+        if (!string.IsNullOrEmpty(frame.Role) || !string.IsNullOrEmpty(frame.AriaLabel) || !string.IsNullOrEmpty(panel.Role) || !string.IsNullOrEmpty(panel.AriaLabel))
+        {
+            panel.SetA11y(frame.Role, frame.AriaLabel);
+        }
         panel.Text = frame.Text;
         panel.OnClick = frame.OnClick;
         panel.OnPointerEnter = frame.OnPointerEnter;

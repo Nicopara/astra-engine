@@ -271,18 +271,27 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 {
                     // Collect inline text or nested elements until </tag>
                     var textBuf = new StringBuilder();
+                    bool hasChildren = false;
                     while (i < end)
                     {
                         if (s[i] == '<' && i + 1 < end && s[i + 1] == '/')
                         {
-                            FlushText(textBuf, sb);
+                            if (hasChildren)
+                            {
+                                FlushInlineTextSpan(textBuf, sb, ref seq);
+                            }
+                            else
+                            {
+                                FlushText(textBuf, sb);
+                            }
                             int closeGt = s.IndexOf('>', i);
                             i = closeGt >= 0 ? closeGt + 1 : end;
                             break;
                         }
                         if (s[i] == '<' || (s[i] == '@' && (StartsWithWord(s, i + 1, "if") || StartsWithWord(s, i + 1, "foreach") || StartsWithWord(s, i + 1, "for"))))
                         {
-                            FlushText(textBuf, sb);
+                            hasChildren = true;
+                            FlushInlineTextSpan(textBuf, sb, ref seq);
                             CompileRange(s, ref i, end, sb, ref seq);
                         }
                         else
@@ -448,6 +457,18 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 sb.Append("        __b.SetTexturePath(\"").Append(EscapeString(srcVal)).AppendLine("\");");
             }
         }
+        bool hasRole = attrs.TryGetValue("role", out string? roleVal);
+        bool hasAria = attrs.TryGetValue("aria-label", out string? ariaVal);
+        if (hasRole || hasAria)
+        {
+            string rExpr = hasRole && roleVal != null
+                ? (roleVal.StartsWith("@") ? roleVal.Substring(1) : "\"" + EscapeString(roleVal) + "\"")
+                : "null";
+            string aExpr = hasAria && ariaVal != null
+                ? (ariaVal.StartsWith("@") ? ariaVal.Substring(1) : "\"" + EscapeString(ariaVal) + "\"")
+                : "null";
+            sb.AppendLine($"        __b.SetA11y({rExpr}, {aExpr});");
+        }
         if (attrs.TryGetValue("@bind", out string? bindProp))
         {
             sb.Append("        __b.SetText(").Append(bindProp).AppendLine(");");
@@ -530,6 +551,25 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
             return true;
         }
         return false;
+    }
+
+    private static void FlushInlineTextSpan(StringBuilder textBuf, StringBuilder sb, ref int seq)
+    {
+        if (textBuf.Length == 0) return;
+        string raw = textBuf.ToString();
+        textBuf.Clear();
+        if (string.IsNullOrWhiteSpace(raw)) return;
+        sb.AppendLine($"        __b.OpenElement(\"span\", {seq++});");
+        if (raw.Contains("@"))
+        {
+            string interp = Regex.Replace(raw, @"@([A-Za-z_][A-Za-z0-9_.]*)", "{$1}");
+            sb.Append("        __b.SetText($\"").Append(EscapeString(interp)).AppendLine("\");");
+        }
+        else
+        {
+            sb.Append("        __b.SetText(\"").Append(EscapeString(raw)).AppendLine("\");");
+        }
+        sb.AppendLine("        __b.CloseElement();");
     }
 
     private static void FlushText(StringBuilder textBuf, StringBuilder sb)

@@ -105,9 +105,13 @@ internal static class Program
         root.Tick(0.016f);
         Assert(vHost.Children.Count == 1 && vHost.Children[0].Children.Count < 20, "VirtualList mounts only visible window + spacer");
 
-        // Verify runtime CSS var + FocusPanel APIs don't throw headless
+        // Verify runtime CSS var + FocusPanel + A11y + FontPath APIs don't throw headless
         root.SetCssVar("--accent", "#38bdf8");
         root.ClearCssVars();
+        root.SetScreenReaderTts(false);
+        input.SetA11y("textbox", "Pilot Callsign");
+        Assert(input.Role == "textbox" && input.AriaLabel == "Pilot Callsign", "A11y role and aria-label stored");
+        input.SetFontPath("res://fonts/main.ttf");
         root.FocusPanel(input);
 
         Console.WriteLine("AstraUITests: ALL PASSED");

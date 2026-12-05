@@ -14,6 +14,8 @@ internal sealed class RenderNodeFrame
     public ulong TextureRidId;
     public string? TexturePath;
     public ulong MaterialRidId;
+    public string? Role;
+    public string? AriaLabel;
     public object? Key;
     public UIPanel? Panel;
     public UIComponent? ChildComponent;
@@ -85,6 +87,12 @@ public sealed class RenderTreeBuilder
     public void SetTexture(ulong textureRidId) => _stack.Peek().TextureRidId = textureRidId;
     public void SetTexturePath(string? resPath) => _stack.Peek().TexturePath = resPath;
     public void SetMaterial(ulong materialRidId) => _stack.Peek().MaterialRidId = materialRidId;
+    public void SetA11y(string? role, string? ariaLabel)
+    {
+        var f = _stack.Peek();
+        f.Role = role;
+        f.AriaLabel = ariaLabel;
+    }
 
     public void OnClick(Action<UIEventNative> handler) => _stack.Peek().OnClick = handler;
     public void OnPointerEnter(Action<UIEventNative> handler) => _stack.Peek().OnPointerEnter = handler;

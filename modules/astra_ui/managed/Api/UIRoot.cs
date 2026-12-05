@@ -128,6 +128,17 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void SetScreenReaderTts(bool enabled)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetA11yTtsFn != null)
+            {
+                AstraUINativeAbi.RootSetA11yTtsFn(_nativeRootId, enabled ? 1 : 0);
+            }
+        }
+    }
+
     public UIPanel CreatePanel()
     {
         long id = 0;

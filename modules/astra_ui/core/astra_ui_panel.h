@@ -6,6 +6,7 @@
 #include "core/string/ustring.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/vector.h"
+#include "scene/resources/font.h"
 #include "scene/resources/texture.h"
 
 #include <yoga/Yoga.h>
@@ -17,9 +18,13 @@ struct AstraUIPanel {
 
 	AstraUIStyle style{};
 	AstraUIStyle target_style{};
+	AstraGridDef grid;
 	String text;
+	String font_path;
 	String tag;
 	String id_attr;
+	String role;
+	String aria_label;
 	Vector<String> classes;
 	bool has_inline_style = false;
 	bool dirty_style = false;
@@ -64,6 +69,7 @@ public:
 	bool layout_dirty = true;
 	bool paint_dirty = true;
 	bool debug_overlay = false;
+	bool tts_on_focus = false;
 	uint64_t debug_ci_rid = 0;
 
 	int64_t hovered_panel_id = 0;
@@ -75,6 +81,7 @@ public:
 
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
+	HashMap<String, Ref<Font>> font_cache;
 	HashMap<String, String> css_var_overrides;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
@@ -93,11 +100,13 @@ public:
 	void set_css_var(const String &p_name, const String &p_value);
 	void clear_css_vars();
 	void set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes);
+	void set_a11y(int64_t p_panel_id, const String &p_role, const String &p_aria_label);
 	void set_style(int64_t p_panel_id, const AstraUIStyle &p_style);
 	void clear_inline_style(int64_t p_panel_id);
 	void set_text(int64_t p_panel_id, const String &p_text);
 	void set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id);
 	void set_texture_path(int64_t p_panel_id, const String &p_res_path);
+	void set_font_path(int64_t p_panel_id, const String &p_res_path);
 	void set_material(int64_t p_panel_id, uint64_t p_material_rid_id);
 	void set_scroll(int64_t p_panel_id, float p_scroll_x, float p_scroll_y);
 

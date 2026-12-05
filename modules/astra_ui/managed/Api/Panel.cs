@@ -26,6 +26,8 @@ public class UIPanel : IDisposable
     public string Tag { get; private set; } = string.Empty;
     public string IdAttr { get; private set; } = string.Empty;
     public string Classes { get; private set; } = string.Empty;
+    public string Role { get; private set; } = string.Empty;
+    public string AriaLabel { get; private set; } = string.Empty;
 
     public ref UIStyleNative Style
     {
@@ -196,6 +198,42 @@ public class UIPanel : IDisposable
             fixed (byte* ptr = bytes)
             {
                 AstraUINativeAbi.PanelSetTexturePathFn(_root.NativeRootId, _nativeId, ptr);
+            }
+        }
+    }
+
+    public void SetA11y(string? role, string? ariaLabel)
+    {
+        Role = role ?? string.Empty;
+        AriaLabel = ariaLabel ?? string.Empty;
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.PanelSetA11yFn == null)
+            {
+                return;
+            }
+            byte[] rBytes = Encoding.UTF8.GetBytes(Role + "\0");
+            byte[] lBytes = Encoding.UTF8.GetBytes(AriaLabel + "\0");
+            fixed (byte* rPtr = rBytes)
+            fixed (byte* lPtr = lBytes)
+            {
+                AstraUINativeAbi.PanelSetA11yFn(_root.NativeRootId, _nativeId, rPtr, lPtr);
+            }
+        }
+    }
+
+    public void SetFontPath(string? resPath)
+    {
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.PanelSetFontPathFn == null)
+            {
+                return;
+            }
+            byte[] bytes = Encoding.UTF8.GetBytes((resPath ?? string.Empty) + "\0");
+            fixed (byte* ptr = bytes)
+            {
+                AstraUINativeAbi.PanelSetFontPathFn(_root.NativeRootId, _nativeId, ptr);
             }
         }
     }

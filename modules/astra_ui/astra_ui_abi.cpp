@@ -173,6 +173,21 @@ void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id) 
 	}
 }
 
+void ASTRA_UI_CALL astra_ui_root_set_a11y_tts(int64_t root_id, int32_t enabled) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->tts_on_focus = (enabled != 0);
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_panel_set_a11y(int64_t root_id, int64_t panel_id, const char *utf8_role, const char *utf8_label) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		if (AstraUIPanel *p = state->get_panel(panel_id)) {
+			p->role = utf8_role ? String::utf8(utf8_role) : String();
+			p->aria_label = utf8_label ? String::utf8(utf8_label) : String();
+		}
+	}
+}
+
 void ASTRA_UI_CALL astra_ui_panel_set_meta(int64_t root_id, int64_t panel_id, const char *tag, const char *id_attr, const char *classes_space_sep) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_panel_meta(
@@ -214,6 +229,12 @@ void ASTRA_UI_CALL astra_ui_panel_set_texture(int64_t root_id, int64_t panel_id,
 void ASTRA_UI_CALL astra_ui_panel_set_texture_path(int64_t root_id, int64_t panel_id, const char *utf8_res_path) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_texture_path(panel_id, utf8_res_path ? String::utf8(utf8_res_path) : String());
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_panel_set_font_path(int64_t root_id, int64_t panel_id, const char *utf8_res_path) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_font_path(panel_id, utf8_res_path ? String::utf8(utf8_res_path) : String());
 	}
 }
 
