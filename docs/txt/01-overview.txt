@@ -2,36 +2,43 @@ TITLE: Overview & Architecture
 SLUG: index
 CATEGORY: Architecture
 ORDER: 1
-SUMMARY: Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, managed Astra.* SDKs, and in-process C ABI bridge model.
+SUMMARY: Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, built-in GodotSharp C++ modules, managed Astra.* SDKs, and in-process C ABIs.
 
 === Ad Astra Engine Architecture ===
 
-Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, `osc_gi` radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather & Wind, and a suite of high-throughput `Astra.*` C++ ABI + C# SDK modules.
+Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, `osc_gi` radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather & Wind, and a suite of native C++ `Astra*` engine modules (`ClassDB` / `GodotSharp`), in-process C ABIs, and `.NET 10` SDKs.
 
 [SVG:astra_architecture]
 
 --- Core Design Principles ---
 
-1. In-Process C ABIs for Hot Loops
-Instead of marshalling per-bone, per-ray, or per-object Godot `Variant` calls across GodotSharp, custom subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/arch_physx_abi/`). Managed C# assemblies resolve symbols via `NativeLibrary.GetMainProgramHandle()` and pass pinned contiguous structs (`ReadOnlySpan<T>` / `fixed` pointers).
+1. Native C++ Engine Modules via `ClassDB` + `GodotSharp`
+Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
 
-2. Managed Engine SDKs Under `modules/*/managed/`
-High-level engine services (`Astra.Mcp`, `Astra.Audio`, `Astra.HordeNav`) live inside `modules/` as standalone `.NET 10` libraries referenced by game `.csproj` files via `<ProjectReference>`. Game repositories stay thin and hold only game-specific adapters.
+2. In-Process C ABIs for Hot Loops
+For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/arch_physx_abi/`, `modules/astra_dsp/`).
 
-3. Automatic Managed Fallbacks
-Every `Astra.*` ABI wrapper checks symbol availability at startup and respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`), falling back gracefully when running on an older binary or release export.
+3. Managed Engine SDKs Under `modules/*/managed/`
+Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
+
+4. Automatic Fallbacks
+Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`), falling back gracefully when disabled.
 
 --- Engine Module Map ---
 
-| Module | Path | Role | Managed / ABI |
+| Module | Path | Role | Integration |
 | --- | --- | --- | --- |
+| Astra Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D` | Native C++ + `GodotSharp` |
+| Astra Core | `modules/astra_core/` | `AstraGravityServer` (planets/boxes), `AstraLocomotionSolver`, `AstraBallisticsServer`, `AstraSpatialHash3D`, `AstraClock`, `AstraGpuUniformBus`, `AstraCameraStack`, `AstraRegionStore` | Native C++ + `GodotSharp` |
+| Astra World | `modules/astra_world/` | `AstraWorldServer` (frustum/5-tier significance, 3D chunk streaming), `AstraVirtualSimServer` (O(1) catch-up + 5 Hz virtual graph), `AstraVfxPool3D`, `AstraShaderPrewarmer3D` | Native C++ + `GodotSharp` |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
-| Astra.Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, SoundCue compiler, and SoundCue/DSP MCP packs | `Astra.Audio.csproj` |
-| Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, and WAV baker | `Astra.Dsp.csproj` + `astra_dsp_*` |
+| Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
+| Astra Euphoria | `modules/astra_euphoria/` | Native C++17 active-ragdoll Swing-Twist PD, gravity comp & kinesthetics solver | `Astra.Euphoria.csproj` + `astra_euphoria_*` |
+| Astra UI | `modules/astra_ui/` | *s&box*-style retained UI: Yoga v3.2.2 C++ Flexbox, CSS cascade/gradients/transitions, `RenderingServer` batching, `Astra.UI` + `Astra.UI.Razor`, Frame-Gen HUD isolation | `Astra.UI.csproj` + `astra_ui_*` + `ClassDB` |
 | Arch PhysX ABI | `modules/arch_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `arch_physx_*` |
-| Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + ClassDB |
+| Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + `ClassDB` |
 | OSC-GI & Rendering | `modules/osc_gi/` | On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline | Native Vulkan RD |
 | Weather & Wind | `modules/weather/` | Native `WindServer`, `WindZone3D`, `Weather`, rain/haze/lightning/sound effects | Native C++ + Shaders |
 | Streaming & Profiler | `modules/level_streaming/`, `texture_streaming/`, `objectdb_profiler/` | Cell-based 3D streaming, texture residency, ObjectDB leak snapshots | Native C++ |

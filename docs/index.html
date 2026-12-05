@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="assets/style.css" />
 </head>
 <body data-base="">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" href="index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="pages/build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="pages/astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="pages/astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="pages/animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="pages/rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="pages/core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" data-slug="index" href="index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/9 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="txt/01-overview.txt">Plain Text: 01-overview.txt</a>
@@ -34,22 +46,23 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">Architecture</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="txt/01-overview.txt">View .txt source</a></span>
-      </div>
-      <h1>Overview &amp; Architecture</h1>
-      <p class="lead">Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, managed Astra.* SDKs, and in-process C ABI bridge model.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Architecture</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="txt/01-overview.txt">View .txt source</a></span>
+        </div>
+        <h1>Overview &amp; Architecture</h1>
+        <p class="lead">Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, built-in GodotSharp C++ modules, managed Astra.* SDKs, and in-process C ABIs.</p>
 
-      <p>Ad Astra Engine (<code>astra-engine</code>) is a custom Godot 4.8 <code>.NET</code> / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, <code>osc_gi</code> radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather &amp; Wind, and a suite of high-throughput <code>Astra.*</code> C++ ABI + C# SDK modules.</p>
+        <p>Ad Astra Engine (<code>astra-engine</code>) is a custom Godot 4.8 <code>.NET</code> / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, <code>osc_gi</code> radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather &amp; Wind, and a suite of native C++ <code>Astra*</code> engine modules (<code>ClassDB</code> / <code>GodotSharp</code>), in-process C ABIs, and <code>.NET 10</code> SDKs.</p>
 
 <div class="diagram-card">
 <svg viewBox="0 0 860 270" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ad Astra Engine Architecture">
   <rect x="8" y="8" width="844" height="254" rx="10" fill="#0b0f17" stroke="#232d40"/>
   <rect x="28" y="26" width="804" height="48" rx="8" fill="#141e30" stroke="#355182"/>
   <text x="430" y="47" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Game Layer (.NET 10 / C# + GodotSharp 4.8)</text>
-  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, Astra.HordeNav)</text>
+  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Built-in GodotSharp (AstraAudio, AstraCore, AstraWorld, AstraUIRoot) + Managed SDKs (Astra.Mcp, Astra.UI, Astra.Dsp, Astra.HordeNav)</text>
 
   <rect x="28" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#2b4269"/>
   <text x="155" y="120" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Mcp 2.0 (2026-07-28)</text>
@@ -57,14 +70,14 @@
   <text x="155" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Unity-style AstraMcp API</text>
 
   <rect x="303" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#285948"/>
-  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Audio</text>
-  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">Vercidium Raytraced Acoustics</text>
-  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">OpenAL Soft 1.25.2 HRTF</text>
+  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Built-in ClassDB Modules</text>
+  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_audio | astra_core | astra_world</text>
+  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Gravity, Chunk Sim, Vercidium + OpenAL</text>
 
   <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
   <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
-  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_mcp | astra_animation</text>
-  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_horde_nav | arch_physx_abi</text>
+  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_animation | astra_euphoria | astra_ui</text>
+  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_dsp | astra_horde_nav | arch_physx</text>
 
   <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
   <text x="430" y="213" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">Ad Astra Native Engine Core (Godot 4.8 C++ + Vulkan + PhysX 5)</text>
@@ -79,19 +92,41 @@
 </div>
 
 <h2 id="core-design-principles">Core Design Principles</h2>
-<p>1. In-Process C ABIs for Hot Loops Instead of marshalling per-bone, per-ray, or per-object Godot <code>Variant</code> calls across GodotSharp, custom subsystems export flat <code>extern "C"</code> entry points from the engine executable (<code>modules/astra_mcp/</code>, <code>modules/astra_animation/</code>, <code>modules/astra_horde_nav/</code>, <code>modules/arch_physx_abi/</code>). Managed C# assemblies resolve symbols via <code>NativeLibrary.GetMainProgramHandle()</code> and pass pinned contiguous structs (<code>ReadOnlySpan&lt;T&gt;</code> / <code>fixed</code> pointers).</p>
-<p>2. Managed Engine SDKs Under <code>modules/*/managed/</code> High-level engine services (<code>Astra.Mcp</code>, <code>Astra.Audio</code>, <code>Astra.HordeNav</code>) live inside <code>modules/</code> as standalone <code>.NET 10</code> libraries referenced by game <code>.csproj</code> files via <code>&lt;ProjectReference&gt;</code>. Game repositories stay thin and hold only game-specific adapters.</p>
-<p>3. Automatic Managed Fallbacks Every <code>Astra.*</code> ABI wrapper checks symbol availability at startup and respects explicit environment disable flags (<code>ASTRA_DISABLE_MCP=1</code>, <code>ASTRA_DISABLE_MCP_NATIVE_ABI=1</code>, <code>ASTRA_DISABLE_ANIMATION_ABI=1</code>, <code>ASTRA_DISABLE_HORDE_NATIVE=1</code>, <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code>), falling back gracefully when running on an older binary or release export.</p>
+<p>1. Native C++ Engine Modules via <code>ClassDB</code> + <code>GodotSharp</code> Core runtime subsystems (<code>astra_audio</code>, <code>astra_core</code>, <code>astra_world</code>, <code>weather</code>) are compiled directly into the engine in C++ and exposed to both C# (<code>using Godot;</code>) and GDScript via <code>ClassDB</code> and <code>Engine::add_singleton</code> — with zero <code>&lt;ProjectReference&gt;</code> boilerplate in game <code>.csproj</code> files.</p>
+<p>2. In-Process C ABIs for Hot Loops For pinned bulk buffers (<code>ReadOnlySpan&lt;T&gt;</code> / <code>fixed</code> pointers), subsystems export flat <code>extern "C"</code> entry points from the engine executable (<code>modules/astra_mcp/</code>, <code>modules/astra_animation/</code>, <code>modules/astra_horde_nav/</code>, <code>modules/arch_physx_abi/</code>, <code>modules/astra_dsp/</code>).</p>
+<p>3. Managed Engine SDKs Under <code>modules/*/managed/</code> Specialized <code>.NET 10</code> SDKs (<code>Astra.Mcp</code>, <code>Astra.Dsp</code>, <code>Astra.HordeNav</code>, <code>Astra.UI</code>) live inside <code>modules/</code> and resolve <code>GodotSharp</code> directly against <code>bin/GodotSharp/Tools/nupkgs</code>.</p>
+<p>4. Automatic Fallbacks Every <code>Astra.*</code> wrapper respects explicit environment disable flags (<code>ASTRA_DISABLE_MCP=1</code>, <code>ASTRA_DISABLE_MCP_NATIVE_ABI=1</code>, <code>ASTRA_DISABLE_ANIMATION_ABI=1</code>, <code>ASTRA_DISABLE_HORDE_NATIVE=1</code>, <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code>), falling back gracefully when disabled.</p>
 <h2 id="engine-module-map">Engine Module Map</h2>
-<table><thead><tr><th>Module</th><th>Path</th><th>Role</th><th>Managed / ABI</th></tr></thead><tbody><tr><td>Astra.Mcp 2.0</td><td><code>modules/astra_mcp/</code></td><td>Stateless MCP <code>2026-07-28</code>, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI</td><td><code>Astra.Mcp.csproj</code> + <code>astra_mcp_*</code></td></tr><tr><td>Astra.Audio</td><td><code>modules/astra_audio/</code></td><td>Vercidium CPU raytracing, OpenAL Soft HRTF, SoundCue compiler, and SoundCue/DSP MCP packs</td><td><code>Astra.Audio.csproj</code></td></tr><tr><td>Astra.Dsp</td><td><code>modules/astra_dsp/</code></td><td>Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, and WAV baker</td><td><code>Astra.Dsp.csproj</code> + <code>astra_dsp_*</code></td></tr><tr><td>Astra.HordeNav</td><td><code>modules/astra_horde_nav/</code></td><td>Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering</td><td><code>Astra.HordeNav.csproj</code> + <code>astra_horde_*</code></td></tr><tr><td>Astra Animation</td><td><code>modules/astra_animation/</code></td><td>Batched local <code>Skeleton3D</code> pose &amp; transform submission (v1/v2)</td><td><code>astra_animation_*</code></td></tr><tr><td>Arch PhysX ABI</td><td><code>modules/arch_physx_abi/</code></td><td>Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls</td><td><code>arch_physx_*</code></td></tr><tr><td>Godot PhysX 5</td><td><code>modules/godot_physx/</code></td><td>Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (<code>PS3DE::</code> / <code>PS3DT::</code>)</td><td>Native C++ + ClassDB</td></tr><tr><td>OSC-GI &amp; Rendering</td><td><code>modules/osc_gi/</code></td><td>On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline</td><td>Native Vulkan RD</td></tr><tr><td>Weather &amp; Wind</td><td><code>modules/weather/</code></td><td>Native <code>WindServer</code>, <code>WindZone3D</code>, <code>Weather</code>, rain/haze/lightning/sound effects</td><td>Native C++ + Shaders</td></tr><tr><td>Streaming &amp; Profiler</td><td><code>modules/level_streaming/</code>, <code>texture_streaming/</code>, <code>objectdb_profiler/</code></td><td>Cell-based 3D streaming, texture residency, ObjectDB leak snapshots</td><td>Native C++</td></tr></tbody></table>
+<table><thead><tr><th>Module</th><th>Path</th><th>Role</th><th>Integration</th></tr></thead><tbody><tr><td>Astra Audio</td><td><code>modules/astra_audio/</code></td><td>Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like <code>AstraAudioSource3D</code> / <code>AstraAudioListener3D</code></td><td>Native C++ + <code>GodotSharp</code></td></tr><tr><td>Astra Core</td><td><code>modules/astra_core/</code></td><td><code>AstraGravityServer</code> (planets/boxes), <code>AstraLocomotionSolver</code>, <code>AstraBallisticsServer</code>, <code>AstraSpatialHash3D</code>, <code>AstraClock</code>, <code>AstraGpuUniformBus</code>, <code>AstraCameraStack</code>, <code>AstraRegionStore</code></td><td>Native C++ + <code>GodotSharp</code></td></tr><tr><td>Astra World</td><td><code>modules/astra_world/</code></td><td><code>AstraWorldServer</code> (frustum/5-tier significance, 3D chunk streaming), <code>AstraVirtualSimServer</code> (O(1) catch-up + 5 Hz virtual graph), <code>AstraVfxPool3D</code>, <code>AstraShaderPrewarmer3D</code></td><td>Native C++ + <code>GodotSharp</code></td></tr><tr><td>Astra.Mcp 2.0</td><td><code>modules/astra_mcp/</code></td><td>Stateless MCP <code>2026-07-28</code>, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI</td><td><code>Astra.Mcp.csproj</code> + <code>astra_mcp_*</code></td></tr><tr><td>Astra.Dsp</td><td><code>modules/astra_dsp/</code></td><td>Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and <code>AstraDspMcp</code></td><td><code>Astra.Dsp.csproj</code> + <code>astra_dsp_*</code></td></tr><tr><td>Astra.HordeNav</td><td><code>modules/astra_horde_nav/</code></td><td>Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering</td><td><code>Astra.HordeNav.csproj</code> + <code>astra_horde_*</code></td></tr><tr><td>Astra Animation</td><td><code>modules/astra_animation/</code></td><td>Batched local <code>Skeleton3D</code> pose &amp; transform submission (v1/v2)</td><td><code>astra_animation_*</code></td></tr><tr><td>Astra Euphoria</td><td><code>modules/astra_euphoria/</code></td><td>Native C++17 active-ragdoll Swing-Twist PD, gravity comp &amp; kinesthetics solver</td><td><code>Astra.Euphoria.csproj</code> + <code>astra_euphoria_*</code></td></tr><tr><td>Astra UI</td><td><code>modules/astra_ui/</code></td><td>*s&amp;box*-style retained UI: Yoga v3.2.2 C++ Flexbox, CSS cascade/gradients/transitions, <code>RenderingServer</code> batching, <code>Astra.UI</code> + <code>Astra.UI.Razor</code>, Frame-Gen HUD isolation</td><td><code>Astra.UI.csproj</code> + <code>astra_ui_*</code> + <code>ClassDB</code></td></tr><tr><td>Arch PhysX ABI</td><td><code>modules/arch_physx_abi/</code></td><td>Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls</td><td><code>arch_physx_*</code></td></tr><tr><td>Godot PhysX 5</td><td><code>modules/godot_physx/</code></td><td>Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (<code>PS3DE::</code> / <code>PS3DT::</code>)</td><td>Native C++ + <code>ClassDB</code></td></tr><tr><td>OSC-GI &amp; Rendering</td><td><code>modules/osc_gi/</code></td><td>On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline</td><td>Native Vulkan RD</td></tr><tr><td>Weather &amp; Wind</td><td><code>modules/weather/</code></td><td>Native <code>WindServer</code>, <code>WindZone3D</code>, <code>Weather</code>, rain/haze/lightning/sound effects</td><td>Native C++ + Shaders</td></tr><tr><td>Streaming &amp; Profiler</td><td><code>modules/level_streaming/</code>, <code>texture_streaming/</code>, <code>objectdb_profiler/</code></td><td>Cell-based 3D streaming, texture residency, ObjectDB leak snapshots</td><td>Native C++</td></tr></tbody></table>
 <h2 id="offline-documentation-layout">Offline Documentation Layout</h2>
 <ul><li><code>docs/index.html</code> + <code>docs/pages/*.html</code> — Zero-CDN offline HTML documentation (works directly over <code>file:///</code>).</li><li><code>docs/txt/*.txt</code> — Clean plain-text source files for every manual page.</li><li><code>docs/astra-engine-all.txt</code> — Single combined plain-text bundle for terminal grep and AI agent ingestion.</li><li><code>docs/build_docs.py</code> — Deterministic generator that keeps HTML, search index, and <code>.txt</code> mirrors synchronized.</li></ul>
 
-      <div class="pager">
-        <div></div>
-        <div><a href="pages/build-and-sync.html">Build, Remotes &amp; Branding &rarr;</a></div>
-      </div>
-    </main>
+        
+      <section id="knowledge-exam" class="exam-card" data-slug="index">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "Which three custom modules expose built-in GodotSharp bindings directly in `using Godot;`?", "options": ["astra_audio, astra_core, and astra_world", "astra_mcp, astra_dsp, and astra_ui", "osc_gi, weather, and texture_streaming", "arch_physx_abi, astra_animation, and astra_horde_nav"], "answer": 0, "explain": "astra_audio, astra_core, and astra_world register native ClassDB types directly into GodotSharp."}, {"q": "Which protocol version does `modules/astra_mcp/` implement?", "options": ["MCP 1.0 (2024-11-05)", "MCP 2.0 (2026-07-28)", "gRPC / Protobuf v3", "OpenAPI 3.1 JSON-RPC"], "answer": 1, "explain": "modules/astra_mcp/ implements the stateless MCP 2.0 (2026-07-28) specification."}, {"q": "How are modules like `astra_animation`, `astra_euphoria`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `arch_physx_abi` exposed to C#?", "options": ["Over local HTTP REST endpoints", "Through GDScript wrapper autoloads", "Via in-process C ABIs (NativeLibrary.GetMainProgramHandle())", "By spawning child worker processes per call"], "answer": 2, "explain": "High-frequency native modules export POD C ABIs resolved in-process via NativeLibrary.GetMainProgramHandle()."}, {"q": "What does `docs/build_docs.py` generate from `docs/txt/*.txt`?", "options": ["Only PDF manuals", "Offline HTML pages, search-index.js, and astra-engine-all.txt", "Only C# XML doc comments", "SCons build configuration files"], "answer": 1, "explain": "build_docs.py deterministically builds the 8 offline HTML pages, search-index.js, and astra-engine-all.txt."}]</script>
+
+
+        <div class="pager">
+          <div></div>
+          <div><a href="pages/build-and-sync.html">Build, Remotes &amp; Branding &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-design-principles">Core Design Principles</a></li><li><a class="toc-link" href="#engine-module-map">Engine Module Map</a></li><li><a class="toc-link" href="#offline-documentation-layout">Offline Documentation Layout</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="assets/search-index.js"></script>
   <script src="assets/app.js"></script>

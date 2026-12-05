@@ -27,7 +27,7 @@ SVG_DIAGRAMS = {
   <rect x="8" y="8" width="844" height="254" rx="10" fill="#0b0f17" stroke="#232d40"/>
   <rect x="28" y="26" width="804" height="48" rx="8" fill="#141e30" stroke="#355182"/>
   <text x="430" y="47" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Game Layer (.NET 10 / C# + GodotSharp 4.8)</text>
-  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, Astra.HordeNav)</text>
+  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Built-in GodotSharp (AstraAudio, AstraCore, AstraWorld, AstraUIRoot) + Managed SDKs (Astra.Mcp, Astra.UI, Astra.Dsp, Astra.HordeNav)</text>
 
   <rect x="28" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#2b4269"/>
   <text x="155" y="120" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Mcp 2.0 (2026-07-28)</text>
@@ -35,14 +35,14 @@ SVG_DIAGRAMS = {
   <text x="155" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Unity-style AstraMcp API</text>
 
   <rect x="303" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#285948"/>
-  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Audio</text>
-  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">Vercidium Raytraced Acoustics</text>
-  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">OpenAL Soft 1.25.2 HRTF</text>
+  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Built-in ClassDB Modules</text>
+  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_audio | astra_core | astra_world</text>
+  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Gravity, Chunk Sim, Vercidium + OpenAL</text>
 
   <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
   <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
-  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_mcp | astra_animation</text>
-  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_horde_nav | arch_physx_abi</text>
+  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_animation | astra_euphoria | astra_ui</text>
+  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_dsp | astra_horde_nav | arch_physx</text>
 
   <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
   <text x="430" y="213" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">Ad Astra Native Engine Core (Godot 4.8 C++ + Vulkan + PhysX 5)</text>
@@ -87,6 +87,37 @@ SVG_DIAGRAMS = {
 </svg>
 </div>
 """,
+    "astra_ui_pipeline": """
+<div class="diagram-card">
+<svg viewBox="0 0 860 215" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Astra.UI 3-Layer Pipeline">
+  <rect x="8" y="8" width="844" height="199" rx="10" fill="#0b0f17" stroke="#232d40"/>
+
+  <rect x="24" y="34" width="244" height="146" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="146" y="60" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">1. Astra.UI.Razor (Build Time)</text>
+  <text x="146" y="84" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">.razor + .razor.css</text>
+  <text x="146" y="106" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Roslyn IIncrementalGenerator</text>
+  <text x="146" y="126" fill="#3dd68c" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">BuildRenderTree + ScopedCss</text>
+  <text x="146" y="148" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">Zero Reflection &bull; AOT Safe</text>
+
+  <rect x="308" y="34" width="244" height="146" rx="8" fill="#10211c" stroke="#285948"/>
+  <text x="430" y="60" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">2. Astra.UI (C# .NET 10)</text>
+  <text x="430" y="84" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">UIComponent + UIPanel</text>
+  <text x="430" y="106" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">BuildHash() / StateHasChanged()</text>
+  <text x="430" y="126" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Input, Select, Checkbox, Slider</text>
+  <text x="430" y="148" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">delegate* unmanaged[Cdecl]</text>
+
+  <rect x="592" y="34" width="244" height="146" rx="8" fill="#1d1810" stroke="#5b4628"/>
+  <text x="714" y="60" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">3. modules/astra_ui/ (C++)</text>
+  <text x="714" y="84" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">Yoga v3.2.2 Flexbox Solver</text>
+  <text x="714" y="106" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">CSS Cascade + Transitions</text>
+  <text x="714" y="126" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">RenderingServer + Font Batcher</text>
+  <text x="714" y="148" fill="#3dd68c" font-family="Consolas, monospace" font-size="10" text-anchor="middle">FG-Isolated HUD Viewport</text>
+
+  <line x1="268" y1="107" x2="308" y2="107" stroke="#63b3ff" stroke-width="1.8"/>
+  <line x1="552" y1="107" x2="592" y2="107" stroke="#3dd68c" stroke-width="1.8"/>
+</svg>
+</div>
+""",
 }
 
 
@@ -126,9 +157,10 @@ def parse_txt_doc(path: Path) -> dict:
     return meta
 
 
-def render_body(lines: list[str]) -> tuple[str, str]:
+def render_body(lines: list[str]) -> tuple[str, str, list[tuple[str, str]]]:
     html_parts: list[str] = []
     plain_parts: list[str] = []
+    headings: list[tuple[str, str]] = []
     i = 0
     n = len(lines)
 
@@ -150,6 +182,7 @@ def render_body(lines: list[str]) -> tuple[str, str]:
         if stripped.startswith("--- ") and stripped.endswith(" ---"):
             heading = stripped[4:-4].strip()
             anchor = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+            headings.append((anchor, heading))
             html_parts.append(f'<h2 id="{anchor}">{inline_format(heading)}</h2>')
             plain_parts.append(heading)
             i += 1
@@ -254,7 +287,392 @@ def render_body(lines: list[str]) -> tuple[str, str]:
         plain_parts.append(txt)
         html_parts.append(f"<p>{inline_format(txt)}</p>")
 
-    return "\n".join(html_parts), " ".join(plain_parts)
+    return "\n".join(html_parts), " ".join(plain_parts), headings
+
+
+PAGE_EXAMS: dict[str, list[dict]] = {
+    "index": [
+        {
+            "q": "Which three custom modules expose built-in GodotSharp bindings directly in `using Godot;`?",
+            "options": [
+                "astra_audio, astra_core, and astra_world",
+                "astra_mcp, astra_dsp, and astra_ui",
+                "osc_gi, weather, and texture_streaming",
+                "arch_physx_abi, astra_animation, and astra_horde_nav",
+            ],
+            "answer": 0,
+            "explain": "astra_audio, astra_core, and astra_world register native ClassDB types directly into GodotSharp.",
+        },
+        {
+            "q": "Which protocol version does `modules/astra_mcp/` implement?",
+            "options": [
+                "MCP 1.0 (2024-11-05)",
+                "MCP 2.0 (2026-07-28)",
+                "gRPC / Protobuf v3",
+                "OpenAPI 3.1 JSON-RPC",
+            ],
+            "answer": 1,
+            "explain": "modules/astra_mcp/ implements the stateless MCP 2.0 (2026-07-28) specification.",
+        },
+        {
+            "q": "How are modules like `astra_animation`, `astra_euphoria`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `arch_physx_abi` exposed to C#?",
+            "options": [
+                "Over local HTTP REST endpoints",
+                "Through GDScript wrapper autoloads",
+                "Via in-process C ABIs (NativeLibrary.GetMainProgramHandle())",
+                "By spawning child worker processes per call",
+            ],
+            "answer": 2,
+            "explain": "High-frequency native modules export POD C ABIs resolved in-process via NativeLibrary.GetMainProgramHandle().",
+        },
+        {
+            "q": "What does `docs/build_docs.py` generate from `docs/txt/*.txt`?",
+            "options": [
+                "Only PDF manuals",
+                "Offline HTML pages, search-index.js, and astra-engine-all.txt",
+                "Only C# XML doc comments",
+                "SCons build configuration files",
+            ],
+            "answer": 1,
+            "explain": "build_docs.py deterministically builds the 8 offline HTML pages, search-index.js, and astra-engine-all.txt.",
+        },
+    ],
+    "build-and-sync": [
+        {
+            "q": "Why must you NEVER run `git merge uno-local/master` into `astra-engine`?",
+            "options": [
+                "uno-local uses Mercurial instead of Git",
+                "uno targets Godot 4.7 while astra-engine is on Godot 4.8; only checkout modules/godot_physx",
+                "uno-local does not contain PhysX 5",
+                "Git refuses to merge forks with different remotes",
+            ],
+            "answer": 1,
+            "explain": "uno targets Godot 4.7, so merging its master would overwrite 4.8 core changes; check out only modules/godot_physx.",
+        },
+        {
+            "q": "What should you run after modifying C++ `ClassDB` bindings so C# sees the updated APIs?",
+            "options": [
+                "dotnet clean only",
+                "--headless --generate-mono-glue modules/mono/glue followed by build_assemblies.py",
+                "git checkout uno-local/master -- modules/mono",
+                "Delete docs/assets/search-index.js",
+            ],
+            "answer": 1,
+            "explain": "Mono glue generation and build_assemblies.py update GodotSharp with new C++ ClassDB classes and methods.",
+        },
+        {
+            "q": "Why do `modules/astra_mcp/` and `modules/objectdb_profiler/` check `env.debug_features` in `config.py`?",
+            "options": [
+                "To disable PhysX in debug builds",
+                "So editor/debug builds include introspection exports while shipping release templates strip them automatically",
+                "To force OpenGL instead of Vulkan",
+                "To skip building Mono assemblies",
+            ],
+            "answer": 1,
+            "explain": "Debug/editor builds keep introspection tools available while release export templates strip them automatically.",
+        },
+        {
+            "q": "Which SCons flags enable Intel XeSS 3.0.2 and AMD FSR 3 in the Windows .NET editor build?",
+            "options": [
+                "use_xess=yes use_fsr3=yes",
+                "enable_upscalers=all",
+                "xess_sdk=auto fsr=legacy",
+                "use_dlss=yes use_metal=yes",
+            ],
+            "answer": 0,
+            "explain": "The Windows SCons command passes use_xess=yes and use_fsr3=yes.",
+        },
+    ],
+    "astra-mcp": [
+        {
+            "q": "Which legacy MCP methods are rejected with `-32601` by the stateless `2026-07-28` core?",
+            "options": [
+                "tools/call and resources/read",
+                "initialize, ping, logging/setLevel, tasks/list, tasks/result, and resources/subscribe",
+                "server/discover and prompts/list",
+                "arch_search and arch_execute",
+            ],
+            "answer": 1,
+            "explain": "The stateless 2026-07-28 core rejects legacy stateful/session methods like initialize, ping, and resources/subscribe with -32601.",
+        },
+        {
+            "q": "Which requests execute immediately on HTTP worker threads without waiting for a Godot frame tick?",
+            "options": [
+                "Every PhysicsServer3D mutation",
+                "server/discover, tools/list, resources/list, prompts/list, prompts/get, tasks/get|update|cancel, arch_search, and arch_task_status",
+                "Only SSE notifications",
+                "Only viewport PNG captures",
+            ],
+            "answer": 1,
+            "explain": "Discovery, listing, task status/control, and arch_search run on the off-main-thread fast path.",
+        },
+        {
+            "q": "What `resultType` does an approval-gated tool or mutating `arch_execute` pipeline return?",
+            "options": [
+                "\"pending_reboot\"",
+                "\"input_required\" with a structured JSON Schema (_approved / approved)",
+                "\"redirect\"",
+                "\"binary_stream\"",
+            ],
+            "answer": 1,
+            "explain": "Multi Round-Trip Requests (MRTR) return resultType: \"input_required\" with an approval JSON Schema.",
+        },
+        {
+            "q": "How does `Astra.Mcp` verify `X-Arch-Mcp-Token` / Bearer auth on loopback `127.0.0.1`?",
+            "options": [
+                "Plain string == comparison",
+                "Constant-time SHA-256 comparison (CryptographicOperations.FixedTimeEquals)",
+                "Unencrypted cookie headers",
+                "Windows registry lookup per request",
+            ],
+            "answer": 1,
+            "explain": "It uses constant-time SHA-256 verification via CryptographicOperations.FixedTimeEquals on 127.0.0.1 only.",
+        },
+    ],
+    "astra-audio": [
+        {
+            "q": "Where do `AstraAudioServer`, `AstraAudioSource3D`, `AstraAudioListener3D`, and `AstraAudioGeometry3D` live?",
+            "options": [
+                "In an external C# NuGet package",
+                "Directly inside modules/astra_audio/ as native C++ ClassDB bindings exposed in GodotSharp",
+                "Inside Frutiger World project scripts only",
+                "Inside modules/godot_physx/",
+            ],
+            "answer": 1,
+            "explain": "All core spatial audio classes and Node3D components are native C++ ClassDB bindings in modules/astra_audio/.",
+        },
+        {
+            "q": "Which spatial audio backends are bundled in `bin/` for `modules/astra_audio/`?",
+            "options": [
+                "FMOD Studio and Wwise",
+                "Steam Audio (vaudionative.dll / VaudioAPI) and OpenAL Soft (soft_oal.dll / OpenALBackend)",
+                "DirectSound 8 only",
+                "WebAudio API",
+            ],
+            "answer": 1,
+            "explain": "modules/astra_audio/ uses vaudionative.dll (Steam Audio) and soft_oal.dll (OpenAL Soft).",
+        },
+        {
+            "q": "What manual per-frame boilerplate is eliminated by `AstraAudioSource3D` and `AstraAudioListener3D`?",
+            "options": [
+                "Writing RegisterSource / UpdateListener glue in every Node3D script",
+                "Compiling C++ shaders at runtime",
+                "Creating PhysX raycasts manually",
+                "Managing HTTP sockets",
+            ],
+            "answer": 0,
+            "explain": "The native Node3D components automatically synchronize transforms and playback state with AstraAudioServer.",
+        },
+    ],
+    "animation-and-physx": [
+        {
+            "q": "What does `astra_animation_apply_skeleton_pose_v2(...)` guarantee before mutating any bone?",
+            "options": [
+                "It runs on a background audio thread",
+                "The entire batch is validated first, then applies 12B positions + 16B rotations while preserving per-bone scale",
+                "It resets all bone scales to zero",
+                "It converts Skeleton3D into a RigidBody3D",
+            ],
+            "answer": 1,
+            "explain": "v2 validates the full batch first (thread, skeleton, bone count, finiteness) and preserves per-bone scale.",
+        },
+        {
+            "q": "Which environment variable forces `astra_animation` to fall back to the managed implementation?",
+            "options": [
+                "ASTRA_DISABLE_ANIMATION_ABI=1",
+                "ASTRA_FORCE_OPENAL=1",
+                "NO_PHYSX_CACHE=1",
+                "ASTRA_DISABLE_HORDE_NATIVE=1",
+            ],
+            "answer": 0,
+            "explain": "ASTRA_DISABLE_ANIMATION_ABI=1 tests the managed fallback (ASTRA_DISABLE_HORDE_NATIVE=1 is for HordeNav).",
+        },
+        {
+            "q": "What does `PhysXCloth3D.use_global_wind` do in `modules/godot_physx/`?",
+            "options": [
+                "Disables cloth collisions",
+                "Makes PhysX cloth simulation sample the native WindServer global wind field automatically",
+                "Bakes cloth into a static mesh",
+                "Locks cloth to 2D",
+            ],
+            "answer": 1,
+            "explain": "PhysXCloth3D.use_global_wind automatically samples the native WindServer wind field.",
+        },
+        {
+            "q": "How many open-chained buckets does `astra_horde_spatial` use for O(1) neighbor separation and alignment?",
+            "options": [
+                "256 buckets",
+                "1024 buckets",
+                "8192 buckets",
+                "65536 buckets",
+            ],
+            "answer": 2,
+            "explain": "astra_horde_spatial uses 8192 open-chained buckets for O(1) crowd neighbor queries.",
+        },
+    ],
+    "rendering-and-world": [
+        {
+            "q": "How does `modules/osc_gi/` avoid duplicating renderer instance databases?",
+            "options": [
+                "By exporting scenes to OBJ files first",
+                "By reusing RenderRaytracing TLAS, geometry, material, and emitter state",
+                "By disabling shadows in forward rendering",
+                "By running only on CPU",
+            ],
+            "answer": 1,
+            "explain": "OSC-GI reuses the renderer's RenderRaytracing TLAS/geometry/material/emitter state directly.",
+        },
+        {
+            "q": "How are `libxess.dll` and AMD FidelityFX DLLs loaded by the engine?",
+            "options": [
+                "Statically linked into every .obj",
+                "Loaded dynamically at runtime via LoadLibraryA / GetProcAddress, failing soft when absent",
+                "Downloaded on startup from a CDN",
+                "Loaded inside C# NuGet packages",
+            ],
+            "answer": 1,
+            "explain": "Only SDK headers are compiled; runtime DLLs are loaded via LoadLibraryA/GetProcAddress and fail soft if missing.",
+        },
+        {
+            "q": "What does `rendering/scaling_3d/fsr_version = \"auto\"` do?",
+            "options": [
+                "Disables FSR completely",
+                "Selects the newest supported provider in FidelityFX SDK 2.4.0 (e.g. FSR 4.1.2 / 3.1 / 2.3.4)",
+                "Forces 50% fixed resolution scale",
+                "Switches to XeSS",
+            ],
+            "answer": 1,
+            "explain": "\"auto\" selects the newest supported FidelityFX upscaler provider available on the GPU.",
+        },
+        {
+            "q": "Which singleton exposes global wind speed, heading, gusts, swing, and turbulence to CPU and shaders?",
+            "options": [
+                "AstraClock",
+                "WindServer (plus res://.builtin/wind.gdshaderinc)",
+                "ObjectDBProfiler",
+                "LevelStreamer3D",
+            ],
+            "answer": 1,
+            "explain": "WindServer exposes global wind state to CPU sample(position) and shaders via res://.builtin/wind.gdshaderinc.",
+        },
+    ],
+    "core-performance": [
+        {
+            "q": "What is strictly forbidden inside `ObjectDB::debug_objects(...)` spin-lock callbacks?",
+            "options": [
+                "Reading an ObjectID",
+                "Allocating Godot Objects or calling back into ObjectDB",
+                "Pushing structs into a pre-reserved LocalVector",
+                "Inspecting StringName flags",
+            ],
+            "answer": 1,
+            "explain": "Allocating Godot Objects or calling back into ObjectDB inside the spin lock can deadlock; collect lightweight IDs into a LocalVector first.",
+        },
+        {
+            "q": "Why must `register_types.cpp` call at least one `extern \"C\" __declspec(dllexport)` symbol (such as `*_abi_version()`) during `MODULE_INITIALIZATION_LEVEL_SCENE`?",
+            "options": [
+                "To initialize Vulkan",
+                "So the MSVC linker does not omit the unreferenced .obj from the final executable",
+                "To enable C# async/await",
+                "To register GDScript syntax highlighting",
+            ],
+            "answer": 1,
+            "explain": "Without a referenced call from register_types.cpp, MSVC can strip the unreferenced .obj even when the build succeeds.",
+        },
+        {
+            "q": "Which SCons flag builds the engine's C++ unit test executable?",
+            "options": [
+                "tests=yes",
+                "run_ci=true",
+                "unit_specs=all",
+                "godot_test_mode=1",
+            ],
+            "answer": 0,
+            "explain": "Passing tests=yes to SCons builds the C++ test runner (e.g., --test --test-case=\"*OSCGI*\").",
+        },
+    ],
+    "astra-core-and-world": [
+        {
+            "q": "What does `AstraGravityServer` return by default when no planet or gravity box contains a position?",
+            "options": [
+                "(0, 0, 0) zero-G",
+                "Flat-world default (0, -9.81, 0)",
+                "(0, +9.81, 0)",
+                "A random radial vector",
+            ],
+            "answer": 1,
+            "explain": "AstraGravityServer defaults to standard flat-world gravity (0, -9.81, 0) outside registered planets/boxes.",
+        },
+        {
+            "q": "Which three fixed-step tick rates does `AstraClock.Advance(delta)` accumulate into a `Vector3I`?",
+            "options": [
+                "30 Hz physics / 10 Hz AI / 1 Hz streaming",
+                "60 Hz physics / 20 Hz AI / 5 Hz streaming",
+                "120 Hz physics / 60 Hz AI / 30 Hz streaming",
+                "240 Hz physics / 120 Hz AI / 60 Hz streaming",
+            ],
+            "answer": 1,
+            "explain": "AstraClock returns (physicsTicks60Hz, aiTicks20Hz, streamTicks5Hz) as a Vector3I.",
+        },
+        {
+            "q": "How does `AstraVirtualSimServer` keep farms and factories accurate when the player leaves for another planet?",
+            "options": [
+                "It keeps every planet's full 3D mesh and physics loaded in RAM forever",
+                "Layer 1 O(1) timestamp catch-up + Layer 2 headless 5 Hz virtual graph and capped chunk anchors",
+                "It pauses all non-active planets permanently",
+                "It runs a separate Godot Editor instance per planet",
+            ],
+            "answer": 1,
+            "explain": "AstraVirtualSimServer combines O(1) timestamp catch-up on chunk load with a 5 Hz headless virtual graph and capped chunk anchors.",
+        },
+        {
+            "q": "Which file format stores 3D planet chunks and `last_sim_time` with Zstd compression in `AstraRegionStore`?",
+            "options": [
+                "planet_<id>.astrachunks",
+                "world.sqlite3",
+                "chunks.json.gz",
+                "scene.tscn",
+            ],
+            "answer": 0,
+            "explain": "AstraRegionStore uses planet_<id>.astrachunks for 3D chunks + last_sim_time and .archreg for sparse 32x32 2D regions.",
+        },
+    ],
+    "astra-ui": [
+        {
+            "q": "Which C++ layout engine powers Flexbox and box-model solving inside `modules/astra_ui/`?",
+            "options": [
+                "Godot VBoxContainer / HBoxContainer nodes",
+                "Meta Yoga v3.2.2 (vendored in thirdparty/yoga/)",
+                "Embedded Chromium (CEF) Blink",
+                "NoesisGUI XAML",
+            ],
+            "answer": 1,
+            "explain": "Astra.UI vendors Meta Yoga v3.2.2 in thirdparty/yoga/ and compiles it in C++20 behind a pure C ABI.",
+        },
+        {
+            "q": "When does `Astra.UI.Razor` compile `.razor` markup and `.razor.css` stylesheets into C# `UIComponent` classes?",
+            "options": [
+                "At runtime via reflection on every frame",
+                "At build time via a Roslyn IIncrementalGenerator",
+                "Inside an external Node.js bundler",
+                "Via GDScript eval()",
+            ],
+            "answer": 1,
+            "explain": "Astra.UI.Razor is a Roslyn IIncrementalGenerator that emits BuildRenderTree and ScopedCss at compile time with zero reflection.",
+        },
+        {
+            "q": "How does `AstraUIRoot` prevent UI optical-flow ghosting when Frame Generation is enabled on the 3D viewport?",
+            "options": [
+                "By disabling all CSS transitions",
+                "By calling SetDedicatedHudViewport(true) to render into an isolated transparent viewport with frame_generation=false",
+                "By spawning a separate OS window",
+                "By converting every panel into a 3D MeshInstance3D",
+            ],
+            "answer": 1,
+            "explain": "SetDedicatedHudViewport(true) isolates Astra.UI into a transparent viewport with frame_generation=false and exposes GetHudTextureRid() for post-FG compositing.",
+        },
+    ],
+}
 
 
 def page_href(doc: dict, is_root: bool) -> str:
@@ -263,7 +681,7 @@ def page_href(doc: dict, is_root: bool) -> str:
     return f"pages/{doc['slug']}.html" if is_root else f"{doc['slug']}.html"
 
 
-def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> str:
+def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headings: list[tuple[str, str]]) -> str:
     is_root = doc["slug"] == "index"
     base_prefix = "" if is_root else "../"
     txt_href = f"{base_prefix}txt/{doc['txt_name']}"
@@ -280,10 +698,47 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> st
         active_cls = " active" if d["slug"] == doc["slug"] else ""
         href = page_href(d, is_root)
         nav_html_parts.append(
-            f'<li><a class="nav-link{active_cls}" href="{href}">{html.escape(d["title"])}</a></li>'
+            f'<li><a class="nav-link{active_cls}" data-slug="{html.escape(d["slug"])}" href="{href}"><span>{html.escape(d["title"])}</span></a></li>'
         )
     if current_cat is not None:
         nav_html_parts.append("</ul>")
+
+    exam_questions = PAGE_EXAMS.get(doc["slug"], [])
+    exam_json = json.dumps(exam_questions, ensure_ascii=False).replace("</", "<\\/")
+
+    toc_items = [
+        f'<li><a class="toc-link" href="#{anchor}">{html.escape(title)}</a></li>'
+        for anchor, title in headings
+    ]
+    if exam_questions:
+        toc_items.append('<li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li>')
+    toc_html = (
+        '<aside class="toc-rail" aria-label="On This Page">'
+        '<div class="toc-title">On This Page</div>'
+        f'<ul class="toc-list">{"".join(toc_items)}</ul>'
+        '</aside>'
+    ) if toc_items else ""
+
+    exam_html = ""
+    if exam_questions:
+        exam_html = f"""
+      <section id="knowledge-exam" class="exam-card" data-slug="{html.escape(doc['slug'])}">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">{exam_json}</script>
+"""
 
     prev_link = ""
     next_link = ""
@@ -303,8 +758,10 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> st
   <link rel="stylesheet" href="{base_prefix}assets/style.css" />
 </head>
 <body data-base="{base_prefix}">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -324,27 +781,42 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> st
         {''.join(nav_html_parts)}
       </nav>
 
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/{len(docs)} exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
+
       <div class="sidebar-footer">
         <a class="pill-link" href="{txt_href}">Plain Text: {html.escape(doc['txt_name'])}</a>
         <a class="pill-link" href="{bundle_href}">All-in-One: astra-engine-all.txt</a>
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">{html.escape(doc['category'])}</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
-      </div>
-      <h1>{html.escape(doc['title'])}</h1>
-      <p class="lead">{inline_format(doc['summary'])}</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">{html.escape(doc['category'])}</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
+        </div>
+        <h1>{html.escape(doc['title'])}</h1>
+        <p class="lead">{inline_format(doc['summary'])}</p>
 
-      {body_html}
+        {body_html}
 
-      <div class="pager">
-        <div>{prev_link}</div>
-        <div>{next_link}</div>
-      </div>
-    </main>
+        {exam_html}
+
+        <div class="pager">
+          <div>{prev_link}</div>
+          <div>{next_link}</div>
+        </div>
+      </main>
+      {toc_html}
+    </div>
   </div>
   <script src="{base_prefix}assets/search-index.js"></script>
   <script src="{base_prefix}assets/app.js"></script>
@@ -369,8 +841,8 @@ def main() -> None:
     ]
 
     for idx, doc in enumerate(docs):
-        body_html, plain_text = render_body(doc["body_lines"])
-        out_html = build_html_page(doc, docs, idx, body_html)
+        body_html, plain_text, headings = render_body(doc["body_lines"])
+        out_html = build_html_page(doc, docs, idx, body_html, headings)
         out_path = (DOCS_DIR / "index.html") if doc["slug"] == "index" else (PAGES_DIR / f"{doc['slug']}.html")
         out_path.write_text(out_html, encoding="utf-8")
 
