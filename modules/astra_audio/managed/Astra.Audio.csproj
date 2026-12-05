@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>Astra.Audio</RootNamespace>
+    <AssemblyName>Astra.Audio</AssemblyName>
+    <Platforms>AnyCPU;x64</Platforms>
+    <AstraAudioUseDevSdk Condition="'$(AstraAudioUseDevSdk)' == ''">false</AstraAudioUseDevSdk>
+    <VaudioSdkDir Condition="'$(AstraAudioUseDevSdk)' == 'true'">thirdparty\vaudio\dev</VaudioSdkDir>
+    <VaudioSdkDir Condition="'$(AstraAudioUseDevSdk)' != 'true' and '$(Platform)' == 'x64'">thirdparty\vaudio\production\x64</VaudioSdkDir>
+    <VaudioSdkDir Condition="'$(AstraAudioUseDevSdk)' != 'true' and '$(Platform)' != 'x64'">thirdparty\vaudio\production\anycpu</VaudioSdkDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="thirdparty\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="GodotSharp" Version="4.8.0-beta" />
+    <PackageReference Include="openal_soft_bindings" Version="1.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="vaudio">
+      <HintPath>$(MSBuildThisFileDirectory)$(VaudioSdkDir)\vaudio.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MSBuildThisFileDirectory)thirdparty\openal\windows\soft_oal.dll"
+          Link="soft_oal.dll"
+          CopyToOutputDirectory="PreserveNewest"
+          Condition="$([MSBuild]::IsOSPlatform('Windows'))" />
+    <None Include="$(MSBuildThisFileDirectory)thirdparty\openal\linux\libopenal.so.1"
+          Link="libopenal.so.1"
+          CopyToOutputDirectory="PreserveNewest"
+          Condition="$([MSBuild]::IsOSPlatform('Linux'))" />
+    <None Include="$(MSBuildThisFileDirectory)thirdparty\openal\mac\libopenal.1.dylib"
+          Link="libopenal.1.dylib"
+          CopyToOutputDirectory="PreserveNewest"
+          Condition="$([MSBuild]::IsOSPlatform('OSX'))" />
+  </ItemGroup>
+</Project>

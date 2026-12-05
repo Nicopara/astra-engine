@@ -406,3 +406,6 @@ $RECYCLE.BIN/
 
 # Output of the developer scripts (devtools/README.md)
 /devtools/out/
+
+# The Astra ABI test solution is maintained for editor and export smoke tests.
+!/modules/astra_animation/tests/AstraAnimationTests.sln

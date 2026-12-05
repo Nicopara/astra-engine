@@ -1,5 +1,13 @@
 # Update log
 
+## 2026-12-04 (Astra animation pose ABI)
+
+* Updated the ABI to version 2 with explicit errors, full ragdoll transforms, Windows export tests and a narrow pose-submission benchmark.
+* Added [zero-scale bone decomposition](/mistakes/singular-bone-pose-decomposition.md).
+
+* Added [Astra animation pose ABI](/project/astra-animation-abi.md), including the headless pose comparison and measurement limits.
+* Added [unreferenced static-module export](/mistakes/unreferenced-static-module-export.md), covering the linker failure and runtime verification.
+
 ## 2026-12-04 (XeSS and FSR upscaling)
 
 * **Added**: [XeSS and AMD FSR upscaling over Vulkan](/project/upscalers-xess-fsr.md):
