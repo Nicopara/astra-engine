@@ -107,6 +107,61 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		p_panel->dirty_paint = false;
 
 		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
+		// GPU SDF Frosted Glass backdrop-filter: blur(...)
+		if (p_panel->backdrop_blur > 0.5f && p_panel->material_rid_id == 0) {
+			if (p_root->glass_shader_rid == 0) {
+				RID sh = rs->shader_create();
+				rs->shader_set_code(sh, R"(
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+instance uniform vec2 astra_size = vec2(100.0, 100.0);
+instance uniform vec4 astra_radii = vec4(0.0);
+instance uniform float astra_blur_lod = 2.5;
+float sd_rounded_box(vec2 p, vec2 b, vec4 r) {
+	r.xy = (p.x > 0.0) ? r.yz : r.xw;
+	r.x  = (p.y > 0.0) ? r.y  : r.x;
+	vec2 q = abs(p) - b + r.x;
+	return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
+}
+void fragment() {
+	vec2 px = (UV - 0.5) * astra_size;
+	float d = sd_rounded_box(px, astra_size * 0.5, astra_radii);
+	float alpha = 1.0 - smoothstep(-0.75, 0.75, d);
+	vec4 glass = textureLod(screen_tex, SCREEN_UV, astra_blur_lod);
+	COLOR = vec4(glass.rgb, alpha * glass.a);
+}
+)");
+				RID mat = rs->material_create();
+				rs->material_set_shader(mat, sh);
+				p_root->glass_shader_rid = sh.get_id();
+				p_root->glass_material_rid = mat.get_id();
+			}
+			RID gci;
+			if (p_panel->glass_ci_rid == 0) {
+				gci = rs->canvas_item_create();
+				rs->canvas_item_set_parent(gci, draw_ci);
+				rs->canvas_item_set_draw_index(gci, -1);
+				rs->canvas_item_set_material(gci, RID::from_uint64(p_root->glass_material_rid));
+				p_panel->glass_ci_rid = gci.get_id();
+			} else {
+				gci = RID::from_uint64(p_panel->glass_ci_rid);
+				rs->canvas_item_clear(gci);
+			}
+			rs->canvas_item_set_visible(gci, true);
+			rs->canvas_item_set_instance_shader_parameter(gci, "astra_size", Vector2(w, h));
+			rs->canvas_item_set_instance_shader_parameter(gci, "astra_radii", Vector4(
+				p_panel->style.border_radius[0],
+				p_panel->style.border_radius[1],
+				p_panel->style.border_radius[2],
+				p_panel->style.border_radius[3]));
+			rs->canvas_item_set_instance_shader_parameter(gci, "astra_blur_lod", CLAMP(p_panel->backdrop_blur * 0.22f, 0.5f, 5.0f));
+			rs->canvas_item_add_rect(gci, rect, Color(1.0f, 1.0f, 1.0f, opacity));
+		} else if (p_panel->glass_ci_rid != 0) {
+			RID gci = RID::from_uint64(p_panel->glass_ci_rid);
+			rs->canvas_item_clear(gci);
+			rs->canvas_item_set_visible(gci, false);
+		}
+
 		// Box shadow (3 soft concentric passes)
 		Color sc_col = to_godot_color(p_panel->style.shadow_color, opacity);
 		if (sc_col.a > 0.001f) {

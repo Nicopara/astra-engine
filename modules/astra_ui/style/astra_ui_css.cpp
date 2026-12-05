@@ -401,7 +401,8 @@ void AstraUIStyleSheet::resolve_style(
 		String *r_bg_image,
 		const HashMap<String, String> *p_var_overrides,
 		String *r_font_path,
-		AstraGridDef *r_grid) const {
+		AstraGridDef *r_grid,
+		float *r_backdrop_blur) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -419,7 +420,7 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid);
+			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur);
 		}
 	}
 }
@@ -520,9 +521,22 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid) {
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
+
+	if (p_prop == "backdrop-filter" && r_backdrop_blur) {
+		if (vl.begins_with("blur(") && vl.ends_with(")")) {
+			float px = 0.0f;
+			if (parse_px_float(vl.substr(5, vl.length() - 6), px)) {
+				*r_backdrop_blur = MAX(0.0f, px);
+				return true;
+			}
+		} else if (vl == "none") {
+			*r_backdrop_blur = 0.0f;
+			return true;
+		}
+	}
 
 	if (r_grid) {
 		if (p_prop == "display" && vl == "grid") {

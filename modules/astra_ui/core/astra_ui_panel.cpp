@@ -124,6 +124,9 @@ AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
 AstraUIRootState::~AstraUIRootState() {
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value) {
+			if (kv.value->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->glass_ci_rid));
+			}
 			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
 			}
@@ -137,6 +140,14 @@ AstraUIRootState::~AstraUIRootState() {
 	if (debug_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(debug_ci_rid));
 		debug_ci_rid = 0;
+	}
+	if (glass_material_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(glass_material_rid));
+		glass_material_rid = 0;
+	}
+	if (glass_shader_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(glass_shader_rid));
+		glass_shader_rid = 0;
 	}
 	if (yg_config) {
 		YGConfigFree(yg_config);
@@ -190,6 +201,10 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 		focused_panel_id = 0;
 	}
 
+	if (panel->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->glass_ci_rid));
+		panel->glass_ci_rid = 0;
+	}
 	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
 		panel->own_ci_rid = 0;
@@ -370,8 +385,14 @@ void AstraUIRootState::step_transitions(float p_dt) {
 			String bg_image;
 			String font_path;
 			AstraGridDef grid_def;
-			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def);
+			float blur = 0.0f;
+			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur);
 			p->grid = grid_def;
+			if (p->backdrop_blur != blur) {
+				p->backdrop_blur = blur;
+				p->dirty_paint = true;
+				paint_dirty = true;
+			}
 			if (!bg_image.is_empty()) {
 				set_texture_path(p->id, bg_image);
 			}
