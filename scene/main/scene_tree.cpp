@@ -30,6 +30,14 @@
 
 #include "scene_tree.h"
 
+#include "modules/modules_enabled.gen.h"
+#ifdef MODULE_ASTRA_PARTICLES_ENABLED
+#include "modules/astra_particles/astra_particles_server.h"
+#endif
+#ifdef MODULE_ASTRA_FIRE_ENABLED
+#include "modules/astra_fire/astra_fire_server.h"
+#endif
+
 STATIC_ASSERT_INCOMPLETE_TYPE(class, RenderingServer);
 
 #include "core/config/engine.h"
@@ -781,6 +789,17 @@ bool SceneTree::process(double p_time) {
 	}
 
 	emit_signal(SNAME("process_frame"));
+
+#ifdef MODULE_ASTRA_PARTICLES_ENABLED
+	if (!paused && p_time > 0.0 && AstraParticlesServer::get_singleton()) {
+		AstraParticlesServer::get_singleton()->step_simulation(p_time);
+	}
+#endif
+#ifdef MODULE_ASTRA_FIRE_ENABLED
+	if (!paused && p_time > 0.0 && AstraFireServer::get_singleton()) {
+		AstraFireServer::get_singleton()->step(p_time);
+	}
+#endif
 
 	MessageQueue::get_singleton()->flush(); //small little hack
 

@@ -30,3 +30,27 @@ AstraImageCapture shot = AstraMcp.CaptureViewport(GetViewport(), AstraImageForma
 // Broadcast real-time events to subscriptions/listen SSE clients
 AstraMcp.PublishEvent("notifications/game/wave_started", new { wave = 3 });
 ```
+
+## Pose warping in Code Mode
+
+Register the read-only scene inspector with
+`AstraPoseWarpingMcp.Register(registry, () => GetTree().CurrentScene)`.
+For an editor host, pass a callback that returns the edited scene root.
+The operation reports modifier settings and the current lock state for each leg.
+Use `arch_search` with `pose warping` to discover the operation, then pass
+arguments like these to `arch_execute`.
+
+```json
+{
+  "steps": [
+    { "op": "animation_get_pose_warping", "saveAs": "pose" }
+  ],
+  "returnVars": ["pose"]
+}
+```
+
+Pass `{"nodePath":"Armature/Mesh/Skeleton3D/AstraPoseWarping"}` as a step's
+`args` to inspect a particular scene-relative path.
+
+The optional [Cloudflare Code Mode bridge](../../devtools/cloudflare-codemode/README.md)
+runs JavaScript in a local Dynamic Worker and calls the same MCP operation.

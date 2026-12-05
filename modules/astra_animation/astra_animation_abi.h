@@ -59,3 +59,8 @@ ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_apply_skeleton_
 ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_apply_skeleton_transforms_v2(
         uint64_t skeleton_instance_id, const AstraAnimationTransform *transforms,
         int32_t bone_count);
+
+// Thread-safe batch SLERP + origin LERP for data-based bone rig interpolation.
+ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_slerp_poses(
+        const AstraAnimationTransform *prev_poses, const AstraAnimationTransform *curr_poses,
+        float alpha, int32_t count, AstraAnimationTransform *out_poses);

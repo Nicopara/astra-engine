@@ -1,0 +1,21 @@
+# Astra Particles (`modules/astra_particles/`)
+
+Data-oriented Structure-of-Arrays (SoA) ECS Particle Engine for **Ad Astra Engine** (Godot 4.8 + .NET 10).
+
+## Architecture
+- **Native C++ ECS Core (`astra_particles_ecs.{h,cpp}`)**: Contiguous `LocalVector` SoA buffers (`pos`, `prev_pos`, `vel`, `accel`, `age`, `lifetime`, `size`, `rot`, `angular_vel`, `color`, `seed`), `O(1)` swap-remove compaction, `WorkerThreadPool` parallel simulation, deterministic PCG32 PRNG, shape sampling (Point, Sphere, Box, Cone, Torus), forces (Gravity, Wind, Turbulence, Vortex, Attractor, Drag), plane collision + event ring buffer, sub-emitters, quality-tier budgets (Low/Medium/High/Epic), and `RenderingServer` `MultiMesh` batching.
+- **ClassDB & Scene Node**: `AstraParticlesServer` singleton + `AstraParticleSystem` (`Node3D`).
+- **In-Process C ABI (`astra_particles_abi.{h,cpp}`)**: Flat `extern "C" __declspec(dllexport)` entry points for `.NET 10` (`NativeLibrary.GetMainProgramHandle()`).
+- **Managed SDK & MCP 2.0 (`managed/Astra.Particles.csproj`)**: `AstraParticles` + `AstraParticlesMcp` (6 MCP 2.0 / Code Mode 2.0 tools + 2 telemetry/audit resources).
+- **Editor Main-Screen Tab (`editor/astra_particle_audit_editor_plugin.{h,cpp}`)**: `ParticleAudit` main-screen tab modeled after `AssetLibraryEditorPlugin` for live emitter/behavior auditing, Solo/Mute/Pause/Burst controls, quality-tier switching, and Code Mode pipeline export.
+
+## Verification
+```powershell
+# .NET 10 SDK & MCP 2.0 tests
+dotnet run --project "E:\godot-dev\astra-engine\modules\astra_particles\tests\AstraParticlesTests.csproj" -c Release
+
+# C++ Engine tests
+cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor tests=yes object_prefix=t_ extra_suffix=tests -j 16
+.\bin\godot.windows.editor.x86_64.tests.console.exe --test --test-case="*AstraParticles*"
+```

@@ -30,6 +30,11 @@
 
 #include "physx_particle_fluid_3d.h"
 
+#include "modules/modules_enabled.gen.h"
+#ifdef MODULE_ASTRA_FIRE_ENABLED
+#include "modules/astra_fire/astra_fire_server.h"
+#endif
+
 #include "../godot_physx_server_3d.h"
 #include "../objects/godot_physx_particle_fluid_3d.h"
 #include "../particles/mpm_fluid_solver.h"
@@ -1556,6 +1561,11 @@ void PhysXParticleFluid3D::_notification(int p_what) {
 				_update_render();
 				_update_surface_mesh();
 			}
+#ifdef MODULE_ASTRA_FIRE_ENABLED
+			if (fire_fluid_kind != 0 && spawned && AstraFireServer::get_singleton() && AstraFireServer::get_singleton()->get_telemetry_pod().total_cells > 0) {
+				AstraFireServer::get_singleton()->process_fluid_particles(get_particle_positions(), fire_fluid_kind, 1.0f);
+			}
+#endif
 		} break;
 	}
 }
@@ -2070,6 +2080,9 @@ void PhysXParticleFluid3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_live_particle_count"), &PhysXParticleFluid3D::get_live_particle_count);
 	ClassDB::bind_method(D_METHOD("get_mpm_step_msec"), &PhysXParticleFluid3D::get_mpm_step_msec);
 	ClassDB::bind_method(D_METHOD("get_particle_positions"), &PhysXParticleFluid3D::get_particle_positions);
+	ClassDB::bind_method(D_METHOD("set_fire_fluid_kind", "kind"), &PhysXParticleFluid3D::set_fire_fluid_kind);
+	ClassDB::bind_method(D_METHOD("get_fire_fluid_kind"), &PhysXParticleFluid3D::get_fire_fluid_kind);
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "fire_fluid_kind", PROPERTY_HINT_ENUM, "None,Water,Fuel"), "set_fire_fluid_kind", "get_fire_fluid_kind");
 	ClassDB::bind_method(D_METHOD("get_submersion", "world_aabb"), &PhysXParticleFluid3D::get_submersion);
 
 	ClassDB::bind_method(D_METHOD("set_solver", "solver"), &PhysXParticleFluid3D::set_solver);

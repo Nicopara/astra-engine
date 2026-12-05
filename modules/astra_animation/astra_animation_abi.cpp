@@ -104,3 +104,39 @@ int32_t astra_animation_apply_skeleton_pose(uint64_t id, const AstraAnimationVec
         const AstraAnimationQuaternion *rotations, int32_t count) {
     return astra_animation_apply_skeleton_pose_v2(id, positions, rotations, count) == ASTRA_ANIMATION_OK ? 1 : 0;
 }
+
+int32_t astra_animation_slerp_poses(const AstraAnimationTransform *prev_poses,
+        const AstraAnimationTransform *curr_poses, float alpha, int32_t count,
+        AstraAnimationTransform *out_poses) {
+    if (!prev_poses || !curr_poses || !out_poses || count <= 0 || !Math::is_finite(alpha)) {
+        return ASTRA_ANIMATION_INVALID_ARGUMENT;
+    }
+    const float t = CLAMP(alpha, 0.0f, 1.0f);
+    for (int32_t i = 0; i < count; ++i) {
+        const AstraAnimationTransform &p = prev_poses[i];
+        const AstraAnimationTransform &c = curr_poses[i];
+        const Basis bp(Vector3(p.x_axis.x, p.x_axis.y, p.x_axis.z),
+                Vector3(p.y_axis.x, p.y_axis.y, p.y_axis.z),
+                Vector3(p.z_axis.x, p.z_axis.y, p.z_axis.z));
+        const Basis bc(Vector3(c.x_axis.x, c.x_axis.y, c.x_axis.z),
+                Vector3(c.y_axis.x, c.y_axis.y, c.y_axis.z),
+                Vector3(c.z_axis.x, c.z_axis.y, c.z_axis.z));
+        const Quaternion qp = bp.get_rotation_quaternion();
+        const Quaternion qc = bc.get_rotation_quaternion();
+        const Basis br(qp.slerp(qc, t).normalized());
+        const Vector3 bx = br.get_column(0);
+        const Vector3 by = br.get_column(1);
+        const Vector3 bz = br.get_column(2);
+        const Vector3 o(
+                Math::lerp(p.origin.x, c.origin.x, t),
+                Math::lerp(p.origin.y, c.origin.y, t),
+                Math::lerp(p.origin.z, c.origin.z, t));
+        out_poses[i] = AstraAnimationTransform{
+            { bx.x, bx.y, bx.z },
+            { by.x, by.y, by.z },
+            { bz.x, bz.y, bz.z },
+            { o.x, o.y, o.z }
+        };
+    }
+    return ASTRA_ANIMATION_OK;
+}

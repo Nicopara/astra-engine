@@ -132,6 +132,7 @@ private:
 	void _mpm_surface_params(float &r_iso, float &r_kernel, float &r_boost) const;
 	void _mpm_apply_surface_params();
 	Ref<Mesh> particle_mesh;
+	int fire_fluid_kind = 0;
 
 	// Foam/spray/bubble particles, drawn in their own MultiMesh + RS instance.
 	RID foam_multimesh;
@@ -330,6 +331,8 @@ public:
 	double get_mpm_step_msec() const;
 
 	PackedVector3Array get_particle_positions() const;
+	void set_fire_fluid_kind(int p_kind) { fire_fluid_kind = CLAMP(p_kind, 0, 2); }
+	int get_fire_fluid_kind() const { return fire_fluid_kind; }
 	// At most p_max particle positions (world space), every Nth particle so they spread over the whole fluid. On the
 	// MPM path it reads the render buffer the solver already reads back each step: no GPU wait, a frame or two behind
 	// (get_particle_positions() waits for the GPU). For feeds that run every step, like PhysXFlowPointEmitter3D.

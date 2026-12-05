@@ -413,3 +413,9 @@ $RECYCLE.BIN/
 
 # Slang SDK binaries (fetched via misc/scripts/install_slang.py)
 /thirdparty/slang/
+
+# Devtools & managed module build artifacts
+node_modules/
+modules/*/managed/bin/
+modules/*/managed/obj/
+modules/*/managed/.godot/

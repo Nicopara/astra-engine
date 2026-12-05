@@ -14,6 +14,8 @@ public static class AstraMcpRuntime
     private static readonly object Sync = new();
     private static AstraMcpServer _server;
 
+    public static event Action<AstraMcpServer> OnServerCreated;
+
     public static bool IsDisabledByEnvironment =>
         string.Equals(Environment.GetEnvironmentVariable(DisableEnvVar), "1", StringComparison.OrdinalIgnoreCase);
 
@@ -35,6 +37,7 @@ public static class AstraMcpRuntime
                 return _server;
 
             _server ??= new AstraMcpServer();
+            OnServerCreated?.Invoke(_server);
             if (!_server.Start(config ?? new AstraMcpConfig(), out string error))
                 throw new InvalidOperationException("Failed to start Astra.Mcp server: " + error);
             return _server;
@@ -45,7 +48,12 @@ public static class AstraMcpRuntime
     {
         lock (Sync)
         {
-            return _server ??= new AstraMcpServer();
+            if (_server == null)
+            {
+                _server = new AstraMcpServer();
+                OnServerCreated?.Invoke(_server);
+            }
+            return _server;
         }
     }
 

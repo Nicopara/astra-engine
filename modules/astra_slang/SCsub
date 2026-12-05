@@ -1,0 +1,34 @@
+#!/usr/bin/env python
+import os
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_slang = env_modules.Clone()
+
+slang_root = Dir("#thirdparty/slang").abspath
+slang_inc = os.path.join(slang_root, "include")
+slang_lib_dir = os.path.join(slang_root, "lib")
+slang_has_sdk = os.path.isfile(os.path.join(slang_inc, "slang.h")) and (
+    os.path.isfile(os.path.join(slang_lib_dir, "slang.lib"))
+    or os.path.isfile(os.path.join(slang_lib_dir, "libslang.so"))
+    or os.path.isfile(os.path.join(slang_lib_dir, "libslang.dylib"))
+)
+
+if slang_has_sdk:
+    env_slang.Append(CPPDEFINES=["ASTRA_SLANG_ENABLED"])
+    env_slang.Prepend(CPPPATH=["#thirdparty/slang/include"])
+    if env["platform"] == "windows":
+        env.Append(LINKFLAGS=[os.path.join(slang_lib_dir, "slang.lib")])
+    else:
+        env.Append(LIBPATH=["#thirdparty/slang/lib"])
+        env.Append(LIBS=["slang"])
+
+module_obj = []
+env_slang.add_source_files(module_obj, "*.cpp")
+
+if env.editor_build:
+    env_slang.add_source_files(module_obj, "editor/*.cpp")
+
+env.modules_sources += module_obj
