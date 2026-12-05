@@ -738,6 +738,7 @@ Intentionally excluded from `GameHud.razor` for now:
 === Deferred Engine, Online & UI Ideas ===
 
 - **Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
+- **Raymarched Volumetric Clouds (`0.3.0` fork)**: Wire/integrate the `0.3.0` fork's raymarched volumetric clouds (`modules/godot_physx/sky/physx_cloud_scene_effect.cpp` / `modules/weather/`) into the `the game project` sky/weather pipeline with quality-tier raymarch step scaling.
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
 
