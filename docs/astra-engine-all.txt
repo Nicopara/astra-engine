@@ -220,6 +220,35 @@ dotnet build "E:\godot-dev\astra-engine\modules\astra_mcp\managed\Astra.Mcp.cspr
 dotnet run --project "E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj"
 ```
 
+--- Cloudflare Code Mode Bridge (`ecs.*` & `astra.*`) ---
+
+`devtools/cloudflare-codemode/worker.ts` exposes a sandboxed `@cloudflare/codemode` `/execute` bridge over loopback MCP `2026-07-28` (`http://127.0.0.1:8765/mcp`, max 32 calls per run):
+
+| Code Mode API | Underlying MCP 2.0 Tool | Purpose |
+| --- | --- | --- |
+| `ecs.summary()` | `ecs_get_summary` | Entity/archetype counts, tiers, subsystem list, pause state |
+| `ecs.query(filter?, limit?)` | `ecs_query_entities` | Filter live entities by component name or ID (1..200) |
+| `ecs.inspect(entityId)` | `ecs_inspect_entity` | Read live component fields & typed inspector schema |
+| `ecs.setField(id, comp, field, val)` | `ecs_set_component_field` | Live-edit any scalar, enum, Vector2/3, or Quaternion field |
+| `ecs.listComponentTypes()` | `ecs_list_component_types` | Discover attachable Arch ECS component structs |
+| `ecs.addComponent(id, comp)` | `ecs_add_component` | Attach a default-constructed component |
+| `ecs.removeComponent(id, comp)` | `ecs_remove_component` | Detach a component from an entity |
+| `ecs.spawn()` | `ecs_spawn_entity` | Create a new empty entity |
+| `ecs.clone(entityId)` | `ecs_clone_entity` | Duplicate an entity and all its components |
+| `ecs.destroy(entityId)` | `ecs_destroy_entity` | Destroy an alive entity |
+| `ecs.focus(entityId)` | `ecs_focus_entity` | Spawn a 3-second glowing 3D ping sphere at the entity |
+| `ecs.worldControl(action)` | `ecs_world_control` | `pause` \| `resume` \| `step` \| `status` |
+| `astra.getPoseWarping(nodePath?)` | `animation_get_pose_warping` | Inspect PoseWarping rig telemetry |
+
+```javascript
+// Example POST /execute Code Mode script
+const { entities } = await ecs.query("CombatAI", 10);
+for (const e of entities) {
+  await ecs.focus(e.id);
+}
+return await ecs.summary();
+```
+
 --- [04] AstraAudio & Astra.Dsp (Acoustics & Synth) (04-astra-audio.txt) ---
 TITLE: AstraAudio & Astra.Dsp (Acoustics & Synth)
 SLUG: astra-audio

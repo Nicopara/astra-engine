@@ -13,13 +13,23 @@ interface BridgeEnv extends Env {
 interface AstraReply {
   id?: string;
   error?: { message?: string };
-  result?: { isError?: boolean; structuredContent?: { ok?: boolean; error?: string } };
+  result?: {
+    isError?: boolean;
+    structuredContent?: Record<string, unknown>;
+    content?: Array<{ type?: string; text?: string }>;
+  };
 }
 
 function getAstraEndpoint(address = "http://127.0.0.1:8765/mcp"): URL {
   const endpoint = new URL(address);
-  if (endpoint.protocol !== "http:" || endpoint.hostname !== "127.0.0.1"
-      || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+  if (
+    endpoint.protocol !== "http:" ||
+    endpoint.hostname !== "127.0.0.1" ||
+    endpoint.username ||
+    endpoint.password ||
+    endpoint.search ||
+    endpoint.hash
+  ) {
     throw new Error("ASTRA_MCP_URL must be an HTTP loopback MCP endpoint.");
   }
   return endpoint;
@@ -51,54 +61,91 @@ async function readCode(request: Request): Promise<string> {
   }
 }
 
-async function getPoseWarping(endpoint: URL, token: string, nodePath: unknown): Promise<unknown> {
-  if (nodePath !== undefined && (typeof nodePath !== "string" || !nodePath || nodePath.length > 1024)) {
-    throw new Error("nodePath must be a nonempty string of at most 1024 characters.");
+function assertEntityId(entityId: unknown): number {
+  if (typeof entityId !== "number" || !Number.isInteger(entityId) || entityId < 0) {
+    throw new Error("entityId must be a non-negative integer.");
   }
+  return entityId;
+}
 
+function assertNonEmptyStr(val: unknown, name: string, maxLen = 256): string {
+  if (typeof val !== "string" || !val.trim() || val.length > maxLen) {
+    throw new Error(`${name} must be a nonempty string (<= ${maxLen} chars).`);
+  }
+  return val.trim();
+}
+
+async function callAstraTool(
+  endpoint: URL,
+  token: string,
+  toolName: string,
+  args: Record<string, unknown> = {},
+): Promise<Record<string, unknown>> {
   const id = crypto.randomUUID();
   let response: Response;
   try {
     response = await fetch(endpoint, {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       signal: AbortSignal.timeout(3000),
       headers: {
         Authorization: `Bearer ${token}`,
+        "X-Arch-Mcp-Token": token,
         "Content-Type": "application/json",
         Accept: "application/json, text/event-stream",
         "MCP-Protocol-Version": protocolVersion,
         "Mcp-Method": "tools/call",
-        "Mcp-Name": poseWarpingTool,
+        "Mcp-Name": toolName,
       },
       body: JSON.stringify({
         jsonrpc: "2.0",
         id,
         method: "tools/call",
         params: {
-          name: poseWarpingTool,
-          arguments: nodePath === undefined ? {} : { nodePath },
+          name: toolName,
+          arguments: args,
           _meta: {
             "io.modelcontextprotocol/protocolVersion": protocolVersion,
-            "io.modelcontextprotocol/clientInfo": { name: "astra-cloudflare-codemode", version: "0.1.0" },
+            "io.modelcontextprotocol/clientInfo": { name: "astra-cloudflare-codemode", version: "0.2.0" },
             "io.modelcontextprotocol/clientCapabilities": {},
           },
         },
       }),
     });
   } catch {
-    throw new Error("Could not reach the local Astra MCP server.");
+    throw new Error(`Could not reach the local Astra MCP server for ${toolName}.`);
   }
 
   if (!response.ok) {
     await response.body?.cancel();
-    throw new Error(`Astra MCP responded with HTTP ${response.status}.`);
+    throw new Error(`Astra MCP responded with HTTP ${response.status} for ${toolName}.`);
   }
+
   const reply: AstraReply = await response.json();
   if (reply.id !== id) throw new Error("Astra MCP returned a mismatched request ID.");
-  const snapshot = reply.result?.structuredContent;
-  if (reply.error || reply.result?.isError || snapshot?.ok !== true) {
-    throw new Error(reply.error?.message ?? snapshot?.error ?? "Astra MCP could not inspect PoseWarping.");
+
+  let snapshot = reply.result?.structuredContent;
+  if (!snapshot) {
+    const rawText = reply.result?.content?.[0]?.text;
+    if (typeof rawText === "string" && rawText.trim().startsWith("{")) {
+      try {
+        snapshot = JSON.parse(rawText) as Record<string, unknown>;
+      } catch {
+        // Leave undefined to surface error below.
+      }
+    }
+  }
+
+  if (reply.error || reply.result?.isError || snapshot?.ok === false || snapshot?.err === true) {
+    const msg =
+      reply.error?.message ??
+      (typeof snapshot?.message === "string" ? snapshot.message : undefined) ??
+      (typeof snapshot?.error === "string" ? snapshot.error : undefined) ??
+      `Astra MCP tool ${toolName} failed.`;
+    throw new Error(msg);
+  }
+  if (!snapshot) {
+    throw new Error(`Astra MCP returned empty payload for ${toolName}.`);
   }
   return snapshot;
 }
@@ -134,21 +181,111 @@ export default {
       return Response.json({ error: String(error) }, { status: 400 });
     }
 
-    const executor = new DynamicWorkerExecutor({ loader: env.LOADER, timeout: 5000, globalOutbound: null });
-    let remainingCalls = 8;
+    const executor = new DynamicWorkerExecutor({ loader: env.LOADER, timeout: 15000, globalOutbound: null });
+    let remainingCalls = 32;
+    const guard = () => {
+      if (remainingCalls-- <= 0) throw new Error("Code Mode MCP tool call limit (32) reached.");
+    };
+
     try {
       const result = await runCode({
         code,
         executor,
-        providers: [{
-          name: "astra",
-          fns: {
-            getPoseWarping: async (nodePath?: unknown) => {
-              if (remainingCalls-- <= 0) throw new Error("PoseWarping tool call limit reached.");
-              return getPoseWarping(endpoint, token, nodePath);
+        providers: [
+          {
+            name: "astra",
+            fns: {
+              getPoseWarping: async (nodePath?: unknown) => {
+                guard();
+                if (nodePath !== undefined && (typeof nodePath !== "string" || !nodePath || nodePath.length > 1024)) {
+                  throw new Error("nodePath must be a nonempty string of at most 1024 characters.");
+                }
+                return callAstraTool(endpoint, token, poseWarpingTool, nodePath === undefined ? {} : { nodePath });
+              },
             },
           },
-        }],
+          {
+            name: "ecs",
+            fns: {
+              summary: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_get_summary");
+              },
+              query: async (componentFilter?: unknown, limit?: unknown) => {
+                guard();
+                const args: Record<string, unknown> = {};
+                if (componentFilter !== undefined) {
+                  if (typeof componentFilter !== "string" || componentFilter.length > 128) {
+                    throw new Error("componentFilter must be a string <= 128 chars.");
+                  }
+                  args.componentFilter = componentFilter;
+                }
+                if (limit !== undefined) {
+                  if (typeof limit !== "number" || !Number.isInteger(limit) || limit < 1 || limit > 200) {
+                    throw new Error("limit must be an integer between 1 and 200.");
+                  }
+                  args.limit = limit;
+                }
+                return callAstraTool(endpoint, token, "ecs_query_entities", args);
+              },
+              inspect: async (entityId: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_inspect_entity", { entityId: assertEntityId(entityId) });
+              },
+              setField: async (entityId: unknown, componentType: unknown, fieldName: unknown, value: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_set_component_field", {
+                  entityId: assertEntityId(entityId),
+                  componentType: assertNonEmptyStr(componentType, "componentType"),
+                  fieldName: assertNonEmptyStr(fieldName, "fieldName"),
+                  value,
+                });
+              },
+              listComponentTypes: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_list_component_types");
+              },
+              addComponent: async (entityId: unknown, componentType: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_add_component", {
+                  entityId: assertEntityId(entityId),
+                  componentType: assertNonEmptyStr(componentType, "componentType"),
+                });
+              },
+              removeComponent: async (entityId: unknown, componentType: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_remove_component", {
+                  entityId: assertEntityId(entityId),
+                  componentType: assertNonEmptyStr(componentType, "componentType"),
+                });
+              },
+              spawn: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_spawn_entity");
+              },
+              clone: async (entityId: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_clone_entity", { entityId: assertEntityId(entityId) });
+              },
+              destroy: async (entityId: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_destroy_entity", { entityId: assertEntityId(entityId) });
+              },
+              focus: async (entityId: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "ecs_focus_entity", { entityId: assertEntityId(entityId) });
+              },
+              worldControl: async (action: unknown) => {
+                guard();
+                const act = assertNonEmptyStr(action, "action", 16).toLowerCase();
+                if (!["pause", "resume", "step", "status"].includes(act)) {
+                  throw new Error("action must be one of: pause, resume, step, status.");
+                }
+                return callAstraTool(endpoint, token, "ecs_world_control", { action: act });
+              },
+            },
+          },
+        ],
       });
       return Response.json(truncateResult(result));
     } catch (error) {
