@@ -44,4 +44,14 @@ int packed = AstraLodRuntime.PackImpostors(packIn, packParams, buf, 1);
 if (packed != 1 || MathF.Abs(buf[13] - 0.25f) > 0.001f)
     throw new Exception($"Impostor pack mismatch: packed={packed}, phase={buf[13]}");
 
+// 4. Unity-like AstraLodGroup evaluation & ForceLOD
+var lodGroup = new AstraLodGroup { Size = 2.0f };
+lodGroup.SetLODs(new AstraLodLevel(0.10f), new AstraLodLevel(0.04f), new AstraLodLevel(0.015f));
+int nearLod = lodGroup.Evaluate(Vector3.Zero, new Vector3(0f, 0f, 5f), 0.7f);
+int farLod = lodGroup.Evaluate(Vector3.Zero, new Vector3(0f, 0f, 40f), 0.7f);
+lodGroup.ForceLOD(2);
+int forcedLod = lodGroup.Evaluate(Vector3.Zero, new Vector3(0f, 0f, 5f), 0.7f);
+if (nearLod != 0 || farLod < 1 || forcedLod != 2)
+    throw new Exception($"AstraLodGroup mismatch: near={nearLod}, far={farLod}, forced={forcedLod}");
+
 Console.WriteLine("AstraLodTests: ALL PASSED");

@@ -321,6 +321,44 @@ export default {
               },
             },
           },
+          {
+            name: "lod",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "lod_get_telemetry");
+              },
+              setBias: async (bias: unknown) => {
+                guard();
+                if (typeof bias !== "number" || !Number.isFinite(bias) || bias < 0.35 || bias > 2.0) {
+                  throw new Error("bias must be a number in [0.35, 2.0].");
+                }
+                return callAstraTool(endpoint, token, "lod_set_bias", { bias, auto: false });
+              },
+              clearBias: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "lod_set_bias", { auto: true });
+              },
+              sampleTerrain: async (x: unknown, z: unknown) => {
+                guard();
+                if (typeof x !== "number" || !Number.isFinite(x) || typeof z !== "number" || !Number.isFinite(z)) {
+                  throw new Error("x and z must be finite numbers.");
+                }
+                return callAstraTool(endpoint, token, "lod_sample_terrain", { x, z });
+              },
+              sampleConcealment: async (x: unknown, z: unknown, maxConcealment?: unknown) => {
+                guard();
+                if (typeof x !== "number" || !Number.isFinite(x) || typeof z !== "number" || !Number.isFinite(z)) {
+                  throw new Error("x and z must be finite numbers.");
+                }
+                const maxC = maxConcealment === undefined ? 1.0 : maxConcealment;
+                if (typeof maxC !== "number" || !Number.isFinite(maxC) || maxC < 0 || maxC > 1) {
+                  throw new Error("maxConcealment must be a number in [0, 1].");
+                }
+                return callAstraTool(endpoint, token, "lod_sample_foliage_concealment", { x, z, maxConcealment: maxC });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
