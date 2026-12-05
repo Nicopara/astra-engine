@@ -149,6 +149,16 @@
     <Compile Include="Properties\AssemblyInfo.cs" />
   </ItemGroup>
 
+  <!-- Astra.UI Native + Managed SDK -->
+  <ItemGroup>
+    <Compile Include="..\..\..\..\astra_ui\managed\Native\AstraUINativeAbi.cs" Link="AstraUI\Native\AstraUINativeAbi.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\Component.cs" Link="AstraUI\Api\Component.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\Panel.cs" Link="AstraUI\Api\Panel.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\RenderTreeBuilder.cs" Link="AstraUI\Api\RenderTreeBuilder.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\UIRoot.cs" Link="AstraUI\Api\UIRoot.cs" />
+    <Compile Include="..\..\..\..\astra_ui\managed\Api\Widgets.cs" Link="AstraUI\Api\Widgets.cs" />
+  </ItemGroup>
+
   <!-- Compat Sources -->
   <ItemGroup Condition=" '$(GodotNoDeprecated)' == '' ">
     <Compile Include="Compat.cs" />

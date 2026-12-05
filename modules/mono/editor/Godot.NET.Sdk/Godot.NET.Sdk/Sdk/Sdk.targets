@@ -28,6 +28,12 @@
     <DisableImplicitGodotSharpReferences>true</DisableImplicitGodotSharpReferences>
   </PropertyGroup>
 
+  <!-- Astra.UI Razor markup & scoped stylesheets -->
+  <ItemGroup Condition=" '$(EnableDefaultItems)' == 'true' ">
+    <AdditionalFiles Include="**\*.razor" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+    <AdditionalFiles Include="**\*.razor.css" Exclude="$(DefaultItemExcludes);$(DefaultExcludesInProjectFolder)" />
+  </ItemGroup>
+
   <!-- GodotSharp references -->
   <ItemGroup Condition=" '$(DisableImplicitGodotGeneratorReferences)' != 'true' ">
     <PackageReference Include="Godot.SourceGenerators" IsImplicitlyDefined="true" Version="$(PackageVersion_Godot_SourceGenerators)" ReferenceOutputAssembly="false" PrivateAssets="all" />
