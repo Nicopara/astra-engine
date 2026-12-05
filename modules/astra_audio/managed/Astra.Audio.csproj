@@ -20,6 +20,8 @@
   <ItemGroup>
     <PackageReference Include="GodotSharp" Version="4.8.0-beta" />
     <PackageReference Include="openal_soft_bindings" Version="1.0.10" />
+    <ProjectReference Include="..\..\astra_dsp\managed\Astra.Dsp.csproj" />
+    <ProjectReference Include="..\..\astra_mcp\managed\Astra.Mcp.csproj" />
   </ItemGroup>
 
   <ItemGroup>

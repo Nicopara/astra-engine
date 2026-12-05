@@ -27,6 +27,17 @@ SUMMARY: Zero-bake Vercidium Audio CPU raytraced occlusion/reverb and OpenAL Sof
 | `AstraAudioEngine.Step()` / `WaitForRaytracing()` | Advances simulation, updates active voice filters, and processes OpenAL context |
 | `AddBox` / `AddVoxelGrid` / `AddVoxelChunkMesh` / `AddGodotCollider` | Registers dynamic acoustic geometry returning `AstraAudioGeometryHandle` |
 | `PlayOneShot` / `PlayOneShotPcm` / `QueryMuffling` / `GetStats` | Triggers spatialized sounds and queries acoustic attenuation |
+| `AstraSoundCueCompiler.CompileFromJson(...)` | Compiles SoundCue graphs (`WavePlayer`, `Random`, `Mixer`, `Switch`, `DspSynth`, etc.) |
+| `AstraSoundCueMcp.Register(...)` / `AstraDspMcp.Register(...)` | Exposes MCP `2026-07-28` + Code Mode 2.0 tools, resources, tasks, and snippets |
+
+--- Astra.Dsp (`modules/astra_dsp/`) ---
+
+`modules/astra_dsp/` provides a C++17 native ABI (`astra_dsp_*`) + `Astra.Dsp` C# SDK (respecting `ASTRA_DISABLE_DSP_NATIVE=1`) for zero-GC synthesis and processing:
+
+- `AstraBubbleSynth` (16-voice 3-layer procedural Frutiger Aero transient/body/shimmer synth)
+- `AstraDoomRig` (4-bus parallel clipping/bitcrush, sidechained phaser, tape+spring reverb, choked feedback bloom, smiley EQ & glue compressor)
+- `AstraToneFilterBank` (48-band high-Q semitone bandpass filter bank)
+- `AstraDsp.RenderCombinedBlock(...)` & `AstraDsp.BakeShotToWav(...)`
 
 --- Build & Standalone Benchmark ---
 

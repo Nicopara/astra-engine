@@ -18,6 +18,7 @@ internal static class Program
             TestVoxelGridDirectEdit();
             TestPlaybackIfHardwareAvailable();
             TestPersistentLoopingVoiceLifecycle();
+            TestSoundCueAndDspMcp();
             RunMicrobenchmark();
             Console.WriteLine("ALL ASTRA.AUDIO TESTS PASSED");
             return 0;
@@ -257,6 +258,24 @@ internal static class Program
         Assert(engine.DestroyVoice(voice), "DestroyVoice should succeed");
         Assert(engine.GetStats().ActiveSourceCount == 0, "ActiveSourceCount should be 0 after DestroyVoice");
         Console.WriteLine("[PASS] TestPersistentLoopingVoiceLifecycle");
+    }
+
+    private static void TestSoundCueAndDspMcp()
+    {
+        string json = "{\"nodes\":[{\"id\":\"n_out\",\"type\":\"Output\",\"x\":400,\"y\":200,\"data\":{}},{\"id\":\"n_dsp\",\"type\":\"DspSynth\",\"x\":100,\"y\":200,\"data\":{\"weaponClass\":2}}],\"connections\":[{\"fromNode\":\"n_dsp\",\"fromPin\":\"out\",\"toNode\":\"n_out\",\"toPin\":\"in0\"}]}";
+        var inspected = AstraSoundCueCompiler.InspectGraph(json);
+        Assert(inspected["nodeCount"]?.GetValue<int>() == 2, "InspectGraph should count 2 nodes");
+        Assert(inspected["connectionCount"]?.GetValue<int>() == 1, "InspectGraph should count 1 connection");
+
+        var reg = new Astra.Mcp.AstraMcpToolRegistry();
+        var tasks = new Astra.Mcp.AstraMcpTaskManager();
+        AstraSoundCueMcp.Register(reg);
+        AstraDspMcp.Register(reg, tasks);
+        Assert(reg.TryGetOperation("soundcue_edit_graph", out _), "soundcue_edit_graph registered");
+        Assert(reg.TryGetOperation("soundcue_save", out var saveOp) && saveOp.RequiresApproval, "soundcue_save requires MRTR approval");
+        Assert(reg.TryGetOperation("dsp_get_telemetry", out _), "dsp_get_telemetry registered");
+        Assert(reg.TryGetOperation("dsp_export_wav_task", out var wavOp) && wavOp.RequiresApproval, "dsp_export_wav_task requires MRTR approval");
+        Console.WriteLine("[PASS] TestSoundCueAndDspMcp");
     }
 
     private static void RunMicrobenchmark()

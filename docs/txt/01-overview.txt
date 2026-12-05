@@ -26,7 +26,8 @@ Every `Astra.*` ABI wrapper checks symbol availability at startup and respects e
 | Module | Path | Role | Managed / ABI |
 | --- | --- | --- | --- |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
-| Astra.Audio | `modules/astra_audio/` | Vercidium CPU acoustic raytracing + OpenAL Soft HRTF spatial playback | `Astra.Audio.csproj` |
+| Astra.Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, SoundCue compiler, and SoundCue/DSP MCP packs | `Astra.Audio.csproj` |
+| Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, and WAV baker | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
 | Arch PhysX ABI | `modules/arch_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `arch_physx_*` |

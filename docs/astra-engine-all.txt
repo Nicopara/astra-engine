@@ -31,7 +31,8 @@ Every `Astra.*` ABI wrapper checks symbol availability at startup and respects e
 | Module | Path | Role | Managed / ABI |
 | --- | --- | --- | --- |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
-| Astra.Audio | `modules/astra_audio/` | Vercidium CPU acoustic raytracing + OpenAL Soft HRTF spatial playback | `Astra.Audio.csproj` |
+| Astra.Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, SoundCue compiler, and SoundCue/DSP MCP packs | `Astra.Audio.csproj` |
+| Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, and WAV baker | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
 | Arch PhysX ABI | `modules/arch_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `arch_physx_*` |
@@ -239,6 +240,17 @@ SUMMARY: Zero-bake Vercidium Audio CPU raytraced occlusion/reverb and OpenAL Sof
 | `AstraAudioEngine.Step()` / `WaitForRaytracing()` | Advances simulation, updates active voice filters, and processes OpenAL context |
 | `AddBox` / `AddVoxelGrid` / `AddVoxelChunkMesh` / `AddGodotCollider` | Registers dynamic acoustic geometry returning `AstraAudioGeometryHandle` |
 | `PlayOneShot` / `PlayOneShotPcm` / `QueryMuffling` / `GetStats` | Triggers spatialized sounds and queries acoustic attenuation |
+| `AstraSoundCueCompiler.CompileFromJson(...)` | Compiles SoundCue graphs (`WavePlayer`, `Random`, `Mixer`, `Switch`, `DspSynth`, etc.) |
+| `AstraSoundCueMcp.Register(...)` / `AstraDspMcp.Register(...)` | Exposes MCP `2026-07-28` + Code Mode 2.0 tools, resources, tasks, and snippets |
+
+--- Astra.Dsp (`modules/astra_dsp/`) ---
+
+`modules/astra_dsp/` provides a C++17 native ABI (`astra_dsp_*`) + `Astra.Dsp` C# SDK (respecting `ASTRA_DISABLE_DSP_NATIVE=1`) for zero-GC synthesis and processing:
+
+- `AstraBubbleSynth` (16-voice 3-layer procedural Frutiger Aero transient/body/shimmer synth)
+- `AstraDoomRig` (4-bus parallel clipping/bitcrush, sidechained phaser, tape+spring reverb, choked feedback bloom, smiley EQ & glue compressor)
+- `AstraToneFilterBank` (48-band high-Q semitone bandpass filter bank)
+- `AstraDsp.RenderCombinedBlock(...)` & `AstraDsp.BakeShotToWav(...)`
 
 --- Build & Standalone Benchmark ---
 
@@ -354,11 +366,12 @@ uvx --from scons --with zstandard scons platform=windows target=editor tests=yes
 .\bin\godot.windows.editor.x86_64.tests.console.exe --test --test-case="*OSCGI*"
 ```
 
-Managed engine SDK tests (`Astra.Mcp`, `Astra.Audio`, & `Astra.HordeNav`):
+Managed engine SDK tests (`Astra.Mcp`, `Astra.Audio`, `Astra.Dsp`, & `Astra.HordeNav`):
 
 ```powershell
 dotnet run --project "E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj"
 dotnet run --project "E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj" -c Release
+dotnet run --project "E:\godot-dev\astra-engine\modules\astra_dsp\tests\AstraDspTests.csproj" -c Release
 dotnet run --project "E:\godot-dev\astra-engine\modules\astra_horde_nav\tests\AstraHordeNavTests.csproj" -c Release
 ```
 
