@@ -1,0 +1,101 @@
+#nullable enable
+using System;
+using Godot;
+
+namespace Astra.Net;
+
+/// <summary>
+/// Built-in Godot ENet UDP implementation of <see cref="IAstraNetTransport"/>.
+/// </summary>
+public sealed class ENetAstraTransport : IAstraNetTransport
+{
+    private ENetMultiplayerPeer? _peer;
+
+    public bool IsServer { get; private set; }
+    public bool IsConnected => _peer != null && _peer.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
+    public int LocalPeerId => _peer != null ? _peer.GetUniqueId() : 0;
+
+    public event Action<int>? PeerConnected;
+    public event Action<int>? PeerDisconnected;
+
+    public bool StartServer(int port, int maxPeers = 32)
+    {
+        Disconnect();
+        var peer = new ENetMultiplayerPeer();
+        if (peer.CreateServer(port, Math.Clamp(maxPeers, 2, 64)) != Error.Ok)
+        {
+            return false;
+        }
+        peer.PeerConnected += id => PeerConnected?.Invoke((int)id);
+        peer.PeerDisconnected += id => PeerDisconnected?.Invoke((int)id);
+        _peer = peer;
+        IsServer = true;
+        return true;
+    }
+
+    public bool Connect(string address, int port)
+    {
+        Disconnect();
+        var peer = new ENetMultiplayerPeer();
+        if (peer.CreateClient(address, port) != Error.Ok)
+        {
+            return false;
+        }
+        peer.PeerConnected += id => PeerConnected?.Invoke((int)id);
+        peer.PeerDisconnected += id => PeerDisconnected?.Invoke((int)id);
+        _peer = peer;
+        IsServer = false;
+        return true;
+    }
+
+    public void Disconnect()
+    {
+        if (_peer != null)
+        {
+            _peer.Close();
+            _peer = null;
+        }
+        IsServer = false;
+    }
+
+    public void Send(int peerId, NetChannel channel, ReadOnlySpan<byte> data)
+    {
+        if (_peer == null) return;
+        _peer.SetTargetPeer(peerId);
+        _peer.TransferChannel = (int)channel;
+        _peer.TransferMode = channel == NetChannel.ReliableOrdered
+            ? MultiplayerPeer.TransferModeEnum.Reliable
+            : MultiplayerPeer.TransferModeEnum.UnreliableOrdered;
+        _peer.PutPacket(data.ToArray());
+    }
+
+    public void Broadcast(NetChannel channel, ReadOnlySpan<byte> data, int excludePeerId = -1)
+    {
+        if (_peer == null) return;
+        _peer.SetTargetPeer(excludePeerId > 0 ? -excludePeerId : 0);
+        _peer.TransferChannel = (int)channel;
+        _peer.TransferMode = channel == NetChannel.ReliableOrdered
+            ? MultiplayerPeer.TransferModeEnum.Reliable
+            : MultiplayerPeer.TransferModeEnum.UnreliableOrdered;
+        _peer.PutPacket(data.ToArray());
+    }
+
+    public int Poll(Span<NetPacket> outPackets)
+    {
+        if (_peer == null) return 0;
+        _peer.Poll();
+        int count = 0;
+        while (count < outPackets.Length && _peer.GetAvailablePacketCount() > 0)
+        {
+            int fromPeer = _peer.GetPacketPeer();
+            byte[] bytes = _peer.GetPacket();
+            var ch = _peer.GetPacketChannel() == (int)NetChannel.ReliableOrdered
+                ? NetChannel.ReliableOrdered
+                : NetChannel.UnreliableSequenced;
+            outPackets[count++] = new NetPacket(fromPeer, ch, bytes);
+        }
+        return count;
+    }
+
+    public void Dispose() => Disconnect();
+}

@@ -95,3 +95,76 @@ static void Assert(bool cond, string msg)
 }
 
 Console.WriteLine("AstraNetTests: ALL PASSED");
+
+// 5. Roslyn [NetComponent] Source Generator Round-Trip
+{
+    var src = new TestTransformNet
+    {
+        Active = true,
+        Team = 2,
+        Health = 87.5f,
+        Pos = new Vector3(10f, 20f, -5f),
+        Rot = new Quaternion(Vector3.Up, 0.75f),
+    };
+    Span<byte> buf = stackalloc byte[64];
+    var w = new NetBitWriter(buf);
+    src.NetWrite(ref w);
+
+    var r = new NetBitReader(buf.Slice(0, w.BytesWritten));
+    var dst = TestTransformNet.NetRead(ref r);
+    Assert(TestTransformNet.NetTypeId == 101, "NetTypeId == 101");
+    Assert(dst.Active && dst.Team == 2, "bool/byte generated");
+    Assert(MathF.Abs(dst.Health - 87.5f) < 0.05f, "quantized float generated");
+    Assert((dst.Pos - src.Pos).Length() < 0.1f, "Vector3 generated");
+    Assert(MathF.Abs(dst.Rot.Dot(src.Rot)) > 0.9999f, "Quaternion generated");
+}
+
+// 6. ClientPredictionBuffer Reconciliation & Replay
+{
+    var pred = new ClientPredictionBuffer<float, float>();
+    float pos = 0f;
+    for (uint t = 1; t <= 4; t++)
+    {
+        pos += 1.0f;
+        pred.Record(t, 1.0f, pos);
+    }
+    // Server says at tick 2 authoritative pos was 2.5 (mismatch -> replay ticks 3,4 => 4.5)
+    float reconciled = pred.Reconcile(
+        2,
+        2.5f,
+        (p, a) => MathF.Abs(p - a) > 0.01f,
+        (s, inp) => s + inp);
+    Assert(MathF.Abs(reconciled - 4.5f) < 0.001f, $"Expected 4.5, got {reconciled}");
+    Assert(pred.PendingCount == 2, "2 unacked inputs remain");
+}
+
+// 7. SnapshotInterpolator Smooth Midpoint
+{
+    var interp = new SnapshotInterpolator { InterpolationDelaySec = 0.10 };
+    interp.Push(1.0, new Vector3(0, 0, 0), Quaternion.Identity);
+    interp.Push(1.2, new Vector3(10, 0, 0), Quaternion.Identity);
+    Assert(interp.Sample(1.20, out Vector3 p, out _), "Sample valid"); // renderTime = 1.10 -> midpoint (5,0,0)
+    Assert(MathF.Abs(p.X - 5.0f) < 0.01f, $"Expected midpoint 5.0, got {p.X}");
+}
+
+// 8. TieredInterestFilter Cadence & Radius Culling
+{
+    Assert(TieredInterestFilter.ShouldSync(1, NetSignificanceTier.T0Hero, 10f, 100f), "T0 every tick");
+    Assert(!TieredInterestFilter.ShouldSync(1, NetSignificanceTier.T1Gpu, 10f, 100f), "T1 odd tick skipped");
+    Assert(TieredInterestFilter.ShouldSync(2, NetSignificanceTier.T1Gpu, 10f, 100f), "T1 even tick synced");
+    Assert(!TieredInterestFilter.ShouldSync(12, NetSignificanceTier.T3Impostor, 150f, 100f), "Radius culled");
+    Assert(!TieredInterestFilter.ShouldSync(12, NetSignificanceTier.T4Culled, 10f, 100f), "T4 never synced");
+}
+
+Console.WriteLine("AstraNetTests Phase 2: ALL PASSED");
+
+[NetComponent(101)]
+public partial struct TestTransformNet
+{
+    public bool Active;
+    public byte Team;
+    [NetQuantize(0f, 200f, 12)]
+    public float Health;
+    public Vector3 Pos;
+    public Quaternion Rot;
+}
