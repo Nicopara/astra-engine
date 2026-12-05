@@ -46,6 +46,8 @@ struct AstraUIPanel {
 	float scroll_vel_y = 0.0f;
 
 	uint32_t state_flags = 0;
+	int32_t caret_pos = 0;
+	int32_t sel_start = -1;
 	bool dirty_paint = true;
 };
 
@@ -73,6 +75,7 @@ public:
 
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
+	HashMap<String, String> css_var_overrides;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
 
@@ -87,6 +90,8 @@ public:
 	void remove_child(int64_t p_parent_id, int64_t p_child_id);
 
 	void set_stylesheet(const String &p_css);
+	void set_css_var(const String &p_name, const String &p_value);
+	void clear_css_vars();
 	void set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes);
 	void set_style(int64_t p_panel_id, const AstraUIStyle &p_style);
 	void clear_inline_style(int64_t p_panel_id);
@@ -112,6 +117,7 @@ private:
 	void push_event(int32_t p_type, int64_t p_target_id, float p_x = 0.0f, float p_y = 0.0f, int32_t p_button = 0, int32_t p_keycode = 0, uint32_t p_unicode = 0, int32_t p_modifiers = 0, float p_dx = 0.0f, float p_dy = 0.0f);
 	void set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers);
 	void set_focused_panel(int64_t p_new_id);
+	friend void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id);
 	void collect_focusable_panels(const AstraUIPanel *p_panel, Vector<const AstraUIPanel *> &r_out) const;
 	void move_focus_linear(int p_step);
 	void move_focus_directional(float p_dir_x, float p_dir_y);

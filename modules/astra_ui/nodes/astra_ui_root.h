@@ -15,6 +15,8 @@ private:
 	RID hud_viewport_rid;
 	RID hud_canvas_rid;
 	RID hud_canvas_item_rid;
+	int8_t joy_axis_dir_x = 0;
+	int8_t joy_axis_dir_y = 0;
 
 	void _cleanup_hud_viewport();
 	void _ensure_hud_viewport(const Size2i &p_size);
@@ -37,6 +39,8 @@ public:
 	bool is_dedicated_hud_viewport() const { return dedicated_hud_viewport; }
 	RID get_hud_texture_rid() const;
 	void set_debug_overlay(bool p_enabled);
+	void set_css_var(const String &p_name, const String &p_value);
+	void clear_css_vars();
 
 	virtual void input(const Ref<InputEvent> &p_event) override;
 };

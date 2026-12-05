@@ -136,6 +136,7 @@ public abstract class UIComponent
         panel.OnClick = frame.OnClick;
         panel.OnPointerEnter = frame.OnPointerEnter;
         panel.OnPointerLeave = frame.OnPointerLeave;
+        panel.OnScroll = frame.OnScroll;
         panel.OnValueChanged = frame.OnValueChanged;
     }
 }

@@ -71,13 +71,44 @@ internal static class Program
         Assert(hudDiv.Children[5].Text == "Hit", "Razor button text");
         Assert(Astra.UI.Tests.HudPanel.ScopedCss.Contains(".hud-card:hover"), "Scoped CSS embedded");
 
-        // Verify two-way @bind on <input>
-        hudDiv.Children[2].DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = 'X' });
+        // Verify two-way @bind on <input> + caret/selection/clipboard
+        UIPanel input = hudDiv.Children[2];
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = 'X' });
         Assert(hud.PlayerName == "PilotX", "Two-way @bind updates C# property");
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 4194319 }); // Left
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = 'Z' });
+        Assert(hud.PlayerName == "PilotZX", "Caret Left inserts before last char");
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 65, Modifiers = 2 }); // Ctrl+A
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 67, Modifiers = 2 }); // Ctrl+C
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 4194312 }); // Delete
+        Assert(hud.PlayerName == "", "Ctrl+A + Delete clears input");
+        input.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 86, Modifiers = 2 }); // Ctrl+V
+        Assert(hud.PlayerName == "PilotZX", "Ctrl+C + Ctrl+V restores text");
 
         // Verify <checkbox @bind> toggle
         hudDiv.Children[3].Children[0].DispatchEvent(new UIEventNative { Type = (int)UIEventType.Click });
         Assert(hud.GodMode == true, "Checkbox @bind toggles bool property");
+
+        // Verify UIVirtualList<T> windowing (1000 items -> only visible subset mounted)
+        UIPanel vHost = root.RootPanel.AddChild(root.CreatePanel());
+        var items = new string[1000];
+        for (int i = 0; i < items.Length; i++) items[i] = $"Row {i}";
+        var vlist = new UIVirtualList<string>(vHost)
+        {
+            Items = items,
+            ItemHeight = 32f,
+            ViewportHeight = 160f,
+            Overscan = 2,
+            RenderItem = (b, item, idx) => b.SetText(item),
+        };
+        vlist.StateHasChanged();
+        root.Tick(0.016f);
+        Assert(vHost.Children.Count == 1 && vHost.Children[0].Children.Count < 20, "VirtualList mounts only visible window + spacer");
+
+        // Verify runtime CSS var + FocusPanel APIs don't throw headless
+        root.SetCssVar("--accent", "#38bdf8");
+        root.ClearCssVars();
+        root.FocusPanel(input);
 
         Console.WriteLine("AstraUITests: ALL PASSED");
         return 0;

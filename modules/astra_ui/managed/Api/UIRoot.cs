@@ -88,6 +88,46 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void SetCssVar(string name, string value)
+    {
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.RootSetCssVarFn == null)
+            {
+                return;
+            }
+            byte[] nBytes = System.Text.Encoding.UTF8.GetBytes((name ?? string.Empty) + "\0");
+            byte[] vBytes = System.Text.Encoding.UTF8.GetBytes((value ?? string.Empty) + "\0");
+            fixed (byte* nPtr = nBytes)
+            fixed (byte* vPtr = vBytes)
+            {
+                AstraUINativeAbi.RootSetCssVarFn(_nativeRootId, nPtr, vPtr);
+            }
+        }
+    }
+
+    public void ClearCssVars()
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootClearCssVarsFn != null)
+            {
+                AstraUINativeAbi.RootClearCssVarsFn(_nativeRootId);
+            }
+        }
+    }
+
+    public void FocusPanel(UIPanel? panel)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootFocusPanelFn != null)
+            {
+                AstraUINativeAbi.RootFocusPanelFn(_nativeRootId, panel?.NativeId ?? 0);
+            }
+        }
+    }
+
     public UIPanel CreatePanel()
     {
         long id = 0;

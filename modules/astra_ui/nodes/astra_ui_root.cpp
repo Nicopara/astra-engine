@@ -19,6 +19,8 @@ void AstraUIRoot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("is_dedicated_hud_viewport"), &AstraUIRoot::is_dedicated_hud_viewport);
 	ClassDB::bind_method(D_METHOD("get_hud_texture_rid"), &AstraUIRoot::get_hud_texture_rid);
 	ClassDB::bind_method(D_METHOD("set_debug_overlay", "enabled"), &AstraUIRoot::set_debug_overlay);
+	ClassDB::bind_method(D_METHOD("set_css_var", "name", "value"), &AstraUIRoot::set_css_var);
+	ClassDB::bind_method(D_METHOD("clear_css_vars"), &AstraUIRoot::clear_css_vars);
 }
 
 AstraUIRoot::AstraUIRoot() {
@@ -114,6 +116,20 @@ RID AstraUIRoot::get_hud_texture_rid() const {
 void AstraUIRoot::set_debug_overlay(bool p_enabled) {
 	if (root_id != 0) {
 		astra_ui_root_set_debug(root_id, p_enabled ? 1 : 0);
+	}
+}
+
+void AstraUIRoot::set_css_var(const String &p_name, const String &p_value) {
+	if (root_id != 0) {
+		CharString n = p_name.utf8();
+		CharString v = p_value.utf8();
+		astra_ui_root_set_css_var(root_id, n.get_data(), v.get_data());
+	}
+}
+
+void AstraUIRoot::clear_css_vars() {
+	if (root_id != 0) {
+		astra_ui_root_clear_css_vars(root_id);
 	}
 }
 
@@ -233,6 +249,62 @@ void AstraUIRoot::input(const Ref<InputEvent> &p_event) {
 
 	Ref<InputEventKey> key = p_event;
 	if (key.is_valid()) {
-		astra_ui_root_feed_key(root_id, static_cast<int32_t>(key->get_keycode()), static_cast<uint32_t>(key->get_unicode()), key->is_pressed() ? 1 : 0, 0);
+		int32_t mods = 0;
+		if (key->is_shift_pressed()) mods |= 1;
+		if (key->is_ctrl_pressed() || key->is_command_or_control_autoremap()) mods |= 2;
+		if (key->is_alt_pressed()) mods |= 4;
+		if (key->is_meta_pressed()) mods |= 8;
+		astra_ui_root_feed_key(root_id, static_cast<int32_t>(key->get_keycode()), static_cast<uint32_t>(key->get_unicode()), key->is_pressed() ? 1 : 0, mods);
+		return;
+	}
+
+	Ref<InputEventJoypadButton> jb = p_event;
+	if (jb.is_valid()) {
+		int32_t mapped_key = 0;
+		int32_t mods = 0;
+		switch (jb->get_button_index()) {
+			case JoyButton::DPAD_LEFT: mapped_key = static_cast<int32_t>(Key::LEFT); break;
+			case JoyButton::DPAD_UP: mapped_key = static_cast<int32_t>(Key::UP); break;
+			case JoyButton::DPAD_RIGHT: mapped_key = static_cast<int32_t>(Key::RIGHT); break;
+			case JoyButton::DPAD_DOWN: mapped_key = static_cast<int32_t>(Key::DOWN); break;
+			case JoyButton::A: mapped_key = static_cast<int32_t>(Key::ENTER); break;
+			case JoyButton::B: mapped_key = static_cast<int32_t>(Key::ESCAPE); break;
+			case JoyButton::LEFT_SHOULDER:
+				mapped_key = static_cast<int32_t>(Key::TAB);
+				mods = 1;
+				break;
+			case JoyButton::RIGHT_SHOULDER:
+				mapped_key = static_cast<int32_t>(Key::TAB);
+				break;
+			default: break;
+		}
+		if (mapped_key != 0) {
+			astra_ui_root_feed_key(root_id, mapped_key, 0, jb->is_pressed() ? 1 : 0, mods);
+		}
+		return;
+	}
+
+	Ref<InputEventJoypadMotion> jm = p_event;
+	if (jm.is_valid()) {
+		const float deadzone = 0.55f;
+		if (jm->get_axis() == JoyAxis::LEFT_X) {
+			float v = jm->get_axis_value();
+			int8_t dir = (v > deadzone) ? 1 : ((v < -deadzone) ? -1 : 0);
+			if (dir != joy_axis_dir_x) {
+				joy_axis_dir_x = dir;
+				if (dir != 0) {
+					astra_ui_root_feed_key(root_id, static_cast<int32_t>(dir > 0 ? Key::RIGHT : Key::LEFT), 0, 1, 0);
+				}
+			}
+		} else if (jm->get_axis() == JoyAxis::LEFT_Y) {
+			float v = jm->get_axis_value();
+			int8_t dir = (v > deadzone) ? 1 : ((v < -deadzone) ? -1 : 0);
+			if (dir != joy_axis_dir_y) {
+				joy_axis_dir_y = dir;
+				if (dir != 0) {
+					astra_ui_root_feed_key(root_id, static_cast<int32_t>(dir > 0 ? Key::DOWN : Key::UP), 0, 1, 0);
+				}
+			}
+		}
 	}
 }

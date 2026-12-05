@@ -14,6 +14,10 @@ public class UIPanel : IDisposable
     private string _text = string.Empty;
     private bool _styleDirty;
     private bool _disposed;
+    private int _caretIndex;
+    private int _selectionAnchor = -1;
+    private bool _inTextEdit;
+    private static string _fallbackClipboard = string.Empty;
 
     public long NativeId => _nativeId;
     public UIRoot Root => _root;
@@ -43,7 +47,18 @@ public class UIPanel : IDisposable
                 return;
             }
             _text = next;
+            if (_inTextEdit)
+            {
+                _caretIndex = Math.Clamp(_caretIndex, 0, _text.Length);
+                if (_selectionAnchor > _text.Length) _selectionAnchor = -1;
+            }
+            else
+            {
+                _caretIndex = _text.Length;
+                _selectionAnchor = -1;
+            }
             PushText();
+            PushCaret();
         }
     }
 
@@ -59,6 +74,8 @@ public class UIPanel : IDisposable
     public Action<UIEventNative>? OnKeyUp { get; set; }
     public Action<string>? OnValueChanged { get; set; }
     public bool IsTextInput { get; set; }
+
+    public void Focus() => _root.FocusPanel(this);
 
     internal UIPanel(UIRoot root, long nativeId)
     {
@@ -288,22 +305,188 @@ public class UIPanel : IDisposable
         }
     }
 
+    private void PushCaret()
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.PanelSetCaretFn != null)
+            {
+                AstraUINativeAbi.PanelSetCaretFn(_root.NativeRootId, _nativeId, _caretIndex, _selectionAnchor);
+            }
+        }
+    }
+
+    private static void SetClipboard(string text)
+    {
+        _fallbackClipboard = text ?? string.Empty;
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.ClipboardSetFn != null)
+            {
+                byte[] bytes = Encoding.UTF8.GetBytes(_fallbackClipboard + "\0");
+                fixed (byte* ptr = bytes)
+                {
+                    AstraUINativeAbi.ClipboardSetFn(ptr);
+                }
+            }
+        }
+    }
+
+    private static string GetClipboard()
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.ClipboardGetFn != null)
+            {
+                byte* buf = stackalloc byte[4096];
+                int len = AstraUINativeAbi.ClipboardGetFn(buf, 4096);
+                return len > 0 ? Encoding.UTF8.GetString(buf, len) : string.Empty;
+            }
+        }
+        return _fallbackClipboard;
+    }
+
+    private void ReplaceSelectionOrInsert(string insert)
+    {
+        int len = _text.Length;
+        _caretIndex = Math.Clamp(_caretIndex, 0, len);
+        int start = _selectionAnchor >= 0 ? Math.Clamp(Math.Min(_selectionAnchor, _caretIndex), 0, len) : _caretIndex;
+        int end = _selectionAnchor >= 0 ? Math.Clamp(Math.Max(_selectionAnchor, _caretIndex), 0, len) : _caretIndex;
+        string next = _text.Substring(0, start) + insert + _text.Substring(end);
+        _caretIndex = start + insert.Length;
+        _selectionAnchor = -1;
+        _inTextEdit = true;
+        try
+        {
+            Text = next;
+        }
+        finally
+        {
+            _inTextEdit = false;
+        }
+        OnValueChanged?.Invoke(_text);
+    }
+
     private void HandleTextInputKey(in UIEventNative ev)
     {
+        bool shift = (ev.Modifiers & 1) != 0;
+        bool ctrl = (ev.Modifiers & 2) != 0;
+        int len = _text.Length;
+        _caretIndex = Math.Clamp(_caretIndex, 0, len);
+
+        if (ctrl)
+        {
+            // Godot Key::A=65, Key::C=67, Key::V=86, Key::X=88
+            if (ev.Keycode == 65 || ev.Keycode == 'a')
+            {
+                _selectionAnchor = 0;
+                _caretIndex = len;
+                PushCaret();
+                return;
+            }
+            if (ev.Keycode == 67 || ev.Keycode == 'c')
+            {
+                if (_selectionAnchor >= 0 && _selectionAnchor != _caretIndex)
+                {
+                    int s0 = Math.Clamp(Math.Min(_selectionAnchor, _caretIndex), 0, len);
+                    int s1 = Math.Clamp(Math.Max(_selectionAnchor, _caretIndex), 0, len);
+                    SetClipboard(_text.Substring(s0, s1 - s0));
+                }
+                return;
+            }
+            if (ev.Keycode == 88 || ev.Keycode == 'x')
+            {
+                if (_selectionAnchor >= 0 && _selectionAnchor != _caretIndex)
+                {
+                    int s0 = Math.Clamp(Math.Min(_selectionAnchor, _caretIndex), 0, len);
+                    int s1 = Math.Clamp(Math.Max(_selectionAnchor, _caretIndex), 0, len);
+                    SetClipboard(_text.Substring(s0, s1 - s0));
+                    ReplaceSelectionOrInsert(string.Empty);
+                }
+                return;
+            }
+            if (ev.Keycode == 86 || ev.Keycode == 'v')
+            {
+                string clip = GetClipboard();
+                if (!string.IsNullOrEmpty(clip))
+                {
+                    ReplaceSelectionOrInsert(clip.Replace("\r", string.Empty).Replace("\n", string.Empty));
+                }
+                return;
+            }
+        }
+
+        // Godot Key::LEFT=4194319, RIGHT=4194321, HOME=4194317, END=4194318
+        if (ev.Keycode == 4194319)
+        {
+            if (shift && _selectionAnchor < 0) _selectionAnchor = _caretIndex;
+            else if (!shift) _selectionAnchor = -1;
+            _caretIndex = Math.Max(0, _caretIndex - 1);
+            PushCaret();
+            return;
+        }
+        if (ev.Keycode == 4194321)
+        {
+            if (shift && _selectionAnchor < 0) _selectionAnchor = _caretIndex;
+            else if (!shift) _selectionAnchor = -1;
+            _caretIndex = Math.Min(len, _caretIndex + 1);
+            PushCaret();
+            return;
+        }
+        if (ev.Keycode == 4194317)
+        {
+            if (shift && _selectionAnchor < 0) _selectionAnchor = _caretIndex;
+            else if (!shift) _selectionAnchor = -1;
+            _caretIndex = 0;
+            PushCaret();
+            return;
+        }
+        if (ev.Keycode == 4194318)
+        {
+            if (shift && _selectionAnchor < 0) _selectionAnchor = _caretIndex;
+            else if (!shift) _selectionAnchor = -1;
+            _caretIndex = len;
+            PushCaret();
+            return;
+        }
+
         // Godot Key::BACKSPACE = 4194308, ASCII BS = 8
         if (ev.Keycode == 4194308 || ev.Keycode == 8)
         {
-            if (_text.Length > 0)
+            if (_selectionAnchor >= 0 && _selectionAnchor != _caretIndex)
             {
-                Text = _text.Substring(0, _text.Length - 1);
+                ReplaceSelectionOrInsert(string.Empty);
+            }
+            else if (_caretIndex > 0)
+            {
+                string next = _text.Remove(_caretIndex - 1, 1);
+                _caretIndex--;
+                _inTextEdit = true;
+                try { Text = next; } finally { _inTextEdit = false; }
                 OnValueChanged?.Invoke(_text);
             }
             return;
         }
+
+        // Godot Key::KEY_DELETE = 4194312
+        if (ev.Keycode == 4194312)
+        {
+            if (_selectionAnchor >= 0 && _selectionAnchor != _caretIndex)
+            {
+                ReplaceSelectionOrInsert(string.Empty);
+            }
+            else if (_caretIndex < len)
+            {
+                _inTextEdit = true;
+                try { Text = _text.Remove(_caretIndex, 1); } finally { _inTextEdit = false; }
+                OnValueChanged?.Invoke(_text);
+            }
+            return;
+        }
+
         if (ev.Unicode >= 32 && ev.Unicode != 127)
         {
-            Text = _text + char.ConvertFromUtf32((int)ev.Unicode);
-            OnValueChanged?.Invoke(_text);
+            ReplaceSelectionOrInsert(char.ConvertFromUtf32((int)ev.Unicode));
         }
     }
 

@@ -297,6 +297,33 @@ public static class AstraUiMcp
             category: "ui",
             tags: new[] { "ui", "astra_ui", "debug", "layout" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "ui_set_css_var",
+            "Set or override a runtime CSS custom property (--var) on an active UIRoot for instant theme switching.",
+            Schema(new JsonObject
+            {
+                ["rootId"] = Prop("integer", "Optional nativeRootId"),
+                ["name"] = Prop("string", "CSS variable name (e.g. '--accent' or 'accent')"),
+                ["value"] = Prop("string", "CSS value (e.g. '#38bdf8' or '12px')"),
+            }, "name", "value"),
+            args =>
+            {
+                UIRoot? root = ResolveRoot(args);
+                if (root == null) return AstraMcpToolResult.Complete(Err("No active UIRoot found."));
+                string name = args["name"]?.GetValue<string>() ?? "";
+                string value = args["value"]?.GetValue<string>() ?? "";
+                root.SetCssVar(name, value);
+                root.Tick(0.016f);
+                return AstraMcpToolResult.Complete(Ok(o =>
+                {
+                    o["name"] = name;
+                    o["value"] = value;
+                }));
+            },
+            category: "ui",
+            tags: new[] { "ui", "astra_ui", "css", "theme" }
+        ));
     }
 
     private static UIRoot? ResolveRoot(JsonObject args)

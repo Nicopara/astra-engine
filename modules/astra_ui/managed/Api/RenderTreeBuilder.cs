@@ -24,6 +24,7 @@ internal sealed class RenderNodeFrame
     public Action<UIEventNative>? OnClick;
     public Action<UIEventNative>? OnPointerEnter;
     public Action<UIEventNative>? OnPointerLeave;
+    public Action<UIEventNative>? OnScroll;
     public Action<string>? OnValueChanged;
     public readonly List<RenderNodeFrame> Children = new();
 }
@@ -88,6 +89,7 @@ public sealed class RenderTreeBuilder
     public void OnClick(Action<UIEventNative> handler) => _stack.Peek().OnClick = handler;
     public void OnPointerEnter(Action<UIEventNative> handler) => _stack.Peek().OnPointerEnter = handler;
     public void OnPointerLeave(Action<UIEventNative> handler) => _stack.Peek().OnPointerLeave = handler;
+    public void OnScroll(Action<UIEventNative> handler) => _stack.Peek().OnScroll = handler;
     public void OnValueChanged(Action<string> handler) => _stack.Peek().OnValueChanged = handler;
 
     public void CloseElement()

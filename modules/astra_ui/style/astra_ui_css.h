@@ -52,9 +52,10 @@ public:
 			const Vector<AstraCSSPanelNode> &p_ancestors,
 			float p_viewport_width,
 			AstraUIStyle &r_style,
-			String *r_bg_image = nullptr) const;
+			String *r_bg_image = nullptr,
+			const HashMap<String, String> *p_var_overrides = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr);
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

@@ -30,20 +30,59 @@ int hex_val(char32_t c) {
 	return -1;
 }
 
-String resolve_vars(const String &p_val, const HashMap<String, String> &p_vars) {
-	String v = p_val.strip_edges();
-	if (v.begins_with("var(") && v.ends_with(")")) {
-		String inner = v.substr(4, v.length() - 5).strip_edges();
+String resolve_vars(const String &p_val, const HashMap<String, String> &p_vars, const HashMap<String, String> *p_overrides = nullptr, int p_depth = 0) {
+	String cur = p_val.strip_edges();
+	if (p_depth > 4) {
+		return cur;
+	}
+	int pos = 0;
+	while (true) {
+		int idx = cur.find("var(", pos);
+		if (idx < 0) {
+			break;
+		}
+		int depth = 1;
+		int end = idx + 4;
+		while (end < cur.length() && depth > 0) {
+			if (cur[end] == '(') {
+				depth++;
+			} else if (cur[end] == ')') {
+				depth--;
+			}
+			end++;
+		}
+		if (depth != 0) {
+			break;
+		}
+		String inner = cur.substr(idx + 4, end - idx - 5).strip_edges();
 		int comma = inner.find_char(',');
 		String var_name = (comma >= 0) ? inner.substr(0, comma).strip_edges() : inner;
-		if (const HashMap<String, String>::ConstIterator it = p_vars.find(var_name)) {
-			return it->value;
+		String replacement;
+		bool found = false;
+		if (p_overrides) {
+			if (const HashMap<String, String>::ConstIterator oit = p_overrides->find(var_name)) {
+				replacement = resolve_vars(oit->value, p_vars, p_overrides, p_depth + 1);
+				found = true;
+			}
 		}
-		if (comma >= 0) {
-			return inner.substr(comma + 1).strip_edges();
+		if (!found) {
+			if (const HashMap<String, String>::ConstIterator it = p_vars.find(var_name)) {
+				replacement = resolve_vars(it->value, p_vars, p_overrides, p_depth + 1);
+				found = true;
+			}
+		}
+		if (!found && comma >= 0) {
+			replacement = resolve_vars(inner.substr(comma + 1).strip_edges(), p_vars, p_overrides, p_depth + 1);
+			found = true;
+		}
+		if (found) {
+			cur = cur.substr(0, idx) + replacement + cur.substr(end);
+			pos = idx + replacement.length();
+		} else {
+			pos = end;
 		}
 	}
-	return v;
+	return cur;
 }
 
 Vector<String> split_ws(const String &p_s) {
@@ -327,7 +366,8 @@ void AstraUIStyleSheet::resolve_style(
 		const Vector<AstraCSSPanelNode> &p_ancestors,
 		float p_viewport_width,
 		AstraUIStyle &r_style,
-		String *r_bg_image) const {
+		String *r_bg_image,
+		const HashMap<String, String> *p_var_overrides) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -345,7 +385,7 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image);
+			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides);
 		}
 	}
 }
@@ -414,8 +454,8 @@ bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
 	return false;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image) {
-	String v = resolve_vars(p_val, p_vars);
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides) {
+	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
 
 	if (p_prop == "background-image" && r_bg_image) {
@@ -569,8 +609,8 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 				color_idx = 1;
 			}
 			if (color_idx + 1 < stops.size() &&
-					parse_color(resolve_vars(stops[color_idx], p_vars), r_style.background_color) &&
-					parse_color(resolve_vars(stops[color_idx + 1], p_vars), r_style.background_color_end)) {
+					parse_color(resolve_vars(stops[color_idx], p_vars, p_var_overrides), r_style.background_color) &&
+					parse_color(resolve_vars(stops[color_idx + 1], p_vars, p_var_overrides), r_style.background_color_end)) {
 				r_style.background_gradient_angle = angle;
 				r_style.has_gradient = 1;
 				return true;

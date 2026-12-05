@@ -1,5 +1,6 @@
 #nullable enable
 using System;
+using System.Collections.Generic;
 
 namespace Astra.UI;
 
@@ -183,6 +184,89 @@ public sealed class Select : UIComponent
                 });
                 b.CloseElement();
             }
+            b.CloseElement();
+        }
+
+        b.CloseElement();
+    }
+}
+
+public class UIVirtualList<T> : UIComponent
+{
+    public IReadOnlyList<T> Items { get; set; } = Array.Empty<T>();
+    public float ItemHeight { get; set; } = 36f;
+    public float ViewportHeight { get; set; } = 320f;
+    public int Overscan { get; set; } = 3;
+    public string? ClassName { get; set; }
+    public Action<RenderTreeBuilder, T, int>? RenderItem { get; set; }
+
+    private float _scrollY;
+    private int _lastFirst = -1;
+    private int _lastLast = -1;
+
+    public UIVirtualList(UIPanel host) : base(host) { }
+
+    protected override void BuildRenderTree(RenderTreeBuilder b)
+    {
+        float itemH = Math.Max(4f, ItemHeight);
+        float vpH = Math.Max(itemH, ViewportHeight);
+        int count = Items?.Count ?? 0;
+
+        int first = count == 0 ? 0 : Math.Max(0, (int)Math.Floor(_scrollY / itemH) - Overscan);
+        int last = count == 0 ? 0 : Math.Min(count, (int)Math.Ceiling((_scrollY + vpH) / itemH) + Overscan);
+        _lastFirst = first;
+        _lastLast = last;
+
+        var containerStyle = UIStyleNative.CreateDefault();
+        containerStyle.FlexDirection = (int)UIFlexDirection.Column;
+        containerStyle.Overflow = (int)UIOverflow.Scroll;
+        containerStyle.Height = UIValue.Px(vpH);
+        containerStyle.Width = UIValue.Percent(100f);
+
+        b.OpenElement("div", "virtual-list");
+        if (!string.IsNullOrEmpty(ClassName))
+        {
+            b.SetClass(ClassName);
+        }
+        b.SetStyle(in containerStyle);
+        b.OnScroll(ev =>
+        {
+            _scrollY = Math.Max(0f, ev.Y);
+            int nextFirst = count == 0 ? 0 : Math.Max(0, (int)Math.Floor(_scrollY / itemH) - Overscan);
+            int nextLast = count == 0 ? 0 : Math.Min(count, (int)Math.Ceiling((_scrollY + vpH) / itemH) + Overscan);
+            if (nextFirst != _lastFirst || nextLast != _lastLast)
+            {
+                StateHasChanged();
+            }
+        });
+
+        if (first > 0)
+        {
+            var topStyle = UIStyleNative.CreateDefault();
+            topStyle.Height = UIValue.Px(first * itemH);
+            topStyle.FlexShrink = 0f;
+            b.OpenElement("div", "vlist-top-spacer");
+            b.SetStyle(in topStyle);
+            b.CloseElement();
+        }
+
+        if (Items != null && RenderItem != null)
+        {
+            for (int i = first; i < last; i++)
+            {
+                b.OpenElement("div", i);
+                RenderItem(b, Items[i], i);
+                b.CloseElement();
+            }
+        }
+
+        if (last < count)
+        {
+            var botStyle = UIStyleNative.CreateDefault();
+            botStyle.Height = UIValue.Px((count - last) * itemH);
+            botStyle.FlexShrink = 0f;
+            b.OpenElement("div", "vlist-bottom-spacer");
+            b.SetStyle(in botStyle);
             b.CloseElement();
         }
 

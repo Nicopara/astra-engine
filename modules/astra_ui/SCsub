@@ -34,5 +34,6 @@ ui_sources = [
     "style/astra_ui_css.cpp",
     "render/astra_ui_renderer.cpp",
     "nodes/astra_ui_root.cpp",
+    "nodes/astra_ui_root_3d.cpp",
 ]
 env_astra_ui.add_source_files(env.modules_sources, ui_sources)

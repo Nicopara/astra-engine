@@ -263,6 +263,28 @@ void AstraUIRootState::set_stylesheet(const String &p_css) {
 	paint_dirty = true;
 }
 
+void AstraUIRootState::set_css_var(const String &p_name, const String &p_value) {
+	css_var_overrides[p_name] = p_value;
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value && !kv.value->has_inline_style && kv.key != root_panel_id) {
+			kv.value->dirty_style = true;
+		}
+	}
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::clear_css_vars() {
+	css_var_overrides.clear();
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value && !kv.value->has_inline_style && kv.key != root_panel_id) {
+			kv.value->dirty_style = true;
+		}
+	}
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
 void AstraUIRootState::set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
 	if (!panel) {

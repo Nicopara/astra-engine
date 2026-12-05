@@ -187,8 +187,9 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 			}
 		}
 
-		// Text rendering
-		if (!p_panel->text.is_empty()) {
+		// Text & Caret/Selection rendering
+		bool is_focused_input = (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED) && (p_panel->style.focusable || p_panel->tag == "input" || p_panel->tag == "textarea");
+		if (!p_panel->text.is_empty() || is_focused_input) {
 			Ref<Font> font;
 			if (ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
 				font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
@@ -208,32 +209,46 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 				float text_w = std::max(1.0f, rect.size.x - pad_l - pad_r);
 				float ascent = font->get_ascent(font_size);
 				Vector2 pos(rect.position.x + pad_l, rect.position.y + pad_t + ascent);
-				String draw_text = p_panel->text;
-				if (p_panel->style.white_space_nowrap && p_panel->style.text_overflow_ellipsis) {
-					float full_w = font->get_string_size(draw_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
-					if (full_w > text_w && draw_text.length() > 1) {
-						int lo = 0;
-						int hi = draw_text.length();
-						while (lo < hi) {
-							int mid = (lo + hi + 1) / 2;
-							String cand = draw_text.substr(0, mid) + "...";
-							if (font->get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x <= text_w) {
-								lo = mid;
-							} else {
-								hi = mid - 1;
+
+				if (is_focused_input && p_panel->sel_start >= 0 && p_panel->sel_start != p_panel->caret_pos && !p_panel->text.is_empty()) {
+					int len = p_panel->text.length();
+					int s0 = CLAMP(MIN(p_panel->sel_start, p_panel->caret_pos), 0, len);
+					int s1 = CLAMP(MAX(p_panel->sel_start, p_panel->caret_pos), 0, len);
+					float x0 = font->get_string_size(p_panel->text.substr(0, s0), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+					float x1 = font->get_string_size(p_panel->text.substr(0, s1), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+					rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + pad_l + x0, rect.position.y + pad_t, std::max(2.0f, x1 - x0), static_cast<float>(font_size) * 1.2f), Color(0.25f, 0.55f, 0.95f, 0.35f * opacity));
+				}
+
+				if (!p_panel->text.is_empty()) {
+					String draw_text = p_panel->text;
+					if (p_panel->style.white_space_nowrap && p_panel->style.text_overflow_ellipsis) {
+						float full_w = font->get_string_size(draw_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+						if (full_w > text_w && draw_text.length() > 1) {
+							int lo = 0;
+							int hi = draw_text.length();
+							while (lo < hi) {
+								int mid = (lo + hi + 1) / 2;
+								String cand = draw_text.substr(0, mid) + "...";
+								if (font->get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x <= text_w) {
+									lo = mid;
+								} else {
+									hi = mid - 1;
+								}
 							}
+							draw_text = draw_text.substr(0, lo) + "...";
 						}
-						draw_text = draw_text.substr(0, lo) + "...";
+					}
+					if (p_panel->style.white_space_nowrap) {
+						font->draw_string(draw_ci, pos, draw_text, align, text_w, font_size, tc);
+					} else {
+						font->draw_multiline_string(draw_ci, pos, draw_text, align, text_w, font_size, -1, tc);
 					}
 				}
-				if (p_panel->style.white_space_nowrap) {
-					font->draw_string(draw_ci, pos, draw_text, align, text_w, font_size, tc);
-				} else {
-					font->draw_multiline_string(draw_ci, pos, draw_text, align, text_w, font_size, -1, tc);
-				}
-				if (p_panel->style.focusable && (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED)) {
-					Size2 sz = font->get_string_size(p_panel->text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size);
-					float cx = rect.position.x + pad_l + sz.x + 1.0f;
+
+				if (is_focused_input) {
+					int cpos = CLAMP(p_panel->caret_pos, 0, p_panel->text.length());
+					float caret_x = p_panel->text.is_empty() ? 0.0f : font->get_string_size(p_panel->text.substr(0, cpos), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+					float cx = rect.position.x + pad_l + caret_x + 1.0f;
 					float cy = rect.position.y + pad_t;
 					rs->canvas_item_add_rect(draw_ci, Rect2(cx, cy, 2.0f, static_cast<float>(font_size) * 1.15f), tc);
 				}

@@ -4,6 +4,7 @@
 #include "render/astra_ui_renderer.h"
 
 #include "core/templates/hash_map.h"
+#include "servers/display/display_server.h"
 
 #include <algorithm>
 #include <cstring>
@@ -154,6 +155,24 @@ void ASTRA_UI_CALL astra_ui_root_set_debug(int64_t root_id, int32_t enabled) {
 	}
 }
 
+void ASTRA_UI_CALL astra_ui_root_set_css_var(int64_t root_id, const char *utf8_name, const char *utf8_value) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_css_var(utf8_name ? String::utf8(utf8_name) : String(), utf8_value ? String::utf8(utf8_value) : String());
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_root_clear_css_vars(int64_t root_id) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->clear_css_vars();
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_focused_panel(panel_id);
+	}
+}
+
 void ASTRA_UI_CALL astra_ui_panel_set_meta(int64_t root_id, int64_t panel_id, const char *tag, const char *id_attr, const char *classes_space_sep) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_panel_meta(
@@ -208,6 +227,43 @@ void ASTRA_UI_CALL astra_ui_panel_set_scroll(int64_t root_id, int64_t panel_id, 
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_scroll(panel_id, scroll_x, scroll_y);
 	}
+}
+
+void ASTRA_UI_CALL astra_ui_panel_set_caret(int64_t root_id, int64_t panel_id, int32_t caret_pos, int32_t sel_start) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		if (AstraUIPanel *p = state->get_panel(panel_id)) {
+			if (p->caret_pos != caret_pos || p->sel_start != sel_start) {
+				p->caret_pos = caret_pos;
+				p->sel_start = sel_start;
+				p->dirty_paint = true;
+				state->paint_dirty = true;
+			}
+		}
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_clipboard_set(const char *utf8_text) {
+	if (DisplayServer *ds = DisplayServer::get_singleton()) {
+		ds->clipboard_set(utf8_text ? String::utf8(utf8_text) : String());
+	}
+}
+
+int32_t ASTRA_UI_CALL astra_ui_clipboard_get(char *out_utf8, int32_t max_bytes) {
+	if (!out_utf8 || max_bytes <= 0) {
+		return 0;
+	}
+	DisplayServer *ds = DisplayServer::get_singleton();
+	if (!ds) {
+		out_utf8[0] = '\0';
+		return 0;
+	}
+	CharString cs = ds->clipboard_get().utf8();
+	int32_t len = MIN(cs.length(), max_bytes - 1);
+	if (len > 0) {
+		std::memcpy(out_utf8, cs.get_data(), static_cast<size_t>(len));
+	}
+	out_utf8[len] = '\0';
+	return len;
 }
 
 int32_t ASTRA_UI_CALL astra_ui_panel_get_layout_rect(int64_t root_id, int64_t panel_id, AstraUILayoutRect *out_rect) {
