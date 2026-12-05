@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-05 (Locomotion ground snap)
+
+* Reproduced and fixed [sideways movement from ground snap](/mistakes/ground-snap-velocity.md) and added a ramp regression.
+
 ## 2026-12-05 (Pose warping ground contacts)
 
 * Verified [slope adaptation and planted foot locks](/project/astra-pose-warping.md) in the native regression and the live UE4 player's PhysX rig.

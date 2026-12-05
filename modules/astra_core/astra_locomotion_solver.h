@@ -37,11 +37,12 @@ private:
 		bool hit_wall = false;
 		Vector3 ground_normal = Vector3(0, 1, 0);
 		Vector3 floor_velocity;
+		Vector3 requested_travel;
 		int plane_count = 0;
 		Vector3 planes[MAX_SLIDE_PLANES];
 	};
 
-	bool _sweep(Vector3 &r_pos, const Vector3 &p_motion, const Vector3 &p_up, SweepContacts &r_contacts);
+	bool _sweep(Vector3 &r_pos, const Vector3 &p_motion, const Vector3 &p_up, SweepContacts &r_contacts, bool p_slide = true);
 	bool _try_step(const Vector3 &p_start, const Vector3 &p_direct, const Vector3 &p_planar_motion, const Vector3 &p_up, float p_max_step, Vector3 &r_step_pos, SweepContacts &r_contacts);
 	bool _is_walkable(const Vector3 &p_normal, const Vector3 &p_up) const;
 	Vector3 _resolve_up(const Vector3 &p_pos) const;

@@ -97,7 +97,7 @@ Vector3 AstraLocomotionSolver::_clip_against_planes(const Vector3 &p_vec, const 
 	return v;
 }
 
-bool AstraLocomotionSolver::_sweep(Vector3 &r_pos, const Vector3 &p_motion, const Vector3 &p_up, SweepContacts &r_contacts) {
+bool AstraLocomotionSolver::_sweep(Vector3 &r_pos, const Vector3 &p_motion, const Vector3 &p_up, SweepContacts &r_contacts, bool p_slide) {
 	PhysicsServer3D *ps = PhysicsServer3D::get_singleton();
 	if (!ps || !body_rid.is_valid()) {
 		return false;
@@ -121,11 +121,14 @@ bool AstraLocomotionSolver::_sweep(Vector3 &r_pos, const Vector3 &p_motion, cons
 
 		if (!ps->body_test_motion(body_rid, params, &res)) {
 			r_pos += rem;
+			r_contacts.requested_travel += rem;
 			break;
 		}
 
 		collided_any = true;
 		r_pos += res.travel;
+		// travel also includes depenetration. Keep it out of the reported movement velocity.
+		r_contacts.requested_travel += rem * res.collision_safe_fraction;
 		rem = res.remainder;
 
 		for (int c = 0; c < res.collision_count; c++) {
@@ -154,7 +157,7 @@ bool AstraLocomotionSolver::_sweep(Vector3 &r_pos, const Vector3 &p_motion, cons
 		}
 
 		rem = _clip_against_planes(rem, r_contacts.planes, r_contacts.plane_count);
-		if (rem.length_squared() <= 1e-6f) {
+		if (!p_slide || rem.length_squared() <= 1e-6f) {
 			break;
 		}
 	}
@@ -174,7 +177,7 @@ bool AstraLocomotionSolver::_try_step(const Vector3 &p_start, const Vector3 &p_d
 	_sweep(pos, p_planar_motion, p_up, fwd_contacts);
 
 	SweepContacts down_contacts;
-	_sweep(pos, -p_up * (climbed + p_max_step * 0.5f), p_up, down_contacts);
+	_sweep(pos, -p_up * (climbed + p_max_step * 0.5f), p_up, down_contacts, false);
 	if (!down_contacts.is_grounded) {
 		return false;
 	}
@@ -189,6 +192,7 @@ bool AstraLocomotionSolver::_try_step(const Vector3 &p_start, const Vector3 &p_d
 
 	r_step_pos = pos;
 	r_contacts = down_contacts;
+	r_contacts.requested_travel = fwd_contacts.requested_travel;
 	return true;
 }
 
@@ -229,8 +233,9 @@ Vector3 AstraLocomotionSolver::move_and_slide(const Vector3 &p_velocity, double 
 	if (!contacts.is_grounded && was_grounded && p_velocity.dot(up) <= 0.05f && ground_snap_distance > 0.001f) {
 		Vector3 snap_pos = resolved;
 		SweepContacts snap_contacts;
-		if (_sweep(snap_pos, -up * ground_snap_distance, up, snap_contacts) && snap_contacts.is_grounded) {
+		if (_sweep(snap_pos, -up * ground_snap_distance, up, snap_contacts, false) && snap_contacts.is_grounded) {
 			resolved = snap_pos;
+			snap_contacts.requested_travel = contacts.requested_travel;
 			contacts = snap_contacts;
 		}
 	}
@@ -242,7 +247,7 @@ Vector3 AstraLocomotionSolver::move_and_slide(const Vector3 &p_velocity, double 
 	}
 
 	position = resolved;
-	velocity = (resolved - start) / dt;
+	velocity = contacts.requested_travel / dt;
 	float up_speed = velocity.dot(up);
 	if (grounded && up_speed < 0.0f) {
 		velocity -= up * up_speed;
