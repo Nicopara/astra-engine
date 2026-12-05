@@ -124,11 +124,26 @@ float sd_rounded_box(vec2 p, vec2 b, vec4 r) {
 	return min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - r.x;
 }
 void fragment() {
+	vec2 half_b = astra_size * 0.5;
 	vec2 px = (UV - 0.5) * astra_size;
-	float d = sd_rounded_box(px, astra_size * 0.5, astra_radii);
+	float d = sd_rounded_box(px, half_b, astra_radii);
 	float alpha = 1.0 - smoothstep(-0.75, 0.75, d);
-	vec4 glass = textureLod(screen_tex, SCREEN_UV, astra_blur_lod);
-	COLOR = vec4(glass.rgb, alpha * glass.a);
+
+	// Curved glass bezel normal & chromatic light refraction
+	float dx = sd_rounded_box(px + vec2(1.5, 0.0), half_b, astra_radii) - sd_rounded_box(px - vec2(1.5, 0.0), half_b, astra_radii);
+	float dy = sd_rounded_box(px + vec2(0.0, 1.5), half_b, astra_radii) - sd_rounded_box(px - vec2(0.0, 1.5), half_b, astra_radii);
+	vec2 grad = vec2(dx, dy);
+	float gl = length(grad);
+	vec2 n2 = gl > 0.001 ? (grad / gl) : vec2(0.0);
+
+	float bezel = smoothstep(-26.0, -1.0, d);
+	vec2 refract_uv = n2 * bezel * 0.016;
+	float r = textureLod(screen_tex, SCREEN_UV - refract_uv * 1.18, astra_blur_lod).r;
+	float g = textureLod(screen_tex, SCREEN_UV - refract_uv * 1.00, astra_blur_lod).g;
+	float b = textureLod(screen_tex, SCREEN_UV - refract_uv * 0.82, astra_blur_lod).b;
+	float rim = pow(clamp(1.0 + d * 0.06, 0.0, 1.0), 3.0) * 0.24 * max(0.0, -n2.y * 0.6 + 0.4);
+	vec3 glass_rgb = vec3(r, g, b) + vec3(0.55, 0.88, 1.0) * rim;
+	COLOR = vec4(glass_rgb, alpha);
 }
 )");
 				RID mat = rs->material_create();
