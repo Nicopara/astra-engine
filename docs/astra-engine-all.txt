@@ -740,3 +740,27 @@ Intentionally excluded from `GameHud.razor` for now:
 - **Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
+
+--- [99] Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage (13-astra-lod.txt) ---
+TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
+SLUG: astra-lod
+TAG: ENGINE MODULE
+SUMMARY: C++ native ABI (`modules/astra_lod/`) and `Astra.Lod` C# SDK unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
+
+--- Overview ---
+
+`modules/astra_lod/` consolidates the hot CPU math previously split across three game packages into a single native C++ ABI (`astra_lod_abi.h`) and zero-allocation C# wrapper (`Astra.Lod.csproj`):
+
+| Component | C ABI Entrypoints | C# SDK |
+| --- | --- | --- |
+| Screen-Size LOD & Hysteresis | `astra_lod_evaluate_batch` | `AstraLodRuntime.EvaluateBatch` |
+| Adaptive Budget Scaler | `astra_lod_budget_step` | `AstraLodRuntime.StepBudget` |
+| 8-Band Impostor Packer | `astra_lod_pack_impostors` | `AstraLodRuntime.PackImpostors` |
+| Terrain Heightfield & Ground-Snap | `astra_lod_terrain_*`, `astra_lod_ground_snap_batch` | `AstraTerrainHeightCache` |
+| Foliage Concealment Grid | `astra_lod_foliage_*` | `AstraFoliageConcealmentGrid` |
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules/astra_lod/tests/AstraLodTests.csproj
+```

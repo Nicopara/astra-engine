@@ -1,0 +1,22 @@
+TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
+SLUG: astra-lod
+TAG: ENGINE MODULE
+SUMMARY: C++ native ABI (`modules/astra_lod/`) and `Astra.Lod` C# SDK unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
+
+--- Overview ---
+
+`modules/astra_lod/` consolidates the hot CPU math previously split across three game packages into a single native C++ ABI (`astra_lod_abi.h`) and zero-allocation C# wrapper (`Astra.Lod.csproj`):
+
+| Component | C ABI Entrypoints | C# SDK |
+| --- | --- | --- |
+| Screen-Size LOD & Hysteresis | `astra_lod_evaluate_batch` | `AstraLodRuntime.EvaluateBatch` |
+| Adaptive Budget Scaler | `astra_lod_budget_step` | `AstraLodRuntime.StepBudget` |
+| 8-Band Impostor Packer | `astra_lod_pack_impostors` | `AstraLodRuntime.PackImpostors` |
+| Terrain Heightfield & Ground-Snap | `astra_lod_terrain_*`, `astra_lod_ground_snap_batch` | `AstraTerrainHeightCache` |
+| Foliage Concealment Grid | `astra_lod_foliage_*` | `AstraFoliageConcealmentGrid` |
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules/astra_lod/tests/AstraLodTests.csproj
+```
