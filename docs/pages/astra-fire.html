@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AstraFire (Modular Fire Propagation) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  <div class="galaxy-aurora" aria-hidden="true"></div>
+  <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link active" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
+      </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/11-astra-fire.txt">Plain Text: 11-astra-fire.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">World &amp; Rendering</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/11-astra-fire.txt">View .txt source</a></span>
+        </div>
+        <h1>AstraFire (Modular Fire Propagation)</h1>
+        <p class="lead">Sparse AstraSpatialHash3D fire propagation coupled with AstraGravityServer, WindServer, PhysXParticleFluid3D, AstraParticlesServer, and MCP 2.0.</p>
+
+        <p><code>modules/astra_fire/</code> provides a planet-scale, sparse Structure-of-Arrays (SoA) fire propagation simulation that avoids fixed 3D voxel grids by indexing flammable cells in <code>AstraSpatialHash3D</code>.</p>
+<h2 id="1-core-simulation-gravity-wind-coupling">1. Core Simulation &amp; Gravity/Wind Coupling</h2>
+<ul><li><code>AstraFireServer</code> (Singleton) &amp; <code>AstraFlammable3D</code> (<code>Node3D</code>): Manage contiguous cell arrays (<code>temperature</code>, <code>ignition_temp</code>, <code>fuel</code>, <code>moisture</code>, <code>burn_rate</code>, <code>conductivity</code>, <code>heat_output</code>, <code>state</code>), auto-stepped from <code>SceneTree::process()</code> at 15 Hz.</li><li>Gravity Buoyancy (<code>AstraGravityServer</code>): Queries <code>get_gravity(pos)</code> so flames and heat rise along <code>-gravity.normalized()</code> on planets/boxes, or radiate isotropically in zero-G.</li><li>Wind Plume Spread (<code>WindServer</code>): Samples <code>WindServer::sample(pos)</code> to skew <code>AstraSpatialHash3D::query_cone(...)</code> heat transfer downwind and upslope.</li></ul>
+<h2 id="2-physx-fluids-ember-spot-fires">2. PhysX Fluids &amp; Ember Spot-Fires</h2>
+<ul><li><code>PhysXParticleFluid3D.fire_fluid_kind</code> (<code>None | Water | Fuel</code>):</li><li><code>Water</code>: Cools cells, increases moisture, extinguishes <code>Burning</code> cells.</li><li><code>Fuel</code>: Ignites near burning cells and carries fire downhill along <code>AstraGravityServer::get_gravity(pos)</code>.</li><li><code>AstraParticlesServer</code> Embers: <code>AstraFireServer::process_particle_ember_events()</code> polls <code>ASTRA_EVENT_COLLIDE</code> from <code>AstraParticlesServer</code> to ignite spot fires across gaps.</li></ul>
+<h2 id="3-c-abi-mcp-2-0-astra-fire">3. C ABI &amp; MCP 2.0 (<code>Astra.Fire</code>)</h2>
+<ul><li><code>astra_fire_abi.{h,cpp}</code> exports <code>astra_fire_*</code> POD symbols; <code>AstraFireMcp</code> auto-hooks into <code>AstraMcpRuntime</code> with <code>fire_get_telemetry</code>, <code>fire_ignite</code>, <code>fire_extinguish</code>, and <code>astra://fire/telemetry</code>.</li><li>Editor Controls: Live <code>AstraFire</code> telemetry + <code>Ignite Origin</code> / <code>Extinguish Origin</code> buttons are integrated directly into the <code>ParticleAudit</code> main-screen tab.</li></ul>
+
+
+
+        <div class="pager">
+          <div><a data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html">&larr; AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</a></div>
+          <div><a data-slug="todo-hypothetical" href="todo-hypothetical.html">To Do — Hypothetical &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-core-simulation-gravity-wind-coupling">1. Core Simulation &amp; Gravity/Wind Coupling</a></li><li><a class="toc-link" href="#2-physx-fluids-ember-spot-fires">2. PhysX Fluids &amp; Ember Spot-Fires</a></li><li><a class="toc-link" href="#3-c-abi-mcp-2-0-astra-fire">3. C ABI &amp; MCP 2.0 (`Astra.Fire`)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

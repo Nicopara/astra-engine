@@ -1,0 +1,31 @@
+TITLE: To Do — Hypothetical
+SLUG: todo-hypothetical
+CATEGORY: Roadmap
+ORDER: 12
+SUMMARY: Retired Slice 3 UI systems, omitted Slice 2 HUD modules, and deferred engine/UI backlog items tracked as hypothetical future work.
+
+=== Retired Slice 3 (Legacy Diversion DV Diegetic & Meta UI) ===
+
+The following legacy Diversion DV modules are deferred for future `Astra.UI` + Crystal Frutiger Aero glass replication:
+
+| System | Legacy Reference | Scope |
+| --- | --- | --- |
+| Character Customizer | `character_creator_module.js` (119 KB) | Appearance, gear, presets, live studio camera |
+| Phone OS (17 Apps) | `phone/` (Radio, Halo Toss, Star Beater, Virtuoso, Emotes, Loadout, Missions, Friends, Camera, Calculator, etc.) | Diegetic smartphone overlay & mini-games |
+| Workshop & Bio-Synthesis | `workshop_module.js`, `bio_synthesis_module.js` | Weapon mutation & bio-plastic extraction stations |
+| Pawn Shop, Perk Tree & Inventory | `pawn_shop_module.js`, `perk_tree_module.js`, `inventory_module.js` | Economy, node graph perks, grid inventory |
+
+=== Omitted Slice 2 Combat HUD Modules ===
+
+Intentionally excluded from `GameHud.razor` for now:
+- `vitals_module` (HP / Energy / Guard bars)
+- `top_match_hud_module` (top-center match banner)
+- `bo2_medals_module` (medal popup feed)
+- `smart_pistol_crosshair_module` (lock-on reticle)
+- `network_desync_module` (packet/desync indicator)
+- `revive_ffyl_module` (downed/revive overlay)
+
+=== Deferred Engine & UI Ideas ===
+
+- Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
+- Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.

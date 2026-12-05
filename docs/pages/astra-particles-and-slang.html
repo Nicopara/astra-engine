@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  <div class="galaxy-aurora" aria-hidden="true"></div>
+  <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link active" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
+      </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/10-astra-particles-and-slang.txt">Plain Text: 10-astra-particles-and-slang.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">World &amp; Rendering</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/10-astra-particles-and-slang.txt">View .txt source</a></span>
+        </div>
+        <h1>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</h1>
+        <p class="lead">Data-oriented SoA ECS particle engine, Vulkan RenderingDevice Slang compute/indirect pipeline, ParticleAudit editor tab, and MCP 2.0 / Code Mode 2.0 auditing.</p>
+
+        <p><code>modules/astra_particles/</code> and <code>modules/astra_slang/</code> pair a zero-Node3D-per-particle Structure-of-Arrays (SoA) ECS particle engine with a native Slang-to-SPIR-V shader compiler (<code>slang-2026.23.1</code>).</p>
+<h2 id="1-astraparticles-ecs-modules-astra-particles">1. AstraParticles ECS (<code>modules/astra_particles/</code>)</h2>
+<ul><li>SoA Particle Buffers (<code>AstraParticleSoABuffer</code>): Contiguous <code>LocalVector</code> arrays (<code>pos</code>, <code>prev_pos</code>, <code>vel</code>, <code>accel</code>, <code>age</code>, <code>lifetime</code>, <code>size</code>, <code>rot</code>, <code>angular_vel</code>, <code>color</code>, <code>seed</code>) with O(1) swap-remove compaction and <code>WorkerThreadPool::add_native_group_task</code> multi-emitter stepping.</li><li>Modular Behavior Stages: Point/Sphere/Box/Cone/Torus spawning, <code>WindServer</code> + <code>AstraGravityServer</code> + curl-like turbulence + vortex + attractor + drag, plane collision + event ring buffer, sub-emitters on death/collide, 1D size/color LUTs, and Ribbon/Trail triangle-strip rendering.</li><li>SceneTree Auto-Tick &amp; Quality Tiers: <code>SceneTree::process()</code> advances <code>AstraParticlesServer</code> automatically, scaling particle budgets across <code>Low</code> (25%), <code>Medium</code> (50%), <code>High</code> (75%), and <code>Epic</code> (100%).</li><li>GPU Compute &amp; DrawIndirect (<code>AstraParticlesGpuBackend</code>): Compiles <code>particle_sim.slang</code> and <code>particle_render.slang</code> per quality tier and dispatches <code>RenderingDevice</code> compute over shared <code>ParticleState</code> + <code>DrawIndirectArgs</code> SSBOs.</li><li>In-Process C ABI &amp; <code>.NET 10</code> SDK (<code>Astra.Particles.csproj</code>): Exports <code>astra_particles_*</code> POD symbols and <code>AstraParticlesMcp</code> (6 MCP 2.0 tools + <code>slang_hot_reload</code> + 2 telemetry/audit resources, auto-hooked via <code>AstraMcpRuntime.OnServerCreated</code>).</li><li>Editor Main-Screen Tab (<code>ParticleAudit</code>): Native <code>EditorPlugin</code> tab modeled after <code>AssetLibraryEditorPlugin</code> for live emitter/behavior filtering, per-stage microsecond profiling, <code>Solo</code>/<code>Mute</code>/<code>Pause</code>/<code>Burst +64</code>, quality-tier switching, and Code Mode pipeline export.</li></ul>
+<h2 id="2-astraslang-shader-system-modules-astra-slang">2. AstraSlang Shader System (<code>modules/astra_slang/</code>)</h2>
+<ul><li>Compiler Service (<code>SlangCompilerRD</code>): Holds one <code>slang::IGlobalSession</code>, spawns lightweight <code>slang::ISession</code> instances targeting <code>SLANG_SPIRV</code> (<code>spirv_1_5</code>, <code>SLANG_TARGET_FLAG_GENERATE_SPIRV_DIRECTLY</code>), maps <code>res://</code> / <code>user://</code> / <code>.pck</code> via <code>GodotSlangFileSystem</code>, and caches <code>(source_hash, spec_hash)</code> <code>RDShaderSPIRV</code> programs.</li><li>Resources &amp; Editor Importer: <code>SlangShader</code> (with link-time <code>spec_constants</code> and <code>slang::ProgramLayout</code> reflection), <code>SlangMaterial</code>, and <code>ResourceImporterSlang</code> (<code>.slang</code> -&gt; precompiled <code>.res</code>).</li></ul>
+<h2 id="verification">Verification</h2>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+.\bin\godot.windows.editor.x86_64.tests.mono.console.exe --test --test-case=&quot;*AstraSlang*,*AstraParticles*&quot;
+python docs\build_docs.py</code></pre></div>
+
+
+
+        <div class="pager">
+          <div><a data-slug="astra-ui" href="astra-ui.html">&larr; Astra.UI (Yoga + C# + Roslyn Razor)</a></div>
+          <div><a data-slug="astra-fire" href="astra-fire.html">AstraFire (Modular Fire Propagation) &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-astraparticles-ecs-modules-astra-particles">1. AstraParticles ECS (`modules/astra_particles/`)</a></li><li><a class="toc-link" href="#2-astraslang-shader-system-modules-astra-slang">2. AstraSlang Shader System (`modules/astra_slang/`)</a></li><li><a class="toc-link" href="#verification">Verification</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

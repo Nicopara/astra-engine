@@ -755,12 +755,28 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
     next_link = ""
     if idx > 0:
         prev_doc = docs[idx - 1]
-        prev_link = f'<a href="{page_href(prev_doc, is_root)}">&larr; {html.escape(prev_doc["title"])}</a>'
+        prev_link = f'<a data-slug="{html.escape(prev_doc["slug"])}" href="{page_href(prev_doc, is_root)}">&larr; {html.escape(prev_doc["title"])}</a>'
     if idx + 1 < len(docs):
         next_doc = docs[idx + 1]
-        next_link = f'<a href="{page_href(next_doc, is_root)}">{html.escape(next_doc["title"])} &rarr;</a>'
+        next_link = f'<a data-slug="{html.escape(next_doc["slug"])}" href="{page_href(next_doc, is_root)}">{html.escape(next_doc["title"])} &rarr;</a>'
 
-    return f"""<!DOCTYPE html>
+    main_inner_html = f"""        <div class="topbar">
+          <span class="badge">{html.escape(doc['category'])}</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
+        </div>
+        <h1>{html.escape(doc['title'])}</h1>
+        <p class="lead">{inline_format(doc['summary'])}</p>
+
+        {body_html}
+
+{exam_html}
+
+        <div class="pager">
+          <div>{prev_link}</div>
+          <div>{next_link}</div>
+        </div>"""
+
+    full_html = f"""<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -810,30 +826,19 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
 
     <div class="main-shell">
       <main class="main">
-        <div class="topbar">
-          <span class="badge">{html.escape(doc['category'])}</span>
-          <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
-        </div>
-        <h1>{html.escape(doc['title'])}</h1>
-        <p class="lead">{inline_format(doc['summary'])}</p>
-
-        {body_html}
-
-{exam_html}
-
-        <div class="pager">
-          <div>{prev_link}</div>
-          <div>{next_link}</div>
-        </div>
+{main_inner_html}
       </main>
       {toc_html}
     </div>
   </div>
   <script src="{base_prefix}assets/search-index.js"></script>
+  <script src="{base_prefix}assets/pages-bundle.js"></script>
   <script src="{base_prefix}assets/app.js"></script>
 </body>
 </html>
 """
+
+    return full_html, main_inner_html, toc_html
 
 
 def main() -> None:
@@ -844,6 +849,7 @@ def main() -> None:
     docs.sort(key=lambda d: d["order"])
 
     search_index = []
+    pages_bundle = {}
     bundle_parts = [
         "======================================================================",
         "AD ASTRA ENGINE (astra-engine) - COMPLETE OFFLINE DOCUMENTATION BUNDLE",
@@ -853,17 +859,24 @@ def main() -> None:
 
     for idx, doc in enumerate(docs):
         body_html, plain_text, headings = render_body(doc["body_lines"])
-        out_html = build_html_page(doc, docs, idx, body_html, headings)
+        out_html, main_inner_html, toc_html = build_html_page(doc, docs, idx, body_html, headings)
         out_path = (DOCS_DIR / "index.html") if doc["slug"] == "index" else (PAGES_DIR / f"{doc['slug']}.html")
         out_path.write_text(out_html, encoding="utf-8")
 
         rel_href = "index.html" if doc["slug"] == "index" else f"pages/{doc['slug']}.html"
         search_index.append({
+            "slug": doc["slug"],
             "title": doc["title"],
             "summary": doc["summary"],
             "href": rel_href,
             "text": re.sub(r"\s+", " ", plain_text).strip(),
         })
+        pages_bundle[doc["slug"]] = {
+            "title": doc["title"],
+            "txt_name": doc["txt_name"],
+            "main_html": main_inner_html,
+            "toc_html": toc_html,
+        }
 
         bundle_parts.append(f"--- [{doc['order']:02d}] {doc['title']} ({doc['txt_name']}) ---")
         bundle_parts.append(doc["raw"].strip())
@@ -871,8 +884,10 @@ def main() -> None:
 
     search_js = "window.ASTRA_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False) + ";\n"
     (ASSETS_DIR / "search-index.js").write_text(search_js, encoding="utf-8")
+    bundle_js = "window.ASTRA_PAGES = " + json.dumps(pages_bundle, ensure_ascii=False).replace("</", "<\\/") + ";\n"
+    (ASSETS_DIR / "pages-bundle.js").write_text(bundle_js, encoding="utf-8")
     (DOCS_DIR / "astra-engine-all.txt").write_text("\n".join(bundle_parts), encoding="utf-8")
-    print(f"Generated {len(docs)} HTML pages, search-index.js, and astra-engine-all.txt")
+    print(f"Generated {len(docs)} HTML pages, pages-bundle.js, search-index.js, and astra-engine-all.txt")
 
 
 if __name__ == "__main__":

@@ -1,50 +1,48 @@
-TITLE: Astra.Audio (Raytraced Acoustics)
+TITLE: AstraAudio & Astra.Dsp (Acoustics & Synth)
 SLUG: astra-audio
 CATEGORY: Engine SDKs
 ORDER: 4
-SUMMARY: Zero-bake Vercidium Audio CPU raytraced occlusion/reverb and OpenAL Soft HRTF spatial playback in Astra.Audio.
+SUMMARY: Native C++ zero-bake Vercidium Audio raytraced occlusion/reverb, OpenAL Soft HRTF playback, Unity-like Node3D components, and Astra.Dsp.
 
-=== Astra.Audio (Raytraced Acoustics) ===
+=== AstraAudio (Native C++ Engine Module) ===
 
-`modules/astra_audio/` hosts `Astra.Audio` (`managed/Astra.Audio.csproj`), a managed `.NET 10` runtime acoustic raytracing and spatial playback engine module backed by **Vercidium Audio v1.11.3** (`vaudio.dll`) and **OpenAL Soft 1.25.2** (`soft_oal.dll` + `openal_soft_bindings` 1.0.10).
+`modules/astra_audio/` is a native C++ Godot 4.8 engine module backed by dynamically loaded **Vercidium Audio v1.11.3** (`vaudionative.dll`) and **OpenAL Soft 1.25.2** (`soft_oal.dll`), exposed directly in `GodotSharp` (`using Godot;`) and GDScript with zero external `.csproj` references.
 
 --- Architecture & Features ---
 
-- Zero-Baking Dynamic Geometry: Supports boxes, voxel grids (`SetVoxel`), voxel chunk meshes, and Godot collider geometry (`GodotGeometryExtractor`) updated live at runtime.
-- Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads (`MaximumConcurrencyLevel`).
-- HRTF Spatial Playback: `OpenAlPlaybackBackend` applies low-pass muffling filters and EAX reverb slots to spatialized one-shot and persistent voices.
-- Environment Switch: Set `ASTRA_DISABLE_VERCIDIUM_AUDIO=1` to bypass `Astra.Audio` and force fallback to Godot's built-in audio path.
+- Zero-Baking Dynamic Geometry: Supports boxes, 3D voxel grids (`SetVoxel` / `SetVoxelsBulk`), voxel chunk meshes, and Godot `CollisionShape3D` / `MeshInstance3D` subtrees updated live at runtime.
+- Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads.
+- HRTF Spatial Playback: `OpenALBackend` decodes Godot `AudioStream` resources in C++ via `instantiate_playback()->mix(...)` into cached OpenAL buffers, applying low-pass muffling filters and EAX reverb slots.
+- Export Bundling: `AstraAudioExportPlugin` automatically bundles `vaudionative.dll` and `soft_oal.dll` on Windows exports.
+- Environment Switch: Set `ASTRA_DISABLE_VERCIDIUM_AUDIO=1` in host adapters to bypass initialization and fall back to `AudioStreamPlayer3D`.
 
---- Core Public API (`using Astra.Audio;`) ---
+--- Built-in Engine API (`using Godot;`) ---
 
 | Type / Member | Role |
 | --- | --- |
-| `AstraAudioRuntime.EnsureInitialized(config)` | Initializes process-wide `AstraAudioEngine` singleton (respects `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`) |
-| `AstraAudioRuntime.Shutdown()` | Disposes active world, voices, and OpenAL context |
-| `AstraAudioRuntime.IsAvailable` / `IsPlaybackAvailable` | Checks whether raytracing and OpenAL playback are active |
-| `AstraAudioEngine.Initialize(AstraAudioWorldConfig)` | Configures coordinate system (`Godot`), world bounds, speed of sound, and concurrency |
-| `AstraAudioEngine.UpdateListener(pos, forward, up)` | Updates listener pose for both Vercidium raytracing and OpenAL |
-| `AstraAudioEngine.Step()` / `WaitForRaytracing()` | Advances simulation, updates active voice filters, and processes OpenAL context |
-| `AddBox` / `AddVoxelGrid` / `AddVoxelChunkMesh` / `AddGodotCollider` | Registers dynamic acoustic geometry returning `AstraAudioGeometryHandle` |
-| `PlayOneShot` / `PlayOneShotPcm` / `QueryMuffling` / `GetStats` | Triggers spatialized sounds and queries acoustic attenuation |
-| `AstraSoundCueCompiler.CompileFromJson(...)` | Compiles SoundCue graphs (`WavePlayer`, `Random`, `Mixer`, `Switch`, `DspSynth`, etc.) |
-| `AstraSoundCueMcp.Register(...)` / `AstraDspMcp.Register(...)` | Exposes MCP `2026-07-28` + Code Mode 2.0 tools, resources, tasks, and snippets |
+| `AstraAudioServer.Initialize(...)` / `Shutdown()` | Initializes/shuts down Vercidium `VAWorld` and OpenAL Soft context |
+| `AstraAudioServer.IsInitialized()` / `IsPlaybackActive()` / `IsHrtfEnabled()` | Checks whether raytracing and OpenAL playback are active |
+| `AstraAudioServer.UpdateListener(pos, forward, up)` | Updates listener pose for both Vercidium raytracing and OpenAL |
+| `AstraAudioServer.Step()` / `WaitForRaytracing()` | Advances simulation, updates active voice filters, and processes OpenAL context |
+| `AddBox` / `AddVoxelGrid` / `SetVoxel` / `AddVoxelChunkMesh` / `AddCollider` | Registers dynamic acoustic geometry returning an opaque `ulong` handle |
+| `PlayOneShot` / `PlayOneShotPcm` / `QueryMuffling` / `GetStats` | Triggers spatialized sounds and queries real-time LF/HF attenuation |
+| `CreateVoice` / `SetVoiceStream` / `UpdateVoice` / `PlayVoice` / `StopVoice` | Manages persistent pooled 3D voices |
+| `AstraAudioSource3D` (`Node3D`) | Unity-like `AudioSource` component (`Stream`, `VolumeDb`, `PitchScale`, `Loop`, `PlayOnAwake`, `Play()`, `PlayOneShot()`, `Stop()`) |
+| `AstraAudioListener3D` (`Node3D`) | Unity-like `AudioListener` syncing camera/listener pose and stepping `AstraAudioServer` |
+| `AstraAudioGeometry3D` (`Node3D`) | Auto-registers child `CollisionShape3D` / `MeshInstance3D` nodes with `AstraAudioServer.Material` |
 
 --- Astra.Dsp (`modules/astra_dsp/`) ---
 
-`modules/astra_dsp/` provides a C++17 native ABI (`astra_dsp_*`) + `Astra.Dsp` C# SDK (respecting `ASTRA_DISABLE_DSP_NATIVE=1`) for zero-GC synthesis and processing:
+`modules/astra_dsp/` provides a C++17 native ABI (`astra_dsp_*`) + `Astra.Dsp` C# SDK (including `AstraDspMcp` for MCP `2026-07-28`):
 
 - `AstraBubbleSynth` (16-voice 3-layer procedural Frutiger Aero transient/body/shimmer synth)
 - `AstraDoomRig` (4-bus parallel clipping/bitcrush, sidechained phaser, tape+spring reverb, choked feedback bloom, smiley EQ & glue compressor)
 - `AstraToneFilterBank` (48-band high-Q semitone bandpass filter bank)
 - `AstraDsp.RenderCombinedBlock(...)` & `AstraDsp.BakeShotToWav(...)`
+- `Astra.Dsp.AstraDspMcp.Register(...)`
 
---- Build & Standalone Benchmark ---
+--- Headless Verification ---
 
 ```powershell
-dotnet build "E:\godot-dev\astra-engine\modules\astra_audio\managed\Astra.Audio.csproj" -c Release
-dotnet run --project "E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj" -c Release
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_audio\tests\test_astra_audio.gd --quit
 ```
-
-[NOTE]
-Pass `-p:AstraAudioUseDevSdk=true` when building `Astra.Audio.csproj` to switch from `thirdparty/vaudio/production/` to `thirdparty/vaudio/dev/` (includes Vercidium's live visualization debug window).

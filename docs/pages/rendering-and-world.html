@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link active" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link active" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="../txt/06-rendering-and-world.txt">Plain Text: 06-rendering-and-world.txt</a>
@@ -34,15 +46,16 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">World &amp; Rendering</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="../txt/06-rendering-and-world.txt">View .txt source</a></span>
-      </div>
-      <h1>Rendering, GI, Upscalers &amp; Weather</h1>
-      <p class="lead">OSC-GI / DDGI, NVIDIA Path Tracing &amp; DLSS, Intel XeSS 3.0.2 &amp; AMD FSR, native Weather &amp; WindServer, Level/Texture Streaming, and ObjectDB Profiler.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">World &amp; Rendering</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/06-rendering-and-world.txt">View .txt source</a></span>
+        </div>
+        <h1>Rendering, GI, Upscalers &amp; Weather</h1>
+        <p class="lead">OSC-GI / DDGI, NVIDIA Path Tracing &amp; DLSS, Intel XeSS 3.0.2 &amp; AMD FSR, native Weather &amp; WindServer, Level/Texture Streaming, and ObjectDB Profiler.</p>
 
-      <h2 id="1-osc-gi-ddgi-path-tracing-modules-osc-gi-servers-rendering">1. OSC-GI, DDGI &amp; Path Tracing (<code>modules/osc_gi/</code> + <code>servers/rendering/</code>)</h2>
+        <h2 id="1-osc-gi-ddgi-path-tracing-modules-osc-gi-servers-rendering">1. OSC-GI, DDGI &amp; Path Tracing (<code>modules/osc_gi/</code> + <code>servers/rendering/</code>)</h2>
 <ul><li>Two-Level Radiance Cache (<code>modules/osc_gi/</code>): Primary entries cache incoming radiance and secondary entries store outgoing radiance, reusing the renderer's <code>RenderRaytracing</code> TLAS/geometry/material/emitter state without duplicating instance databases (<code>core/osc_gi_types.h</code>, <code>core/osc_gi_settings.*</code>).</li><li>DDGI &amp; Reflections: Supports <code>DDGIVolume</code>, budgeted <code>ReflectionProbe</code> updates, and <code>PlanarReflector3D</code>.</li><li>NVIDIA Path Tracing &amp; Streamline: <code>RenderForwardClusteredPT</code> integrates path tracing with DLSS Super Resolution, Ray Reconstruction, and Reflex (<code>use_streamline=yes</code>).</li></ul>
 <h2 id="2-intel-xess-3-0-2-amd-fidelityfx-fsr-drivers-xess-drivers-ffx">2. Intel XeSS 3.0.2 &amp; AMD FidelityFX FSR (<code>drivers/xess/</code>, <code>drivers/ffx/</code>)</h2>
 <ul><li>Dynamic Loader Architecture: Only SDK headers (<code>thirdparty/xess/</code>, <code>thirdparty/ffx/</code>) are compiled; runtime DLLs (<code>libxess.dll</code>, <code>amd_fidelityfx_loader_vk.dll</code> + <code>amd_fidelityfx_upscaler_vk.dll</code>) are loaded dynamically via <code>LoadLibraryA</code>/<code>GetProcAddress</code> and fail soft when absent.</li><li>SCons Flags: Enabled via <code>use_xess=yes</code> and <code>use_fsr3=yes</code>.</li><li>Version Selection: <code>rendering/scaling_3d/fsr_version</code> accepts <code>"auto"</code> (selects newest supported provider in FidelityFX SDK 2.4.0, e.g. FSR 4.1.2 / 3.1 / 2.3.4) or an explicit version string.</li></ul>
@@ -51,13 +64,35 @@
 <h2 id="4-streaming-objectdb-diagnostics">4. Streaming &amp; ObjectDB Diagnostics</h2>
 <ul><li>Level Streaming (<code>modules/level_streaming/</code>): <code>LevelStreamer3D</code> and <code>LevelStreamCell3D</code> manage 3D spatial cell residency.</li><li>Texture Streaming (<code>modules/texture_streaming/</code>): <code>TextureStreaming</code> coordinates GPU texture mip/residency budgets.</li><li>ObjectDB Profiler (<code>modules/objectdb_profiler/</code>): Built under <code>env.debug_features</code> (<code>snapshot_collector.cpp</code>) to capture live <code>ObjectDB</code> snapshots for the remote debugger, complementing <code>astra_mcp</code>'s in-process <code>astra_mcp_get_class_histogram</code> ABI.</li></ul>
 
-      <div class="pager">
-        <div><a href="animation-and-physx.html">&larr; Animation &amp; PhysX 5 ABIs</a></div>
-        <div><a href="core-performance.html">Core Modernization &amp; Performance &rarr;</a></div>
-      </div>
-    </main>
+
+      <section id="knowledge-exam" class="exam-card" data-slug="rendering-and-world">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "How does `modules/osc_gi/` avoid duplicating renderer instance databases?", "options": ["By exporting scenes to OBJ files first", "By reusing RenderRaytracing TLAS, geometry, material, and emitter state", "By disabling shadows in forward rendering", "By running only on CPU"], "answer": 1, "explain": "OSC-GI reuses the renderer's RenderRaytracing TLAS/geometry/material/emitter state directly."}, {"q": "How are `libxess.dll` and AMD FidelityFX DLLs loaded by the engine?", "options": ["Statically linked into every .obj", "Loaded dynamically at runtime via LoadLibraryA / GetProcAddress, failing soft when absent", "Downloaded on startup from a CDN", "Loaded inside C# NuGet packages"], "answer": 1, "explain": "Only SDK headers are compiled; runtime DLLs are loaded via LoadLibraryA/GetProcAddress and fail soft if missing."}, {"q": "What does `rendering/scaling_3d/fsr_version = \"auto\"` do?", "options": ["Disables FSR completely", "Selects the newest supported provider in FidelityFX SDK 2.4.0 (e.g. FSR 4.1.2 / 3.1 / 2.3.4)", "Forces 50% fixed resolution scale", "Switches to XeSS"], "answer": 1, "explain": "\"auto\" selects the newest supported FidelityFX upscaler provider available on the GPU."}, {"q": "Which singleton exposes global wind speed, heading, gusts, swing, and turbulence to CPU and shaders?", "options": ["AstraClock", "WindServer (plus res://.builtin/wind.gdshaderinc)", "ObjectDBProfiler", "LevelStreamer3D"], "answer": 1, "explain": "WindServer exposes global wind state to CPU sample(position) and shaders via res://.builtin/wind.gdshaderinc."}]</script>
+
+
+        <div class="pager">
+          <div><a data-slug="animation-and-physx" href="animation-and-physx.html">&larr; Animation &amp; PhysX 5 ABIs</a></div>
+          <div><a data-slug="core-performance" href="core-performance.html">Core Modernization &amp; Performance &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-osc-gi-ddgi-path-tracing-modules-osc-gi-servers-rendering">1. OSC-GI, DDGI &amp; Path Tracing (`modules/osc_gi/` + `servers/rendering/`)</a></li><li><a class="toc-link" href="#2-intel-xess-3-0-2-amd-fidelityfx-fsr-drivers-xess-drivers-ffx">2. Intel XeSS 3.0.2 &amp; AMD FidelityFX FSR (`drivers/xess/`, `drivers/ffx/`)</a></li><li><a class="toc-link" href="#3-native-weather-wind-modules-weather">3. Native Weather &amp; Wind (`modules/weather/`)</a></li><li><a class="toc-link" href="#4-streaming-objectdb-diagnostics">4. Streaming &amp; ObjectDB Diagnostics</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>
 </html>

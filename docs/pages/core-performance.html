@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link active" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link active" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="../txt/07-core-and-performance.txt">Plain Text: 07-core-and-performance.txt</a>
@@ -34,15 +46,16 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">Performance</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="../txt/07-core-and-performance.txt">View .txt source</a></span>
-      </div>
-      <h1>Core Modernization &amp; Performance</h1>
-      <p class="lead">Engine core container/hash/SIMD guidelines, shader scalability patterns, and standalone testing workflows.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Performance</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/07-core-and-performance.txt">View .txt source</a></span>
+        </div>
+        <h1>Core Modernization &amp; Performance</h1>
+        <p class="lead">Engine core container/hash/SIMD guidelines, shader scalability patterns, and standalone testing workflows.</p>
 
-      <h2 id="core-architecture-guidelines">Core Architecture Guidelines</h2>
+        <h2 id="core-architecture-guidelines">Core Architecture Guidelines</h2>
 <ul><li>Preserve Godot Container Semantics: Keep <code>LocalVector</code>, <code>HashMap</code>, <code>HashSet</code>, <code>StringName</code>, and <code>RID_Alloc</code> invariants intact when tuning hot paths; validate every optimization against correctness tests and baseline benchmarks before merging.</li><li>Single-Call Batching Over Per-Object Bridges: Move high-frequency loops (<code>Skeleton3D</code> pose updates, PhysX raycast batches, articulation drives, <code>ObjectDB</code> scans) into contiguous C ABI structs rather than per-entity managed interop.</li><li>Zero Allocation Inside <code>ObjectDB</code> Spin Locks: Inside <code>ObjectDB::debug_objects(...)</code> callbacks, never allocate Godot <code>Object</code>s or call back into <code>ObjectDB</code>; record lightweight <code>(ObjectID / StringName / flags)</code> into a pre-reserved <code>LocalVector</code> and process after the lock exits.</li></ul>
 <h2 id="unit-module-test-commands">Unit &amp; Module Test Commands</h2>
 <p>Engine C++ tests (<code>tests=yes</code>):</p>
@@ -60,13 +73,35 @@ dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_horde_nav\tes
 <h2 id="windows-msvc-export-guard">Windows MSVC Export Guard</h2>
 <div class="callout important"><div class="callout-title">IMPORTANT</div><p style="margin:0">When adding a new static engine module exporting <code>extern "C" __declspec(dllexport)</code> symbols, call at least one exported function (such as <code>*_abi_version()</code>) from <code>register_types.cpp</code> during <code>MODULE_INITIALIZATION_LEVEL_SCENE</code>. Otherwise the MSVC linker can omit the unreferenced <code>.obj</code> from the final executable even though the build succeeds.</p></div>
 
-      <div class="pager">
-        <div><a href="rendering-and-world.html">&larr; Rendering, GI, Upscalers &amp; Weather</a></div>
-        <div></div>
-      </div>
-    </main>
+
+      <section id="knowledge-exam" class="exam-card" data-slug="core-performance">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "What is strictly forbidden inside `ObjectDB::debug_objects(...)` spin-lock callbacks?", "options": ["Reading an ObjectID", "Allocating Godot Objects or calling back into ObjectDB", "Pushing structs into a pre-reserved LocalVector", "Inspecting StringName flags"], "answer": 1, "explain": "Allocating Godot Objects or calling back into ObjectDB inside the spin lock can deadlock; collect lightweight IDs into a LocalVector first."}, {"q": "Why must `register_types.cpp` call at least one `extern \"C\" __declspec(dllexport)` symbol (such as `*_abi_version()`) during `MODULE_INITIALIZATION_LEVEL_SCENE`?", "options": ["To initialize Vulkan", "So the MSVC linker does not omit the unreferenced .obj from the final executable", "To enable C# async/await", "To register GDScript syntax highlighting"], "answer": 1, "explain": "Without a referenced call from register_types.cpp, MSVC can strip the unreferenced .obj even when the build succeeds."}, {"q": "Which SCons flag builds the engine's C++ unit test executable?", "options": ["tests=yes", "run_ci=true", "unit_specs=all", "godot_test_mode=1"], "answer": 0, "explain": "Passing tests=yes to SCons builds the C++ test runner (e.g., --test --test-case=\"*OSCGI*\")."}]</script>
+
+
+        <div class="pager">
+          <div><a data-slug="rendering-and-world" href="rendering-and-world.html">&larr; Rendering, GI, Upscalers &amp; Weather</a></div>
+          <div><a data-slug="astra-core-and-world" href="astra-core-and-world.html">AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim) &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-architecture-guidelines">Core Architecture Guidelines</a></li><li><a class="toc-link" href="#unit-module-test-commands">Unit &amp; Module Test Commands</a></li><li><a class="toc-link" href="#windows-msvc-export-guard">Windows MSVC Export Guard</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>
 </html>

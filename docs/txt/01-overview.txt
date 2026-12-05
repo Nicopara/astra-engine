@@ -13,16 +13,16 @@ Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork
 --- Core Design Principles ---
 
 1. Native C++ Engine Modules via `ClassDB` + `GodotSharp`
-Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
+Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `astra_particles`, `astra_slang`, `astra_fire`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
 
 2. In-Process C ABIs for Hot Loops
 For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/arch_physx_abi/`, `modules/astra_dsp/`).
 
 3. Managed Engine SDKs Under `modules/*/managed/`
-Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
+Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`, `Astra.Particles`, `Astra.Fire`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
 
 4. Automatic Fallbacks
-Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`), falling back gracefully when disabled.
+Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`, `ASTRA_DISABLE_PARTICLES_ABI=1`, `ASTRA_DISABLE_FIRE_ABI=1`), falling back gracefully when disabled.
 
 --- Engine Module Map ---
 
@@ -31,6 +31,9 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D` | Native C++ + `GodotSharp` |
 | Astra Core | `modules/astra_core/` | `AstraGravityServer` (planets/boxes), `AstraLocomotionSolver`, `AstraBallisticsServer`, `AstraSpatialHash3D`, `AstraClock`, `AstraGpuUniformBus`, `AstraCameraStack`, `AstraRegionStore` | Native C++ + `GodotSharp` |
 | Astra World | `modules/astra_world/` | `AstraWorldServer` (frustum/5-tier significance, 3D chunk streaming), `AstraVirtualSimServer` (O(1) catch-up + 5 Hz virtual graph), `AstraVfxPool3D`, `AstraShaderPrewarmer3D` | Native C++ + `GodotSharp` |
+| Astra Particles | `modules/astra_particles/` | SoA ECS particle engine (`AstraParticlesServer`, `AstraParticleSystem`), `WorkerThreadPool` sim, Ribbon trails, Slang GPU Compute + `draw_indirect`, `ParticleAudit` tab | `Astra.Particles.csproj` + `astra_particles_*` + `ClassDB` |
+| Astra Slang | `modules/astra_slang/` | `slang-2026.23.1` → SPIR-V 1.5 compiler (`SlangCompilerRD`), `res://` VFS, `SlangShader`, `SlangMaterial`, `ResourceImporterSlang` | Native C++ + `ClassDB` |
+| Astra Fire | `modules/astra_fire/` | Sparse `AstraSpatialHash3D` fire propagation (`AstraFireServer`, `AstraFlammable3D`) coupled to `AstraGravityServer`, `WindServer`, `PhysXParticleFluid3D`, and embers | `Astra.Fire.csproj` + `astra_fire_*` + `ClassDB` |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
 | Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |

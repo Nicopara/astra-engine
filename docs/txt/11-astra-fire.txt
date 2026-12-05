@@ -1,0 +1,27 @@
+TITLE: AstraFire (Modular Fire Propagation)
+SLUG: astra-fire
+CATEGORY: World & Rendering
+ORDER: 11
+SUMMARY: Sparse AstraSpatialHash3D fire propagation coupled with AstraGravityServer, WindServer, PhysXParticleFluid3D, AstraParticlesServer, and MCP 2.0.
+
+=== AstraFire Propagation System (`modules/astra_fire/`) ===
+
+`modules/astra_fire/` provides a planet-scale, sparse Structure-of-Arrays (SoA) fire propagation simulation that avoids fixed 3D voxel grids by indexing flammable cells in `AstraSpatialHash3D`.
+
+--- 1. Core Simulation & Gravity/Wind Coupling ---
+
+- `AstraFireServer` (Singleton) & `AstraFlammable3D` (`Node3D`): Manage contiguous cell arrays (`temperature`, `ignition_temp`, `fuel`, `moisture`, `burn_rate`, `conductivity`, `heat_output`, `state`), auto-stepped from `SceneTree::process()` at 15 Hz.
+- Gravity Buoyancy (`AstraGravityServer`): Queries `get_gravity(pos)` so flames and heat rise along `-gravity.normalized()` on planets/boxes, or radiate isotropically in zero-G.
+- Wind Plume Spread (`WindServer`): Samples `WindServer::sample(pos)` to skew `AstraSpatialHash3D::query_cone(...)` heat transfer downwind and upslope.
+
+--- 2. PhysX Fluids & Ember Spot-Fires ---
+
+- `PhysXParticleFluid3D.fire_fluid_kind` (`None | Water | Fuel`):
+  - `Water`: Cools cells, increases moisture, extinguishes `Burning` cells.
+  - `Fuel`: Ignites near burning cells and carries fire downhill along `AstraGravityServer::get_gravity(pos)`.
+- `AstraParticlesServer` Embers: `AstraFireServer::process_particle_ember_events()` polls `ASTRA_EVENT_COLLIDE` from `AstraParticlesServer` to ignite spot fires across gaps.
+
+--- 3. C ABI & MCP 2.0 (`Astra.Fire`) ---
+
+- `astra_fire_abi.{h,cpp}` exports `astra_fire_*` POD symbols; `AstraFireMcp` auto-hooks into `AstraMcpRuntime` with `fire_get_telemetry`, `fire_ignite`, `fire_extinguish`, and `astra://fire/telemetry`.
+- Editor Controls: Live `AstraFire` telemetry + `Ignite Origin` / `Extinguish Origin` buttons are integrated directly into the `ParticleAudit` main-screen tab.

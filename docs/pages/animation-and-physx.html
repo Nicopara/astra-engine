@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link active" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link active" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="../txt/05-animation-and-physx.txt">Plain Text: 05-animation-and-physx.txt</a>
@@ -34,15 +46,16 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">Native ABIs</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="../txt/05-animation-and-physx.txt">View .txt source</a></span>
-      </div>
-      <h1>Animation &amp; PhysX 5 ABIs</h1>
-      <p class="lead">Batched Skeleton3D pose/transform ABI (astra_animation), batched PhysX raycasts/articulations (arch_physx_abi), and Godot 4.8 PhysX 5 integration.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Native ABIs</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/05-animation-and-physx.txt">View .txt source</a></span>
+        </div>
+        <h1>Animation &amp; PhysX 5 ABIs</h1>
+        <p class="lead">Batched Skeleton3D pose/transform ABI (astra_animation), batched PhysX raycasts/articulations (arch_physx_abi), and Godot 4.8 PhysX 5 integration.</p>
 
-      <h2 id="1-astra-animation-abi-modules-astra-animation">1. Astra Animation ABI (<code>modules/astra_animation/</code>)</h2>
+        <h2 id="1-astra-animation-abi-modules-astra-animation">1. Astra Animation ABI (<code>modules/astra_animation/</code>)</h2>
 <p><code>astra_animation</code> (<code>astra_animation_abi.h</code>) eliminates per-bone GodotSharp <code>Variant</code> marshalling by accepting complete local <code>Skeleton3D</code> poses in a single main-thread call. The entire batch is validated before mutating any bone.</p>
 <table><thead><tr><th>Function</th><th>Layout &amp; Behavior</th></tr></thead><tbody><tr><td><code>astra_animation_abi_version()</code></td><td>Returns <code>2</code> (verified at <code>MODULE_INITIALIZATION_LEVEL_SCENE</code>)</td></tr><tr><td><code>astra_animation_apply_skeleton_pose(...)</code></td><td>v1 legacy compatibility (<code>1</code> on success, <code>0</code> on failure)</td></tr><tr><td><code>astra_animation_apply_skeleton_pose_v2(...)</code></td><td>Applies <code>AstraAnimationVector3</code> (12B) positions + <code>AstraAnimationQuaternion</code> (16B) rotations while preserving per-bone scale</td></tr><tr><td><code>astra_animation_apply_skeleton_transforms_v2(...)</code></td><td>Applies <code>AstraAnimationTransform</code> (48B) full basis + origin, supporting collapsed zero bases for severed bones</td></tr></tbody></table>
 <p>Validation result enum (<code>AstraAnimationResult</code>): <code>OK (0)</code>, <code>WRONG_THREAD (1)</code>, <code>INVALID_ARGUMENT (2)</code>, <code>INVALID_SKELETON (3)</code>, <code>BONE_COUNT_MISMATCH (4)</code>, <code>NON_FINITE_POSE (5)</code>, <code>DEGENERATE_BASIS (6)</code>. Set <code>ASTRA_DISABLE_ANIMATION_ABI=1</code> on the game side to test the managed fallback.</p>
@@ -56,13 +69,35 @@
 <p><code>astra_horde_nav_abi.h</code> and <code>managed/Astra.HordeNav.csproj</code> move crowd Dijkstra flow fields and spatial hashing into native C++17:</p>
 <ul><li>Multi-Channel Flow Fields: <code>astra_horde_flow_create</code>, <code>recenter</code>, <code>stamp_circle</code>, <code>stamp_box</code>, <code>stamp_height_samples</code>, <code>rebuild_channel</code> (zero-allocation reusable min-heap), <code>sample_direction</code>, and <code>can_traverse</code>.</li><li>Lock-Free Spatial Hash: <code>astra_horde_spatial_create</code>, <code>clear</code>, <code>insert</code>, <code>query_separation</code> (<code>8192</code> open-chained buckets for O(1) neighbor separation and alignment).</li><li>Fused Crowd Steering: <code>astra_horde_eval_agent_steer</code> (<code>AstraHordeAgentStepIn</code> 80B / <code>AstraHordeAgentStepOut</code> 48B) and <code>astra_horde_eval_agents_batch</code> compute arrival, flow, separation, alignment, wall sliding, and yaw integration per tick. Set <code>ASTRA_DISABLE_HORDE_NATIVE=1</code> to force the managed fallback.</li></ul>
 
-      <div class="pager">
-        <div><a href="astra-audio.html">&larr; Astra.Audio (Raytraced Acoustics)</a></div>
-        <div><a href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather &rarr;</a></div>
-      </div>
-    </main>
+
+      <section id="knowledge-exam" class="exam-card" data-slug="animation-and-physx">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "What does `astra_animation_apply_skeleton_pose_v2(...)` guarantee before mutating any bone?", "options": ["It runs on a background audio thread", "The entire batch is validated first, then applies 12B positions + 16B rotations while preserving per-bone scale", "It resets all bone scales to zero", "It converts Skeleton3D into a RigidBody3D"], "answer": 1, "explain": "v2 validates the full batch first (thread, skeleton, bone count, finiteness) and preserves per-bone scale."}, {"q": "Which environment variable forces `astra_animation` to fall back to the managed implementation?", "options": ["ASTRA_DISABLE_ANIMATION_ABI=1", "ASTRA_FORCE_OPENAL=1", "NO_PHYSX_CACHE=1", "ASTRA_DISABLE_HORDE_NATIVE=1"], "answer": 0, "explain": "ASTRA_DISABLE_ANIMATION_ABI=1 tests the managed fallback (ASTRA_DISABLE_HORDE_NATIVE=1 is for HordeNav)."}, {"q": "What does `PhysXCloth3D.use_global_wind` do in `modules/godot_physx/`?", "options": ["Disables cloth collisions", "Makes PhysX cloth simulation sample the native WindServer global wind field automatically", "Bakes cloth into a static mesh", "Locks cloth to 2D"], "answer": 1, "explain": "PhysXCloth3D.use_global_wind automatically samples the native WindServer wind field."}, {"q": "How many open-chained buckets does `astra_horde_spatial` use for O(1) neighbor separation and alignment?", "options": ["256 buckets", "1024 buckets", "8192 buckets", "65536 buckets"], "answer": 2, "explain": "astra_horde_spatial uses 8192 open-chained buckets for O(1) crowd neighbor queries."}]</script>
+
+
+        <div class="pager">
+          <div><a data-slug="astra-audio" href="astra-audio.html">&larr; AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</a></div>
+          <div><a data-slug="rendering-and-world" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-astra-animation-abi-modules-astra-animation">1. Astra Animation ABI (`modules/astra_animation/`)</a></li><li><a class="toc-link" href="#2-arch-physx-abi-modules-arch-physx-abi">2. Arch PhysX ABI (`modules/arch_physx_abi/`)</a></li><li><a class="toc-link" href="#3-godot-physx-5-modules-godot-physx">3. Godot PhysX 5 (`modules/godot_physx/`)</a></li><li><a class="toc-link" href="#4-astra-horde-navigation-abi-modules-astra-horde-nav">4. Astra Horde Navigation ABI (`modules/astra_horde_nav/`)</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>
 </html>

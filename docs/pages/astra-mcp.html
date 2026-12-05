@@ -7,8 +7,10 @@
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link active" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link active" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="../txt/03-astra-mcp.txt">Plain Text: 03-astra-mcp.txt</a>
@@ -34,15 +46,16 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">Engine SDKs</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="../txt/03-astra-mcp.txt">View .txt source</a></span>
-      </div>
-      <h1>Astra.Mcp 2.0 (MCP 2026-07-28)</h1>
-      <p class="lead">Stateless MCP 2.0 (2026-07-28) server, Code Mode 2.0, io.modelcontextprotocol/tasks, SSE subscriptions, Unity-style C# API, and astra_mcp_* C++ ABI.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Engine SDKs</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/03-astra-mcp.txt">View .txt source</a></span>
+        </div>
+        <h1>Astra.Mcp 2.0 (MCP 2026-07-28)</h1>
+        <p class="lead">Stateless MCP 2.0 (2026-07-28) server, Code Mode 2.0, io.modelcontextprotocol/tasks, SSE subscriptions, Unity-style C# API, and astra_mcp_* C++ ABI.</p>
 
-      <p><code>modules/astra_mcp/</code> provides a pure, stateless <strong>Model Context Protocol 2.0 (<code>2026-07-28</code>)</strong> server, Code Mode 2.0 pipeline engine, Unity-style C# SDK (<code>managed/Astra.Mcp.csproj</code>), and native C++ engine introspection ABI (<code>astra_mcp_abi.{h,cpp}</code>).</p>
+        <p><code>modules/astra_mcp/</code> provides a pure, stateless <strong>Model Context Protocol 2.0 (<code>2026-07-28</code>)</strong> server, Code Mode 2.0 pipeline engine, Unity-style C# SDK (<code>managed/Astra.Mcp.csproj</code>), and native C++ engine introspection ABI (<code>astra_mcp_abi.{h,cpp}</code>).</p>
 
 <div class="diagram-card">
 <svg viewBox="0 0 860 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Astra.Mcp 2.0 Stateless Request Flow">
@@ -121,13 +134,35 @@ AstraMcp.PublishEvent(&quot;notifications/game/wave_started&quot;, new { wave = 
 <div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet build &quot;E:\godot-dev\astra-engine\modules\astra_mcp\managed\Astra.Mcp.csproj&quot; -c Release
 dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj&quot;</code></pre></div>
 
-      <div class="pager">
-        <div><a href="build-and-sync.html">&larr; Build, Remotes &amp; Branding</a></div>
-        <div><a href="astra-audio.html">Astra.Audio (Raytraced Acoustics) &rarr;</a></div>
-      </div>
-    </main>
+
+      <section id="knowledge-exam" class="exam-card" data-slug="astra-mcp">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "Which legacy MCP methods are rejected with `-32601` by the stateless `2026-07-28` core?", "options": ["tools/call and resources/read", "initialize, ping, logging/setLevel, tasks/list, tasks/result, and resources/subscribe", "server/discover and prompts/list", "arch_search and arch_execute"], "answer": 1, "explain": "The stateless 2026-07-28 core rejects legacy stateful/session methods like initialize, ping, and resources/subscribe with -32601."}, {"q": "Which requests execute immediately on HTTP worker threads without waiting for a Godot frame tick?", "options": ["Every PhysicsServer3D mutation", "server/discover, tools/list, resources/list, prompts/list, prompts/get, tasks/get|update|cancel, arch_search, and arch_task_status", "Only SSE notifications", "Only viewport PNG captures"], "answer": 1, "explain": "Discovery, listing, task status/control, and arch_search run on the off-main-thread fast path."}, {"q": "What `resultType` does an approval-gated tool or mutating `arch_execute` pipeline return?", "options": ["\"pending_reboot\"", "\"input_required\" with a structured JSON Schema (_approved / approved)", "\"redirect\"", "\"binary_stream\""], "answer": 1, "explain": "Multi Round-Trip Requests (MRTR) return resultType: \"input_required\" with an approval JSON Schema."}, {"q": "How does `Astra.Mcp` verify `X-Arch-Mcp-Token` / Bearer auth on loopback `127.0.0.1`?", "options": ["Plain string == comparison", "Constant-time SHA-256 comparison (CryptographicOperations.FixedTimeEquals)", "Unencrypted cookie headers", "Windows registry lookup per request"], "answer": 1, "explain": "It uses constant-time SHA-256 verification via CryptographicOperations.FixedTimeEquals on 127.0.0.1 only."}]</script>
+
+
+        <div class="pager">
+          <div><a data-slug="build-and-sync" href="build-and-sync.html">&larr; Build, Remotes &amp; Branding</a></div>
+          <div><a data-slug="astra-audio" href="astra-audio.html">AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth) &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#protocol-2026-07-28-compliance">Protocol 2026-07-28 Compliance</a></li><li><a class="toc-link" href="#extensions-real-time-channels">Extensions &amp; Real-Time Channels</a></li><li><a class="toc-link" href="#unity-style-c-api-using-astra-mcp">Unity-Style C# API (`using Astra.Mcp;`)</a></li><li><a class="toc-link" href="#native-c-abi-astra-mcp-abi-h">Native C++ ABI (`astra_mcp_abi.h`)</a></li><li><a class="toc-link" href="#standalone-verification">Standalone Verification</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>
 </html>

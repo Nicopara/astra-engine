@@ -26,7 +26,7 @@
             var end = Math.min(entry.text.length, tIdx + 85);
             snip = (start > 0 ? '...' : '') + entry.text.slice(start, end) + (end < entry.text.length ? '...' : '');
           }
-          hits.push({ title: entry.title, href: basePrefix + entry.href, snip: snip });
+          hits.push({ slug: entry.slug || '', title: entry.title, href: basePrefix + entry.href, snip: snip });
         }
       }
 
@@ -34,7 +34,7 @@
         resultsEl.innerHTML = '<div class="search-item"><div class="sr-snip">No matches found.</div></div>';
       } else {
         resultsEl.innerHTML = hits.slice(0, 8).map(function (h) {
-          return '<a class="search-item" href="' + escapeHtml(h.href) + '">' +
+          return '<a class="search-item" data-slug="' + escapeHtml(h.slug) + '" href="' + escapeHtml(h.href) + '">' +
             '<div class="sr-title">' + escapeHtml(h.title) + '</div>' +
             '<div class="sr-snip">' + escapeHtml(h.snip) + '</div>' +
           '</a>';
@@ -44,21 +44,24 @@
     });
   }
 
-  var buttons = document.querySelectorAll('.copy-btn');
-  for (var b = 0; b < buttons.length; b++) {
-    buttons[b].addEventListener('click', function (ev) {
-      var btn = ev.currentTarget;
-      var pre = btn.parentElement.querySelector('pre');
-      if (!pre) return;
-      var text = pre.innerText;
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () {
-          btn.textContent = 'Copied';
-          setTimeout(function () { btn.textContent = 'Copy'; }, 1200);
-        });
-      }
-    });
+  function bindCopyButtons(scope) {
+    var buttons = (scope || document).querySelectorAll('.copy-btn');
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].addEventListener('click', function (ev) {
+        var btn = ev.currentTarget;
+        var pre = btn.parentElement.querySelector('pre');
+        if (!pre) return;
+        var text = pre.innerText;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1200);
+          });
+        }
+      });
+    }
   }
+  bindCopyButtons(document);
 
   // 2. Dark Galaxy PS3 Breathing Starfield + XMB Wave Canvas
   var canvas = document.getElementById('astra-galaxy-canvas');
@@ -197,6 +200,464 @@
     resize();
     window.addEventListener('resize', resize);
     requestAnimationFrame(render);
+  }
+
+  // 3. Reading Progress Bar & Right-Hand TOC Scroll Spy
+  var progressBar = document.getElementById('reading-progress');
+  var tocLinks = document.querySelectorAll('.toc-link');
+  var tocTargets = [];
+  for (var t = 0; t < tocLinks.length; t++) {
+    var href = tocLinks[t].getAttribute('href') || '';
+    if (href.charAt(0) === '#') {
+      var targetEl = document.getElementById(href.slice(1));
+      if (targetEl) tocTargets.push({ link: tocLinks[t], el: targetEl });
+    }
+  }
+
+  function updateScrollState() {
+    if (progressBar) {
+      var docEl = document.documentElement;
+      var maxScroll = Math.max(1, docEl.scrollHeight - window.innerHeight);
+      var pct = Math.max(0, Math.min(100, (window.scrollY / maxScroll) * 100));
+      progressBar.style.width = pct.toFixed(1) + '%';
+    }
+    if (tocTargets.length > 0) {
+      var activeIdx = 0;
+      for (var i = 0; i < tocTargets.length; i++) {
+        var rect = tocTargets[i].el.getBoundingClientRect();
+        if (rect.top <= 140) activeIdx = i;
+      }
+      for (var j = 0; j < tocTargets.length; j++) {
+        tocTargets[j].link.classList.toggle('active', j === activeIdx);
+      }
+    }
+  }
+  window.addEventListener('scroll', updateScrollState, { passive: true });
+  updateScrollState();
+
+  // 4. Offline Lightweight Syntax Highlighter
+  var codeBlocks = document.querySelectorAll('pre code');
+  var kwRegex = /\b(using|public|private|protected|internal|sealed|static|class|struct|enum|void|return|new|var|if|else|for|foreach|while|true|false|null|cd|git|dotnet|uv|uvx|scons|python|const|auto|int|float|double|string|bool|object|uint32_t|int32_t)\b/g;
+  function highlightCode(raw, lang) {
+    var tokens = [];
+    var out = escapeHtml(raw);
+    function stash(htmlStr) {
+      var id = '\x00TOK' + tokens.length + '\x00';
+      tokens.push(htmlStr);
+      return id;
+    }
+    // Comments
+    if (lang === 'powershell' || lang === 'ps1' || lang === 'bash' || lang === 'sh') {
+      out = out.replace(/(^|\s)(#[^\n]*)/gm, function (_, pre, cmt) {
+        return pre + stash('<span class="tok-cmt">' + cmt + '</span>');
+      });
+    } else {
+      out = out.replace(/(\/\/[^\n]*|\/\*[\s\S]*?\*\/)/g, function (m) {
+        return stash('<span class="tok-cmt">' + m + '</span>');
+      });
+    }
+    // Strings
+    out = out.replace(/(&quot;[^&]*?&quot;|'[^']*?')/g, function (m) {
+      return stash('<span class="tok-str">' + m + '</span>');
+    });
+    // C# Attributes [AstraTool(...)]
+    out = out.replace(/(\[[A-Z][A-Za-z0-9_]*[^\]]*\])/g, function (m) {
+      return stash('<span class="tok-attr">' + m + '</span>');
+    });
+    // Keywords & Numbers & PascalCase Types
+    out = out.replace(kwRegex, '<span class="tok-kw">$1</span>');
+    out = out.replace(/\b(\d+(?:\.\d+)?f?)\b/g, '<span class="tok-num">$1</span>');
+    out = out.replace(/\b([A-Z][A-Za-z0-9_]{2,})\b/g, '<span class="tok-type">$1</span>');
+    return out.replace(/\x00TOK(\d+)\x00/g, function (_, idx) {
+      return tokens[Number(idx)];
+    });
+  }
+  for (var cb = 0; cb < codeBlocks.length; cb++) {
+    var codeEl = codeBlocks[cb];
+    var cls = codeEl.className || '';
+    var mLang = cls.match(/language-([a-z0-9_-]+)/i);
+    var lang = mLang ? mLang[1].toLowerCase() : '';
+    codeEl.innerHTML = highlightCode(codeEl.textContent || '', lang);
+  }
+
+  // 5. Tiered Canvas Confetti Engine
+  var confettiCanvas = document.getElementById('astra-confetti-canvas');
+  var confettiParticles = [];
+  var confettiAnimating = false;
+  var confettiCtx = confettiCanvas && confettiCanvas.getContext ? confettiCanvas.getContext('2d') : null;
+
+  function resizeConfetti() {
+    if (!confettiCanvas || !confettiCtx) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    confettiCanvas.width = Math.floor(window.innerWidth * dpr);
+    confettiCanvas.height = Math.floor(window.innerHeight * dpr);
+    confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  if (confettiCanvas) {
+    resizeConfetti();
+    window.addEventListener('resize', resizeConfetti);
+  }
+
+  function spawnConfettiBurst(originX, originY, count, angleCenter, spread, speedMin, speedMax, palette, gravity, drag) {
+    for (var i = 0; i < count; i++) {
+      var angle = angleCenter + (Math.random() - 0.5) * spread;
+      var speed = speedMin + Math.random() * (speedMax - speedMin);
+      confettiParticles.push({
+        x: originX,
+        y: originY,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        w: 5 + Math.random() * 6,
+        h: 4 + Math.random() * 7,
+        rot: Math.random() * Math.PI * 2,
+        vRot: (Math.random() - 0.5) * 0.25,
+        color: palette[i % palette.length],
+        gravity: gravity,
+        drag: drag,
+        alpha: 1,
+        life: 0,
+        maxLife: 110 + Math.random() * 80,
+        star: Math.random() > 0.72
+      });
+    }
+  }
+
+  function stepConfetti() {
+    if (!confettiCtx) return;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    confettiCtx.clearRect(0, 0, w, h);
+    var alive = [];
+    for (var i = 0; i < confettiParticles.length; i++) {
+      var p = confettiParticles[i];
+      p.life += 1;
+      if (p.life >= p.maxLife || p.y > h + 40) continue;
+      p.vx *= p.drag;
+      p.vy = p.vy * p.drag + p.gravity;
+      p.x += p.vx;
+      p.y += p.vy;
+      p.rot += p.vRot;
+      var fade = p.life > p.maxLife * 0.7 ? 1 - (p.life - p.maxLife * 0.7) / (p.maxLife * 0.3) : 1;
+      confettiCtx.save();
+      confettiCtx.translate(p.x, p.y);
+      confettiCtx.rotate(p.rot);
+      confettiCtx.globalAlpha = Math.max(0, Math.min(1, fade));
+      confettiCtx.fillStyle = p.color;
+      if (p.star) {
+        confettiCtx.beginPath();
+        confettiCtx.arc(0, 0, p.w * 0.42, 0, Math.PI * 2);
+        confettiCtx.fill();
+      } else {
+        confettiCtx.fillRect(-p.w * 0.5, -p.h * 0.5, p.w, p.h);
+      }
+      confettiCtx.restore();
+      alive.push(p);
+    }
+    confettiParticles = alive;
+    if (confettiParticles.length > 0) {
+      requestAnimationFrame(stepConfetti);
+    } else {
+      confettiAnimating = false;
+      confettiCtx.clearRect(0, 0, w, h);
+    }
+  }
+
+  function triggerTieredConfetti(pct) {
+    var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!confettiCtx || reduceMotion) return;
+    var w = window.innerWidth;
+    var h = window.innerHeight;
+    var goldPalette = ['#ffe28a', '#76e4b8', '#a8cbff', '#ff9ec7', '#ffffff', '#ffd166'];
+    var goodPalette = ['#76e4b8', '#a8cbff', '#c59bff', '#ffe28a'];
+    var midPalette = ['#a8cbff', '#f2be6b', '#76e4b8'];
+    var sadPalette = ['#6e7c96', '#9a8468'];
+
+    if (pct === 100) {
+      spawnConfettiBurst(40, h - 20, 75, -Math.PI * 0.32, 0.75, 11, 21, goldPalette, 0.32, 0.985);
+      spawnConfettiBurst(w - 40, h - 20, 75, -Math.PI * 0.68, 0.75, 11, 21, goldPalette, 0.32, 0.985);
+      setTimeout(function () {
+        spawnConfettiBurst(w * 0.5, h * 0.35, 65, -Math.PI * 0.5, Math.PI * 1.4, 5, 14, goldPalette, 0.28, 0.985);
+        if (!confettiAnimating) { confettiAnimating = true; requestAnimationFrame(stepConfetti); }
+      }, 220);
+    } else if (pct >= 75) {
+      spawnConfettiBurst(w * 0.5, h * 0.4, 70, -Math.PI * 0.5, Math.PI * 1.2, 6, 15, goodPalette, 0.3, 0.985);
+    } else if (pct >= 50) {
+      spawnConfettiBurst(w * 0.5, h * 0.48, 26, -Math.PI * 0.5, Math.PI * 0.85, 4, 10, midPalette, 0.32, 0.98);
+    } else {
+      spawnConfettiBurst(w * 0.5, h * 0.36, 2, Math.PI * 0.5, 0.3, 0.8, 1.8, sadPalette, 0.14, 0.99);
+    }
+    if (!confettiAnimating && confettiParticles.length > 0) {
+      confettiAnimating = true;
+      requestAnimationFrame(stepConfetti);
+    }
+  }
+
+  // 6. Sidebar Mastery Badges & Interactive Page Exam
+  var STORAGE_KEY = 'astra_docs_exams_v1';
+  function loadScores() {
+    try {
+      var raw = localStorage.getItem(STORAGE_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }
+  function saveScore(slug, score, total) {
+    var scores = loadScores();
+    var prev = scores[slug];
+    if (!prev || score >= prev.score) {
+      scores[slug] = { score: score, total: total, pct: Math.round((score / total) * 100) };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(scores)); } catch (e) {}
+    }
+    return scores;
+  }
+
+  function renderSidebarScores() {
+    var scores = loadScores();
+    var navLinks = document.querySelectorAll('.nav-link[data-slug]');
+    var totalCorrect = 0;
+    var totalPagesCompleted = 0;
+    var totalPages = navLinks.length;
+    for (var i = 0; i < navLinks.length; i++) {
+      var link = navLinks[i];
+      var slug = link.getAttribute('data-slug');
+      var badge = link.querySelector('.nav-score');
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'nav-score';
+        link.appendChild(badge);
+      }
+      var rec = scores[slug];
+      if (rec) {
+        totalPagesCompleted += 1;
+        if (rec.pct === 100) totalCorrect += 1;
+        badge.textContent = rec.score + '/' + rec.total + (rec.pct === 100 ? ' ★' : '');
+        badge.classList.remove('perfect', 'good');
+        if (rec.pct === 100) badge.classList.add('perfect');
+        else if (rec.pct >= 75) badge.classList.add('good');
+      } else {
+        badge.textContent = '';
+        badge.classList.remove('perfect', 'good');
+      }
+    }
+    var masteryText = document.getElementById('astra-mastery-text');
+    var masteryFill = document.getElementById('astra-mastery-fill');
+    if (masteryText && masteryFill && totalPages > 0) {
+      masteryText.textContent = totalPagesCompleted + '/' + totalPages + ' exams (' + totalCorrect + ' perfect)';
+      masteryFill.style.width = Math.round((totalPagesCompleted / totalPages) * 100) + '%';
+    }
+  }
+  renderSidebarScores();
+
+  function initExam() {
+    var examEl = document.getElementById('knowledge-exam');
+    var examDataEl = document.getElementById('astra-exam-data');
+    if (examEl && examDataEl) {
+    var questions = [];
+    try { questions = JSON.parse(examDataEl.textContent || '[]'); } catch (e) { questions = []; }
+    var examSlug = examEl.getAttribute('data-slug') || 'index';
+    var qContainer = examEl.querySelector('.exam-questions');
+    var submitBtn = document.getElementById('exam-submit-btn');
+    var retakeBtn = document.getElementById('exam-retake-btn');
+    var bannerEl = document.getElementById('exam-banner');
+    var bestPill = document.getElementById('exam-best-pill');
+    var selected = {};
+    var submitted = false;
+    var letters = ['A', 'B', 'C', 'D'];
+
+    function refreshBestPill() {
+      var scores = loadScores();
+      var rec = scores[examSlug];
+      if (bestPill) {
+        bestPill.textContent = rec ? ('Best: ' + rec.score + '/' + rec.total + ' (' + rec.pct + '%)') : 'Not completed yet';
+      }
+    }
+
+    function renderExam() {
+      selected = {};
+      submitted = false;
+      if (bannerEl) {
+        bannerEl.className = 'exam-banner';
+        bannerEl.innerHTML = '';
+      }
+      if (submitBtn) submitBtn.style.display = 'inline-block';
+      if (retakeBtn) retakeBtn.style.display = 'none';
+      if (!qContainer) return;
+
+      qContainer.innerHTML = questions.map(function (q, qi) {
+        var optsHtml = q.options.map(function (opt, oi) {
+          return '<button type="button" class="exam-opt" data-qi="' + qi + '" data-oi="' + oi + '">' +
+            '<span class="exam-opt-key">' + letters[oi] + '</span>' +
+            '<span>' + escapeHtml(opt) + '</span>' +
+          '</button>';
+        }).join('');
+        return '<div class="exam-q" data-qi="' + qi + '">' +
+          '<div class="exam-q-prompt"><span class="exam-q-num">Q' + (qi + 1) + '.</span>' + escapeHtml(q.q) + '</div>' +
+          '<div class="exam-options">' + optsHtml + '</div>' +
+          '<div class="exam-explain" id="exam-exp-' + qi + '"></div>' +
+        '</div>';
+      }).join('');
+
+      var optBtns = qContainer.querySelectorAll('.exam-opt');
+      for (var i = 0; i < optBtns.length; i++) {
+        optBtns[i].addEventListener('click', function (ev) {
+          if (submitted) return;
+          var btn = ev.currentTarget;
+          var qi = Number(btn.getAttribute('data-qi'));
+          var oi = Number(btn.getAttribute('data-oi'));
+          selected[qi] = oi;
+          var card = qContainer.querySelector('.exam-q[data-qi="' + qi + '"]');
+          if (card) {
+            card.classList.remove('unanswered-pulse');
+            var siblings = card.querySelectorAll('.exam-opt');
+            for (var s = 0; s < siblings.length; s++) {
+              siblings[s].classList.toggle('selected', s === oi);
+            }
+          }
+        });
+      }
+      refreshBestPill();
+    }
+
+    if (submitBtn) {
+      submitBtn.addEventListener('click', function () {
+        if (submitted) return;
+        var missing = false;
+        for (var qi = 0; qi < questions.length; qi++) {
+          if (typeof selected[qi] !== 'number') {
+            missing = true;
+            var card = qContainer.querySelector('.exam-q[data-qi="' + qi + '"]');
+            if (card) card.classList.add('unanswered-pulse');
+          }
+        }
+        if (missing) {
+          if (bannerEl) {
+            bannerEl.className = 'exam-banner visible tier-mid';
+            bannerEl.innerHTML = '<div class="exam-banner-score">Answer all questions first</div><div class="exam-banner-msg">Highlighted questions still need a selection.</div>';
+          }
+          return;
+        }
+
+        submitted = true;
+        var score = 0;
+        for (var i = 0; i < questions.length; i++) {
+          var q = questions[i];
+          var pick = selected[i];
+          var isOk = pick === q.answer;
+          if (isOk) score += 1;
+          var cardEl = qContainer.querySelector('.exam-q[data-qi="' + i + '"]');
+          if (cardEl) {
+            var opts = cardEl.querySelectorAll('.exam-opt');
+            for (var o = 0; o < opts.length; o++) {
+              opts[o].classList.add('locked');
+              opts[o].classList.remove('selected');
+              if (o === q.answer) opts[o].classList.add('correct');
+              else if (o === pick && !isOk) opts[o].classList.add('wrong');
+            }
+          }
+          var expEl = document.getElementById('exam-exp-' + i);
+          if (expEl) {
+            expEl.textContent = (isOk ? 'Correct: ' : 'Incorrect: ') + q.explain;
+            expEl.classList.add('visible', isOk ? 'is-ok' : 'is-bad');
+          }
+        }
+
+        var total = questions.length;
+        var pct = Math.round((score / total) * 100);
+        saveScore(examSlug, score, total);
+        renderSidebarScores();
+        refreshBestPill();
+
+        var tierCls = 'tier-low';
+        var tierMsg = 'Review the page above and hit Retake Exam!';
+        if (pct === 100) {
+          tierCls = 'tier-perfect';
+          tierMsg = 'Perfect score! Full mastery unlocked.';
+        } else if (pct >= 75) {
+          tierCls = 'tier-good';
+          tierMsg = 'Great job! Solid grasp of this module.';
+        } else if (pct >= 50) {
+          tierCls = 'tier-mid';
+          tierMsg = 'Not bad — skim the sections you missed and try for 100%!';
+        }
+
+        if (bannerEl) {
+          bannerEl.className = 'exam-banner visible ' + tierCls;
+          bannerEl.innerHTML = '<div class="exam-banner-score">Score: ' + score + ' / ' + total + ' (' + pct + '%)</div>' +
+            '<div class="exam-banner-msg">' + escapeHtml(tierMsg) + '</div>';
+        }
+        if (submitBtn) submitBtn.style.display = 'none';
+        if (retakeBtn) retakeBtn.style.display = 'inline-block';
+        triggerTieredConfetti(pct);
+      });
+    }
+
+    if (retakeBtn) {
+      retakeBtn.addEventListener('click', renderExam);
+    }
+    renderExam();
+    }
+  }
+  initExam();
+
+  // Unified SPA tab router so all sidebar tabs share the exact same URL, zoom, and cookies/storage
+  function navigateToSlug(slug, pushHash) {
+    if (!window.ASTRA_PAGES || !window.ASTRA_PAGES[slug]) return false;
+    var page = window.ASTRA_PAGES[slug];
+    var mainEl = document.querySelector('.main-shell > main.main');
+    var shellEl = document.querySelector('.main-shell');
+    if (!mainEl || !shellEl) return false;
+
+    mainEl.innerHTML = page.main_html;
+    var oldToc = shellEl.querySelector('.toc-rail');
+    if (oldToc) oldToc.remove();
+    if (page.toc_html) {
+      shellEl.insertAdjacentHTML('beforeend', page.toc_html);
+    }
+
+    document.title = page.title + ' — Ad Astra Engine Docs';
+    var navLinks = document.querySelectorAll('.nav-link[data-slug]');
+    for (var i = 0; i < navLinks.length; i++) {
+      navLinks[i].classList.toggle('active', navLinks[i].getAttribute('data-slug') === slug);
+    }
+    var txtLink = document.querySelector('.sidebar-footer a.pill-link');
+    if (txtLink && page.txt_name) {
+      txtLink.setAttribute('href', basePrefix + 'txt/' + page.txt_name);
+      txtLink.textContent = 'Plain Text: ' + page.txt_name;
+    }
+
+    if (resultsEl) {
+      resultsEl.innerHTML = '';
+      resultsEl.classList.remove('open');
+    }
+    if (pushHash && window.location.hash !== '#' + slug) {
+      window.location.hash = '#' + slug;
+    }
+    window.scrollTo(0, 0);
+    bindCopyButtons(mainEl);
+    initExam();
+    return true;
+  }
+
+  document.addEventListener('click', function (ev) {
+    var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link[data-slug], .pager a[data-slug], .search-item[data-slug]') : null;
+    if (!link) return;
+    var slug = link.getAttribute('data-slug');
+    if (!slug || !window.ASTRA_PAGES || !window.ASTRA_PAGES[slug]) return;
+    ev.preventDefault();
+    navigateToSlug(slug, true);
+  });
+
+  window.addEventListener('hashchange', function () {
+    var h = (window.location.hash || '').replace(/^#/, '');
+    if (h && window.ASTRA_PAGES && window.ASTRA_PAGES[h]) {
+      navigateToSlug(h, false);
+    }
+  });
+
+  var initialHash = (window.location.hash || '').replace(/^#/, '');
+  if (initialHash && window.ASTRA_PAGES && window.ASTRA_PAGES[initialHash]) {
+    navigateToSlug(initialHash, false);
   }
 
   function escapeHtml(s) {

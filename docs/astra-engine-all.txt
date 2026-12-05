@@ -18,16 +18,16 @@ Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork
 --- Core Design Principles ---
 
 1. Native C++ Engine Modules via `ClassDB` + `GodotSharp`
-Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
+Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `astra_particles`, `astra_slang`, `astra_fire`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
 
 2. In-Process C ABIs for Hot Loops
 For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/arch_physx_abi/`, `modules/astra_dsp/`).
 
 3. Managed Engine SDKs Under `modules/*/managed/`
-Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
+Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`, `Astra.Particles`, `Astra.Fire`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
 
 4. Automatic Fallbacks
-Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`), falling back gracefully when disabled.
+Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`, `ASTRA_DISABLE_PARTICLES_ABI=1`, `ASTRA_DISABLE_FIRE_ABI=1`), falling back gracefully when disabled.
 
 --- Engine Module Map ---
 
@@ -36,6 +36,9 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D` | Native C++ + `GodotSharp` |
 | Astra Core | `modules/astra_core/` | `AstraGravityServer` (planets/boxes), `AstraLocomotionSolver`, `AstraBallisticsServer`, `AstraSpatialHash3D`, `AstraClock`, `AstraGpuUniformBus`, `AstraCameraStack`, `AstraRegionStore` | Native C++ + `GodotSharp` |
 | Astra World | `modules/astra_world/` | `AstraWorldServer` (frustum/5-tier significance, 3D chunk streaming), `AstraVirtualSimServer` (O(1) catch-up + 5 Hz virtual graph), `AstraVfxPool3D`, `AstraShaderPrewarmer3D` | Native C++ + `GodotSharp` |
+| Astra Particles | `modules/astra_particles/` | SoA ECS particle engine (`AstraParticlesServer`, `AstraParticleSystem`), `WorkerThreadPool` sim, Ribbon trails, Slang GPU Compute + `draw_indirect`, `ParticleAudit` tab | `Astra.Particles.csproj` + `astra_particles_*` + `ClassDB` |
+| Astra Slang | `modules/astra_slang/` | `slang-2026.23.1` → SPIR-V 1.5 compiler (`SlangCompilerRD`), `res://` VFS, `SlangShader`, `SlangMaterial`, `ResourceImporterSlang` | Native C++ + `ClassDB` |
+| Astra Fire | `modules/astra_fire/` | Sparse `AstraSpatialHash3D` fire propagation (`AstraFireServer`, `AstraFlammable3D`) coupled to `AstraGravityServer`, `WindServer`, `PhysXParticleFluid3D`, and embers | `Astra.Fire.csproj` + `astra_fire_*` + `ClassDB` |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
 | Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
@@ -578,3 +581,105 @@ dotnet run --project modules\astra_ui\tests\AstraUITests.csproj -c Release
 dotnet build modules\astra_ui\demo\AstraUIDemo.csproj -c Debug
 .\bin\godot.windows.editor.x86_64.mono.console.exe --path modules\astra_ui\demo --headless --quit-after 3
 ```
+
+## To Do - Hypothetical (Retired Slice 3)
+Deferred legacy Diversion DV diegetic & meta-progression UI systems for future Astra.UI + Crystal Frutiger Aero glass replication:
+- Character Customizer (`character_creator_module.js`, 119 KB): appearance, gear, presets, live studio camera
+- Phone OS (`phone/`, 17 apps): Radio, Halo Toss, Star Beater, Virtuoso, Emotes, Loadout, Missions, Friends, Camera, Calculator, etc.
+- Workshop & Bio-Synthesis (`workshop_module.js`, `bio_synthesis_module.js`): weapon mutation & bio-plastic extraction stations
+- Pawn Shop, Perk Tree & Inventory (`pawn_shop_module.js`, `perk_tree_module.js`, `inventory_module.js`): economy, node graph perks, grid inventory
+
+--- [10] AstraParticles & AstraSlang (ECS VFX + SPIR-V) (10-astra-particles-and-slang.txt) ---
+TITLE: AstraParticles & AstraSlang (ECS VFX + SPIR-V)
+SLUG: astra-particles-and-slang
+CATEGORY: World & Rendering
+ORDER: 10
+SUMMARY: Data-oriented SoA ECS particle engine, Vulkan RenderingDevice Slang compute/indirect pipeline, ParticleAudit editor tab, and MCP 2.0 / Code Mode 2.0 auditing.
+
+=== AstraParticles & AstraSlang ===
+
+`modules/astra_particles/` and `modules/astra_slang/` pair a zero-Node3D-per-particle Structure-of-Arrays (SoA) ECS particle engine with a native Slang-to-SPIR-V shader compiler (`slang-2026.23.1`).
+
+--- 1. AstraParticles ECS (`modules/astra_particles/`) ---
+
+- SoA Particle Buffers (`AstraParticleSoABuffer`): Contiguous `LocalVector` arrays (`pos`, `prev_pos`, `vel`, `accel`, `age`, `lifetime`, `size`, `rot`, `angular_vel`, `color`, `seed`) with O(1) swap-remove compaction and `WorkerThreadPool::add_native_group_task` multi-emitter stepping.
+- Modular Behavior Stages: Point/Sphere/Box/Cone/Torus spawning, `WindServer` + `AstraGravityServer` + curl-like turbulence + vortex + attractor + drag, plane collision + event ring buffer, sub-emitters on death/collide, 1D size/color LUTs, and Ribbon/Trail triangle-strip rendering.
+- SceneTree Auto-Tick & Quality Tiers: `SceneTree::process()` advances `AstraParticlesServer` automatically, scaling particle budgets across `Low` (25%), `Medium` (50%), `High` (75%), and `Epic` (100%).
+- GPU Compute & DrawIndirect (`AstraParticlesGpuBackend`): Compiles `particle_sim.slang` and `particle_render.slang` per quality tier and dispatches `RenderingDevice` compute over shared `ParticleState` + `DrawIndirectArgs` SSBOs.
+- In-Process C ABI & `.NET 10` SDK (`Astra.Particles.csproj`): Exports `astra_particles_*` POD symbols and `AstraParticlesMcp` (6 MCP 2.0 tools + `slang_hot_reload` + 2 telemetry/audit resources, auto-hooked via `AstraMcpRuntime.OnServerCreated`).
+- Editor Main-Screen Tab (`ParticleAudit`): Native `EditorPlugin` tab modeled after `AssetLibraryEditorPlugin` for live emitter/behavior filtering, per-stage microsecond profiling, `Solo`/`Mute`/`Pause`/`Burst +64`, quality-tier switching, and Code Mode pipeline export.
+
+--- 2. AstraSlang Shader System (`modules/astra_slang/`) ---
+
+- Compiler Service (`SlangCompilerRD`): Holds one `slang::IGlobalSession`, spawns lightweight `slang::ISession` instances targeting `SLANG_SPIRV` (`spirv_1_5`, `SLANG_TARGET_FLAG_GENERATE_SPIRV_DIRECTLY`), maps `res://` / `user://` / `.pck` via `GodotSlangFileSystem`, and caches `(source_hash, spec_hash)` `RDShaderSPIRV` programs.
+- Resources & Editor Importer: `SlangShader` (with link-time `spec_constants` and `slang::ProgramLayout` reflection), `SlangMaterial`, and `ResourceImporterSlang` (`.slang` -> precompiled `.res`).
+
+--- Verification ---
+
+```powershell
+cd E:\godot-dev\astra-engine
+.\bin\godot.windows.editor.x86_64.tests.mono.console.exe --test --test-case="*AstraSlang*,*AstraParticles*"
+python docs\build_docs.py
+```
+
+--- [11] AstraFire (Modular Fire Propagation) (11-astra-fire.txt) ---
+TITLE: AstraFire (Modular Fire Propagation)
+SLUG: astra-fire
+CATEGORY: World & Rendering
+ORDER: 11
+SUMMARY: Sparse AstraSpatialHash3D fire propagation coupled with AstraGravityServer, WindServer, PhysXParticleFluid3D, AstraParticlesServer, and MCP 2.0.
+
+=== AstraFire Propagation System (`modules/astra_fire/`) ===
+
+`modules/astra_fire/` provides a planet-scale, sparse Structure-of-Arrays (SoA) fire propagation simulation that avoids fixed 3D voxel grids by indexing flammable cells in `AstraSpatialHash3D`.
+
+--- 1. Core Simulation & Gravity/Wind Coupling ---
+
+- `AstraFireServer` (Singleton) & `AstraFlammable3D` (`Node3D`): Manage contiguous cell arrays (`temperature`, `ignition_temp`, `fuel`, `moisture`, `burn_rate`, `conductivity`, `heat_output`, `state`), auto-stepped from `SceneTree::process()` at 15 Hz.
+- Gravity Buoyancy (`AstraGravityServer`): Queries `get_gravity(pos)` so flames and heat rise along `-gravity.normalized()` on planets/boxes, or radiate isotropically in zero-G.
+- Wind Plume Spread (`WindServer`): Samples `WindServer::sample(pos)` to skew `AstraSpatialHash3D::query_cone(...)` heat transfer downwind and upslope.
+
+--- 2. PhysX Fluids & Ember Spot-Fires ---
+
+- `PhysXParticleFluid3D.fire_fluid_kind` (`None | Water | Fuel`):
+  - `Water`: Cools cells, increases moisture, extinguishes `Burning` cells.
+  - `Fuel`: Ignites near burning cells and carries fire downhill along `AstraGravityServer::get_gravity(pos)`.
+- `AstraParticlesServer` Embers: `AstraFireServer::process_particle_ember_events()` polls `ASTRA_EVENT_COLLIDE` from `AstraParticlesServer` to ignite spot fires across gaps.
+
+--- 3. C ABI & MCP 2.0 (`Astra.Fire`) ---
+
+- `astra_fire_abi.{h,cpp}` exports `astra_fire_*` POD symbols; `AstraFireMcp` auto-hooks into `AstraMcpRuntime` with `fire_get_telemetry`, `fire_ignite`, `fire_extinguish`, and `astra://fire/telemetry`.
+- Editor Controls: Live `AstraFire` telemetry + `Ignite Origin` / `Extinguish Origin` buttons are integrated directly into the `ParticleAudit` main-screen tab.
+
+--- [12] To Do — Hypothetical (12-todo-hypothetical.txt) ---
+TITLE: To Do — Hypothetical
+SLUG: todo-hypothetical
+CATEGORY: Roadmap
+ORDER: 12
+SUMMARY: Retired Slice 3 UI systems, omitted Slice 2 HUD modules, and deferred engine/UI backlog items tracked as hypothetical future work.
+
+=== Retired Slice 3 (Legacy Diversion DV Diegetic & Meta UI) ===
+
+The following legacy Diversion DV modules are deferred for future `Astra.UI` + Crystal Frutiger Aero glass replication:
+
+| System | Legacy Reference | Scope |
+| --- | --- | --- |
+| Character Customizer | `character_creator_module.js` (119 KB) | Appearance, gear, presets, live studio camera |
+| Phone OS (17 Apps) | `phone/` (Radio, Halo Toss, Star Beater, Virtuoso, Emotes, Loadout, Missions, Friends, Camera, Calculator, etc.) | Diegetic smartphone overlay & mini-games |
+| Workshop & Bio-Synthesis | `workshop_module.js`, `bio_synthesis_module.js` | Weapon mutation & bio-plastic extraction stations |
+| Pawn Shop, Perk Tree & Inventory | `pawn_shop_module.js`, `perk_tree_module.js`, `inventory_module.js` | Economy, node graph perks, grid inventory |
+
+=== Omitted Slice 2 Combat HUD Modules ===
+
+Intentionally excluded from `GameHud.razor` for now:
+- `vitals_module` (HP / Energy / Guard bars)
+- `top_match_hud_module` (top-center match banner)
+- `bo2_medals_module` (medal popup feed)
+- `smart_pistol_crosshair_module` (lock-on reticle)
+- `network_desync_module` (packet/desync indicator)
+- `revive_ffyl_module` (downed/revive overlay)
+
+=== Deferred Engine & UI Ideas ===
+
+- Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
+- Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.

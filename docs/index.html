@@ -27,13 +27,13 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" data-slug="index" href="index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="pages/astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" data-slug="index" href="index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="pages/astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
 
       <div class="mastery-box" id="astra-mastery-box">
         <div class="mastery-head">
           <span>Docs Mastery</span>
-          <span id="astra-mastery-text">0/11 exams</span>
+          <span id="astra-mastery-text">0/12 exams</span>
         </div>
         <div class="mastery-track">
           <div class="mastery-fill" id="astra-mastery-fill"></div>
@@ -101,10 +101,6 @@
 <h2 id="offline-documentation-layout">Offline Documentation Layout</h2>
 <ul><li><code>docs/index.html</code> + <code>docs/pages/*.html</code> — Zero-CDN offline HTML documentation (works directly over <code>file:///</code>).</li><li><code>docs/txt/*.txt</code> — Clean plain-text source files for every manual page.</li><li><code>docs/astra-engine-all.txt</code> — Single combined plain-text bundle for terminal grep and AI agent ingestion.</li><li><code>docs/build_docs.py</code> — Deterministic generator that keeps HTML, search index, and <code>.txt</code> mirrors synchronized.</li></ul>
 
-        
-<h2 id="to-do-hypothetical">To Do &mdash; Hypothetical (Retired Slice 3)</h2>
-<p>Retired Diversion DV diegetic &amp; meta-progression UI systems deferred for future <code>Astra.UI</code> + Crystal Frutiger Aero glass replication (see <a href="pages/astra-ui.html#to-do-hypothetical">Astra.UI Docs</a>):</p>
-<table><thead><tr><th>System</th><th>Legacy Reference</th><th>Scope</th></tr></thead><tbody><tr><td>Character Customizer</td><td><code>character_creator_module.js</code> (119 KB)</td><td>Appearance, gear, presets, live studio camera</td></tr><tr><td>Phone OS (17 Apps)</td><td><code>phone/</code> (Radio, Halo Toss, Star Beater, Virtuoso, Emotes, Loadout, Missions, Friends, Camera, Calculator, etc.)</td><td>Diegetic smartphone overlay &amp; mini-games</td></tr><tr><td>Workshop &amp; Bio-Synthesis</td><td><code>workshop_module.js</code>, <code>bio_synthesis_module.js</code></td><td>Weapon mutation &amp; bio-plastic extraction stations</td></tr><tr><td>Pawn Shop, Perk Tree &amp; Inventory</td><td><code>pawn_shop_module.js</code>, <code>perk_tree_module.js</code>, <code>inventory_module.js</code></td><td>Economy, node graph perks, grid inventory</td></tr></tbody></table>
 
       <section id="knowledge-exam" class="exam-card" data-slug="index">
         <div class="exam-header">
@@ -126,13 +122,14 @@
 
         <div class="pager">
           <div></div>
-          <div><a href="pages/build-and-sync.html">Build, Remotes &amp; Branding &rarr;</a></div>
+          <div><a data-slug="build-and-sync" href="pages/build-and-sync.html">Build, Remotes &amp; Branding &rarr;</a></div>
         </div>
       </main>
-      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-design-principles">Core Design Principles</a></li><li><a class="toc-link" href="#engine-module-map">Engine Module Map</a></li><li><a class="toc-link" href="#offline-documentation-layout">Offline Documentation Layout</a></li><li><a class="toc-link" href="#to-do-hypothetical">To Do &mdash; Hypothetical</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-design-principles">Core Design Principles</a></li><li><a class="toc-link" href="#engine-module-map">Engine Module Map</a></li><li><a class="toc-link" href="#offline-documentation-layout">Offline Documentation Layout</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
     </div>
   </div>
   <script src="assets/search-index.js"></script>
+  <script src="assets/pages-bundle.js"></script>
   <script src="assets/app.js"></script>
 </body>
 </html>

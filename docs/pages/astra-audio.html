@@ -3,12 +3,14 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Astra.Audio (Raytraced Acoustics) — Ad Astra Engine Docs</title>
+  <title>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth) — Ad Astra Engine Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
 </head>
 <body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
   <div class="galaxy-aurora" aria-hidden="true"></div>
   <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
@@ -25,8 +27,18 @@
       </div>
 
       <nav aria-label="Documentation">
-        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link active" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link active" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/12 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
 
       <div class="sidebar-footer">
         <a class="pill-link" href="../txt/04-astra-audio.txt">Plain Text: 04-astra-audio.txt</a>
@@ -34,34 +46,55 @@
       </div>
     </aside>
 
-    <main class="main">
-      <div class="topbar">
-        <span class="badge">Engine SDKs</span>
-        <span>Offline HTML + TXT Stack &bull; <a href="../txt/04-astra-audio.txt">View .txt source</a></span>
-      </div>
-      <h1>Astra.Audio (Raytraced Acoustics)</h1>
-      <p class="lead">Zero-bake Vercidium Audio CPU raytraced occlusion/reverb and OpenAL Soft HRTF spatial playback in Astra.Audio.</p>
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Engine SDKs</span>
+          <span>Offline HTML + TXT Stack &bull; <a href="../txt/04-astra-audio.txt">View .txt source</a></span>
+        </div>
+        <h1>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</h1>
+        <p class="lead">Native C++ zero-bake Vercidium Audio raytraced occlusion/reverb, OpenAL Soft HRTF playback, Unity-like Node3D components, and Astra.Dsp.</p>
 
-      <p><code>modules/astra_audio/</code> hosts <code>Astra.Audio</code> (<code>managed/Astra.Audio.csproj</code>), a managed <code>.NET 10</code> runtime acoustic raytracing and spatial playback engine module backed by <strong>Vercidium Audio v1.11.3</strong> (<code>vaudio.dll</code>) and <strong>OpenAL Soft 1.25.2</strong> (<code>soft_oal.dll</code> + <code>openal_soft_bindings</code> 1.0.10).</p>
+        <p><code>modules/astra_audio/</code> is a native C++ Godot 4.8 engine module backed by dynamically loaded <strong>Vercidium Audio v1.11.3</strong> (<code>vaudionative.dll</code>) and <strong>OpenAL Soft 1.25.2</strong> (<code>soft_oal.dll</code>), exposed directly in <code>GodotSharp</code> (<code>using Godot;</code>) and GDScript with zero external <code>.csproj</code> references.</p>
 <h2 id="architecture-features">Architecture &amp; Features</h2>
-<ul><li>Zero-Baking Dynamic Geometry: Supports boxes, voxel grids (<code>SetVoxel</code>), voxel chunk meshes, and Godot collider geometry (<code>GodotGeometryExtractor</code>) updated live at runtime.</li><li>Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads (<code>MaximumConcurrencyLevel</code>).</li><li>HRTF Spatial Playback: <code>OpenAlPlaybackBackend</code> applies low-pass muffling filters and EAX reverb slots to spatialized one-shot and persistent voices.</li><li>Environment Switch: Set <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code> to bypass <code>Astra.Audio</code> and force fallback to Godot's built-in audio path.</li></ul>
-<h2 id="core-public-api-using-astra-audio">Core Public API (<code>using Astra.Audio;</code>)</h2>
-<table><thead><tr><th>Type / Member</th><th>Role</th></tr></thead><tbody><tr><td><code>AstraAudioRuntime.EnsureInitialized(config)</code></td><td>Initializes process-wide <code>AstraAudioEngine</code> singleton (respects <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code>)</td></tr><tr><td><code>AstraAudioRuntime.Shutdown()</code></td><td>Disposes active world, voices, and OpenAL context</td></tr><tr><td><code>AstraAudioRuntime.IsAvailable</code> / <code>IsPlaybackAvailable</code></td><td>Checks whether raytracing and OpenAL playback are active</td></tr><tr><td><code>AstraAudioEngine.Initialize(AstraAudioWorldConfig)</code></td><td>Configures coordinate system (<code>Godot</code>), world bounds, speed of sound, and concurrency</td></tr><tr><td><code>AstraAudioEngine.UpdateListener(pos, forward, up)</code></td><td>Updates listener pose for both Vercidium raytracing and OpenAL</td></tr><tr><td><code>AstraAudioEngine.Step()</code> / <code>WaitForRaytracing()</code></td><td>Advances simulation, updates active voice filters, and processes OpenAL context</td></tr><tr><td><code>AddBox</code> / <code>AddVoxelGrid</code> / <code>AddVoxelChunkMesh</code> / <code>AddGodotCollider</code></td><td>Registers dynamic acoustic geometry returning <code>AstraAudioGeometryHandle</code></td></tr><tr><td><code>PlayOneShot</code> / <code>PlayOneShotPcm</code> / <code>QueryMuffling</code> / <code>GetStats</code></td><td>Triggers spatialized sounds and queries acoustic attenuation</td></tr><tr><td><code>AstraSoundCueCompiler.CompileFromJson(...)</code></td><td>Compiles SoundCue graphs (<code>WavePlayer</code>, <code>Random</code>, <code>Mixer</code>, <code>Switch</code>, <code>DspSynth</code>, etc.)</td></tr><tr><td><code>AstraSoundCueMcp.Register(...)</code> / <code>AstraDspMcp.Register(...)</code></td><td>Exposes MCP <code>2026-07-28</code> + Code Mode 2.0 tools, resources, tasks, and snippets</td></tr></tbody></table>
+<ul><li>Zero-Baking Dynamic Geometry: Supports boxes, 3D voxel grids (<code>SetVoxel</code> / <code>SetVoxelsBulk</code>), voxel chunk meshes, and Godot <code>CollisionShape3D</code> / <code>MeshInstance3D</code> subtrees updated live at runtime.</li><li>Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads.</li><li>HRTF Spatial Playback: <code>OpenALBackend</code> decodes Godot <code>AudioStream</code> resources in C++ via <code>instantiate_playback()-&gt;mix(...)</code> into cached OpenAL buffers, applying low-pass muffling filters and EAX reverb slots.</li><li>Export Bundling: <code>AstraAudioExportPlugin</code> automatically bundles <code>vaudionative.dll</code> and <code>soft_oal.dll</code> on Windows exports.</li><li>Environment Switch: Set <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code> in host adapters to bypass initialization and fall back to <code>AudioStreamPlayer3D</code>.</li></ul>
+<h2 id="built-in-engine-api-using-godot">Built-in Engine API (<code>using Godot;</code>)</h2>
+<table><thead><tr><th>Type / Member</th><th>Role</th></tr></thead><tbody><tr><td><code>AstraAudioServer.Initialize(...)</code> / <code>Shutdown()</code></td><td>Initializes/shuts down Vercidium <code>VAWorld</code> and OpenAL Soft context</td></tr><tr><td><code>AstraAudioServer.IsInitialized()</code> / <code>IsPlaybackActive()</code> / <code>IsHrtfEnabled()</code></td><td>Checks whether raytracing and OpenAL playback are active</td></tr><tr><td><code>AstraAudioServer.UpdateListener(pos, forward, up)</code></td><td>Updates listener pose for both Vercidium raytracing and OpenAL</td></tr><tr><td><code>AstraAudioServer.Step()</code> / <code>WaitForRaytracing()</code></td><td>Advances simulation, updates active voice filters, and processes OpenAL context</td></tr><tr><td><code>AddBox</code> / <code>AddVoxelGrid</code> / <code>SetVoxel</code> / <code>AddVoxelChunkMesh</code> / <code>AddCollider</code></td><td>Registers dynamic acoustic geometry returning an opaque <code>ulong</code> handle</td></tr><tr><td><code>PlayOneShot</code> / <code>PlayOneShotPcm</code> / <code>QueryMuffling</code> / <code>GetStats</code></td><td>Triggers spatialized sounds and queries real-time LF/HF attenuation</td></tr><tr><td><code>CreateVoice</code> / <code>SetVoiceStream</code> / <code>UpdateVoice</code> / <code>PlayVoice</code> / <code>StopVoice</code></td><td>Manages persistent pooled 3D voices</td></tr><tr><td><code>AstraAudioSource3D</code> (<code>Node3D</code>)</td><td>Unity-like <code>AudioSource</code> component (<code>Stream</code>, <code>VolumeDb</code>, <code>PitchScale</code>, <code>Loop</code>, <code>PlayOnAwake</code>, <code>Play()</code>, <code>PlayOneShot()</code>, <code>Stop()</code>)</td></tr><tr><td><code>AstraAudioListener3D</code> (<code>Node3D</code>)</td><td>Unity-like <code>AudioListener</code> syncing camera/listener pose and stepping <code>AstraAudioServer</code></td></tr><tr><td><code>AstraAudioGeometry3D</code> (<code>Node3D</code>)</td><td>Auto-registers child <code>CollisionShape3D</code> / <code>MeshInstance3D</code> nodes with <code>AstraAudioServer.Material</code></td></tr></tbody></table>
 <h2 id="astra-dsp-modules-astra-dsp">Astra.Dsp (<code>modules/astra_dsp/</code>)</h2>
-<p><code>modules/astra_dsp/</code> provides a C++17 native ABI (<code>astra_dsp_*</code>) + <code>Astra.Dsp</code> C# SDK (respecting <code>ASTRA_DISABLE_DSP_NATIVE=1</code>) for zero-GC synthesis and processing:</p>
-<ul><li><code>AstraBubbleSynth</code> (16-voice 3-layer procedural Frutiger Aero transient/body/shimmer synth)</li><li><code>AstraDoomRig</code> (4-bus parallel clipping/bitcrush, sidechained phaser, tape+spring reverb, choked feedback bloom, smiley EQ &amp; glue compressor)</li><li><code>AstraToneFilterBank</code> (48-band high-Q semitone bandpass filter bank)</li><li><code>AstraDsp.RenderCombinedBlock(...)</code> &amp; <code>AstraDsp.BakeShotToWav(...)</code></li></ul>
-<h2 id="build-standalone-benchmark">Build &amp; Standalone Benchmark</h2>
-<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet build &quot;E:\godot-dev\astra-engine\modules\astra_audio\managed\Astra.Audio.csproj&quot; -c Release
-dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj&quot; -c Release</code></pre></div>
-<div class="callout note"><div class="callout-title">NOTE</div><p style="margin:0">Pass <code>-p:AstraAudioUseDevSdk=true</code> when building <code>Astra.Audio.csproj</code> to switch from <code>thirdparty/vaudio/production/</code> to <code>thirdparty/vaudio/dev/</code> (includes Vercidium's live visualization debug window).</p></div>
+<p><code>modules/astra_dsp/</code> provides a C++17 native ABI (<code>astra_dsp_*</code>) + <code>Astra.Dsp</code> C# SDK (including <code>AstraDspMcp</code> for MCP <code>2026-07-28</code>):</p>
+<ul><li><code>AstraBubbleSynth</code> (16-voice 3-layer procedural Frutiger Aero transient/body/shimmer synth)</li><li><code>AstraDoomRig</code> (4-bus parallel clipping/bitcrush, sidechained phaser, tape+spring reverb, choked feedback bloom, smiley EQ &amp; glue compressor)</li><li><code>AstraToneFilterBank</code> (48-band high-Q semitone bandpass filter bank)</li><li><code>AstraDsp.RenderCombinedBlock(...)</code> &amp; <code>AstraDsp.BakeShotToWav(...)</code></li><li><code>Astra.Dsp.AstraDspMcp.Register(...)</code></li></ul>
+<h2 id="headless-verification">Headless Verification</h2>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_audio\tests\test_astra_audio.gd --quit</code></pre></div>
 
-      <div class="pager">
-        <div><a href="astra-mcp.html">&larr; Astra.Mcp 2.0 (MCP 2026-07-28)</a></div>
-        <div><a href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs &rarr;</a></div>
-      </div>
-    </main>
+
+      <section id="knowledge-exam" class="exam-card" data-slug="astra-audio">
+        <div class="exam-header">
+          <div>
+            <h2 class="exam-title" style="border:none;margin:0;padding:0;">Knowledge Check Exam</h2>
+            <p class="exam-subtitle">Pick an answer for each question and submit to test your mastery of this page.</p>
+          </div>
+          <span id="exam-best-pill" class="exam-best-pill">Not completed yet</span>
+        </div>
+        <div class="exam-questions"></div>
+        <div id="exam-banner" class="exam-banner" role="status" aria-live="polite"></div>
+        <div class="exam-actions">
+          <button id="exam-submit-btn" class="exam-btn" type="button">Submit Exam</button>
+          <button id="exam-retake-btn" class="exam-btn secondary" type="button" style="display:none;">Retake Exam</button>
+        </div>
+      </section>
+      <script id="astra-exam-data" type="application/json">[{"q": "Where do `AstraAudioServer`, `AstraAudioSource3D`, `AstraAudioListener3D`, and `AstraAudioGeometry3D` live?", "options": ["In an external C# NuGet package", "Directly inside modules/astra_audio/ as native C++ ClassDB bindings exposed in GodotSharp", "Inside Frutiger World project scripts only", "Inside modules/godot_physx/"], "answer": 1, "explain": "All core spatial audio classes and Node3D components are native C++ ClassDB bindings in modules/astra_audio/."}, {"q": "Which spatial audio backends are bundled in `bin/` for `modules/astra_audio/`?", "options": ["FMOD Studio and Wwise", "Steam Audio (vaudionative.dll / VaudioAPI) and OpenAL Soft (soft_oal.dll / OpenALBackend)", "DirectSound 8 only", "WebAudio API"], "answer": 1, "explain": "modules/astra_audio/ uses vaudionative.dll (Steam Audio) and soft_oal.dll (OpenAL Soft)."}, {"q": "What manual per-frame boilerplate is eliminated by `AstraAudioSource3D` and `AstraAudioListener3D`?", "options": ["Writing RegisterSource / UpdateListener glue in every Node3D script", "Compiling C++ shaders at runtime", "Creating PhysX raycasts manually", "Managing HTTP sockets"], "answer": 0, "explain": "The native Node3D components automatically synchronize transforms and playback state with AstraAudioServer."}]</script>
+
+
+        <div class="pager">
+          <div><a data-slug="astra-mcp" href="astra-mcp.html">&larr; Astra.Mcp 2.0 (MCP 2026-07-28)</a></div>
+          <div><a data-slug="animation-and-physx" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#architecture-features">Architecture &amp; Features</a></li><li><a class="toc-link" href="#built-in-engine-api-using-godot">Built-in Engine API (`using Godot;`)</a></li><li><a class="toc-link" href="#astra-dsp-modules-astra-dsp">Astra.Dsp (`modules/astra_dsp/`)</a></li><li><a class="toc-link" href="#headless-verification">Headless Verification</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+    </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>
 </html>
