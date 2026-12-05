@@ -11,14 +11,30 @@ struct AstraCSSDecl {
 	String value;
 };
 
-struct AstraCSSRule {
+struct AstraCSSSimpleSelector {
 	String tag;
 	String id_attr;
 	Vector<String> classes;
 	uint32_t required_state_flags = 0; // :hover, :active, :focus
+};
+
+struct AstraCSSRuleSegment {
+	AstraCSSSimpleSelector sel;
+	bool direct_child = false; // true for 'A > B', false for 'A B'
+};
+
+struct AstraCSSRule {
+	Vector<AstraCSSRuleSegment> chain; // [0..N-1], last element is target
 	int32_t specificity = 0;
 	int32_t order = 0;
 	Vector<AstraCSSDecl> declarations;
+};
+
+struct AstraCSSPanelNode {
+	String tag;
+	String id_attr;
+	Vector<String> classes;
+	uint32_t state_flags = 0;
 };
 
 class AstraUIStyleSheet {
@@ -29,11 +45,9 @@ public:
 	void parse(const String &p_css);
 	void clear();
 
+	// p_ancestors[0] is the target panel, p_ancestors[1] is its parent, etc.
 	void resolve_style(
-			const String &p_tag,
-			const String &p_id_attr,
-			const Vector<String> &p_classes,
-			uint32_t p_state_flags,
+			const Vector<AstraCSSPanelNode> &p_ancestors,
 			AstraUIStyle &r_style) const;
 
 	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style);

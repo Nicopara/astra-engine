@@ -13,6 +13,8 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
 {
     private static readonly Regex NamespaceRegex = new(@"^\s*@namespace\s+([A-Za-z_][A-Za-z0-9_.]*)\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex InheritsRegex = new(@"^\s*@inherits\s+([A-Za-z_][A-Za-z0-9_.<>]*)\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex UsingRegex = new(@"^\s*@using\s+([A-Za-z_][A-Za-z0-9_.]*);?\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
+    private static readonly Regex InlineStyleTagRegex = new(@"<style[^>]*>([\s\S]*?)</style>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -65,6 +67,21 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 raw = InheritsRegex.Replace(raw, string.Empty);
             }
 
+            var extraUsings = new List<string>();
+            foreach (Match um in UsingRegex.Matches(raw))
+            {
+                extraUsings.Add(um.Groups[1].Value);
+            }
+            raw = UsingRegex.Replace(raw, string.Empty);
+
+            Match inlineStyleMatch = InlineStyleTagRegex.Match(raw);
+            if (inlineStyleMatch.Success)
+            {
+                string inlineCss = inlineStyleMatch.Groups[1].Value;
+                scopedCss = string.IsNullOrEmpty(scopedCss) ? inlineCss : (scopedCss + "\n" + inlineCss);
+                raw = InlineStyleTagRegex.Replace(raw, string.Empty);
+            }
+
             string codeBlock = ExtractCodeBlock(ref raw);
             string renderBody = CompileMarkup(raw.Trim());
 
@@ -73,6 +90,10 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
             sb.AppendLine("#nullable enable");
             sb.AppendLine("using System;");
             sb.AppendLine("using Astra.UI;");
+            foreach (string u in extraUsings)
+            {
+                sb.Append("using ").Append(u).AppendLine(";");
+            }
             sb.AppendLine();
             sb.Append("namespace ").Append(ns).AppendLine(";");
             sb.AppendLine();
@@ -190,6 +211,9 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
 
                 var attrs = ParseAttributes(s, ref i, end, out bool selfClosing);
                 int key = seq++;
+                string keyExpr = attrs.TryGetValue("@key", out string? customKey) && !string.IsNullOrWhiteSpace(customKey)
+                    ? customKey
+                    : key.ToString();
                 if (string.Equals(tag, "checkbox", StringComparison.OrdinalIgnoreCase))
                 {
                     if (!selfClosing)
@@ -197,7 +221,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                         int closeTag = s.IndexOf("</" + tag + ">", i, StringComparison.OrdinalIgnoreCase);
                         i = closeTag >= 0 ? closeTag + tag.Length + 3 : end;
                     }
-                    sb.Append("        __b.MountComponent<Checkbox>(").Append(key);
+                    sb.Append("        __b.MountComponent<Checkbox>(").Append(keyExpr);
                     EmitBuiltinWidgetProps(attrs, isSlider: false, sb);
                     sb.AppendLine(");");
                     continue;
@@ -209,7 +233,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                         int closeTag = s.IndexOf("</" + tag + ">", i, StringComparison.OrdinalIgnoreCase);
                         i = closeTag >= 0 ? closeTag + tag.Length + 3 : end;
                     }
-                    sb.Append("        __b.MountComponent<Slider>(").Append(key);
+                    sb.Append("        __b.MountComponent<Slider>(").Append(keyExpr);
                     EmitBuiltinWidgetProps(attrs, isSlider: true, sb);
                     sb.AppendLine(");");
                     continue;
@@ -221,7 +245,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                         int closeTag = s.IndexOf("</" + tag + ">", i, StringComparison.OrdinalIgnoreCase);
                         i = closeTag >= 0 ? closeTag + tag.Length + 3 : end;
                     }
-                    sb.Append("        __b.MountComponent<Select>(").Append(key);
+                    sb.Append("        __b.MountComponent<Select>(").Append(keyExpr);
                     EmitSelectProps(attrs, sb);
                     sb.AppendLine(");");
                     continue;
@@ -234,13 +258,13 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                         int closeTag = s.IndexOf("</" + tag + ">", i, StringComparison.Ordinal);
                         i = closeTag >= 0 ? closeTag + tag.Length + 3 : end;
                     }
-                    sb.Append("        __b.MountComponent<").Append(tag).Append(">(").Append(key);
+                    sb.Append("        __b.MountComponent<").Append(tag).Append(">(").Append(keyExpr);
                     EmitComponentProps(attrs, sb);
                     sb.AppendLine(");");
                     continue;
                 }
 
-                sb.Append("        __b.OpenElement(\"").Append(EscapeString(tag)).Append("\", ").Append(key).AppendLine(");");
+                sb.Append("        __b.OpenElement(\"").Append(EscapeString(tag)).Append("\", ").Append(keyExpr).AppendLine(");");
                 EmitAttributes(attrs, sb);
 
                 if (!selfClosing)
@@ -388,6 +412,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
         sb.Append(", __c => { ");
         foreach (var kv in attrs)
         {
+            if (kv.Key == "@key") continue;
             string val = kv.Value;
             string rhs = val.StartsWith("@") ? val.Substring(1) : "\"" + EscapeString(val) + "\"";
             sb.Append("__c.").Append(kv.Key).Append(" = ").Append(rhs).Append("; ");

@@ -324,7 +324,13 @@ void AstraUIRootState::step_transitions(float p_dt) {
 			p->dirty_style = false;
 			AstraUIStyle resolved{};
 			astra_ui_style_default(&resolved);
-			stylesheet.resolve_style(p->tag, p->id_attr, p->classes, p->state_flags, resolved);
+			Vector<AstraCSSPanelNode> ancestors;
+			const AstraUIPanel *cur_p = p;
+			while (cur_p) {
+				ancestors.push_back({ cur_p->tag, cur_p->id_attr, cur_p->classes, cur_p->state_flags });
+				cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
+			}
+			stylesheet.resolve_style(ancestors, resolved);
 			p->target_style = resolved;
 			if (resolved.transition_duration <= 0.001f) {
 				p->style = resolved;

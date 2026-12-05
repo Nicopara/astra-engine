@@ -13,9 +13,52 @@ namespace Astra.Mcp;
 /// </summary>
 public static class AstraUiMcp
 {
+    private static bool _sseSubscribed;
+
     public static void Register(AstraMcpToolRegistry registry)
     {
         if (registry == null) return;
+
+        if (!_sseSubscribed)
+        {
+            _sseSubscribed = true;
+            UIRoot.OnAnyUIEvent += static (rootId, ev) =>
+            {
+                var type = (UIEventType)ev.Type;
+                if (type is UIEventType.Click or UIEventType.Focus or UIEventType.Blur)
+                {
+                    AstraMcp.PublishEvent("notifications/astra_ui/event", new
+                    {
+                        rootId,
+                        panelId = ev.TargetPanelId,
+                        eventType = type.ToString(),
+                        x = ev.X,
+                        y = ev.Y,
+                    });
+                }
+            };
+        }
+
+        registry.RegisterResource(new AstraMcpResourceDefinition(
+            "arch://ui/tree",
+            "Astra.UI Live Tree",
+            "Live retained UIPanel tree, Yoga computed layout rects, and hover/active/focus state flags for all active UIRoots.",
+            "application/json",
+            () =>
+            {
+                var roots = new JsonArray();
+                foreach (UIRoot root in UIRoot.ActiveRoots)
+                {
+                    roots.Add(new JsonObject
+                    {
+                        ["nativeRootId"] = root.NativeRootId,
+                        ["tree"] = SerializePanel(root.RootPanel, 0, 16),
+                    });
+                }
+                return new JsonObject { ["ok"] = true, ["roots"] = roots }.ToJsonString();
+            },
+            cacheTtlMs: 50,
+            threadSafe: false));
 
         registry.RegisterTool(new AstraMcpToolDefinition(
             "ui_list_roots",

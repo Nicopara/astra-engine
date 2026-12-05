@@ -203,6 +203,7 @@ public unsafe struct UIStyleNative
     public float FontSize;
     public int TextAlign;
     public int WhiteSpaceNoWrap;
+    public int TextOverflowEllipsis;
 
     public float ShadowOffsetX;
     public float ShadowOffsetY;

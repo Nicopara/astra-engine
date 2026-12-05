@@ -94,9 +94,8 @@ bool parse_duration_sec(const String &p_val, float &r_sec) {
 	return true;
 }
 
-AstraCSSRule parse_single_selector(const String &p_sel, int32_t p_order) {
-	AstraCSSRule rule;
-	rule.order = p_order;
+AstraCSSSimpleSelector parse_simple_selector(const String &p_sel, int32_t &r_spec) {
+	AstraCSSSimpleSelector out;
 	String s = p_sel.strip_edges();
 	int len = s.length();
 	int i = 0;
@@ -108,57 +107,117 @@ AstraCSSRule parse_single_selector(const String &p_sel, int32_t p_order) {
 			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
 			String cls = s.substr(start, i - start);
 			if (!cls.is_empty()) {
-				rule.classes.push_back(cls);
-				rule.specificity += 10;
+				out.classes.push_back(cls);
+				r_spec += 10;
 			}
 		} else if (c == '#') {
 			i++;
 			int start = i;
 			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
-			rule.id_attr = s.substr(start, i - start);
-			rule.specificity += 100;
+			out.id_attr = s.substr(start, i - start);
+			r_spec += 100;
 		} else if (c == ':') {
 			i++;
 			int start = i;
 			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
 			String pseudo = s.substr(start, i - start).to_lower();
 			if (pseudo == "hover") {
-				rule.required_state_flags |= ASTRA_UI_STATE_HOVERED;
-				rule.specificity += 10;
+				out.required_state_flags |= ASTRA_UI_STATE_HOVERED;
+				r_spec += 10;
 			} else if (pseudo == "active") {
-				rule.required_state_flags |= ASTRA_UI_STATE_ACTIVE;
-				rule.specificity += 10;
+				out.required_state_flags |= ASTRA_UI_STATE_ACTIVE;
+				r_spec += 10;
 			} else if (pseudo == "focus") {
-				rule.required_state_flags |= ASTRA_UI_STATE_FOCUSED;
-				rule.specificity += 10;
+				out.required_state_flags |= ASTRA_UI_STATE_FOCUSED;
+				r_spec += 10;
 			}
 		} else {
 			int start = i;
 			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
 			String tag = s.substr(start, i - start).to_lower();
 			if (!tag.is_empty() && tag != "*") {
-				rule.tag = tag;
-				rule.specificity += 1;
+				out.tag = tag;
+				r_spec += 1;
 			}
 		}
+	}
+	return out;
+}
+
+AstraCSSRule parse_single_selector(const String &p_sel, int32_t p_order) {
+	AstraCSSRule rule;
+	rule.order = p_order;
+	String normalized = p_sel.strip_edges().replace(">", " > ");
+	Vector<String> tokens = split_ws(normalized);
+	bool next_direct = false;
+	for (int i = 0; i < tokens.size(); ++i) {
+		if (tokens[i] == ">") {
+			next_direct = true;
+			continue;
+		}
+		AstraCSSRuleSegment seg;
+		seg.sel = parse_simple_selector(tokens[i], rule.specificity);
+		seg.direct_child = next_direct;
+		rule.chain.push_back(seg);
+		next_direct = false;
 	}
 	return rule;
 }
 
-bool rule_matches(const AstraCSSRule &p_rule, const String &p_tag, const String &p_id_attr, const Vector<String> &p_classes, uint32_t p_state_flags) {
-	if ((p_state_flags & p_rule.required_state_flags) != p_rule.required_state_flags) {
+bool simple_matches(const AstraCSSSimpleSelector &p_sel, const AstraCSSPanelNode &p_node) {
+	if ((p_node.state_flags & p_sel.required_state_flags) != p_sel.required_state_flags) {
 		return false;
 	}
-	if (!p_rule.tag.is_empty() && p_rule.tag != p_tag) {
+	if (!p_sel.tag.is_empty() && p_sel.tag != p_node.tag) {
 		return false;
 	}
-	if (!p_rule.id_attr.is_empty() && p_rule.id_attr != p_id_attr) {
+	if (!p_sel.id_attr.is_empty() && p_sel.id_attr != p_node.id_attr) {
 		return false;
 	}
-	for (const String &req_cls : p_rule.classes) {
-		if (!p_classes.has(req_cls)) {
+	for (const String &req_cls : p_sel.classes) {
+		if (!p_node.classes.has(req_cls)) {
 			return false;
 		}
+	}
+	return true;
+}
+
+bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p_ancestors) {
+	if (p_rule.chain.is_empty() || p_ancestors.is_empty()) {
+		return false;
+	}
+	int seg_idx = p_rule.chain.size() - 1;
+	if (!simple_matches(p_rule.chain[seg_idx].sel, p_ancestors[0])) {
+		return false;
+	}
+	int anc_idx = 1;
+	bool need_direct = p_rule.chain[seg_idx].direct_child;
+	seg_idx--;
+	while (seg_idx >= 0) {
+		if (anc_idx >= p_ancestors.size()) {
+			return false;
+		}
+		if (need_direct) {
+			if (!simple_matches(p_rule.chain[seg_idx].sel, p_ancestors[anc_idx])) {
+				return false;
+			}
+			anc_idx++;
+		} else {
+			bool found = false;
+			while (anc_idx < p_ancestors.size()) {
+				if (simple_matches(p_rule.chain[seg_idx].sel, p_ancestors[anc_idx])) {
+					anc_idx++;
+					found = true;
+					break;
+				}
+				anc_idx++;
+			}
+			if (!found) {
+				return false;
+			}
+		}
+		need_direct = p_rule.chain[seg_idx].direct_child;
+		seg_idx--;
 	}
 	return true;
 }
@@ -221,14 +280,11 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 }
 
 void AstraUIStyleSheet::resolve_style(
-		const String &p_tag,
-		const String &p_id_attr,
-		const Vector<String> &p_classes,
-		uint32_t p_state_flags,
+		const Vector<AstraCSSPanelNode> &p_ancestors,
 		AstraUIStyle &r_style) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
-		if (rule_matches(rules[i], p_tag, p_id_attr, p_classes, p_state_flags)) {
+		if (rule_matches(rules[i], p_ancestors)) {
 			matched.push_back(&rules[i]);
 		}
 	}
@@ -514,6 +570,10 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 	}
 	if (p_prop == "white-space") {
 		r_style.white_space_nowrap = (vl == "nowrap") ? 1 : 0;
+		return true;
+	}
+	if (p_prop == "text-overflow") {
+		r_style.text_overflow_ellipsis = (vl == "ellipsis") ? 1 : 0;
 		return true;
 	}
 	if (p_prop == "transition" || p_prop == "transition-duration") {

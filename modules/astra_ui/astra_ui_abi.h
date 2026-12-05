@@ -168,6 +168,7 @@ typedef struct AstraUIStyle {
 	float font_size;
 	int32_t text_align;
 	int32_t white_space_nowrap;
+	int32_t text_overflow_ellipsis;
 
 	float shadow_offset_x;
 	float shadow_offset_y;

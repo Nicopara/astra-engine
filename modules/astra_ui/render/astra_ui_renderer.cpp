@@ -186,10 +186,28 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 				float text_w = std::max(1.0f, rect.size.x - pad_l - pad_r);
 				float ascent = font->get_ascent(font_size);
 				Vector2 pos(rect.position.x + pad_l, rect.position.y + pad_t + ascent);
+				String draw_text = p_panel->text;
+				if (p_panel->style.white_space_nowrap && p_panel->style.text_overflow_ellipsis) {
+					float full_w = font->get_string_size(draw_text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
+					if (full_w > text_w && draw_text.length() > 1) {
+						int lo = 0;
+						int hi = draw_text.length();
+						while (lo < hi) {
+							int mid = (lo + hi + 1) / 2;
+							String cand = draw_text.substr(0, mid) + "...";
+							if (font->get_string_size(cand, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x <= text_w) {
+								lo = mid;
+							} else {
+								hi = mid - 1;
+							}
+						}
+						draw_text = draw_text.substr(0, lo) + "...";
+					}
+				}
 				if (p_panel->style.white_space_nowrap) {
-					font->draw_string(draw_ci, pos, p_panel->text, align, text_w, font_size, tc);
+					font->draw_string(draw_ci, pos, draw_text, align, text_w, font_size, tc);
 				} else {
-					font->draw_multiline_string(draw_ci, pos, p_panel->text, align, text_w, font_size, -1, tc);
+					font->draw_multiline_string(draw_ci, pos, draw_text, align, text_w, font_size, -1, tc);
 				}
 				if (p_panel->style.focusable && (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED)) {
 					Size2 sz = font->get_string_size(p_panel->text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size);

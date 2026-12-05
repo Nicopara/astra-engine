@@ -15,6 +15,8 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public static event Action<long, UIEventNative>? OnAnyUIEvent;
+
     private readonly long _nativeRootId;
     private readonly bool _ownsNativeRoot;
     private readonly Dictionary<long, UIPanel> _panelMap = new();
@@ -190,6 +192,7 @@ public sealed class UIRoot : IDisposable
 
     private void DispatchWithBubbling(in UIEventNative ev)
     {
+        OnAnyUIEvent?.Invoke(_nativeRootId, ev);
         if (!_panelMap.TryGetValue(ev.TargetPanelId, out UIPanel? current))
         {
             return;
