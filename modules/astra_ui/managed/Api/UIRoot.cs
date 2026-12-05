@@ -120,6 +120,28 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void SetGlassMaterial(ulong materialRidId)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetGlassMaterialFn != null)
+            {
+                AstraUINativeAbi.RootSetGlassMaterialFn(_nativeRootId, materialRidId);
+            }
+        }
+    }
+
+    public void SetContentWarpMaterial(ulong materialRidId)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetContentWarpMaterialFn != null)
+            {
+                AstraUINativeAbi.RootSetContentWarpMaterialFn(_nativeRootId, materialRidId);
+            }
+        }
+    }
+
     public void FocusPanel(UIPanel? panel)
     {
         unsafe

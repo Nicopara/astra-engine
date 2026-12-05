@@ -17,6 +17,8 @@ private:
 	RID hud_canvas_item_rid;
 	int8_t joy_axis_dir_x = 0;
 	int8_t joy_axis_dir_y = 0;
+	uint64_t custom_glass_material_rid = 0;
+	uint64_t content_warp_material_rid = 0;
 
 	void _cleanup_hud_viewport();
 	void _ensure_hud_viewport(const Size2i &p_size);
@@ -42,6 +44,8 @@ public:
 	void set_debug_overlay(bool p_enabled);
 	void set_css_var(const String &p_name, const String &p_value);
 	void clear_css_vars();
+	void set_glass_material(const RID &p_material_rid);
+	void set_content_warp_material(const RID &p_material_rid);
 
 	virtual void input(const Ref<InputEvent> &p_event) override;
 };

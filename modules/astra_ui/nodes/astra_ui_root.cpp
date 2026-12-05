@@ -22,6 +22,8 @@ void AstraUIRoot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_debug_overlay", "enabled"), &AstraUIRoot::set_debug_overlay);
 	ClassDB::bind_method(D_METHOD("set_css_var", "name", "value"), &AstraUIRoot::set_css_var);
 	ClassDB::bind_method(D_METHOD("clear_css_vars"), &AstraUIRoot::clear_css_vars);
+	ClassDB::bind_method(D_METHOD("set_glass_material", "material_rid"), &AstraUIRoot::set_glass_material);
+	ClassDB::bind_method(D_METHOD("set_content_warp_material", "material_rid"), &AstraUIRoot::set_content_warp_material);
 }
 
 AstraUIRoot::AstraUIRoot() {
@@ -103,6 +105,12 @@ void AstraUIRoot::set_dedicated_hud_viewport(bool p_enabled) {
 			root_id = astra_ui_create_root(get_canvas_item().get_id());
 		}
 		astra_ui_root_set_viewport_size(root_id, sz.x, sz.y);
+		if (custom_glass_material_rid != 0) {
+			astra_ui_root_set_glass_material(root_id, custom_glass_material_rid);
+		}
+		if (content_warp_material_rid != 0) {
+			astra_ui_root_set_content_warp_material(root_id, content_warp_material_rid);
+		}
 	}
 }
 
@@ -155,6 +163,20 @@ void AstraUIRoot::clear_css_vars() {
 	}
 }
 
+void AstraUIRoot::set_glass_material(const RID &p_material_rid) {
+	custom_glass_material_rid = p_material_rid.is_valid() ? p_material_rid.get_id() : 0;
+	if (root_id != 0) {
+		astra_ui_root_set_glass_material(root_id, custom_glass_material_rid);
+	}
+}
+
+void AstraUIRoot::set_content_warp_material(const RID &p_material_rid) {
+	content_warp_material_rid = p_material_rid.is_valid() ? p_material_rid.get_id() : 0;
+	if (root_id != 0) {
+		astra_ui_root_set_content_warp_material(root_id, content_warp_material_rid);
+	}
+}
+
 int64_t AstraUIRoot::get_root_panel_id() const {
 	return root_id != 0 ? astra_ui_root_get_root_panel(root_id) : 0;
 }
@@ -191,6 +213,12 @@ void AstraUIRoot::_notification(int p_what) {
 				}
 			}
 			astra_ui_root_set_viewport_size(root_id, sz.x, sz.y);
+			if (custom_glass_material_rid != 0) {
+				astra_ui_root_set_glass_material(root_id, custom_glass_material_rid);
+			}
+			if (content_warp_material_rid != 0) {
+				astra_ui_root_set_content_warp_material(root_id, content_warp_material_rid);
+			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
 			if (root_id != 0) {

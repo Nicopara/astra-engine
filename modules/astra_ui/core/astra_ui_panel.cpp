@@ -130,6 +130,9 @@ AstraUIRootState::~AstraUIRootState() {
 			if (kv.value->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
 				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->sdf_ci_rid));
 			}
+			if (kv.value->content_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->content_ci_rid));
+			}
 			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
 			}
@@ -219,6 +222,10 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 	if (panel->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->sdf_ci_rid));
 		panel->sdf_ci_rid = 0;
+	}
+	if (panel->content_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->content_ci_rid));
+		panel->content_ci_rid = 0;
 	}
 	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
@@ -313,6 +320,32 @@ void AstraUIRootState::clear_css_vars() {
 		}
 	}
 	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_glass_material(uint64_t p_material_rid_id) {
+	if (custom_glass_material_rid == p_material_rid_id) {
+		return;
+	}
+	custom_glass_material_rid = p_material_rid_id;
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			kv.value->dirty_paint = true;
+		}
+	}
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_content_warp_material(uint64_t p_material_rid_id) {
+	if (content_warp_material_rid == p_material_rid_id) {
+		return;
+	}
+	content_warp_material_rid = p_material_rid_id;
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			kv.value->dirty_paint = true;
+		}
+	}
 	paint_dirty = true;
 }
 

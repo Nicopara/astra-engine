@@ -33,6 +33,7 @@ struct AstraUIPanel {
 	uint64_t own_ci_rid = 0;
 	uint64_t glass_ci_rid = 0;
 	uint64_t sdf_ci_rid = 0;
+	uint64_t content_ci_rid = 0;
 	float backdrop_blur = 0.0f;
 	uint64_t texture_rid_id = 0;
 	uint64_t material_rid_id = 0;
@@ -76,6 +77,8 @@ public:
 	uint64_t debug_ci_rid = 0;
 	uint64_t glass_shader_rid = 0;
 	uint64_t glass_material_rid = 0;
+	uint64_t custom_glass_material_rid = 0;
+	uint64_t content_warp_material_rid = 0;
 	uint64_t sdf_shader_rid = 0;
 	uint64_t sdf_material_rid = 0;
 
@@ -106,6 +109,8 @@ public:
 	void set_stylesheet(const String &p_css);
 	void set_css_var(const String &p_name, const String &p_value);
 	void clear_css_vars();
+	void set_glass_material(uint64_t p_material_rid_id);
+	void set_content_warp_material(uint64_t p_material_rid_id);
 	void set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes);
 	void set_a11y(int64_t p_panel_id, const String &p_role, const String &p_aria_label);
 	void set_style(int64_t p_panel_id, const AstraUIStyle &p_style);

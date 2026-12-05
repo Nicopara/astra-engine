@@ -297,6 +297,8 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetDebugFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, byte*, byte*, void> RootSetCssVarFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, void> RootClearCssVarsFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, ulong, void> RootSetGlassMaterialFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, ulong, void> RootSetContentWarpMaterialFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> RootFocusPanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetA11yTtsFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, byte*, void> PanelSetA11yFn;
@@ -436,6 +438,10 @@ internal static unsafe class AstraUINativeAbi
             ClipboardSetFn = (delegate* unmanaged[Cdecl]<byte*, void>)cbSet;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_clipboard_get", out nint cbGet))
             ClipboardGetFn = (delegate* unmanaged[Cdecl]<byte*, int, int>)cbGet;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_set_glass_material", out nint setGlassMat))
+            RootSetGlassMaterialFn = (delegate* unmanaged[Cdecl]<long, ulong, void>)setGlassMat;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_set_content_warp_material", out nint setWarpMat))
+            RootSetContentWarpMaterialFn = (delegate* unmanaged[Cdecl]<long, ulong, void>)setWarpMat;
 
         Version = ver;
     }

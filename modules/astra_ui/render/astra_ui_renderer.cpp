@@ -47,7 +47,7 @@ void build_rounded_rect_points(const Rect2 &p_rect, const float p_radii[4], Vect
 	add_arc(x + rbl, y + h - rbl, rbl, PI_F * 0.5f, PI_F);
 }
 
-void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity) {
+void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, bool p_inside_content_group = false) {
 	if (!p_panel) {
 		return;
 	}
@@ -96,8 +96,32 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		rs->canvas_item_set_custom_rect(draw_ci, true, rect);
 	}
 
+	bool use_content_warp = (p_root->content_warp_material_rid != 0 && p_panel->backdrop_blur > 0.5f && !p_inside_content_group && rect.size.x > 0.0f && rect.size.y > 0.0f);
+	RID paint_ci = draw_ci;
+	if (use_content_warp) {
+		RID cci = p_panel->content_ci_rid != 0 ? RID::from_uint64(p_panel->content_ci_rid) : RID();
+		if (!cci.is_valid()) {
+			cci = rs->canvas_item_create();
+			p_panel->content_ci_rid = cci.get_id();
+		}
+		rs->canvas_item_set_parent(cci, draw_ci);
+		rs->canvas_item_set_draw_index(cci, 1);
+		rs->canvas_item_set_visible(cci, true);
+		rs->canvas_item_set_canvas_group_mode(cci, RSE::CANVAS_GROUP_MODE_TRANSPARENT, 8.0f, false, 8.0f, false);
+		rs->canvas_item_set_material(cci, RID::from_uint64(p_root->content_warp_material_rid));
+		paint_ci = cci;
+	} else if (p_panel->content_ci_rid != 0) {
+		RID cci = RID::from_uint64(p_panel->content_ci_rid);
+		rs->canvas_item_clear(cci);
+		rs->canvas_item_set_canvas_group_mode(cci, RSE::CANVAS_GROUP_MODE_DISABLED);
+		rs->canvas_item_set_visible(cci, false);
+	}
+
 	if (p_panel->dirty_paint || rect_changed) {
 		rs->canvas_item_clear(draw_ci);
+		if (use_content_warp) {
+			rs->canvas_item_clear(paint_ci);
+		}
 		RID mat_rid = p_panel->material_rid_id != 0 ? RID::from_uint64(p_panel->material_rid_id) : RID();
 		rs->canvas_item_set_material(draw_ci, mat_rid.is_valid() ? mat_rid : RID());
 
@@ -108,11 +132,13 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		p_panel->dirty_paint = false;
 
 		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
-		// GPU SDF Frosted Glass backdrop-filter: blur(...)
+		// GPU SDF Glass backdrop-filter: blur(...)
 		if (p_panel->backdrop_blur > 0.5f && p_panel->material_rid_id == 0) {
-			if (p_root->glass_shader_rid == 0) {
-				RID sh = rs->shader_create();
-				rs->shader_set_code(sh, R"(
+			uint64_t active_glass_mat = p_root->custom_glass_material_rid;
+			if (active_glass_mat == 0) {
+				if (p_root->glass_shader_rid == 0) {
+					RID sh = rs->shader_create();
+					rs->shader_set_code(sh, R"(
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 uniform int astra_glass_quality = 2;
@@ -167,28 +193,30 @@ void fragment() {
 	}
 }
 )");
-				RID mat = rs->material_create();
-				rs->material_set_shader(mat, sh);
-				p_root->glass_shader_rid = sh.get_id();
-				p_root->glass_material_rid = mat.get_id();
+					RID mat = rs->material_create();
+					rs->material_set_shader(mat, sh);
+					p_root->glass_shader_rid = sh.get_id();
+					p_root->glass_material_rid = mat.get_id();
+				}
+				int glass_q = 2;
+				if (ProjectSettings::get_singleton()) {
+					glass_q = static_cast<int>(ProjectSettings::get_singleton()->get_setting("astra_ui/glass_quality_tier", 2));
+				}
+				rs->material_set_param(RID::from_uint64(p_root->glass_material_rid), "astra_glass_quality", glass_q);
+				active_glass_mat = p_root->glass_material_rid;
 			}
-			int glass_q = 2;
-			if (ProjectSettings::get_singleton()) {
-				glass_q = static_cast<int>(ProjectSettings::get_singleton()->get_setting("astra_ui/glass_quality_tier", 2));
-			}
-			rs->material_set_param(RID::from_uint64(p_root->glass_material_rid), "astra_glass_quality", glass_q);
 			RID gci;
 			if (p_panel->glass_ci_rid == 0) {
 				gci = rs->canvas_item_create();
 				rs->canvas_item_set_parent(gci, draw_ci);
 				rs->canvas_item_set_draw_index(gci, -2);
 				rs->canvas_item_set_draw_behind_parent(gci, true);
-				rs->canvas_item_set_material(gci, RID::from_uint64(p_root->glass_material_rid));
 				p_panel->glass_ci_rid = gci.get_id();
 			} else {
 				gci = RID::from_uint64(p_panel->glass_ci_rid);
 				rs->canvas_item_clear(gci);
 			}
+			rs->canvas_item_set_material(gci, RID::from_uint64(active_glass_mat));
 			rs->canvas_item_set_visible(gci, true);
 			rs->canvas_item_set_instance_shader_parameter(gci, "astra_size", Vector2(w, h));
 			rs->canvas_item_set_instance_shader_parameter(gci, "astra_radii", Vector4(
@@ -311,7 +339,7 @@ void fragment() {
 		if (p_panel->texture_rid_id != 0) {
 			RID tex_rid = RID::from_uint64(p_panel->texture_rid_id);
 			if (tex_rid.is_valid()) {
-				rs->canvas_item_add_texture_rect(draw_ci, rect, tex_rid, false, Color(1.0f, 1.0f, 1.0f, opacity));
+				rs->canvas_item_add_texture_rect(paint_ci, rect, tex_rid, false, Color(1.0f, 1.0f, 1.0f, opacity));
 			}
 		}
 
@@ -364,7 +392,7 @@ void fragment() {
 						if (a < b) {
 							float x0 = font->get_string_size(lines[li].substr(0, a - off), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
 							float x1 = font->get_string_size(lines[li].substr(0, b - off), HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
-							rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + pad_l + x0, rect.position.y + pad_t + li * line_h, std::max(2.0f, x1 - x0), line_h), Color(0.25f, 0.55f, 0.95f, 0.35f * opacity));
+							rs->canvas_item_add_rect(paint_ci, Rect2(rect.position.x + pad_l + x0, rect.position.y + pad_t + li * line_h, std::max(2.0f, x1 - x0), line_h), Color(0.25f, 0.55f, 0.95f, 0.35f * opacity));
 						}
 						off = line_end + 1;
 					}
@@ -390,9 +418,9 @@ void fragment() {
 						}
 					}
 					if (p_panel->style.white_space_nowrap) {
-						font->draw_string(draw_ci, pos, draw_text, align, text_w, font_size, tc);
+						font->draw_string(paint_ci, pos, draw_text, align, text_w, font_size, tc);
 					} else {
-						font->draw_multiline_string(draw_ci, pos, draw_text, align, text_w, font_size, -1, tc);
+						font->draw_multiline_string(paint_ci, pos, draw_text, align, text_w, font_size, -1, tc);
 					}
 				}
 
@@ -410,7 +438,7 @@ void fragment() {
 					float caret_x = cur_sub.is_empty() ? 0.0f : font->get_string_size(cur_sub, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size).x;
 					float cx = rect.position.x + pad_l + caret_x + 1.0f;
 					float cy = rect.position.y + pad_t + line_idx * line_h;
-					rs->canvas_item_add_rect(draw_ci, Rect2(cx, cy, 2.0f, static_cast<float>(font_size) * 1.15f), tc);
+					rs->canvas_item_add_rect(paint_ci, Rect2(cx, cy, 2.0f, static_cast<float>(font_size) * 1.15f), tc);
 				}
 			}
 		}
@@ -425,7 +453,7 @@ void fragment() {
 				float max_scroll = p_panel->content_height - p_panel->height;
 				float t = max_scroll > 0.0f ? (p_panel->scroll_y / max_scroll) : 0.0f;
 				float thumb_y = rect.position.y + t * (rect.size.y - thumb_h);
-				rs->canvas_item_add_rect(draw_ci, Rect2(rect.position.x + rect.size.x - 6.0f, thumb_y, 4.0f, thumb_h), thumb_col);
+				rs->canvas_item_add_rect(paint_ci, Rect2(rect.position.x + rect.size.x - 6.0f, thumb_y, 4.0f, thumb_h), thumb_col);
 			}
 			if (p_panel->content_width > p_panel->width + 1.0f) {
 				float ratio = p_panel->width / p_panel->content_width;
@@ -433,7 +461,7 @@ void fragment() {
 				float max_scroll = p_panel->content_width - p_panel->width;
 				float t = max_scroll > 0.0f ? (p_panel->scroll_x / max_scroll) : 0.0f;
 				float thumb_x = rect.position.x + t * (rect.size.x - thumb_w);
-				rs->canvas_item_add_rect(draw_ci, Rect2(thumb_x, rect.position.y + rect.size.y - 6.0f, thumb_w, 4.0f), thumb_col);
+				rs->canvas_item_add_rect(paint_ci, Rect2(thumb_x, rect.position.y + rect.size.y - 6.0f, thumb_w, 4.0f), thumb_col);
 			}
 		}
 	} // end if dirty_paint || rect_changed
@@ -457,7 +485,7 @@ void fragment() {
 	});
 
 	for (int i = 0; i < count; ++i) {
-		draw_panel_recursive(p_root, ordered[i], draw_ci, i, opacity);
+		draw_panel_recursive(p_root, ordered[i], paint_ci, i, opacity, p_inside_content_group || use_content_warp);
 	}
 }
 

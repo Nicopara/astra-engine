@@ -598,6 +598,7 @@ public partial class Main : AstraUIRoot
 | Scroll Inertia & Thumb Drag | `overflow: scroll` panels clip children via `clip_ci_rid`, draw vertical/horizontal thumbs, apply exponential scroll velocity decay, and support right-edge vertical thumb dragging. |
 | 3D Diegetic UI | Place `AstraUIRoot` inside a transparent `SubViewport` and forward 3D raycast UV hits via `UIRoot.FeedPointerUV(u, v, width, height, button, pressed, hasButtonEvent)`. |
 | Frame-Gen HUD Isolation | Call `SetDedicatedHudViewport(true)` on `AstraUIRoot` to render the UI into an isolated transparent viewport (`frame_generation = false`) and expose `GetHudTextureRid()` for post-FG compositing without optical-flow ghosting. |
+| Custom Glass & Content Warp | Call `SetGlassMaterial(materialRid)` / `UIRoot.SetGlassMaterial(ridId)` to override the default frosted `backdrop-filter` shader across all panels (still receiving `astra_size`, `astra_radii`, and `astra_blur_lod` instance uniforms). Call `SetContentWarpMaterial(materialRid)` / `UIRoot.SetContentWarpMaterial(ridId)` to wrap `backdrop-filter` panel contents in a `CANVAS_GROUP_MODE_TRANSPARENT` pass for Slang liquid-water wave distortion. |
 | Live `.css` Hot-Reload | Call `SetHotReload(true)` + `LoadStylesheet("res://...")` on `AstraUIRoot` to reload modified `.css` files automatically every 0.25 s. |
 
 --- Verification & Demo ---

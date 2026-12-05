@@ -170,6 +170,18 @@ void ASTRA_UI_CALL astra_ui_root_clear_css_vars(int64_t root_id) {
 	}
 }
 
+void ASTRA_UI_CALL astra_ui_root_set_glass_material(int64_t root_id, uint64_t material_rid_id) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_glass_material(material_rid_id);
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_root_set_content_warp_material(int64_t root_id, uint64_t material_rid_id) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_content_warp_material(material_rid_id);
+	}
+}
+
 void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->set_focused_panel(panel_id);

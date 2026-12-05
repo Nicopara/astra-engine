@@ -215,6 +215,8 @@ ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_stylesheet(int64_t root_id, co
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_debug(int64_t root_id, int32_t enabled);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_css_var(int64_t root_id, const char *utf8_name, const char *utf8_value);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_clear_css_vars(int64_t root_id);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_glass_material(int64_t root_id, uint64_t material_rid_id);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_content_warp_material(int64_t root_id, uint64_t material_rid_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_a11y_tts(int64_t root_id, int32_t enabled);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_a11y(int64_t root_id, int64_t panel_id, const char *utf8_role, const char *utf8_label);
