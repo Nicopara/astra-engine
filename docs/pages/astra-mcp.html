@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra.Mcp 2.0 (MCP 2026-07-28) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link active" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/03-astra-mcp.txt">Plain Text: 03-astra-mcp.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">Engine SDKs</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="../txt/03-astra-mcp.txt">View .txt source</a></span>
+      </div>
+      <h1>Astra.Mcp 2.0 (MCP 2026-07-28)</h1>
+      <p class="lead">Stateless MCP 2.0 (2026-07-28) server, Code Mode 2.0, io.modelcontextprotocol/tasks, SSE subscriptions, Unity-style C# API, and astra_mcp_* C++ ABI.</p>
+
+      <p><code>modules/astra_mcp/</code> provides a pure, stateless <strong>Model Context Protocol 2.0 (<code>2026-07-28</code>)</strong> server, Code Mode 2.0 pipeline engine, Unity-style C# SDK (<code>managed/Astra.Mcp.csproj</code>), and native C++ engine introspection ABI (<code>astra_mcp_abi.{h,cpp}</code>).</p>
+
+<div class="diagram-card">
+<svg viewBox="0 0 860 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Astra.Mcp 2.0 Stateless Request Flow">
+  <rect x="8" y="8" width="844" height="204" rx="10" fill="#0b0f17" stroke="#232d40"/>
+  <rect x="24" y="56" width="180" height="96" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="114" y="84" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">AI Agent / Client</text>
+  <text x="114" y="106" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">MCP-Protocol-Version:</text>
+  <text x="114" y="121" fill="#3dd68c" font-family="Consolas, monospace" font-size="11" text-anchor="middle">2026-07-28</text>
+  <text x="114" y="138" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">Mcp-Method + Mcp-Name</text>
+
+  <rect x="250" y="56" width="210" height="96" rx="8" fill="#111a28" stroke="#2b4269"/>
+  <text x="355" y="82" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">AstraMcpHttpHost</text>
+  <text x="355" y="103" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">SHA-256 FixedTime Token</text>
+  <text x="355" y="120" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Loopback Origin Guard</text>
+  <text x="355" y="137" fill="#3dd68c" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">SSE subscriptions/listen</text>
+
+  <rect x="506" y="24" width="326" height="68" rx="8" fill="#10211c" stroke="#285948"/>
+  <text x="669" y="48" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Worker-Thread Fast Path (Zero Frame Wait)</text>
+  <text x="669" y="67" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">server/discover, tools/list, arch_search, tasks/get</text>
+
+  <rect x="506" y="114" width="326" height="72" rx="8" fill="#1d1810" stroke="#5b4628"/>
+  <text x="669" y="138" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Main-Thread Queue + Task Manager</text>
+  <text x="669" y="157" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">arch_execute, Scene/ECS, Native ABI Capture</text>
+  <text x="669" y="173" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">MRTR input_required | resultType: "task"</text>
+
+  <line x1="204" y1="104" x2="250" y2="104" stroke="#63b3ff" stroke-width="1.6"/>
+  <line x1="460" y1="84" x2="506" y2="58" stroke="#3dd68c" stroke-width="1.6"/>
+  <line x1="460" y1="124" x2="506" y2="150" stroke="#f0b44c" stroke-width="1.6"/>
+</svg>
+</div>
+
+<h2 id="protocol-2026-07-28-compliance">Protocol 2026-07-28 Compliance</h2>
+<ul><li>Stateless Request Core: Legacy <code>2025-11-25</code>, <code>initialize</code>, <code>ping</code>, <code>logging/setLevel</code>, <code>tasks/list</code>, <code>tasks/result</code>, and <code>resources/subscribe</code> are rejected (<code>-32601</code>). Every request self-describes via <code>params._meta</code> (<code>io.modelcontextprotocol/protocolVersion</code>, <code>clientInfo</code>, <code>clientCapabilities</code>).</li><li>Header Routing &amp; Security: Enforces <code>MCP-Protocol-Version: 2026-07-28</code>, <code>Mcp-Method</code>, and <code>Mcp-Name</code> (supporting RFC <code>=?base64?...?=</code> UTF-8 encoding). Constant-time SHA-256 token verification (<code>CryptographicOperations.FixedTimeEquals</code>) accepts <code>X-Arch-Mcp-Token</code> or <code>Authorization: Bearer &lt;token&gt;</code> on loopback <code>127.0.0.1</code> only.</li><li>Off-Main-Thread Fast Path: <code>server/discover</code>, <code>tools/list</code>, <code>resources/list</code>, <code>prompts/list</code>, <code>prompts/get</code>, <code>tasks/get|update|cancel</code>, <code>arch_search</code>, and <code>arch_task_status</code> execute immediately on HTTP worker threads without waiting for a Godot frame tick.</li><li>Caching &amp; Multimodal Output: Responses advertise SEP-2549 <code>ttlMs</code> and <code>cacheScope: "private"</code>. <code>AstraMcpToolResult.Image(...)</code> emits native <code>{ type: "image", data, mimeType }</code> content blocks alongside <code>structuredContent</code>.</li></ul>
+<h2 id="extensions-real-time-channels">Extensions &amp; Real-Time Channels</h2>
+<table><thead><tr><th>Capability / Extension</th><th>Methods / Behavior</th></tr></thead><tbody><tr><td><code>io.modelcontextprotocol/tasks</code></td><td>Long-running jobs return <code>resultType: "task"</code>. Clients poll <code>tasks/get</code> (inline terminal <code>result</code>/<code>error</code>), submit mid-flight answers via <code>tasks/update</code>, or cancel via <code>tasks/cancel</code>.</td></tr><tr><td>Multi Round-Trip Requests (MRTR)</td><td>Approval-gated tools and mutating <code>arch_execute</code> pipelines return <code>resultType: "input_required"</code> with a structured JSON Schema (<code>_approved</code> / <code>approved</code>).</td></tr><tr><td><code>subscriptions/listen</code></td><td>Chunked <code>text/event-stream</code> SSE stream pushing <code>notifications/tools/list_changed</code>, <code>notifications/resources/list_changed</code>, <code>notifications/prompts/list_changed</code>, <code>notifications/tasks/status</code>, and custom game events.</td></tr><tr><td>Code Mode 2.0 (<code>com.arch.ecs/code-mode</code>)</td><td>Compresses large catalogs into <code>arch_search</code>, <code>arch_execute</code> (<code>op</code>, <code>filter</code>, <code>project</code>, <code>aggregate</code>, <code>branch</code>, <code>foreach</code>, <code>wait_frames</code>, <code>$vars</code>, <code>${vars.x.y}</code>), <code>arch_task_status</code>, and disk-persisted <code>arch_save_snippet</code> (exposed via <code>prompts/list</code> &amp; <code>prompts/get</code>).</td></tr></tbody></table>
+<h2 id="unity-style-c-api-using-astra-mcp">Unity-Style C# API (<code>using Astra.Mcp;</code>)</h2>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-csharp">using Astra.Mcp;
+
+// 1. Start the server (or use AstraMcpRuntime.EnsureInitialized)
+AstraMcp.Start(new AstraMcpConfig
+{
+    Port = 8765,
+    AuthToken = Environment.GetEnvironmentVariable(&quot;ARCH_GODOT_RUNTIME_MCP_TOKEN&quot;),
+    EnableCodeMode = true,
+});
+
+// 2. Attribute-driven registration (auto-generates JSON Schema from C# types)
+public sealed class CombatMcpController
+{
+    [AstraTool(&quot;damage_target&quot;, Description = &quot;Applies typed damage.&quot;, Category = &quot;combat&quot;)]
+    public object ApplyDamage(
+        [AstraParam(&quot;Target entity name&quot;)] string target,
+        [AstraParam(&quot;Damage amount&quot;)] float amount) =&gt; new { target, amount };
+
+    [AstraResource(&quot;astra://game/wave&quot;, Name = &quot;Wave State&quot;, ThreadSafe = true, CacheTtlMs = 250)]
+    public object ReadWave() =&gt; new { wave = 4, enemiesRemaining = 12 };
+}
+
+AstraMcp.RegisterToolsFrom(this);
+AstraMcp.RegisterStaticTools(typeof(MyStaticTools));
+
+// 3. Generic DTO registration (supports Godot.Vector2/Vector3/Color &amp; enums)
+AstraMcp.RegisterTool&lt;SpawnArgs, SpawnResult&gt;(
+    &quot;spawn_npc&quot;,
+    &quot;Spawns an NPC from a strongly typed DTO.&quot;,
+    req =&gt; new SpawnResult(true, req.Count),
+    requiresApproval: true);
+
+// 4. Tick on main thread &amp; push live SSE notifications
+AstraMcp.Tick((float)delta);
+AstraMcp.PublishEvent(&quot;notifications/game/wave_started&quot;, new { wave = 4 });</code></pre></div>
+<h2 id="native-c-abi-astra-mcp-abi-h">Native C++ ABI (<code>astra_mcp_abi.h</code>)</h2>
+<p>Built when <code>env.debug_features</code> is active. Automatically falls back to managed GodotSharp monitors when running on a binary without the module compiled in or when <code>ASTRA_DISABLE_MCP_NATIVE_ABI=1</code>:</p>
+<table><thead><tr><th>Exported Symbol</th><th>Struct / Output</th><th>Purpose</th></tr></thead><tbody><tr><td><code>astra_mcp_abi_version()</code></td><td><code>uint32_t</code> (<code>1</code>)</td><td>ABI version check (called in <code>register_types.cpp</code> so MSVC keeps exports)</td></tr><tr><td><code>astra_mcp_get_telemetry(...)</code></td><td><code>AstraMcpTelemetrySnapshot</code> (120 bytes)</td><td>Single-call FPS, frames, ObjectDB/node/orphan counts, static &amp; VRAM bytes, draw calls</td></tr><tr><td><code>astra_mcp_get_class_histogram(...)</code></td><td><code>AstraMcpClassHistogramEntry</code> (72 bytes)</td><td>Top-K ObjectDB classes sorted by instance count with per-class orphan counts</td></tr><tr><td><code>astra_mcp_capture_viewport(...)</code></td><td><code>AstraMcpViewportCaptureInfo</code> (24 bytes)</td><td>Direct PNG (<code>0</code>) or WebP (<code>1</code>) encoding into caller buffer</td></tr><tr><td><code>astra_mcp_get_node_subtree_stats(...)</code></td><td><code>total</code>, <code>max_depth</code>, <code>hidden</code></td><td>Iterative C++ subtree inspection</td></tr></tbody></table>
+<h2 id="standalone-verification">Standalone Verification</h2>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet build &quot;E:\godot-dev\astra-engine\modules\astra_mcp\managed\Astra.Mcp.csproj&quot; -c Release
+dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj&quot;</code></pre></div>
+
+      <div class="pager">
+        <div><a href="build-and-sync.html">&larr; Build, Remotes &amp; Branding</a></div>
+        <div><a href="astra-audio.html">Astra.Audio (Raytraced Acoustics) &rarr;</a></div>
+      </div>
+    </main>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

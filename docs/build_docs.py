@@ -1,0 +1,394 @@
+#!/usr/bin/env python3
+"""
+Deterministic zero-dependency generator for Ad Astra Engine offline HTML + TXT docs.
+Reads docs/txt/*.txt and generates:
+  - docs/index.html
+  - docs/pages/<slug>.html
+  - docs/assets/search-index.js
+  - docs/astra-engine-all.txt
+"""
+
+from __future__ import annotations
+
+import html
+import json
+import re
+from pathlib import Path
+
+DOCS_DIR = Path(__file__).resolve().parent
+TXT_DIR = DOCS_DIR / "txt"
+PAGES_DIR = DOCS_DIR / "pages"
+ASSETS_DIR = DOCS_DIR / "assets"
+
+SVG_DIAGRAMS = {
+    "astra_architecture": """
+<div class="diagram-card">
+<svg viewBox="0 0 860 270" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ad Astra Engine Architecture">
+  <rect x="8" y="8" width="844" height="254" rx="10" fill="#0b0f17" stroke="#232d40"/>
+  <rect x="28" y="26" width="804" height="48" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="430" y="47" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Game Layer (.NET 10 / C# + GodotSharp 4.8)</text>
+  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, NativeLibrary P/Invoke)</text>
+
+  <rect x="28" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#2b4269"/>
+  <text x="155" y="120" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Mcp 2.0 (2026-07-28)</text>
+  <text x="155" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">HTTP/SSE + Code Mode + Tasks</text>
+  <text x="155" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Unity-style AstraMcp API</text>
+
+  <rect x="303" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#285948"/>
+  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Audio</text>
+  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">Vercidium Raytraced Acoustics</text>
+  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">OpenAL Soft 1.25.2 HRTF</text>
+
+  <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
+  <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
+  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_mcp | astra_animation</text>
+  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">arch_physx_abi (extern "C")</text>
+
+  <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
+  <text x="430" y="213" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">Ad Astra Native Engine Core (Godot 4.8 C++ + Vulkan + PhysX 5)</text>
+  <text x="430" y="231" fill="#8f9db5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">osc_gi / DDGI | Path Tracer | XeSS 3.0.2 &amp; FSR | weather &amp; WindServer | level_streaming | PS3 XMB Theme</text>
+
+  <line x1="155" y1="74" x2="155" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="430" y1="74" x2="430" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="705" y1="74" x2="705" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="155" y1="168" x2="155" y2="190" stroke="#355182" stroke-width="1.5"/>
+  <line x1="705" y1="168" x2="705" y2="190" stroke="#5b4628" stroke-width="1.5"/>
+</svg>
+</div>
+""",
+    "astra_mcp_flow": """
+<div class="diagram-card">
+<svg viewBox="0 0 860 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Astra.Mcp 2.0 Stateless Request Flow">
+  <rect x="8" y="8" width="844" height="204" rx="10" fill="#0b0f17" stroke="#232d40"/>
+  <rect x="24" y="56" width="180" height="96" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="114" y="84" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">AI Agent / Client</text>
+  <text x="114" y="106" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">MCP-Protocol-Version:</text>
+  <text x="114" y="121" fill="#3dd68c" font-family="Consolas, monospace" font-size="11" text-anchor="middle">2026-07-28</text>
+  <text x="114" y="138" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">Mcp-Method + Mcp-Name</text>
+
+  <rect x="250" y="56" width="210" height="96" rx="8" fill="#111a28" stroke="#2b4269"/>
+  <text x="355" y="82" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">AstraMcpHttpHost</text>
+  <text x="355" y="103" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">SHA-256 FixedTime Token</text>
+  <text x="355" y="120" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Loopback Origin Guard</text>
+  <text x="355" y="137" fill="#3dd68c" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">SSE subscriptions/listen</text>
+
+  <rect x="506" y="24" width="326" height="68" rx="8" fill="#10211c" stroke="#285948"/>
+  <text x="669" y="48" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Worker-Thread Fast Path (Zero Frame Wait)</text>
+  <text x="669" y="67" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">server/discover, tools/list, arch_search, tasks/get</text>
+
+  <rect x="506" y="114" width="326" height="72" rx="8" fill="#1d1810" stroke="#5b4628"/>
+  <text x="669" y="138" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">Main-Thread Queue + Task Manager</text>
+  <text x="669" y="157" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">arch_execute, Scene/ECS, Native ABI Capture</text>
+  <text x="669" y="173" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">MRTR input_required | resultType: "task"</text>
+
+  <line x1="204" y1="104" x2="250" y2="104" stroke="#63b3ff" stroke-width="1.6"/>
+  <line x1="460" y1="84" x2="506" y2="58" stroke="#3dd68c" stroke-width="1.6"/>
+  <line x1="460" y1="124" x2="506" y2="150" stroke="#f0b44c" stroke-width="1.6"/>
+</svg>
+</div>
+""",
+}
+
+
+def inline_format(text: str) -> str:
+    escaped = html.escape(text, quote=False)
+    escaped = re.sub(r"`([^`]+)`", lambda m: f"<code>{m.group(1)}</code>", escaped)
+    escaped = re.sub(r"\*\*([^*]+)\*\*", lambda m: f"<strong>{m.group(1)}</strong>", escaped)
+    return escaped
+
+
+def parse_txt_doc(path: Path) -> dict:
+    raw = path.read_text(encoding="utf-8").replace("\r\n", "\n")
+    lines = raw.split("\n")
+    meta = {
+        "title": path.stem,
+        "slug": path.stem,
+        "category": "Docs",
+        "order": 99,
+        "summary": "",
+        "txt_name": path.name,
+        "raw": raw,
+    }
+    body_start = 0
+    for idx, line in enumerate(lines):
+        if not line.strip():
+            body_start = idx + 1
+            break
+        if ":" in line:
+            k, v = line.split(":", 1)
+            key = k.strip().lower()
+            val = v.strip()
+            if key == "order":
+                meta["order"] = int(val)
+            elif key in ("title", "slug", "category", "summary"):
+                meta[key] = val
+    meta["body_lines"] = lines[body_start:]
+    return meta
+
+
+def render_body(lines: list[str]) -> tuple[str, str]:
+    html_parts: list[str] = []
+    plain_parts: list[str] = []
+    i = 0
+    n = len(lines)
+
+    while i < n:
+        line = lines[i]
+        stripped = line.strip()
+
+        if not stripped:
+            i += 1
+            continue
+
+        if stripped.startswith("=== ") and stripped.endswith(" ==="):
+            title = stripped[4:-4].strip()
+            plain_parts.append(title)
+            # Top-level title already rendered in page header
+            i += 1
+            continue
+
+        if stripped.startswith("--- ") and stripped.endswith(" ---"):
+            heading = stripped[4:-4].strip()
+            anchor = re.sub(r"[^a-z0-9]+", "-", heading.lower()).strip("-")
+            html_parts.append(f'<h2 id="{anchor}">{inline_format(heading)}</h2>')
+            plain_parts.append(heading)
+            i += 1
+            continue
+
+        if stripped.startswith("[SVG:") and stripped.endswith("]"):
+            key = stripped[5:-1].strip()
+            if key in SVG_DIAGRAMS:
+                html_parts.append(SVG_DIAGRAMS[key])
+            i += 1
+            continue
+
+        if stripped in ("[NOTE]", "[TIP]", "[IMPORTANT]"):
+            kind = stripped[1:-1].lower()
+            label = stripped[1:-1]
+            i += 1
+            callout_lines = []
+            while i < n and lines[i].strip():
+                callout_lines.append(lines[i].strip())
+                i += 1
+            body_txt = " ".join(callout_lines)
+            plain_parts.append(body_txt)
+            html_parts.append(
+                f'<div class="callout {kind}"><div class="callout-title">{label}</div>'
+                f'<p style="margin:0">{inline_format(body_txt)}</p></div>'
+            )
+            continue
+
+        if stripped.startswith("```"):
+            lang = stripped[3:].strip()
+            i += 1
+            code_lines = []
+            while i < n and not lines[i].strip().startswith("```"):
+                code_lines.append(lines[i])
+                i += 1
+            i += 1
+            code_str = "\n".join(code_lines)
+            plain_parts.append(code_str)
+            lang_attr = f' class="language-{html.escape(lang)}"' if lang else ""
+            html_parts.append(
+                f'<div class="code-wrap"><button class="copy-btn" type="button">Copy</button>'
+                f'<pre><code{lang_attr}>{html.escape(code_str)}</code></pre></div>'
+            )
+            continue
+
+        if stripped.startswith("|") and stripped.endswith("|"):
+            table_rows = []
+            while i < n and lines[i].strip().startswith("|") and lines[i].strip().endswith("|"):
+                cells = [c.strip() for c in lines[i].strip()[1:-1].split("|")]
+                table_rows.append(cells)
+                i += 1
+            if len(table_rows) >= 2 and all(re.fullmatch(r"[:\-\s]+", c) for c in table_rows[1]):
+                header = table_rows[0]
+                rows = table_rows[2:]
+            else:
+                header = table_rows[0]
+                rows = table_rows[1:]
+            t_html = ["<table><thead><tr>"]
+            for h in header:
+                t_html.append(f"<th>{inline_format(h)}</th>")
+                plain_parts.append(h)
+            t_html.append("</tr></thead><tbody>")
+            for row in rows:
+                t_html.append("<tr>")
+                for c in row:
+                    t_html.append(f"<td>{inline_format(c)}</td>")
+                    plain_parts.append(c)
+                t_html.append("</tr>")
+            t_html.append("</tbody></table>")
+            html_parts.append("".join(t_html))
+            continue
+
+        if stripped.startswith("- "):
+            items = []
+            while i < n and lines[i].strip().startswith("- "):
+                item_txt = lines[i].strip()[2:].strip()
+                items.append(item_txt)
+                plain_parts.append(item_txt)
+                i += 1
+            html_parts.append("<ul>" + "".join(f"<li>{inline_format(x)}</li>" for x in items) + "</ul>")
+            continue
+
+        if re.match(r"^\d+\.\s+", stripped):
+            para = [stripped]
+            i += 1
+            while i < n and lines[i].strip() and not lines[i].strip().startswith(("===", "---", "```", "|", "-", "[")):
+                if re.match(r"^\d+\.\s+", lines[i].strip()):
+                    break
+                para.append(lines[i].strip())
+                i += 1
+            txt = " ".join(para)
+            plain_parts.append(txt)
+            html_parts.append(f"<p>{inline_format(txt)}</p>")
+            continue
+
+        para_lines = [stripped]
+        i += 1
+        while i < n and lines[i].strip() and not lines[i].strip().startswith(("===", "---", "```", "|", "- ", "[")):
+            para_lines.append(lines[i].strip())
+            i += 1
+        txt = " ".join(para_lines)
+        plain_parts.append(txt)
+        html_parts.append(f"<p>{inline_format(txt)}</p>")
+
+    return "\n".join(html_parts), " ".join(plain_parts)
+
+
+def page_href(doc: dict, is_root: bool) -> str:
+    if doc["slug"] == "index":
+        return "index.html" if is_root else "../index.html"
+    return f"pages/{doc['slug']}.html" if is_root else f"{doc['slug']}.html"
+
+
+def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> str:
+    is_root = doc["slug"] == "index"
+    base_prefix = "" if is_root else "../"
+    txt_href = f"{base_prefix}txt/{doc['txt_name']}"
+    bundle_href = f"{base_prefix}astra-engine-all.txt"
+
+    nav_html_parts = []
+    current_cat = None
+    for d in docs:
+        if d["category"] != current_cat:
+            if current_cat is not None:
+                nav_html_parts.append("</ul>")
+            current_cat = d["category"]
+            nav_html_parts.append(f'<div class="nav-group-label">{html.escape(current_cat)}</div><ul class="nav-list">')
+        active_cls = " active" if d["slug"] == doc["slug"] else ""
+        href = page_href(d, is_root)
+        nav_html_parts.append(
+            f'<li><a class="nav-link{active_cls}" href="{href}">{html.escape(d["title"])}</a></li>'
+        )
+    if current_cat is not None:
+        nav_html_parts.append("</ul>")
+
+    prev_link = ""
+    next_link = ""
+    if idx > 0:
+        prev_doc = docs[idx - 1]
+        prev_link = f'<a href="{page_href(prev_doc, is_root)}">&larr; {html.escape(prev_doc["title"])}</a>'
+    if idx + 1 < len(docs):
+        next_doc = docs[idx + 1]
+        next_link = f'<a href="{page_href(next_doc, is_root)}">{html.escape(next_doc["title"])} &rarr;</a>'
+
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{html.escape(doc['title'])} — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="{base_prefix}assets/style.css" />
+</head>
+<body data-base="{base_prefix}">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        {''.join(nav_html_parts)}
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="{txt_href}">Plain Text: {html.escape(doc['txt_name'])}</a>
+        <a class="pill-link" href="{bundle_href}">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">{html.escape(doc['category'])}</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
+      </div>
+      <h1>{html.escape(doc['title'])}</h1>
+      <p class="lead">{inline_format(doc['summary'])}</p>
+
+      {body_html}
+
+      <div class="pager">
+        <div>{prev_link}</div>
+        <div>{next_link}</div>
+      </div>
+    </main>
+  </div>
+  <script src="{base_prefix}assets/search-index.js"></script>
+  <script src="{base_prefix}assets/app.js"></script>
+</body>
+</html>
+"""
+
+
+def main() -> None:
+    PAGES_DIR.mkdir(parents=True, exist_ok=True)
+    ASSETS_DIR.mkdir(parents=True, exist_ok=True)
+
+    docs = [parse_txt_doc(p) for p in sorted(TXT_DIR.glob("*.txt"))]
+    docs.sort(key=lambda d: d["order"])
+
+    search_index = []
+    bundle_parts = [
+        "======================================================================",
+        "AD ASTRA ENGINE (astra-engine) - COMPLETE OFFLINE DOCUMENTATION BUNDLE",
+        "======================================================================",
+        "",
+    ]
+
+    for idx, doc in enumerate(docs):
+        body_html, plain_text = render_body(doc["body_lines"])
+        out_html = build_html_page(doc, docs, idx, body_html)
+        out_path = (DOCS_DIR / "index.html") if doc["slug"] == "index" else (PAGES_DIR / f"{doc['slug']}.html")
+        out_path.write_text(out_html, encoding="utf-8")
+
+        rel_href = "index.html" if doc["slug"] == "index" else f"pages/{doc['slug']}.html"
+        search_index.append({
+            "title": doc["title"],
+            "summary": doc["summary"],
+            "href": rel_href,
+            "text": re.sub(r"\s+", " ", plain_text).strip(),
+        })
+
+        bundle_parts.append(f"--- [{doc['order']:02d}] {doc['title']} ({doc['txt_name']}) ---")
+        bundle_parts.append(doc["raw"].strip())
+        bundle_parts.append("")
+
+    search_js = "window.ASTRA_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False) + ";\n"
+    (ASSETS_DIR / "search-index.js").write_text(search_js, encoding="utf-8")
+    (DOCS_DIR / "astra-engine-all.txt").write_text("\n".join(bundle_parts), encoding="utf-8")
+    print(f"Generated {len(docs)} HTML pages, search-index.js, and astra-engine-all.txt")
+
+
+if __name__ == "__main__":
+    main()

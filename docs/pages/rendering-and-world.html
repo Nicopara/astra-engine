@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rendering, GI, Upscalers &amp; Weather — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link active" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/06-rendering-and-world.txt">Plain Text: 06-rendering-and-world.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">World &amp; Rendering</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="../txt/06-rendering-and-world.txt">View .txt source</a></span>
+      </div>
+      <h1>Rendering, GI, Upscalers &amp; Weather</h1>
+      <p class="lead">OSC-GI / DDGI, NVIDIA Path Tracing &amp; DLSS, Intel XeSS 3.0.2 &amp; AMD FSR, native Weather &amp; WindServer, Level/Texture Streaming, and ObjectDB Profiler.</p>
+
+      <h2 id="1-osc-gi-ddgi-path-tracing-modules-osc-gi-servers-rendering">1. OSC-GI, DDGI &amp; Path Tracing (<code>modules/osc_gi/</code> + <code>servers/rendering/</code>)</h2>
+<ul><li>Two-Level Radiance Cache (<code>modules/osc_gi/</code>): Primary entries cache incoming radiance and secondary entries store outgoing radiance, reusing the renderer's <code>RenderRaytracing</code> TLAS/geometry/material/emitter state without duplicating instance databases (<code>core/osc_gi_types.h</code>, <code>core/osc_gi_settings.*</code>).</li><li>DDGI &amp; Reflections: Supports <code>DDGIVolume</code>, budgeted <code>ReflectionProbe</code> updates, and <code>PlanarReflector3D</code>.</li><li>NVIDIA Path Tracing &amp; Streamline: <code>RenderForwardClusteredPT</code> integrates path tracing with DLSS Super Resolution, Ray Reconstruction, and Reflex (<code>use_streamline=yes</code>).</li></ul>
+<h2 id="2-intel-xess-3-0-2-amd-fidelityfx-fsr-drivers-xess-drivers-ffx">2. Intel XeSS 3.0.2 &amp; AMD FidelityFX FSR (<code>drivers/xess/</code>, <code>drivers/ffx/</code>)</h2>
+<ul><li>Dynamic Loader Architecture: Only SDK headers (<code>thirdparty/xess/</code>, <code>thirdparty/ffx/</code>) are compiled; runtime DLLs (<code>libxess.dll</code>, <code>amd_fidelityfx_loader_vk.dll</code> + <code>amd_fidelityfx_upscaler_vk.dll</code>) are loaded dynamically via <code>LoadLibraryA</code>/<code>GetProcAddress</code> and fail soft when absent.</li><li>SCons Flags: Enabled via <code>use_xess=yes</code> and <code>use_fsr3=yes</code>.</li><li>Version Selection: <code>rendering/scaling_3d/fsr_version</code> accepts <code>"auto"</code> (selects newest supported provider in FidelityFX SDK 2.4.0, e.g. FSR 4.1.2 / 3.1 / 2.3.4) or an explicit version string.</li></ul>
+<h2 id="3-native-weather-wind-modules-weather">3. Native Weather &amp; Wind (<code>modules/weather/</code>)</h2>
+<ul><li><code>WindServer</code> (Singleton): Global wind speed, heading, gusts, swing, and turbulence exposed to CPU (<code>sample(position)</code>) and shaders (<code>res://.builtin/wind.gdshaderinc</code>).</li><li><code>WindZone3D</code> &amp; <code>WindReceiver3D</code>: Local directional/radial/vortex wind volumes and aerodynamic drag on <code>RigidBody3D</code>.</li><li><code>Weather</code> Node &amp; Effects: Blends <code>WeatherProfile</code> resources from a <code>WeatherLibrary</code> and drives modular <code>WeatherEffect</code> subclasses (<code>WeatherLightingEffect</code>, <code>WeatherSkyEffect</code>, <code>WeatherRainEffect</code>, <code>WeatherHazeEffect</code>, <code>WeatherMotesEffect</code>, <code>WeatherLightningEffect</code>, <code>WeatherSoundEffect</code>).</li></ul>
+<h2 id="4-streaming-objectdb-diagnostics">4. Streaming &amp; ObjectDB Diagnostics</h2>
+<ul><li>Level Streaming (<code>modules/level_streaming/</code>): <code>LevelStreamer3D</code> and <code>LevelStreamCell3D</code> manage 3D spatial cell residency.</li><li>Texture Streaming (<code>modules/texture_streaming/</code>): <code>TextureStreaming</code> coordinates GPU texture mip/residency budgets.</li><li>ObjectDB Profiler (<code>modules/objectdb_profiler/</code>): Built under <code>env.debug_features</code> (<code>snapshot_collector.cpp</code>) to capture live <code>ObjectDB</code> snapshots for the remote debugger, complementing <code>astra_mcp</code>'s in-process <code>astra_mcp_get_class_histogram</code> ABI.</li></ul>
+
+      <div class="pager">
+        <div><a href="animation-and-physx.html">&larr; Animation &amp; PhysX 5 ABIs</a></div>
+        <div><a href="core-performance.html">Core Modernization &amp; Performance &rarr;</a></div>
+      </div>
+    </main>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

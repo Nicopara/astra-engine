@@ -1,0 +1,72 @@
+TITLE: Build, Remotes & Branding
+SLUG: build-and-sync
+CATEGORY: Operations
+ORDER: 2
+SUMMARY: SCons build commands (PhysX 5, XeSS 3.0.2, FSR 3, Mono), upstream sync workflow, Mono glue regeneration, and Ad Astra PS3 XMB branding.
+
+=== Build, Remotes & Branding ===
+
+--- Local Repository & Remote Topology ---
+
+| Folder / Remote | Target | Purpose |
+| --- | --- | --- |
+| `E:\godot-dev\astra-engine` (`origin`) | `https://github.com/Nicopara/astra-engine.git` (`astra-engine-0.3.0-physx`) | Active Ad Astra Engine fork & build workspace |
+| `diginaat-upstream` / `diginaat-local` | `https://github.com/Diginaat/godot.git` (`module/osc-gi`) | Upstream engine, `osc_gi`, upscalers |
+| `uno-local` | `E:\godot-dev\uno` (`4.7-physx-0.3.0-beta`) | Clean `uno1982` clone for `modules/godot_physx` pulls |
+
+--- Building the Windows .NET Editor ---
+
+Run SCons from `E:\godot-dev\astra-engine` with PhysX 5, XeSS, FSR 3, and Mono enabled:
+
+```powershell
+cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor module_mono_enabled=yes physx_sdk=E:\godot-dev\physx-sdk\physx\install\vc17win64-godot\PhysX use_xess=yes use_fsr3=yes production=yes d3d12=no accesskit=no angle=no -j 16
+```
+
+[NOTE]
+`modules/astra_mcp/` and `modules/objectdb_profiler/` use `env.debug_features` in `config.py`, so debug/editor builds include native introspection exports while shipping release templates strip them automatically.
+
+--- Regenerating Mono Glue & GodotSharp ---
+
+Whenever C++ `ClassDB` bindings change, regenerate Mono glue and rebuild `GodotSharp` assemblies:
+
+```powershell
+cd E:\godot-dev\astra-engine
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --generate-mono-glue modules/mono/glue
+uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin
+```
+
+[TIP]
+If `methods.py` (`version_info["name"]`) changes, delete stale `.obj` files under `bin\obj\` for files that include `core/version.h` (`editor_node.cpp`, `project_manager.cpp`, `project_dialog.cpp`, `editor_log.cpp`, `editor_version_button.cpp`) before relinking.
+
+--- Upstream Sync Rules ---
+
+Syncing `Diginaat/godot` (`module/osc-gi`):
+
+```powershell
+cd E:\godot-dev\diginaat
+git pull
+
+cd E:\godot-dev\astra-engine
+git fetch diginaat-upstream
+git merge diginaat-upstream/module/osc-gi
+```
+
+If a merge conflicts on branding or theme files (`methods.py`, `main/main_builders.py`, `editor/icons/TitleBarLogo.svg`, `editor/themes/editor_ps3_overlay.*`, `editor/settings/editor_settings.cpp`), keep the `astra-engine` version.
+
+Syncing `modules/godot_physx/` from `uno1982/godot`:
+
+[IMPORTANT]
+`uno` targets Godot 4.7 while `astra-engine` is on Godot 4.8. Never `git merge uno-local/master`. Check out only `modules/godot_physx` and verify the 4.8 adaptations (`PS3DE::`, `PS3DT::`, `Color::operator[]`, and `PhysXCloth3D.use_global_wind`).
+
+```powershell
+cd E:\godot-dev\astra-engine
+git fetch uno-local
+git checkout uno-local/master -- modules/godot_physx
+```
+
+--- Ad Astra Branding & Built-in PS3 XMB Theme ---
+
+- Engine Name: `version_info["name"] = "Ad Astra Engine"` in `methods.py`.
+- Startup Splash & Icons: `main/splash.png` (`800x600 RGBA`), pure black boot splash in `main/main_builders.py`, `main/app_icon.png`, `platform/windows/godot.ico`, and `editor/icons/TitleBarLogo.svg` (`AD ASTRA`).
+- Built-in PS3 XMB Particle Overlay: `editor/themes/editor_ps3_overlay.{h,cpp}` (`EditorPs3Overlay` / `ArchPs3ParticlesOverlay`) attached to `ProjectManager` and `EditorNode` (excluding `SubViewportContainer`s), configured via `interface/editor/ps3_particles_enabled`, `ps3_particles_intensity` (`0.28`), and `ps3_particles_quality_tier` (`2` / High) in `editor/settings/editor_settings.cpp`.

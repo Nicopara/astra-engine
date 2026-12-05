@@ -1,0 +1,31 @@
+TITLE: Rendering, GI, Upscalers & Weather
+SLUG: rendering-and-world
+CATEGORY: World & Rendering
+ORDER: 6
+SUMMARY: OSC-GI / DDGI, NVIDIA Path Tracing & DLSS, Intel XeSS 3.0.2 & AMD FSR, native Weather & WindServer, Level/Texture Streaming, and ObjectDB Profiler.
+
+=== Rendering, GI, Upscalers & World Systems ===
+
+--- 1. OSC-GI, DDGI & Path Tracing (`modules/osc_gi/` + `servers/rendering/`) ---
+
+- Two-Level Radiance Cache (`modules/osc_gi/`): Primary entries cache incoming radiance and secondary entries store outgoing radiance, reusing the renderer's `RenderRaytracing` TLAS/geometry/material/emitter state without duplicating instance databases (`core/osc_gi_types.h`, `core/osc_gi_settings.*`).
+- DDGI & Reflections: Supports `DDGIVolume`, budgeted `ReflectionProbe` updates, and `PlanarReflector3D`.
+- NVIDIA Path Tracing & Streamline: `RenderForwardClusteredPT` integrates path tracing with DLSS Super Resolution, Ray Reconstruction, and Reflex (`use_streamline=yes`).
+
+--- 2. Intel XeSS 3.0.2 & AMD FidelityFX FSR (`drivers/xess/`, `drivers/ffx/`) ---
+
+- Dynamic Loader Architecture: Only SDK headers (`thirdparty/xess/`, `thirdparty/ffx/`) are compiled; runtime DLLs (`libxess.dll`, `amd_fidelityfx_loader_vk.dll` + `amd_fidelityfx_upscaler_vk.dll`) are loaded dynamically via `LoadLibraryA`/`GetProcAddress` and fail soft when absent.
+- SCons Flags: Enabled via `use_xess=yes` and `use_fsr3=yes`.
+- Version Selection: `rendering/scaling_3d/fsr_version` accepts `"auto"` (selects newest supported provider in FidelityFX SDK 2.4.0, e.g. FSR 4.1.2 / 3.1 / 2.3.4) or an explicit version string.
+
+--- 3. Native Weather & Wind (`modules/weather/`) ---
+
+- `WindServer` (Singleton): Global wind speed, heading, gusts, swing, and turbulence exposed to CPU (`sample(position)`) and shaders (`res://.builtin/wind.gdshaderinc`).
+- `WindZone3D` & `WindReceiver3D`: Local directional/radial/vortex wind volumes and aerodynamic drag on `RigidBody3D`.
+- `Weather` Node & Effects: Blends `WeatherProfile` resources from a `WeatherLibrary` and drives modular `WeatherEffect` subclasses (`WeatherLightingEffect`, `WeatherSkyEffect`, `WeatherRainEffect`, `WeatherHazeEffect`, `WeatherMotesEffect`, `WeatherLightningEffect`, `WeatherSoundEffect`).
+
+--- 4. Streaming & ObjectDB Diagnostics ---
+
+- Level Streaming (`modules/level_streaming/`): `LevelStreamer3D` and `LevelStreamCell3D` manage 3D spatial cell residency.
+- Texture Streaming (`modules/texture_streaming/`): `TextureStreaming` coordinates GPU texture mip/residency budgets.
+- ObjectDB Profiler (`modules/objectdb_profiler/`): Built under `env.debug_features` (`snapshot_collector.cpp`) to capture live `ObjectDB` snapshots for the remote debugger, complementing `astra_mcp`'s in-process `astra_mcp_get_class_histogram` ABI.

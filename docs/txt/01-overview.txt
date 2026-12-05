@@ -1,0 +1,42 @@
+TITLE: Overview & Architecture
+SLUG: index
+CATEGORY: Architecture
+ORDER: 1
+SUMMARY: Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, managed Astra.* SDKs, and in-process C ABI bridge model.
+
+=== Ad Astra Engine Architecture ===
+
+Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, `osc_gi` radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather & Wind, and a suite of high-throughput `Astra.*` C++ ABI + C# SDK modules.
+
+[SVG:astra_architecture]
+
+--- Core Design Principles ---
+
+1. In-Process C ABIs for Hot Loops
+Instead of marshalling per-bone, per-ray, or per-object Godot `Variant` calls across GodotSharp, custom subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/arch_physx_abi/`). Managed C# assemblies resolve symbols via `NativeLibrary.GetMainProgramHandle()` and pass pinned contiguous structs (`ReadOnlySpan<T>` / `fixed` pointers).
+
+2. Managed Engine SDKs Under `modules/*/managed/`
+High-level engine services (`Astra.Mcp`, `Astra.Audio`) live inside `modules/` as standalone `.NET 10` libraries referenced by game `.csproj` files via `<ProjectReference>`. Game repositories stay thin and hold only game-specific adapters.
+
+3. Automatic Managed Fallbacks
+Every `Astra.*` ABI wrapper checks symbol availability at startup and respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`), falling back gracefully when running on an older binary or release export.
+
+--- Engine Module Map ---
+
+| Module | Path | Role | Managed / ABI |
+| --- | --- | --- | --- |
+| Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
+| Astra.Audio | `modules/astra_audio/` | Vercidium CPU acoustic raytracing + OpenAL Soft HRTF spatial playback | `Astra.Audio.csproj` |
+| Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
+| Arch PhysX ABI | `modules/arch_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `arch_physx_*` |
+| Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + ClassDB |
+| OSC-GI & Rendering | `modules/osc_gi/` | On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline | Native Vulkan RD |
+| Weather & Wind | `modules/weather/` | Native `WindServer`, `WindZone3D`, `Weather`, rain/haze/lightning/sound effects | Native C++ + Shaders |
+| Streaming & Profiler | `modules/level_streaming/`, `texture_streaming/`, `objectdb_profiler/` | Cell-based 3D streaming, texture residency, ObjectDB leak snapshots | Native C++ |
+
+--- Offline Documentation Layout ---
+
+- `docs/index.html` + `docs/pages/*.html` — Zero-CDN offline HTML documentation (works directly over `file:///`).
+- `docs/txt/*.txt` — Clean plain-text source files for every manual page.
+- `docs/astra-engine-all.txt` — Single combined plain-text bundle for terminal grep and AI agent ingestion.
+- `docs/build_docs.py` — Deterministic generator that keeps HTML, search index, and `.txt` mirrors synchronized.

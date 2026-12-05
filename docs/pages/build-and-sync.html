@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Build, Remotes &amp; Branding — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link active" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/02-build-and-sync.txt">Plain Text: 02-build-and-sync.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">Operations</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="../txt/02-build-and-sync.txt">View .txt source</a></span>
+      </div>
+      <h1>Build, Remotes &amp; Branding</h1>
+      <p class="lead">SCons build commands (PhysX 5, XeSS 3.0.2, FSR 3, Mono), upstream sync workflow, Mono glue regeneration, and Ad Astra PS3 XMB branding.</p>
+
+      <h2 id="local-repository-remote-topology">Local Repository &amp; Remote Topology</h2>
+<table><thead><tr><th>Folder / Remote</th><th>Target</th><th>Purpose</th></tr></thead><tbody><tr><td><code>E:\godot-dev\astra-engine</code> (<code>origin</code>)</td><td><code>https://github.com/Nicopara/astra-engine.git</code> (<code>astra-engine-0.3.0-physx</code>)</td><td>Active Ad Astra Engine fork &amp; build workspace</td></tr><tr><td><code>diginaat-upstream</code> / <code>diginaat-local</code></td><td><code>https://github.com/Diginaat/godot.git</code> (<code>module/osc-gi</code>)</td><td>Upstream engine, <code>osc_gi</code>, upscalers</td></tr><tr><td><code>uno-local</code></td><td><code>E:\godot-dev\uno</code> (<code>4.7-physx-0.3.0-beta</code>)</td><td>Clean <code>uno1982</code> clone for <code>modules/godot_physx</code> pulls</td></tr></tbody></table>
+<h2 id="building-the-windows-net-editor">Building the Windows .NET Editor</h2>
+<p>Run SCons from <code>E:\godot-dev\astra-engine</code> with PhysX 5, XeSS, FSR 3, and Mono enabled:</p>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor module_mono_enabled=yes physx_sdk=E:\godot-dev\physx-sdk\physx\install\vc17win64-godot\PhysX use_xess=yes use_fsr3=yes production=yes d3d12=no accesskit=no angle=no -j 16</code></pre></div>
+<div class="callout note"><div class="callout-title">NOTE</div><p style="margin:0"><code>modules/astra_mcp/</code> and <code>modules/objectdb_profiler/</code> use <code>env.debug_features</code> in <code>config.py</code>, so debug/editor builds include native introspection exports while shipping release templates strip them automatically.</p></div>
+<h2 id="regenerating-mono-glue-godotsharp">Regenerating Mono Glue &amp; GodotSharp</h2>
+<p>Whenever C++ <code>ClassDB</code> bindings change, regenerate Mono glue and rebuild <code>GodotSharp</code> assemblies:</p>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --generate-mono-glue modules/mono/glue
+uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin</code></pre></div>
+<div class="callout tip"><div class="callout-title">TIP</div><p style="margin:0">If <code>methods.py</code> (<code>version_info["name"]</code>) changes, delete stale <code>.obj</code> files under <code>bin\obj\</code> for files that include <code>core/version.h</code> (<code>editor_node.cpp</code>, <code>project_manager.cpp</code>, <code>project_dialog.cpp</code>, <code>editor_log.cpp</code>, <code>editor_version_button.cpp</code>) before relinking.</p></div>
+<h2 id="upstream-sync-rules">Upstream Sync Rules</h2>
+<p>Syncing <code>Diginaat/godot</code> (<code>module/osc-gi</code>):</p>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\diginaat
+git pull
+
+cd E:\godot-dev\astra-engine
+git fetch diginaat-upstream
+git merge diginaat-upstream/module/osc-gi</code></pre></div>
+<p>If a merge conflicts on branding or theme files (<code>methods.py</code>, <code>main/main_builders.py</code>, <code>editor/icons/TitleBarLogo.svg</code>, <code>editor/themes/editor_ps3_overlay.*</code>, <code>editor/settings/editor_settings.cpp</code>), keep the <code>astra-engine</code> version.</p>
+<p>Syncing <code>modules/godot_physx/</code> from <code>uno1982/godot</code>:</p>
+<div class="callout important"><div class="callout-title">IMPORTANT</div><p style="margin:0"><code>uno</code> targets Godot 4.7 while <code>astra-engine</code> is on Godot 4.8. Never <code>git merge uno-local/master</code>. Check out only <code>modules/godot_physx</code> and verify the 4.8 adaptations (<code>PS3DE::</code>, <code>PS3DT::</code>, <code>Color::operator[]</code>, and <code>PhysXCloth3D.use_global_wind</code>).</p></div>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+git fetch uno-local
+git checkout uno-local/master -- modules/godot_physx</code></pre></div>
+<h2 id="ad-astra-branding-built-in-ps3-xmb-theme">Ad Astra Branding &amp; Built-in PS3 XMB Theme</h2>
+<ul><li>Engine Name: <code>version_info["name"] = "Ad Astra Engine"</code> in <code>methods.py</code>.</li><li>Startup Splash &amp; Icons: <code>main/splash.png</code> (<code>800x600 RGBA</code>), pure black boot splash in <code>main/main_builders.py</code>, <code>main/app_icon.png</code>, <code>platform/windows/godot.ico</code>, and <code>editor/icons/TitleBarLogo.svg</code> (<code>AD ASTRA</code>).</li><li>Built-in PS3 XMB Particle Overlay: <code>editor/themes/editor_ps3_overlay.{h,cpp}</code> (<code>EditorPs3Overlay</code> / <code>ArchPs3ParticlesOverlay</code>) attached to <code>ProjectManager</code> and <code>EditorNode</code> (excluding <code>SubViewportContainer</code>s), configured via <code>interface/editor/ps3_particles_enabled</code>, <code>ps3_particles_intensity</code> (<code>0.28</code>), and <code>ps3_particles_quality_tier</code> (<code>2</code> / High) in <code>editor/settings/editor_settings.cpp</code>.</li></ul>
+
+      <div class="pager">
+        <div><a href="../index.html">&larr; Overview &amp; Architecture</a></div>
+        <div><a href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28) &rarr;</a></div>
+      </div>
+    </main>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

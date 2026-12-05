@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra.Audio (Raytraced Acoustics) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" href="../index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link active" href="astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/04-astra-audio.txt">Plain Text: 04-astra-audio.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">Engine SDKs</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="../txt/04-astra-audio.txt">View .txt source</a></span>
+      </div>
+      <h1>Astra.Audio (Raytraced Acoustics)</h1>
+      <p class="lead">Zero-bake Vercidium Audio CPU raytraced occlusion/reverb and OpenAL Soft HRTF spatial playback in Astra.Audio.</p>
+
+      <p><code>modules/astra_audio/</code> hosts <code>Astra.Audio</code> (<code>managed/Astra.Audio.csproj</code>), a managed <code>.NET 10</code> runtime acoustic raytracing and spatial playback engine module backed by <strong>Vercidium Audio v1.11.3</strong> (<code>vaudio.dll</code>) and <strong>OpenAL Soft 1.25.2</strong> (<code>soft_oal.dll</code> + <code>openal_soft_bindings</code> 1.0.10).</p>
+<h2 id="architecture-features">Architecture &amp; Features</h2>
+<ul><li>Zero-Baking Dynamic Geometry: Supports boxes, voxel grids (<code>SetVoxel</code>), voxel chunk meshes, and Godot collider geometry (<code>GodotGeometryExtractor</code>) updated live at runtime.</li><li>Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads (<code>MaximumConcurrencyLevel</code>).</li><li>HRTF Spatial Playback: <code>OpenAlPlaybackBackend</code> applies low-pass muffling filters and EAX reverb slots to spatialized one-shot and persistent voices.</li><li>Environment Switch: Set <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code> to bypass <code>Astra.Audio</code> and force fallback to Godot's built-in audio path.</li></ul>
+<h2 id="core-public-api-using-astra-audio">Core Public API (<code>using Astra.Audio;</code>)</h2>
+<table><thead><tr><th>Type / Member</th><th>Role</th></tr></thead><tbody><tr><td><code>AstraAudioRuntime.EnsureInitialized(config)</code></td><td>Initializes process-wide <code>AstraAudioEngine</code> singleton (respects <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code>)</td></tr><tr><td><code>AstraAudioRuntime.Shutdown()</code></td><td>Disposes active world, voices, and OpenAL context</td></tr><tr><td><code>AstraAudioRuntime.IsAvailable</code> / <code>IsPlaybackAvailable</code></td><td>Checks whether raytracing and OpenAL playback are active</td></tr><tr><td><code>AstraAudioEngine.Initialize(AstraAudioWorldConfig)</code></td><td>Configures coordinate system (<code>Godot</code>), world bounds, speed of sound, and concurrency</td></tr><tr><td><code>AstraAudioEngine.UpdateListener(pos, forward, up)</code></td><td>Updates listener pose for both Vercidium raytracing and OpenAL</td></tr><tr><td><code>AstraAudioEngine.Step()</code> / <code>WaitForRaytracing()</code></td><td>Advances simulation, updates active voice filters, and processes OpenAL context</td></tr><tr><td><code>AddBox</code> / <code>AddVoxelGrid</code> / <code>AddVoxelChunkMesh</code> / <code>AddGodotCollider</code></td><td>Registers dynamic acoustic geometry returning <code>AstraAudioGeometryHandle</code></td></tr><tr><td><code>PlayOneShot</code> / <code>PlayOneShotPcm</code> / <code>QueryMuffling</code> / <code>GetStats</code></td><td>Triggers spatialized sounds and queries acoustic attenuation</td></tr></tbody></table>
+<h2 id="build-standalone-benchmark">Build &amp; Standalone Benchmark</h2>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet build &quot;E:\godot-dev\astra-engine\modules\astra_audio\managed\Astra.Audio.csproj&quot; -c Release
+dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj&quot; -c Release</code></pre></div>
+<div class="callout note"><div class="callout-title">NOTE</div><p style="margin:0">Pass <code>-p:AstraAudioUseDevSdk=true</code> when building <code>Astra.Audio.csproj</code> to switch from <code>thirdparty/vaudio/production/</code> to <code>thirdparty/vaudio/dev/</code> (includes Vercidium's live visualization debug window).</p></div>
+
+      <div class="pager">
+        <div><a href="astra-mcp.html">&larr; Astra.Mcp 2.0 (MCP 2026-07-28)</a></div>
+        <div><a href="animation-and-physx.html">Animation &amp; PhysX 5 ABIs &rarr;</a></div>
+      </div>
+    </main>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

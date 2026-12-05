@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Overview &amp; Architecture — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body data-base="">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" href="index.html">Overview &amp; Architecture</a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" href="pages/build-and-sync.html">Build, Remotes &amp; Branding</a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" href="pages/astra-mcp.html">Astra.Mcp 2.0 (MCP 2026-07-28)</a></li><li><a class="nav-link" href="pages/astra-audio.html">Astra.Audio (Raytraced Acoustics)</a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" href="pages/animation-and-physx.html">Animation &amp; PhysX 5 ABIs</a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" href="pages/rendering-and-world.html">Rendering, GI, Upscalers &amp; Weather</a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" href="pages/core-performance.html">Core Modernization &amp; Performance</a></li></ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="txt/01-overview.txt">Plain Text: 01-overview.txt</a>
+        <a class="pill-link" href="astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <span class="badge">Architecture</span>
+        <span>Offline HTML + TXT Stack &bull; <a href="txt/01-overview.txt">View .txt source</a></span>
+      </div>
+      <h1>Overview &amp; Architecture</h1>
+      <p class="lead">Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, managed Astra.* SDKs, and in-process C ABI bridge model.</p>
+
+      <p>Ad Astra Engine (<code>astra-engine</code>) is a custom Godot 4.8 <code>.NET</code> / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, <code>osc_gi</code> radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather &amp; Wind, and a suite of high-throughput <code>Astra.*</code> C++ ABI + C# SDK modules.</p>
+
+<div class="diagram-card">
+<svg viewBox="0 0 860 270" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Ad Astra Engine Architecture">
+  <rect x="8" y="8" width="844" height="254" rx="10" fill="#0b0f17" stroke="#232d40"/>
+  <rect x="28" y="26" width="804" height="48" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="430" y="47" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="14" font-weight="700" text-anchor="middle">Game Layer (.NET 10 / C# + GodotSharp 4.8)</text>
+  <text x="430" y="64" fill="#8fb7ff" font-family="Consolas, monospace" font-size="11.5" text-anchor="middle">Thin game packages + adapters (ProjectReference -> Astra.Mcp, Astra.Audio, NativeLibrary P/Invoke)</text>
+
+  <rect x="28" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#2b4269"/>
+  <text x="155" y="120" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Mcp 2.0 (2026-07-28)</text>
+  <text x="155" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">HTTP/SSE + Code Mode + Tasks</text>
+  <text x="155" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Unity-style AstraMcp API</text>
+
+  <rect x="303" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#285948"/>
+  <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Astra.Audio</text>
+  <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">Vercidium Raytraced Acoustics</text>
+  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">OpenAL Soft 1.25.2 HRTF</text>
+
+  <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
+  <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
+  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_mcp | astra_animation</text>
+  <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">arch_physx_abi (extern "C")</text>
+
+  <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
+  <text x="430" y="213" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle">Ad Astra Native Engine Core (Godot 4.8 C++ + Vulkan + PhysX 5)</text>
+  <text x="430" y="231" fill="#8f9db5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">osc_gi / DDGI | Path Tracer | XeSS 3.0.2 &amp; FSR | weather &amp; WindServer | level_streaming | PS3 XMB Theme</text>
+
+  <line x1="155" y1="74" x2="155" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="430" y1="74" x2="430" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="705" y1="74" x2="705" y2="96" stroke="#355182" stroke-width="1.5"/>
+  <line x1="155" y1="168" x2="155" y2="190" stroke="#355182" stroke-width="1.5"/>
+  <line x1="705" y1="168" x2="705" y2="190" stroke="#5b4628" stroke-width="1.5"/>
+</svg>
+</div>
+
+<h2 id="core-design-principles">Core Design Principles</h2>
+<p>1. In-Process C ABIs for Hot Loops Instead of marshalling per-bone, per-ray, or per-object Godot <code>Variant</code> calls across GodotSharp, custom subsystems export flat <code>extern "C"</code> entry points from the engine executable (<code>modules/astra_mcp/</code>, <code>modules/astra_animation/</code>, <code>modules/arch_physx_abi/</code>). Managed C# assemblies resolve symbols via <code>NativeLibrary.GetMainProgramHandle()</code> and pass pinned contiguous structs (<code>ReadOnlySpan&lt;T&gt;</code> / <code>fixed</code> pointers).</p>
+<p>2. Managed Engine SDKs Under <code>modules/*/managed/</code> High-level engine services (<code>Astra.Mcp</code>, <code>Astra.Audio</code>) live inside <code>modules/</code> as standalone <code>.NET 10</code> libraries referenced by game <code>.csproj</code> files via <code>&lt;ProjectReference&gt;</code>. Game repositories stay thin and hold only game-specific adapters.</p>
+<p>3. Automatic Managed Fallbacks Every <code>Astra.*</code> ABI wrapper checks symbol availability at startup and respects explicit environment disable flags (<code>ASTRA_DISABLE_MCP=1</code>, <code>ASTRA_DISABLE_MCP_NATIVE_ABI=1</code>, <code>ASTRA_DISABLE_ANIMATION_ABI=1</code>, <code>ASTRA_DISABLE_VERCIDIUM_AUDIO=1</code>), falling back gracefully when running on an older binary or release export.</p>
+<h2 id="engine-module-map">Engine Module Map</h2>
+<table><thead><tr><th>Module</th><th>Path</th><th>Role</th><th>Managed / ABI</th></tr></thead><tbody><tr><td>Astra.Mcp 2.0</td><td><code>modules/astra_mcp/</code></td><td>Stateless MCP <code>2026-07-28</code>, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI</td><td><code>Astra.Mcp.csproj</code> + <code>astra_mcp_*</code></td></tr><tr><td>Astra.Audio</td><td><code>modules/astra_audio/</code></td><td>Vercidium CPU acoustic raytracing + OpenAL Soft HRTF spatial playback</td><td><code>Astra.Audio.csproj</code></td></tr><tr><td>Astra Animation</td><td><code>modules/astra_animation/</code></td><td>Batched local <code>Skeleton3D</code> pose &amp; transform submission (v1/v2)</td><td><code>astra_animation_*</code></td></tr><tr><td>Arch PhysX ABI</td><td><code>modules/arch_physx_abi/</code></td><td>Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls</td><td><code>arch_physx_*</code></td></tr><tr><td>Godot PhysX 5</td><td><code>modules/godot_physx/</code></td><td>Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (<code>PS3DE::</code> / <code>PS3DT::</code>)</td><td>Native C++ + ClassDB</td></tr><tr><td>OSC-GI &amp; Rendering</td><td><code>modules/osc_gi/</code></td><td>On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline</td><td>Native Vulkan RD</td></tr><tr><td>Weather &amp; Wind</td><td><code>modules/weather/</code></td><td>Native <code>WindServer</code>, <code>WindZone3D</code>, <code>Weather</code>, rain/haze/lightning/sound effects</td><td>Native C++ + Shaders</td></tr><tr><td>Streaming &amp; Profiler</td><td><code>modules/level_streaming/</code>, <code>texture_streaming/</code>, <code>objectdb_profiler/</code></td><td>Cell-based 3D streaming, texture residency, ObjectDB leak snapshots</td><td>Native C++</td></tr></tbody></table>
+<h2 id="offline-documentation-layout">Offline Documentation Layout</h2>
+<ul><li><code>docs/index.html</code> + <code>docs/pages/*.html</code> — Zero-CDN offline HTML documentation (works directly over <code>file:///</code>).</li><li><code>docs/txt/*.txt</code> — Clean plain-text source files for every manual page.</li><li><code>docs/astra-engine-all.txt</code> — Single combined plain-text bundle for terminal grep and AI agent ingestion.</li><li><code>docs/build_docs.py</code> — Deterministic generator that keeps HTML, search index, and <code>.txt</code> mirrors synchronized.</li></ul>
+
+      <div class="pager">
+        <div></div>
+        <div><a href="pages/build-and-sync.html">Build, Remotes &amp; Branding &rarr;</a></div>
+      </div>
+    </main>
+  </div>
+  <script src="assets/search-index.js"></script>
+  <script src="assets/app.js"></script>
+</body>
+</html>

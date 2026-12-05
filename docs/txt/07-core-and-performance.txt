@@ -1,0 +1,42 @@
+TITLE: Core Modernization & Performance
+SLUG: core-performance
+CATEGORY: Performance
+ORDER: 7
+SUMMARY: Engine core container/hash/SIMD guidelines, shader scalability patterns, and standalone testing workflows.
+
+=== Core Modernization & Performance ===
+
+--- Core Architecture Guidelines ---
+
+- Preserve Godot Container Semantics: Keep `LocalVector`, `HashMap`, `HashSet`, `StringName`, and `RID_Alloc` invariants intact when tuning hot paths; validate every optimization against correctness tests and baseline benchmarks before merging.
+- Single-Call Batching Over Per-Object Bridges: Move high-frequency loops (`Skeleton3D` pose updates, PhysX raycast batches, articulation drives, `ObjectDB` scans) into contiguous C ABI structs rather than per-entity managed interop.
+- Zero Allocation Inside `ObjectDB` Spin Locks: Inside `ObjectDB::debug_objects(...)` callbacks, never allocate Godot `Object`s or call back into `ObjectDB`; record lightweight `(ObjectID / StringName / flags)` into a pre-reserved `LocalVector` and process after the lock exits.
+
+--- Unit & Module Test Commands ---
+
+Engine C++ tests (`tests=yes`):
+
+```powershell
+cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor tests=yes object_prefix=t_ extra_suffix=tests -j 16
+.\bin\godot.windows.editor.x86_64.tests.console.exe --test --test-case="*OSCGI*"
+```
+
+Managed engine SDK tests (`Astra.Mcp` & `Astra.Audio`):
+
+```powershell
+dotnet run --project "E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj"
+dotnet run --project "E:\godot-dev\astra-engine\modules\astra_audio\tests\AstraAudioTests.csproj" -c Release
+```
+
+Animation ABI headless test (`modules/astra_animation/tests/`):
+
+```powershell
+dotnet build "E:\godot-dev\astra-engine\modules\astra_animation\tests\AstraAnimationTests.sln"
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path "E:\godot-dev\astra-engine\modules\astra_animation\tests"
+```
+
+--- Windows MSVC Export Guard ---
+
+[IMPORTANT]
+When adding a new static engine module exporting `extern "C" __declspec(dllexport)` symbols, call at least one exported function (such as `*_abi_version()`) from `register_types.cpp` during `MODULE_INITIALIZATION_LEVEL_SCENE`. Otherwise the MSVC linker can omit the unreferenced `.obj` from the final executable even though the build succeeds.

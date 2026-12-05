@@ -1,0 +1,86 @@
+TITLE: Astra.Mcp 2.0 (MCP 2026-07-28)
+SLUG: astra-mcp
+CATEGORY: Engine SDKs
+ORDER: 3
+SUMMARY: Stateless MCP 2.0 (2026-07-28) server, Code Mode 2.0, io.modelcontextprotocol/tasks, SSE subscriptions, Unity-style C# API, and astra_mcp_* C++ ABI.
+
+=== Astra.Mcp 2.0 (MCP 2026-07-28) ===
+
+`modules/astra_mcp/` provides a pure, stateless **Model Context Protocol 2.0 (`2026-07-28`)** server, Code Mode 2.0 pipeline engine, Unity-style C# SDK (`managed/Astra.Mcp.csproj`), and native C++ engine introspection ABI (`astra_mcp_abi.{h,cpp}`).
+
+[SVG:astra_mcp_flow]
+
+--- Protocol 2026-07-28 Compliance ---
+
+- Stateless Request Core: Legacy `2025-11-25`, `initialize`, `ping`, `logging/setLevel`, `tasks/list`, `tasks/result`, and `resources/subscribe` are rejected (`-32601`). Every request self-describes via `params._meta` (`io.modelcontextprotocol/protocolVersion`, `clientInfo`, `clientCapabilities`).
+- Header Routing & Security: Enforces `MCP-Protocol-Version: 2026-07-28`, `Mcp-Method`, and `Mcp-Name` (supporting RFC `=?base64?...?=` UTF-8 encoding). Constant-time SHA-256 token verification (`CryptographicOperations.FixedTimeEquals`) accepts `X-Arch-Mcp-Token` or `Authorization: Bearer <token>` on loopback `127.0.0.1` only.
+- Off-Main-Thread Fast Path: `server/discover`, `tools/list`, `resources/list`, `prompts/list`, `prompts/get`, `tasks/get|update|cancel`, `arch_search`, and `arch_task_status` execute immediately on HTTP worker threads without waiting for a Godot frame tick.
+- Caching & Multimodal Output: Responses advertise SEP-2549 `ttlMs` and `cacheScope: "private"`. `AstraMcpToolResult.Image(...)` emits native `{ type: "image", data, mimeType }` content blocks alongside `structuredContent`.
+
+--- Extensions & Real-Time Channels ---
+
+| Capability / Extension | Methods / Behavior |
+| --- | --- |
+| `io.modelcontextprotocol/tasks` | Long-running jobs return `resultType: "task"`. Clients poll `tasks/get` (inline terminal `result`/`error`), submit mid-flight answers via `tasks/update`, or cancel via `tasks/cancel`. |
+| Multi Round-Trip Requests (MRTR) | Approval-gated tools and mutating `arch_execute` pipelines return `resultType: "input_required"` with a structured JSON Schema (`_approved` / `approved`). |
+| `subscriptions/listen` | Chunked `text/event-stream` SSE stream pushing `notifications/tools/list_changed`, `notifications/resources/list_changed`, `notifications/prompts/list_changed`, `notifications/tasks/status`, and custom game events. |
+| Code Mode 2.0 (`com.arch.ecs/code-mode`) | Compresses large catalogs into `arch_search`, `arch_execute` (`op`, `filter`, `project`, `aggregate`, `branch`, `foreach`, `wait_frames`, `$vars`, `${vars.x.y}`), `arch_task_status`, and disk-persisted `arch_save_snippet` (exposed via `prompts/list` & `prompts/get`). |
+
+--- Unity-Style C# API (`using Astra.Mcp;`) ---
+
+```csharp
+using Astra.Mcp;
+
+// 1. Start the server (or use AstraMcpRuntime.EnsureInitialized)
+AstraMcp.Start(new AstraMcpConfig
+{
+    Port = 8765,
+    AuthToken = Environment.GetEnvironmentVariable("ARCH_GODOT_RUNTIME_MCP_TOKEN"),
+    EnableCodeMode = true,
+});
+
+// 2. Attribute-driven registration (auto-generates JSON Schema from C# types)
+public sealed class CombatMcpController
+{
+    [AstraTool("damage_target", Description = "Applies typed damage.", Category = "combat")]
+    public object ApplyDamage(
+        [AstraParam("Target entity name")] string target,
+        [AstraParam("Damage amount")] float amount) => new { target, amount };
+
+    [AstraResource("astra://game/wave", Name = "Wave State", ThreadSafe = true, CacheTtlMs = 250)]
+    public object ReadWave() => new { wave = 4, enemiesRemaining = 12 };
+}
+
+AstraMcp.RegisterToolsFrom(this);
+AstraMcp.RegisterStaticTools(typeof(MyStaticTools));
+
+// 3. Generic DTO registration (supports Godot.Vector2/Vector3/Color & enums)
+AstraMcp.RegisterTool<SpawnArgs, SpawnResult>(
+    "spawn_npc",
+    "Spawns an NPC from a strongly typed DTO.",
+    req => new SpawnResult(true, req.Count),
+    requiresApproval: true);
+
+// 4. Tick on main thread & push live SSE notifications
+AstraMcp.Tick((float)delta);
+AstraMcp.PublishEvent("notifications/game/wave_started", new { wave = 4 });
+```
+
+--- Native C++ ABI (`astra_mcp_abi.h`) ---
+
+Built when `env.debug_features` is active. Automatically falls back to managed GodotSharp monitors when running on a binary without the module compiled in or when `ASTRA_DISABLE_MCP_NATIVE_ABI=1`:
+
+| Exported Symbol | Struct / Output | Purpose |
+| --- | --- | --- |
+| `astra_mcp_abi_version()` | `uint32_t` (`1`) | ABI version check (called in `register_types.cpp` so MSVC keeps exports) |
+| `astra_mcp_get_telemetry(...)` | `AstraMcpTelemetrySnapshot` (120 bytes) | Single-call FPS, frames, ObjectDB/node/orphan counts, static & VRAM bytes, draw calls |
+| `astra_mcp_get_class_histogram(...)` | `AstraMcpClassHistogramEntry` (72 bytes) | Top-K ObjectDB classes sorted by instance count with per-class orphan counts |
+| `astra_mcp_capture_viewport(...)` | `AstraMcpViewportCaptureInfo` (24 bytes) | Direct PNG (`0`) or WebP (`1`) encoding into caller buffer |
+| `astra_mcp_get_node_subtree_stats(...)` | `total`, `max_depth`, `hidden` | Iterative C++ subtree inspection |
+
+--- Standalone Verification ---
+
+```powershell
+dotnet build "E:\godot-dev\astra-engine\modules\astra_mcp\managed\Astra.Mcp.csproj" -c Release
+dotnet run --project "E:\godot-dev\astra-engine\modules\astra_mcp\tests\AstraMcpTests.csproj"
+```
