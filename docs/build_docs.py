@@ -303,6 +303,8 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str) -> st
   <link rel="stylesheet" href="{base_prefix}assets/style.css" />
 </head>
 <body data-base="{base_prefix}">
+  <div class="galaxy-aurora" aria-hidden="true"></div>
+  <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">
