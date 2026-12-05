@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>16-astra-ai — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  <div class="galaxy-aurora" aria-hidden="true"></div>
+  <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <div class="zoom-bar">
+        <button type="button" id="astra-cmdk-btn" class="cmdk-trigger">Ctrl+K Jump</button>
+        <button type="button" id="astra-zoom-out" class="zoom-btn" title="Zoom Out">A-</button>
+        <span id="astra-zoom-val" class="zoom-val">100%</span>
+        <button type="button" id="astra-zoom-in" class="zoom-btn" title="Zoom In">A+</button>
+        <button type="button" id="astra-wide-btn" class="zoom-btn" title="Wide Reading Mode">Wide</button>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-net" href="astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li><li><a class="nav-link" data-slug="14-astra-atmosphere" href="14-astra-atmosphere.html"><span>14-astra-atmosphere</span></a></li><li><a class="nav-link" data-slug="15-astra-voxel" href="15-astra-voxel.html"><span>15-astra-voxel</span></a></li><li><a class="nav-link active" data-slug="16-astra-ai" href="16-astra-ai.html"><span>16-astra-ai</span></a></li></ul>
+      </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/17 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/16-astra-ai.txt">Plain Text: 16-astra-ai.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">Docs</span>
+          <div class="topbar-actions">
+            <span>Offline HTML + TXT Stack &bull; <a href="../txt/16-astra-ai.txt">View .txt source</a></span>
+            <button type="button" class="print-btn">Print / PDF</button>
+          </div>
+        </div>
+        <h1>16-astra-ai</h1>
+        <p class="lead"></p>
+        
+
+        <p>1. PURPOSE &amp; ARCHITECTURE</p>
+<p>------------------------- <code>astra_ai</code> is a modular native C++17 AI framework + managed C# SDK (<code>Astra.Ai</code>) designed for massive open worlds and diverse agent archetypes — humanoids, animals, aliens, flyers, and superorganism/blob enemies (such as HL3-style splitting/merging blobs).</p>
+<p>2. CORE SYSTEMS</p>
+<p>---------------</p>
+<ul><li>Hybrid Decision Stack:</li></ul>
+<p>* Native C++ Utility AI response curves (<code>astra_ai_evaluate_utility</code>: Linear, Quadratic, Logistic, Inverse). * C# Behavior Tree nodes (<code>AstraBtSequence</code>, <code>AstraBtSelector</code>, <code>AstraBtCondition</code>, <code>AstraBtAction</code>) + typed <code>AstraAiBlackboard</code>.</p>
+<ul><li>Modality-Agnostic Multi-Sense Perception (<code>astra_ai_evaluate_perception</code>):</li></ul>
+<p>* Bitmask sensory channels (<code>Visual</code>, <code>Auditory</code>, <code>Thermal</code>, <code>Seismic</code>, <code>Olfactory</code>, <code>Pheromone</code>, <code>Elemental</code>). * Supports directional FOV cones or 360-degree omnidirectional fields, visual concealment attenuation, and separated hazard detection (<code>is_hazard</code>).</p>
+<ul><li>2D/3D Hazard-Aware EQS-Lite (<code>astra_ai_query_eqs</code>):</li></ul>
+<p>* Generates 2D XZ rings or 3D Fibonacci spherical shells (<code>is_3d_spherical</code>) and scores candidates by preferred distance, flank angle, cover away from threat, and elemental/predator hazard avoidance.</p>
+<ul><li>Collective Coordinator (<code>AstraAiCollective</code>):</li></ul>
+<p>* <code>TacticalSquad</code> (attack/flank tokens, shared last-known target), <code>PackOrHerd</code> (alert &amp; fear contagion), and <code>HiveSuperorganism</code> (<code>astra_ai_collective_try_split</code> / <code>astra_ai_collective_merge</code> biomass tracking).</p>
+<ul><li>4-Tier Open-World AI LOD (<code>astra_ai_compute_lod_tier</code>):</li></ul>
+<p>* <code>Full60Hz (0)</code>, <code>Mid15Hz (1)</code>, <code>Far2Hz (2)</code>, <code>Virtualized (3)</code>.</p>
+<p>3. MCP 2.0 &amp; CLOUDFLARE CODE MODE</p>
+<p>---------------------------------</p>
+<ul><li>MCP Tools (<code>AstraAiMcp</code>): <code>ai_get_telemetry</code>, <code>ai_evaluate_utility</code>, <code>ai_query_eqs</code>, <code>ai_inspect_collective</code>.</li><li>Cloudflare Code Mode (<code>ai.*</code>): <code>ai.telemetry()</code>, <code>ai.evaluateUtility(...)</code>, <code>ai.queryEqs(...)</code>, <code>ai.inspectCollective(id)</code>.</li></ul>
+
+        
+
+
+
+        <div class="pager">
+          <div><a data-slug="15-astra-voxel" href="15-astra-voxel.html">&larr; 15-astra-voxel</a></div>
+          <div></div>
+        </div>
+      </main>
+      
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/api-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>

@@ -36,6 +36,7 @@ TAB_MODULE_MAP = {
     "astra-fire": ["astra_fire"],
     "astra-atmosphere": ["astra_atmosphere"],
     "astra-voxel": ["astra_voxel"],
+    "astra-ai": ["astra_ai"],
 }
 
 MCP_FILE_SLUG_OVERRIDE = {

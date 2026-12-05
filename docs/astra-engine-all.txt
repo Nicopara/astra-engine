@@ -866,3 +866,31 @@ ASTRA VOXEL MODULE (modules/astra_voxel)
 ---------------------------------
 - MCP Tools (`AstraVoxelMcp`): `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`.
 - Cloudflare Code Mode (`voxel.*`): `voxel.telemetry()`, `voxel.carveSphere(x, y, z, radiusM)`, `voxel.saveRegion(dir)`, `voxel.loadRegion(dir)`.
+
+--- [99] 16-astra-ai (16-astra-ai.txt) ---
+ASTRA AI FRAMEWORK MODULE (modules/astra_ai)
+=============================================
+
+1. PURPOSE & ARCHITECTURE
+-------------------------
+`astra_ai` is a modular native C++17 AI framework + managed C# SDK (`Astra.Ai`) designed for massive open worlds and diverse agent archetypes — humanoids, animals, aliens, flyers, and superorganism/blob enemies (such as HL3-style splitting/merging blobs).
+
+2. CORE SYSTEMS
+---------------
+- Hybrid Decision Stack:
+  * Native C++ Utility AI response curves (`astra_ai_evaluate_utility`: Linear, Quadratic, Logistic, Inverse).
+  * C# Behavior Tree nodes (`AstraBtSequence`, `AstraBtSelector`, `AstraBtCondition`, `AstraBtAction`) + typed `AstraAiBlackboard`.
+- Modality-Agnostic Multi-Sense Perception (`astra_ai_evaluate_perception`):
+  * Bitmask sensory channels (`Visual`, `Auditory`, `Thermal`, `Seismic`, `Olfactory`, `Pheromone`, `Elemental`).
+  * Supports directional FOV cones or 360-degree omnidirectional fields, visual concealment attenuation, and separated hazard detection (`is_hazard`).
+- 2D/3D Hazard-Aware EQS-Lite (`astra_ai_query_eqs`):
+  * Generates 2D XZ rings or 3D Fibonacci spherical shells (`is_3d_spherical`) and scores candidates by preferred distance, flank angle, cover away from threat, and elemental/predator hazard avoidance.
+- Collective Coordinator (`AstraAiCollective`):
+  * `TacticalSquad` (attack/flank tokens, shared last-known target), `PackOrHerd` (alert & fear contagion), and `HiveSuperorganism` (`astra_ai_collective_try_split` / `astra_ai_collective_merge` biomass tracking).
+- 4-Tier Open-World AI LOD (`astra_ai_compute_lod_tier`):
+  * `Full60Hz (0)`, `Mid15Hz (1)`, `Far2Hz (2)`, `Virtualized (3)`.
+
+3. MCP 2.0 & CLOUDFLARE CODE MODE
+---------------------------------
+- MCP Tools (`AstraAiMcp`): `ai_get_telemetry`, `ai_evaluate_utility`, `ai_query_eqs`, `ai_inspect_collective`.
+- Cloudflare Code Mode (`ai.*`): `ai.telemetry()`, `ai.evaluateUtility(...)`, `ai.queryEqs(...)`, `ai.inspectCollective(id)`.

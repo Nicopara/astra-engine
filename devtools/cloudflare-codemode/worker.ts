@@ -460,6 +460,49 @@ export default {
               },
             },
           },
+          {
+            name: "ai",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "ai_get_telemetry");
+              },
+              evaluateUtility: async (value01: unknown, weight?: unknown, curveType?: unknown) => {
+                guard();
+                if (typeof value01 !== "number" || !Number.isFinite(value01) || value01 < 0 || value01 > 1) {
+                  throw new Error("value01 must be a finite number in [0, 1].");
+                }
+                const payload: Record<string, unknown> = { value01 };
+                if (typeof weight === "number" && Number.isFinite(weight) && weight >= 0) payload.weight = weight;
+                if (typeof curveType === "number" && Number.isInteger(curveType) && curveType >= 0 && curveType <= 3) payload.curveType = curveType;
+                return callAstraTool(endpoint, token, "ai_evaluate_utility", payload);
+              },
+              queryEqs: async (originX: unknown, originY: unknown, originZ: unknown, threatX: unknown, threatY: unknown, threatZ: unknown, options?: unknown) => {
+                guard();
+                if (typeof originX !== "number" || typeof originY !== "number" || typeof originZ !== "number" ||
+                    typeof threatX !== "number" || typeof threatY !== "number" || typeof threatZ !== "number") {
+                  throw new Error("origin and threat coordinates must be numbers.");
+                }
+                const payload: Record<string, unknown> = { originX, originY, originZ, threatX, threatY, threatZ };
+                if (options && typeof options === "object") {
+                  const o = options as Record<string, unknown>;
+                  if (typeof o.hazardX === "number") payload.hazardX = o.hazardX;
+                  if (typeof o.hazardY === "number") payload.hazardY = o.hazardY;
+                  if (typeof o.hazardZ === "number") payload.hazardZ = o.hazardZ;
+                  if (typeof o.preferredDistM === "number") payload.preferredDistM = o.preferredDistM;
+                  if (typeof o.is3dSpherical === "boolean") payload.is3dSpherical = o.is3dSpherical;
+                }
+                return callAstraTool(endpoint, token, "ai_query_eqs", payload);
+              },
+              inspectCollective: async (collectiveId: unknown) => {
+                guard();
+                if (typeof collectiveId !== "number" || !Number.isInteger(collectiveId) || collectiveId < 1) {
+                  throw new Error("collectiveId must be a positive integer.");
+                }
+                return callAstraTool(endpoint, token, "ai_inspect_collective", { collectiveId });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
