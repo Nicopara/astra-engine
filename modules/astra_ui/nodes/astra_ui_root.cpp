@@ -1,0 +1,231 @@
+#include "astra_ui_root.h"
+
+#include "../astra_ui_abi.h"
+
+#include "core/input/input_event.h"
+#include "core/io/file_access.h"
+#include "core/object/class_db.h"
+#include "scene/main/viewport.h"
+#include "servers/rendering/rendering_server.h"
+
+void AstraUIRoot::_bind_methods() {
+	ClassDB::bind_method(D_METHOD("get_root_id"), &AstraUIRoot::get_root_id);
+	ClassDB::bind_method(D_METHOD("get_root_panel_id"), &AstraUIRoot::get_root_panel_id);
+	ClassDB::bind_method(D_METHOD("set_stylesheet", "css"), &AstraUIRoot::set_stylesheet);
+	ClassDB::bind_method(D_METHOD("load_stylesheet", "path"), &AstraUIRoot::load_stylesheet);
+	ClassDB::bind_method(D_METHOD("set_hot_reload", "enabled"), &AstraUIRoot::set_hot_reload);
+	ClassDB::bind_method(D_METHOD("is_hot_reload"), &AstraUIRoot::is_hot_reload);
+	ClassDB::bind_method(D_METHOD("set_dedicated_hud_viewport", "enabled"), &AstraUIRoot::set_dedicated_hud_viewport);
+	ClassDB::bind_method(D_METHOD("is_dedicated_hud_viewport"), &AstraUIRoot::is_dedicated_hud_viewport);
+	ClassDB::bind_method(D_METHOD("get_hud_texture_rid"), &AstraUIRoot::get_hud_texture_rid);
+}
+
+AstraUIRoot::AstraUIRoot() {
+	set_process(true);
+	set_process_input(true);
+}
+
+AstraUIRoot::~AstraUIRoot() {
+	if (root_id != 0) {
+		astra_ui_destroy_root(root_id);
+		root_id = 0;
+	}
+	_cleanup_hud_viewport();
+}
+
+void AstraUIRoot::_cleanup_hud_viewport() {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs) {
+		return;
+	}
+	if (hud_canvas_item_rid.is_valid()) {
+		rs->free_rid(hud_canvas_item_rid);
+		hud_canvas_item_rid = RID();
+	}
+	if (hud_canvas_rid.is_valid()) {
+		rs->free_rid(hud_canvas_rid);
+		hud_canvas_rid = RID();
+	}
+	if (hud_viewport_rid.is_valid()) {
+		rs->free_rid(hud_viewport_rid);
+		hud_viewport_rid = RID();
+	}
+}
+
+void AstraUIRoot::_ensure_hud_viewport(const Size2i &p_size) {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs) {
+		return;
+	}
+	Size2i sz(MAX(1, p_size.x), MAX(1, p_size.y));
+	if (!hud_viewport_rid.is_valid()) {
+		hud_viewport_rid = rs->viewport_create();
+		rs->viewport_set_disable_3d(hud_viewport_rid, true);
+		rs->viewport_set_transparent_background(hud_viewport_rid, true);
+		rs->viewport_set_frame_generation(hud_viewport_rid, false);
+		rs->viewport_set_active(hud_viewport_rid, true);
+		rs->viewport_set_update_mode(hud_viewport_rid, RSE::VIEWPORT_UPDATE_ALWAYS);
+
+		hud_canvas_rid = rs->canvas_create();
+		rs->viewport_attach_canvas(hud_viewport_rid, hud_canvas_rid);
+
+		hud_canvas_item_rid = rs->canvas_item_create();
+		rs->canvas_item_set_parent(hud_canvas_item_rid, hud_canvas_rid);
+	}
+	rs->viewport_set_size(hud_viewport_rid, sz.x, sz.y);
+}
+
+void AstraUIRoot::set_dedicated_hud_viewport(bool p_enabled) {
+	if (dedicated_hud_viewport == p_enabled) {
+		return;
+	}
+	dedicated_hud_viewport = p_enabled;
+	if (!dedicated_hud_viewport) {
+		_cleanup_hud_viewport();
+	}
+	if (root_id != 0) {
+		astra_ui_destroy_root(root_id);
+		root_id = 0;
+	}
+	if (is_inside_tree()) {
+		Size2 sz(1280.0f, 720.0f);
+		if (Viewport *vp = get_viewport()) {
+			sz = vp->get_visible_rect().size;
+		}
+		if (dedicated_hud_viewport) {
+			_ensure_hud_viewport(Size2i(static_cast<int>(sz.x), static_cast<int>(sz.y)));
+			root_id = astra_ui_create_root(hud_canvas_item_rid.get_id());
+		} else {
+			root_id = astra_ui_create_root(get_canvas_item().get_id());
+		}
+		astra_ui_root_set_viewport_size(root_id, sz.x, sz.y);
+	}
+}
+
+RID AstraUIRoot::get_hud_texture_rid() const {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs || !hud_viewport_rid.is_valid()) {
+		return RID();
+	}
+	return rs->viewport_get_texture(hud_viewport_rid);
+}
+
+int64_t AstraUIRoot::get_root_panel_id() const {
+	return root_id != 0 ? astra_ui_root_get_root_panel(root_id) : 0;
+}
+
+void AstraUIRoot::set_stylesheet(const String &p_css) {
+	if (root_id != 0) {
+		astra_ui_root_set_stylesheet(root_id, p_css.utf8().get_data());
+	}
+}
+
+void AstraUIRoot::load_stylesheet(const String &p_path) {
+	stylesheet_path = p_path;
+	if (p_path.is_empty() || !FileAccess::exists(p_path)) {
+		return;
+	}
+	stylesheet_mtime = FileAccess::get_modified_time(p_path);
+	String css = FileAccess::get_file_as_string(p_path);
+	set_stylesheet(css);
+}
+
+void AstraUIRoot::_notification(int p_what) {
+	switch (p_what) {
+		case NOTIFICATION_ENTER_TREE: {
+			Size2 sz(1280.0f, 720.0f);
+			if (Viewport *vp = get_viewport()) {
+				sz = vp->get_visible_rect().size;
+			}
+			if (root_id == 0) {
+				if (dedicated_hud_viewport) {
+					_ensure_hud_viewport(Size2i(static_cast<int>(sz.x), static_cast<int>(sz.y)));
+					root_id = astra_ui_create_root(hud_canvas_item_rid.get_id());
+				} else {
+					root_id = astra_ui_create_root(get_canvas_item().get_id());
+				}
+			}
+			astra_ui_root_set_viewport_size(root_id, sz.x, sz.y);
+		} break;
+		case NOTIFICATION_EXIT_TREE: {
+			if (root_id != 0) {
+				astra_ui_destroy_root(root_id);
+				root_id = 0;
+			}
+			_cleanup_hud_viewport();
+		} break;
+		case NOTIFICATION_PROCESS: {
+			if (root_id != 0) {
+				double dt = get_process_delta_time();
+				if (hot_reload && !stylesheet_path.is_empty()) {
+					hot_reload_accum += dt;
+					if (hot_reload_accum >= 0.25) {
+						hot_reload_accum = 0.0;
+						uint64_t mtime = FileAccess::get_modified_time(stylesheet_path);
+						if (mtime != 0 && mtime != stylesheet_mtime) {
+							stylesheet_mtime = mtime;
+							set_stylesheet(FileAccess::get_file_as_string(stylesheet_path));
+						}
+					}
+				}
+				if (Viewport *vp = get_viewport()) {
+					Size2 sz = vp->get_visible_rect().size;
+					if (dedicated_hud_viewport) {
+						_ensure_hud_viewport(Size2i(static_cast<int>(sz.x), static_cast<int>(sz.y)));
+					}
+					astra_ui_root_set_viewport_size(root_id, sz.x, sz.y);
+				}
+				astra_ui_root_step_and_render(root_id, static_cast<float>(dt));
+				if (dedicated_hud_viewport && hud_viewport_rid.is_valid()) {
+					if (RenderingServer *rs = RenderingServer::get_singleton()) {
+						RID tex = rs->viewport_get_texture(hud_viewport_rid);
+						if (tex.is_valid()) {
+							rs->canvas_item_clear(get_canvas_item());
+							Size2 sz(1280.0f, 720.0f);
+							if (Viewport *vp = get_viewport()) {
+								sz = vp->get_visible_rect().size;
+							}
+							rs->canvas_item_add_texture_rect(get_canvas_item(), Rect2(Vector2(), sz), tex);
+						}
+					}
+				}
+			}
+		} break;
+	}
+}
+
+void AstraUIRoot::input(const Ref<InputEvent> &p_event) {
+	if (root_id == 0 || p_event.is_null()) {
+		return;
+	}
+
+	Ref<InputEventMouseMotion> mm = p_event;
+	if (mm.is_valid()) {
+		Vector2 pos = mm->get_position();
+		astra_ui_root_feed_mouse_move(root_id, pos.x, pos.y, 0);
+		return;
+	}
+
+	Ref<InputEventMouseButton> mb = p_event;
+	if (mb.is_valid()) {
+		Vector2 pos = mb->get_position();
+		MouseButton btn = mb->get_button_index();
+		if (btn == MouseButton::WHEEL_UP) {
+			astra_ui_root_feed_mouse_wheel(root_id, pos.x, pos.y, 0.0f, mb->get_factor(), 0);
+		} else if (btn == MouseButton::WHEEL_DOWN) {
+			astra_ui_root_feed_mouse_wheel(root_id, pos.x, pos.y, 0.0f, -mb->get_factor(), 0);
+		} else if (btn == MouseButton::WHEEL_LEFT) {
+			astra_ui_root_feed_mouse_wheel(root_id, pos.x, pos.y, mb->get_factor(), 0.0f, 0);
+		} else if (btn == MouseButton::WHEEL_RIGHT) {
+			astra_ui_root_feed_mouse_wheel(root_id, pos.x, pos.y, -mb->get_factor(), 0.0f, 0);
+		} else {
+			astra_ui_root_feed_mouse_button(root_id, pos.x, pos.y, static_cast<int32_t>(btn), mb->is_pressed() ? 1 : 0, 0);
+		}
+		return;
+	}
+
+	Ref<InputEventKey> key = p_event;
+	if (key.is_valid()) {
+		astra_ui_root_feed_key(root_id, static_cast<int32_t>(key->get_keycode()), static_cast<uint32_t>(key->get_unicode()), key->is_pressed() ? 1 : 0, 0);
+	}
+}

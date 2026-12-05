@@ -1,0 +1,110 @@
+#pragma once
+
+#include "../astra_ui_abi.h"
+#include "../style/astra_ui_css.h"
+
+#include "core/string/ustring.h"
+#include "core/templates/hash_map.h"
+#include "core/templates/vector.h"
+
+#include <yoga/Yoga.h>
+
+struct AstraUIPanel {
+	int64_t id = 0;
+	int64_t parent_id = 0;
+	YGNodeRef yg_node = nullptr;
+
+	AstraUIStyle style{};
+	AstraUIStyle target_style{};
+	String text;
+	String tag;
+	String id_attr;
+	Vector<String> classes;
+	bool has_inline_style = false;
+	bool dirty_style = false;
+
+	Vector<int64_t> children;
+	uint64_t clip_ci_rid = 0;
+	uint64_t mat_ci_rid = 0;
+	uint64_t texture_rid_id = 0;
+	uint64_t material_rid_id = 0;
+
+	// Computed layout in root space
+	float abs_x = 0.0f;
+	float abs_y = 0.0f;
+	float width = 0.0f;
+	float height = 0.0f;
+	float content_width = 0.0f;
+	float content_height = 0.0f;
+	float scroll_x = 0.0f;
+	float scroll_y = 0.0f;
+	float scroll_vel_x = 0.0f;
+	float scroll_vel_y = 0.0f;
+
+	uint32_t state_flags = 0;
+	bool dirty_paint = true;
+};
+
+class AstraUIRootState {
+public:
+	uint64_t canvas_item_rid_id = 0;
+	YGConfigRef yg_config = nullptr;
+	int64_t root_panel_id = 0;
+	int64_t next_panel_id = 1;
+
+	float viewport_width = 1280.0f;
+	float viewport_height = 720.0f;
+
+	bool layout_dirty = true;
+	bool paint_dirty = true;
+
+	int64_t hovered_panel_id = 0;
+	int64_t active_panel_id = 0;
+	int64_t focused_panel_id = 0;
+	int64_t dragging_scroll_panel_id = 0;
+	float drag_scroll_start_y = 0.0f;
+	float drag_scroll_start_offset_y = 0.0f;
+
+	HashMap<int64_t, AstraUIPanel *> panels;
+	Vector<AstraUIEvent> event_queue;
+	AstraUIStyleSheet stylesheet;
+
+	AstraUIRootState(uint64_t p_canvas_item_rid_id);
+	~AstraUIRootState();
+
+	AstraUIPanel *get_panel(int64_t p_id) const;
+	int64_t create_panel();
+	void destroy_panel(int64_t p_id);
+	void append_child(int64_t p_parent_id, int64_t p_child_id);
+	void insert_child(int64_t p_parent_id, int64_t p_child_id, int32_t p_index);
+	void remove_child(int64_t p_parent_id, int64_t p_child_id);
+
+	void set_stylesheet(const String &p_css);
+	void set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes);
+	void set_style(int64_t p_panel_id, const AstraUIStyle &p_style);
+	void clear_inline_style(int64_t p_panel_id);
+	void set_text(int64_t p_panel_id, const String &p_text);
+	void set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id);
+	void set_material(int64_t p_panel_id, uint64_t p_material_rid_id);
+	void set_scroll(int64_t p_panel_id, float p_scroll_x, float p_scroll_y);
+
+	void step_transitions(float p_dt);
+	void step_layout();
+	int64_t hit_test(float p_x, float p_y) const;
+
+	void feed_mouse_move(float p_x, float p_y, int32_t p_modifiers);
+	void feed_mouse_button(float p_x, float p_y, int32_t p_button, bool p_pressed, int32_t p_modifiers);
+	void feed_mouse_wheel(float p_x, float p_y, float p_dx, float p_dy, int32_t p_modifiers);
+	void feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers);
+
+private:
+	void sync_yoga_style(AstraUIPanel *p_panel);
+	void compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x, float p_parent_y, float p_scroll_ox, float p_scroll_oy);
+	int64_t hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const;
+	void push_event(int32_t p_type, int64_t p_target_id, float p_x = 0.0f, float p_y = 0.0f, int32_t p_button = 0, int32_t p_keycode = 0, uint32_t p_unicode = 0, int32_t p_modifiers = 0, float p_dx = 0.0f, float p_dy = 0.0f);
+	void set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers);
+	void set_focused_panel(int64_t p_new_id);
+	void collect_focusable_panels(const AstraUIPanel *p_panel, Vector<const AstraUIPanel *> &r_out) const;
+	void move_focus_linear(int p_step);
+	void move_focus_directional(float p_dir_x, float p_dir_y);
+};

@@ -1,0 +1,11 @@
+@namespace Astra.UI.Tests
+
+<div class="badge" style="padding: 4px; background-color: #2563eb; border-radius: 4px;">
+    <label>@Label: @Value</label>
+</div>
+
+@code {
+    public string Label { get; set; } = string.Empty;
+    public int Value { get; set; }
+    protected override int BuildHash() => HashCode.Combine(Label, Value);
+}

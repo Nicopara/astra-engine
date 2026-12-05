@@ -1,0 +1,556 @@
+#include "astra_ui_css.h"
+
+#include <algorithm>
+#include <cctype>
+
+namespace {
+
+String strip_comments(const String &p_css) {
+	String out;
+	int len = p_css.length();
+	int i = 0;
+	while (i < len) {
+		if (i + 1 < len && p_css[i] == '/' && p_css[i + 1] == '*') {
+			i += 2;
+			while (i + 1 < len && !(p_css[i] == '*' && p_css[i + 1] == '/')) {
+				i++;
+			}
+			i += 2;
+		} else {
+			out += p_css[i++];
+		}
+	}
+	return out;
+}
+
+int hex_val(char32_t c) {
+	if (c >= '0' && c <= '9') return c - '0';
+	if (c >= 'a' && c <= 'f') return 10 + (c - 'a');
+	if (c >= 'A' && c <= 'F') return 10 + (c - 'A');
+	return -1;
+}
+
+String resolve_vars(const String &p_val, const HashMap<String, String> &p_vars) {
+	String v = p_val.strip_edges();
+	if (v.begins_with("var(") && v.ends_with(")")) {
+		String inner = v.substr(4, v.length() - 5).strip_edges();
+		int comma = inner.find_char(',');
+		String var_name = (comma >= 0) ? inner.substr(0, comma).strip_edges() : inner;
+		if (const HashMap<String, String>::ConstIterator it = p_vars.find(var_name)) {
+			return it->value;
+		}
+		if (comma >= 0) {
+			return inner.substr(comma + 1).strip_edges();
+		}
+	}
+	return v;
+}
+
+Vector<String> split_ws(const String &p_s) {
+	Vector<String> parts;
+	String cur;
+	for (int i = 0; i < p_s.length(); ++i) {
+		char32_t c = p_s[i];
+		if (c == ' ' || c == '\t' || c == '\n' || c == '\r') {
+			if (!cur.is_empty()) {
+				parts.push_back(cur);
+				cur = String();
+			}
+		} else {
+			cur += c;
+		}
+	}
+	if (!cur.is_empty()) {
+		parts.push_back(cur);
+	}
+	return parts;
+}
+
+bool parse_px_float(const String &p_val, float &r_px) {
+	String s = p_val.strip_edges().to_lower();
+	if (s.ends_with("px")) {
+		s = s.substr(0, s.length() - 2);
+	}
+	if (!s.is_valid_float()) {
+		return false;
+	}
+	r_px = static_cast<float>(s.to_float());
+	return true;
+}
+
+bool parse_duration_sec(const String &p_val, float &r_sec) {
+	String s = p_val.strip_edges().to_lower();
+	if (s.ends_with("ms")) {
+		s = s.substr(0, s.length() - 2);
+		if (!s.is_valid_float()) return false;
+		r_sec = static_cast<float>(s.to_float()) * 0.001f;
+		return true;
+	}
+	if (s.ends_with("s")) {
+		s = s.substr(0, s.length() - 1);
+	}
+	if (!s.is_valid_float()) return false;
+	r_sec = static_cast<float>(s.to_float());
+	return true;
+}
+
+AstraCSSRule parse_single_selector(const String &p_sel, int32_t p_order) {
+	AstraCSSRule rule;
+	rule.order = p_order;
+	String s = p_sel.strip_edges();
+	int len = s.length();
+	int i = 0;
+	while (i < len) {
+		char32_t c = s[i];
+		if (c == '.') {
+			i++;
+			int start = i;
+			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
+			String cls = s.substr(start, i - start);
+			if (!cls.is_empty()) {
+				rule.classes.push_back(cls);
+				rule.specificity += 10;
+			}
+		} else if (c == '#') {
+			i++;
+			int start = i;
+			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
+			rule.id_attr = s.substr(start, i - start);
+			rule.specificity += 100;
+		} else if (c == ':') {
+			i++;
+			int start = i;
+			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
+			String pseudo = s.substr(start, i - start).to_lower();
+			if (pseudo == "hover") {
+				rule.required_state_flags |= ASTRA_UI_STATE_HOVERED;
+				rule.specificity += 10;
+			} else if (pseudo == "active") {
+				rule.required_state_flags |= ASTRA_UI_STATE_ACTIVE;
+				rule.specificity += 10;
+			} else if (pseudo == "focus") {
+				rule.required_state_flags |= ASTRA_UI_STATE_FOCUSED;
+				rule.specificity += 10;
+			}
+		} else {
+			int start = i;
+			while (i < len && s[i] != '.' && s[i] != '#' && s[i] != ':') i++;
+			String tag = s.substr(start, i - start).to_lower();
+			if (!tag.is_empty() && tag != "*") {
+				rule.tag = tag;
+				rule.specificity += 1;
+			}
+		}
+	}
+	return rule;
+}
+
+bool rule_matches(const AstraCSSRule &p_rule, const String &p_tag, const String &p_id_attr, const Vector<String> &p_classes, uint32_t p_state_flags) {
+	if ((p_state_flags & p_rule.required_state_flags) != p_rule.required_state_flags) {
+		return false;
+	}
+	if (!p_rule.tag.is_empty() && p_rule.tag != p_tag) {
+		return false;
+	}
+	if (!p_rule.id_attr.is_empty() && p_rule.id_attr != p_id_attr) {
+		return false;
+	}
+	for (const String &req_cls : p_rule.classes) {
+		if (!p_classes.has(req_cls)) {
+			return false;
+		}
+	}
+	return true;
+}
+
+} // namespace
+
+void AstraUIStyleSheet::clear() {
+	variables.clear();
+	rules.clear();
+}
+
+void AstraUIStyleSheet::parse(const String &p_css) {
+	clear();
+	String clean = strip_comments(p_css);
+	int len = clean.length();
+	int i = 0;
+	int32_t order = 0;
+
+	while (i < len) {
+		int open = clean.find_char('{', i);
+		if (open < 0) {
+			break;
+		}
+		int close = clean.find_char('}', open + 1);
+		if (close < 0) {
+			break;
+		}
+
+		String sel_block = clean.substr(i, open - i).strip_edges();
+		String body = clean.substr(open + 1, close - open - 1);
+		i = close + 1;
+
+		Vector<AstraCSSDecl> decls;
+		Vector<String> lines = body.split(";", false);
+		for (const String &raw_decl : lines) {
+			int colon = raw_decl.find_char(':');
+			if (colon <= 0) {
+				continue;
+			}
+			String prop = raw_decl.substr(0, colon).strip_edges();
+			String val = raw_decl.substr(colon + 1).strip_edges();
+			if (prop.begins_with("--")) {
+				variables.insert(prop, val);
+			} else {
+				decls.push_back({ prop.to_lower(), val });
+			}
+		}
+
+		if (sel_block == ":root" || decls.is_empty()) {
+			continue;
+		}
+
+		Vector<String> selectors = sel_block.split(",", false);
+		for (const String &sel : selectors) {
+			AstraCSSRule rule = parse_single_selector(sel, order++);
+			rule.declarations = decls;
+			rules.push_back(rule);
+		}
+	}
+}
+
+void AstraUIStyleSheet::resolve_style(
+		const String &p_tag,
+		const String &p_id_attr,
+		const Vector<String> &p_classes,
+		uint32_t p_state_flags,
+		AstraUIStyle &r_style) const {
+	Vector<const AstraCSSRule *> matched;
+	for (int i = 0; i < rules.size(); ++i) {
+		if (rule_matches(rules[i], p_tag, p_id_attr, p_classes, p_state_flags)) {
+			matched.push_back(&rules[i]);
+		}
+	}
+	if (matched.is_empty()) {
+		return;
+	}
+	std::sort(matched.ptrw(), matched.ptrw() + matched.size(), [](const AstraCSSRule *a, const AstraCSSRule *b) {
+		if (a->specificity != b->specificity) {
+			return a->specificity < b->specificity;
+		}
+		return a->order < b->order;
+	});
+	for (const AstraCSSRule *r : matched) {
+		for (const AstraCSSDecl &d : r->declarations) {
+			apply_declaration(d.property, d.value, variables, r_style);
+		}
+	}
+}
+
+bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) {
+	String s = p_val.strip_edges().to_lower();
+	if (s == "transparent") {
+		r_color = { 0.0f, 0.0f, 0.0f, 0.0f };
+		return true;
+	}
+	if (s == "white") {
+		r_color = { 1.0f, 1.0f, 1.0f, 1.0f };
+		return true;
+	}
+	if (s == "black") {
+		r_color = { 0.0f, 0.0f, 0.0f, 1.0f };
+		return true;
+	}
+	if (s.begins_with("#")) {
+		String hex = s.substr(1);
+		if (hex.length() == 6 || hex.length() == 8) {
+			int r = hex_val(hex[0]) * 16 + hex_val(hex[1]);
+			int g = hex_val(hex[2]) * 16 + hex_val(hex[3]);
+			int b = hex_val(hex[4]) * 16 + hex_val(hex[5]);
+			int a = (hex.length() == 8) ? (hex_val(hex[6]) * 16 + hex_val(hex[7])) : 255;
+			if (r >= 0 && g >= 0 && b >= 0 && a >= 0) {
+				r_color = { r / 255.0f, g / 255.0f, b / 255.0f, a / 255.0f };
+				return true;
+			}
+		}
+		return false;
+	}
+	if ((s.begins_with("rgba(") || s.begins_with("rgb(")) && s.ends_with(")")) {
+		int open = s.find_char('(');
+		String inner = s.substr(open + 1, s.length() - open - 2);
+		Vector<String> parts = inner.split(",", false);
+		if (parts.size() >= 3) {
+			float r = static_cast<float>(parts[0].strip_edges().to_float()) / 255.0f;
+			float g = static_cast<float>(parts[1].strip_edges().to_float()) / 255.0f;
+			float b = static_cast<float>(parts[2].strip_edges().to_float()) / 255.0f;
+			float a = (parts.size() >= 4) ? static_cast<float>(parts[3].strip_edges().to_float()) : 1.0f;
+			r_color = { r, g, b, a };
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
+	String s = p_val.strip_edges().to_lower();
+	if (s == "auto") {
+		r_val = { 0.0f, ASTRA_UI_UNIT_AUTO };
+		return true;
+	}
+	if (s.ends_with("%")) {
+		String num = s.substr(0, s.length() - 1);
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_PERCENT };
+		return true;
+	}
+	float px = 0.0f;
+	if (parse_px_float(s, px)) {
+		r_val = { px, ASTRA_UI_UNIT_PX };
+		return true;
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style) {
+	String v = resolve_vars(p_val, p_vars);
+	String vl = v.to_lower();
+
+	if (p_prop == "display") {
+		r_style.display = (vl == "none") ? ASTRA_UI_DISPLAY_NONE : ASTRA_UI_DISPLAY_FLEX;
+		return true;
+	}
+	if (p_prop == "position") {
+		r_style.position_type = (vl == "absolute") ? ASTRA_UI_POSITION_ABSOLUTE : ASTRA_UI_POSITION_RELATIVE;
+		return true;
+	}
+	if (p_prop == "flex-direction") {
+		if (vl == "row") r_style.flex_direction = ASTRA_UI_FLEX_ROW;
+		else if (vl == "column") r_style.flex_direction = ASTRA_UI_FLEX_COLUMN;
+		else if (vl == "row-reverse") r_style.flex_direction = ASTRA_UI_FLEX_ROW_REVERSE;
+		else if (vl == "column-reverse") r_style.flex_direction = ASTRA_UI_FLEX_COLUMN_REVERSE;
+		return true;
+	}
+	if (p_prop == "flex-wrap") {
+		if (vl == "wrap") r_style.flex_wrap = ASTRA_UI_WRAP_WRAP;
+		else if (vl == "wrap-reverse") r_style.flex_wrap = ASTRA_UI_WRAP_WRAP_REVERSE;
+		else r_style.flex_wrap = ASTRA_UI_WRAP_NONE;
+		return true;
+	}
+	if (p_prop == "justify-content") {
+		if (vl == "center") r_style.justify_content = ASTRA_UI_JUSTIFY_CENTER;
+		else if (vl == "flex-end" || vl == "end") r_style.justify_content = ASTRA_UI_JUSTIFY_FLEX_END;
+		else if (vl == "space-between") r_style.justify_content = ASTRA_UI_JUSTIFY_SPACE_BETWEEN;
+		else if (vl == "space-around") r_style.justify_content = ASTRA_UI_JUSTIFY_SPACE_AROUND;
+		else if (vl == "space-evenly") r_style.justify_content = ASTRA_UI_JUSTIFY_SPACE_EVENLY;
+		else r_style.justify_content = ASTRA_UI_JUSTIFY_FLEX_START;
+		return true;
+	}
+	if (p_prop == "align-items") {
+		if (vl == "center") r_style.align_items = ASTRA_UI_ALIGN_CENTER;
+		else if (vl == "flex-start" || vl == "start") r_style.align_items = ASTRA_UI_ALIGN_FLEX_START;
+		else if (vl == "flex-end" || vl == "end") r_style.align_items = ASTRA_UI_ALIGN_FLEX_END;
+		else r_style.align_items = ASTRA_UI_ALIGN_STRETCH;
+		return true;
+	}
+	if (p_prop == "flex-grow") {
+		r_style.flex_grow = static_cast<float>(vl.to_float());
+		return true;
+	}
+	if (p_prop == "flex-shrink") {
+		r_style.flex_shrink = static_cast<float>(vl.to_float());
+		return true;
+	}
+	if (p_prop == "flex-basis") return parse_value(v, r_style.flex_basis);
+	if (p_prop == "aspect-ratio") {
+		r_style.aspect_ratio = static_cast<float>(vl.to_float());
+		return true;
+	}
+	if (p_prop == "align-self") {
+		if (vl == "center") r_style.align_self = ASTRA_UI_ALIGN_CENTER;
+		else if (vl == "flex-start" || vl == "start") r_style.align_self = ASTRA_UI_ALIGN_FLEX_START;
+		else if (vl == "flex-end" || vl == "end") r_style.align_self = ASTRA_UI_ALIGN_FLEX_END;
+		else if (vl == "stretch") r_style.align_self = ASTRA_UI_ALIGN_STRETCH;
+		else r_style.align_self = ASTRA_UI_ALIGN_AUTO;
+		return true;
+	}
+	if (p_prop == "width") return parse_value(v, r_style.width);
+	if (p_prop == "height") return parse_value(v, r_style.height);
+	if (p_prop == "min-width") return parse_value(v, r_style.min_width);
+	if (p_prop == "min-height") return parse_value(v, r_style.min_height);
+	if (p_prop == "max-width") return parse_value(v, r_style.max_width);
+	if (p_prop == "max-height") return parse_value(v, r_style.max_height);
+	if (p_prop == "left") return parse_value(v, r_style.left);
+	if (p_prop == "top") return parse_value(v, r_style.top);
+	if (p_prop == "right") return parse_value(v, r_style.right);
+	if (p_prop == "bottom") return parse_value(v, r_style.bottom);
+
+	if (p_prop == "gap") {
+		float g = 0.0f;
+		if (parse_px_float(v, g)) {
+			r_style.gap_row = g;
+			r_style.gap_column = g;
+			return true;
+		}
+	}
+	if (p_prop == "row-gap") return parse_px_float(v, r_style.gap_row);
+	if (p_prop == "column-gap") return parse_px_float(v, r_style.gap_column);
+
+	if (p_prop == "padding" || p_prop == "margin") {
+		Vector<String> parts = split_ws(v);
+		AstraUIValue vals[4];
+		if (parts.size() == 1 && parse_value(parts[0], vals[0])) {
+			vals[1] = vals[2] = vals[3] = vals[0];
+		} else if (parts.size() == 2 && parse_value(parts[0], vals[1]) && parse_value(parts[1], vals[0])) {
+			vals[2] = vals[0];
+			vals[3] = vals[1];
+		} else if (parts.size() == 4 && parse_value(parts[0], vals[1]) && parse_value(parts[1], vals[2]) && parse_value(parts[2], vals[3]) && parse_value(parts[3], vals[0])) {
+			// CSS order: top right bottom left -> our order: left top right bottom
+		} else {
+			return false;
+		}
+		AstraUIValue *dst = (p_prop == "padding") ? r_style.padding : r_style.margin;
+		for (int i = 0; i < 4; ++i) dst[i] = vals[i];
+		return true;
+	}
+
+	if (p_prop == "padding-left") return parse_value(v, r_style.padding[0]);
+	if (p_prop == "padding-top") return parse_value(v, r_style.padding[1]);
+	if (p_prop == "padding-right") return parse_value(v, r_style.padding[2]);
+	if (p_prop == "padding-bottom") return parse_value(v, r_style.padding[3]);
+	if (p_prop == "margin-left") return parse_value(v, r_style.margin[0]);
+	if (p_prop == "margin-top") return parse_value(v, r_style.margin[1]);
+	if (p_prop == "margin-right") return parse_value(v, r_style.margin[2]);
+	if (p_prop == "margin-bottom") return parse_value(v, r_style.margin[3]);
+
+	if (p_prop == "background-color" || p_prop == "background") {
+		if (vl.begins_with("linear-gradient(") && vl.ends_with(")")) {
+			String inner = v.substr(16, v.length() - 17);
+			// Split top-level commas (ignoring commas inside rgba(...))
+			Vector<String> stops;
+			String cur;
+			int paren = 0;
+			for (int i = 0; i < inner.length(); ++i) {
+				char32_t c = inner[i];
+				if (c == '(') paren++;
+				else if (c == ')') paren = std::max(0, paren - 1);
+				if (c == ',' && paren == 0) {
+					stops.push_back(cur.strip_edges());
+					cur = String();
+				} else {
+					cur += c;
+				}
+			}
+			if (!cur.is_empty()) stops.push_back(cur.strip_edges());
+			int color_idx = 0;
+			float angle = 180.0f;
+			if (!stops.is_empty() && stops[0].to_lower().ends_with("deg")) {
+				angle = static_cast<float>(stops[0].substr(0, stops[0].length() - 3).to_float());
+				color_idx = 1;
+			} else if (!stops.is_empty() && stops[0].to_lower().begins_with("to ")) {
+				String dir = stops[0].to_lower();
+				if (dir.contains("right")) angle = 90.0f;
+				else if (dir.contains("left")) angle = 270.0f;
+				else if (dir.contains("top")) angle = 0.0f;
+				else angle = 180.0f;
+				color_idx = 1;
+			}
+			if (color_idx + 1 < stops.size() &&
+					parse_color(resolve_vars(stops[color_idx], p_vars), r_style.background_color) &&
+					parse_color(resolve_vars(stops[color_idx + 1], p_vars), r_style.background_color_end)) {
+				r_style.background_gradient_angle = angle;
+				r_style.has_gradient = 1;
+				return true;
+			}
+		}
+		r_style.has_gradient = 0;
+		return parse_color(v, r_style.background_color);
+	}
+	if (p_prop == "border-color") return parse_color(v, r_style.border_color);
+	if (p_prop == "color") return parse_color(v, r_style.text_color);
+
+	if (p_prop == "border-width") {
+		float bw = 0.0f;
+		if (parse_px_float(v, bw)) {
+			for (int i = 0; i < 4; ++i) r_style.border_width[i] = bw;
+			return true;
+		}
+	}
+	if (p_prop == "border-radius") {
+		float br = 0.0f;
+		if (parse_px_float(v, br)) {
+			for (int i = 0; i < 4; ++i) r_style.border_radius[i] = br;
+			return true;
+		}
+	}
+	if (p_prop == "opacity") {
+		r_style.opacity = static_cast<float>(vl.to_float());
+		return true;
+	}
+	if (p_prop == "z-index") {
+		r_style.z_index = vl.to_int();
+		return true;
+	}
+	if (p_prop == "overflow") {
+		if (vl == "hidden") r_style.overflow = ASTRA_UI_OVERFLOW_HIDDEN;
+		else if (vl == "scroll" || vl == "auto") r_style.overflow = ASTRA_UI_OVERFLOW_SCROLL;
+		else r_style.overflow = ASTRA_UI_OVERFLOW_VISIBLE;
+		return true;
+	}
+	if (p_prop == "pointer-events") {
+		r_style.pointer_events = (vl == "none") ? ASTRA_UI_POINTER_NONE : ASTRA_UI_POINTER_AUTO;
+		return true;
+	}
+	if (p_prop == "focusable") {
+		r_style.focusable = (vl == "true" || vl == "1") ? 1 : 0;
+		return true;
+	}
+	if (p_prop == "font-size") return parse_px_float(v, r_style.font_size);
+	if (p_prop == "text-align") {
+		if (vl == "center") r_style.text_align = ASTRA_UI_TEXT_CENTER;
+		else if (vl == "right") r_style.text_align = ASTRA_UI_TEXT_RIGHT;
+		else r_style.text_align = ASTRA_UI_TEXT_LEFT;
+		return true;
+	}
+	if (p_prop == "white-space") {
+		r_style.white_space_nowrap = (vl == "nowrap") ? 1 : 0;
+		return true;
+	}
+	if (p_prop == "transition" || p_prop == "transition-duration") {
+		Vector<String> parts = split_ws(v);
+		for (const String &p : parts) {
+			float sec = 0.0f;
+			if (parse_duration_sec(p, sec)) {
+				r_style.transition_duration = sec;
+				return true;
+			}
+		}
+	}
+	if (p_prop == "box-shadow") {
+		Vector<String> parts = split_ws(v);
+		if (parts.size() >= 4) {
+			parse_px_float(parts[0], r_style.shadow_offset_x);
+			parse_px_float(parts[1], r_style.shadow_offset_y);
+			parse_px_float(parts[2], r_style.shadow_blur);
+			parse_color(parts[3], r_style.shadow_color);
+			return true;
+		}
+	}
+	if (p_prop == "transform") {
+		if (vl.begins_with("scale(") && vl.ends_with(")")) {
+			String inner = vl.substr(6, vl.length() - 7).strip_edges();
+			r_style.transform_scale = static_cast<float>(inner.to_float());
+			return true;
+		}
+		if (vl.begins_with("translate(") && vl.ends_with(")")) {
+			String inner = vl.substr(10, vl.length() - 11);
+			Vector<String> xy = inner.split(",", false);
+			if (xy.size() >= 2) {
+				parse_px_float(xy[0], r_style.transform_x);
+				parse_px_float(xy[1], r_style.transform_y);
+				return true;
+			}
+		}
+	}
+	return false;
+}

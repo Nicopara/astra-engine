@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+
+namespace Astra.UI;
+
+public sealed class UIRoot : IDisposable
+{
+    private readonly long _nativeRootId;
+    private readonly bool _ownsNativeRoot;
+    private readonly Dictionary<long, UIPanel> _panelMap = new();
+    private readonly List<UIComponent> _components = new();
+    private readonly UIEventNative[] _eventBuffer = new UIEventNative[128];
+    private bool _disposed;
+
+    public long NativeRootId => _nativeRootId;
+    public UIPanel RootPanel { get; }
+
+    public UIRoot(long existingNativeRootId, bool ownsNativeRoot = false)
+    {
+        _nativeRootId = existingNativeRootId;
+        _ownsNativeRoot = ownsNativeRoot;
+        long rootPanelId = 0;
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                rootPanelId = AstraUINativeAbi.RootGetRootPanelFn(_nativeRootId);
+            }
+        }
+        RootPanel = new UIPanel(this, rootPanelId);
+        _panelMap[rootPanelId] = RootPanel;
+    }
+
+    public static UIRoot CreateHeadless(float width = 1280f, float height = 720f)
+    {
+        long id = 0;
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                id = AstraUINativeAbi.CreateRootFn(0);
+                AstraUINativeAbi.RootSetViewportSizeFn(id, width, height);
+            }
+        }
+        return new UIRoot(id, ownsNativeRoot: true);
+    }
+
+    public void SetStylesheet(string css)
+    {
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable)
+            {
+                return;
+            }
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes((css ?? string.Empty) + "\0");
+            fixed (byte* ptr = bytes)
+            {
+                AstraUINativeAbi.RootSetStylesheetFn(_nativeRootId, ptr);
+            }
+        }
+    }
+
+    public UIPanel CreatePanel()
+    {
+        long id = 0;
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                id = AstraUINativeAbi.CreatePanelFn(_nativeRootId);
+            }
+        }
+        var panel = new UIPanel(this, id);
+        _panelMap[id] = panel;
+        return panel;
+    }
+
+    public void RegisterComponent(UIComponent component)
+    {
+        if (!_components.Contains(component))
+        {
+            _components.Add(component);
+        }
+    }
+
+    internal void UnregisterPanel(UIPanel panel)
+    {
+        _panelMap.Remove(panel.NativeId);
+    }
+
+    public void FeedMouseMove(float x, float y, int modifiers = 0)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                AstraUINativeAbi.FeedMouseMoveFn(_nativeRootId, x, y, modifiers);
+            }
+        }
+    }
+
+    public void FeedMouseButton(float x, float y, int button, bool pressed, int modifiers = 0)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable)
+            {
+                AstraUINativeAbi.FeedMouseButtonFn(_nativeRootId, x, y, button, pressed ? 1 : 0, modifiers);
+            }
+        }
+    }
+
+    public void FeedPointerUV(float u, float v, float viewportWidth, float viewportHeight, int button = 0, bool pressed = false, bool hasButtonEvent = false)
+    {
+        float x = Math.Clamp(u, 0f, 1f) * viewportWidth;
+        float y = Math.Clamp(v, 0f, 1f) * viewportHeight;
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable)
+            {
+                return;
+            }
+            AstraUINativeAbi.FeedMouseMoveFn(_nativeRootId, x, y, 0);
+            if (hasButtonEvent)
+            {
+                AstraUINativeAbi.FeedMouseButtonFn(_nativeRootId, x, y, button, pressed ? 1 : 0, 0);
+            }
+        }
+    }
+
+    public void Tick(float dt)
+    {
+        for (int i = 0; i < _components.Count; i++)
+        {
+            _components[i].UpdateIfDirty();
+        }
+
+        foreach (UIPanel panel in _panelMap.Values)
+        {
+            panel.FlushStyle();
+        }
+
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable)
+            {
+                return;
+            }
+            AstraUINativeAbi.RootStepAndRenderFn(_nativeRootId, dt);
+
+            fixed (UIEventNative* buf = _eventBuffer)
+            {
+                int count;
+                while ((count = AstraUINativeAbi.PollEventsFn(_nativeRootId, buf, _eventBuffer.Length)) > 0)
+                {
+                    for (int i = 0; i < count; i++)
+                    {
+                        DispatchWithBubbling(_eventBuffer[i]);
+                    }
+                }
+            }
+        }
+    }
+
+    private void DispatchWithBubbling(in UIEventNative ev)
+    {
+        if (!_panelMap.TryGetValue(ev.TargetPanelId, out UIPanel? current))
+        {
+            return;
+        }
+        bool bubble = (UIEventType)ev.Type is UIEventType.Click or UIEventType.PointerDown or UIEventType.PointerUp or UIEventType.KeyDown or UIEventType.KeyUp;
+        while (current != null)
+        {
+            current.DispatchEvent(ev);
+            if (!bubble)
+            {
+                break;
+            }
+            current = current.Parent;
+        }
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+        _disposed = true;
+        _panelMap.Clear();
+        _components.Clear();
+        unsafe
+        {
+            if (_ownsNativeRoot && AstraUINativeAbi.IsAvailable)
+            {
+                AstraUINativeAbi.DestroyRootFn(_nativeRootId);
+            }
+        }
+    }
+}

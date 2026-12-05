@@ -1,0 +1,38 @@
+#!/usr/bin/env python
+import glob
+import os
+
+Import("env")
+Import("env_modules")
+
+env_astra_ui = env_modules.Clone()
+
+yoga_dir = "#thirdparty/yoga"
+env_astra_ui.Prepend(CPPPATH=[yoga_dir, "."])
+
+# Build Yoga C++20 core in an isolated environment; its public API (yoga/Yoga.h) is pure C.
+env_yoga = env_astra_ui.Clone()
+if env.msvc:
+    env_yoga["CXXFLAGS"] = [f for f in env_yoga["CXXFLAGS"] if f != "/std:c++17"]
+    env_yoga.Append(CXXFLAGS=["/std:c++20", "/EHsc"])
+else:
+    env_yoga["CXXFLAGS"] = [f for f in env_yoga["CXXFLAGS"] if f != "-std=c++17"]
+    env_yoga.Append(CXXFLAGS=["-std=c++20"])
+
+yoga_sources = []
+for root, _dirs, files in os.walk(Dir(yoga_dir + "/yoga").abspath):
+    for f in files:
+        if f.endswith(".cpp"):
+            yoga_sources.append(os.path.join(root, f))
+
+env_yoga.add_source_files(env.modules_sources, yoga_sources)
+
+ui_sources = [
+    "register_types.cpp",
+    "astra_ui_abi.cpp",
+    "core/astra_ui_panel.cpp",
+    "style/astra_ui_css.cpp",
+    "render/astra_ui_renderer.cpp",
+    "nodes/astra_ui_root.cpp",
+]
+env_astra_ui.add_source_files(env.modules_sources, ui_sources)

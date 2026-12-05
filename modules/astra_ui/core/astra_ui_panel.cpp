@@ -1,0 +1,852 @@
+#include "astra_ui_panel.h"
+
+#include "scene/resources/font.h"
+#include "scene/theme/theme_db.h"
+#include "servers/rendering/rendering_server.h"
+
+#include <algorithm>
+#include <cmath>
+
+namespace {
+
+YGEdge edge_from_index(int i) {
+	switch (i) {
+		case 0:
+			return YGEdgeLeft;
+		case 1:
+			return YGEdgeTop;
+		case 2:
+			return YGEdgeRight;
+		default:
+			return YGEdgeBottom;
+	}
+}
+
+void apply_dim(YGNodeRef node, void (*set_px)(YGNodeRef, float), void (*set_pct)(YGNodeRef, float), void (*set_auto)(YGNodeRef), const AstraUIValue &v) {
+	switch (v.unit) {
+		case ASTRA_UI_UNIT_PX:
+			set_px(node, v.value);
+			break;
+		case ASTRA_UI_UNIT_PERCENT:
+			set_pct(node, v.value);
+			break;
+		case ASTRA_UI_UNIT_AUTO:
+			if (set_auto) {
+				set_auto(node);
+			} else {
+				set_px(node, YGUndefined);
+			}
+			break;
+		default:
+			set_px(node, YGUndefined);
+			break;
+	}
+}
+
+void apply_edge_dim(YGNodeRef node, YGEdge edge, void (*set_px)(YGNodeRef, YGEdge, float), void (*set_pct)(YGNodeRef, YGEdge, float), void (*set_auto)(YGNodeRef, YGEdge), const AstraUIValue &v) {
+	switch (v.unit) {
+		case ASTRA_UI_UNIT_PX:
+			set_px(node, edge, v.value);
+			break;
+		case ASTRA_UI_UNIT_PERCENT:
+			set_pct(node, edge, v.value);
+			break;
+		case ASTRA_UI_UNIT_AUTO:
+			if (set_auto) {
+				set_auto(node, edge);
+			} else {
+				set_px(node, edge, YGUndefined);
+			}
+			break;
+		default:
+			set_px(node, edge, YGUndefined);
+			break;
+	}
+}
+
+YGSize measure_panel_text(YGNodeConstRef p_node, float p_width, YGMeasureMode p_width_mode, float p_height, YGMeasureMode p_height_mode) {
+	const AstraUIPanel *panel = static_cast<const AstraUIPanel *>(YGNodeGetContext(p_node));
+	if (!panel || panel->text.is_empty()) {
+		return YGSize{ 0.0f, 0.0f };
+	}
+
+	Ref<Font> font;
+	if (ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+		font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+	}
+
+	int font_size = static_cast<int>(panel->style.font_size > 1.0f ? panel->style.font_size : 16.0f);
+	float max_w = -1.0f;
+	if (!panel->style.white_space_nowrap && p_width_mode != YGMeasureModeUndefined && !std::isnan(p_width)) {
+		max_w = p_width;
+	}
+
+	Size2 measured;
+	if (font.is_valid()) {
+		if (max_w > 0.0f) {
+			measured = font->get_multiline_string_size(panel->text, HORIZONTAL_ALIGNMENT_LEFT, max_w, font_size);
+		} else {
+			measured = font->get_string_size(panel->text, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size);
+		}
+	} else {
+		// Headless / no-theme fallback for unit tests
+		float char_w = font_size * 0.55f;
+		float line_h = font_size * 1.25f;
+		measured = Size2(panel->text.length() * char_w, line_h);
+	}
+
+	float out_w = (p_width_mode == YGMeasureModeExactly) ? p_width : std::ceil(measured.x);
+	float out_h = (p_height_mode == YGMeasureModeExactly) ? p_height : std::ceil(measured.y);
+	return YGSize{ out_w, out_h };
+}
+
+} // namespace
+
+AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
+		canvas_item_rid_id(p_canvas_item_rid_id) {
+	yg_config = YGConfigNew();
+	YGConfigSetPointScaleFactor(yg_config, 1.0f);
+	YGConfigSetUseWebDefaults(yg_config, true);
+
+	root_panel_id = create_panel();
+	AstraUIPanel *root = get_panel(root_panel_id);
+	if (root) {
+		astra_ui_style_default(&root->style);
+		root->style.width = { viewport_width, ASTRA_UI_UNIT_PX };
+		root->style.height = { viewport_height, ASTRA_UI_UNIT_PX };
+		root->style.flex_direction = ASTRA_UI_FLEX_COLUMN;
+		sync_yoga_style(root);
+	}
+}
+
+AstraUIRootState::~AstraUIRootState() {
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			if (kv.value->clip_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->clip_ci_rid));
+			}
+			if (kv.value->mat_ci_rid != 0 && RenderingServer::get_singleton()) {
+				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->mat_ci_rid));
+			}
+			if (kv.value->yg_node) {
+				YGNodeFree(kv.value->yg_node);
+			}
+			memdelete(kv.value);
+		}
+	}
+	panels.clear();
+	if (yg_config) {
+		YGConfigFree(yg_config);
+		yg_config = nullptr;
+	}
+}
+
+AstraUIPanel *AstraUIRootState::get_panel(int64_t p_id) const {
+	const HashMap<int64_t, AstraUIPanel *>::ConstIterator it = panels.find(p_id);
+	return it ? it->value : nullptr;
+}
+
+int64_t AstraUIRootState::create_panel() {
+	AstraUIPanel *panel = memnew(AstraUIPanel);
+	panel->id = next_panel_id++;
+	panel->yg_node = YGNodeNewWithConfig(yg_config);
+	YGNodeSetContext(panel->yg_node, panel);
+	astra_ui_style_default(&panel->style);
+	sync_yoga_style(panel);
+	panels.insert(panel->id, panel);
+	layout_dirty = true;
+	paint_dirty = true;
+	return panel->id;
+}
+
+void AstraUIRootState::destroy_panel(int64_t p_id) {
+	if (p_id == root_panel_id) {
+		return;
+	}
+	AstraUIPanel *panel = get_panel(p_id);
+	if (!panel) {
+		return;
+	}
+
+	if (panel->parent_id != 0) {
+		remove_child(panel->parent_id, p_id);
+	}
+
+	Vector<int64_t> children_copy = panel->children;
+	for (int64_t child_id : children_copy) {
+		destroy_panel(child_id);
+	}
+
+	if (hovered_panel_id == p_id) {
+		hovered_panel_id = 0;
+	}
+	if (active_panel_id == p_id) {
+		active_panel_id = 0;
+	}
+	if (focused_panel_id == p_id) {
+		focused_panel_id = 0;
+	}
+
+	if (panel->clip_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->clip_ci_rid));
+		panel->clip_ci_rid = 0;
+	}
+	if (panel->mat_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->mat_ci_rid));
+		panel->mat_ci_rid = 0;
+	}
+	if (panel->yg_node) {
+		YGNodeFree(panel->yg_node);
+	}
+	panels.erase(p_id);
+	memdelete(panel);
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::append_child(int64_t p_parent_id, int64_t p_child_id) {
+	AstraUIPanel *parent = get_panel(p_parent_id);
+	insert_child(p_parent_id, p_child_id, parent ? static_cast<int32_t>(parent->children.size()) : 0);
+}
+
+void AstraUIRootState::insert_child(int64_t p_parent_id, int64_t p_child_id, int32_t p_index) {
+	AstraUIPanel *parent = get_panel(p_parent_id);
+	AstraUIPanel *child = get_panel(p_child_id);
+	if (!parent || !child || p_parent_id == p_child_id) {
+		return;
+	}
+
+	if (child->parent_id != 0) {
+		remove_child(child->parent_id, p_child_id);
+	}
+
+	int32_t idx = std::clamp(p_index, int32_t(0), static_cast<int32_t>(parent->children.size()));
+	parent->children.insert(idx, p_child_id);
+	child->parent_id = p_parent_id;
+
+	if (YGNodeHasMeasureFunc(parent->yg_node)) {
+		YGNodeSetMeasureFunc(parent->yg_node, nullptr);
+	}
+	YGNodeInsertChild(parent->yg_node, child->yg_node, static_cast<size_t>(idx));
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
+	AstraUIPanel *parent = get_panel(p_parent_id);
+	AstraUIPanel *child = get_panel(p_child_id);
+	if (!parent || !child || child->parent_id != p_parent_id) {
+		return;
+	}
+
+	int64_t pos = parent->children.find(p_child_id);
+	if (pos >= 0) {
+		parent->children.remove_at(pos);
+	}
+	child->parent_id = 0;
+	YGNodeRemoveChild(parent->yg_node, child->yg_node);
+
+	if (parent->children.is_empty() && !parent->text.is_empty()) {
+		YGNodeSetMeasureFunc(parent->yg_node, measure_panel_text);
+	}
+
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_stylesheet(const String &p_css) {
+	stylesheet.parse(p_css);
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value && !kv.value->has_inline_style && kv.key != root_panel_id) {
+			kv.value->dirty_style = true;
+		}
+	}
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel) {
+		return;
+	}
+	panel->tag = p_tag.to_lower();
+	panel->id_attr = p_id_attr;
+	panel->classes.clear();
+	for (const String &cls : p_classes.split(" ", false)) {
+		panel->classes.push_back(cls);
+	}
+	if (!panel->has_inline_style) {
+		panel->dirty_style = true;
+	}
+}
+
+void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel) {
+		return;
+	}
+	panel->has_inline_style = true;
+	panel->dirty_style = false;
+	panel->style = p_style;
+	panel->target_style = p_style;
+	sync_yoga_style(panel);
+	panel->dirty_paint = true;
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::clear_inline_style(int64_t p_panel_id) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel) {
+		return;
+	}
+	panel->has_inline_style = false;
+	panel->dirty_style = true;
+}
+
+void AstraUIRootState::step_transitions(float p_dt) {
+	auto lerp_f = [](float a, float b, float t) { return a + (b - a) * t; };
+	auto lerp_c = [&](const AstraUIColor &a, const AstraUIColor &b, float t, bool &r_changed) {
+		if (std::abs(a.r - b.r) < 0.002f && std::abs(a.g - b.g) < 0.002f && std::abs(a.b - b.b) < 0.002f && std::abs(a.a - b.a) < 0.002f) {
+			return b;
+		}
+		r_changed = true;
+		return AstraUIColor{ lerp_f(a.r, b.r, t), lerp_f(a.g, b.g, t), lerp_f(a.b, b.b, t), lerp_f(a.a, b.a, t) };
+	};
+
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		AstraUIPanel *p = kv.value;
+		if (!p || kv.key == root_panel_id) {
+			continue;
+		}
+		if (p->dirty_style && !p->has_inline_style) {
+			p->dirty_style = false;
+			AstraUIStyle resolved{};
+			astra_ui_style_default(&resolved);
+			stylesheet.resolve_style(p->tag, p->id_attr, p->classes, p->state_flags, resolved);
+			p->target_style = resolved;
+			if (resolved.transition_duration <= 0.001f) {
+				p->style = resolved;
+			} else {
+				// Apply non-interpolated layout/structural properties immediately
+				AstraUIStyle cur = p->style;
+				AstraUIColor prev_bg = cur.background_color;
+				AstraUIColor prev_bc = cur.border_color;
+				AstraUIColor prev_tc = cur.text_color;
+				float prev_op = cur.opacity;
+				float prev_tx = cur.transform_x;
+				float prev_ty = cur.transform_y;
+				float prev_ts = cur.transform_scale;
+				p->style = resolved;
+				p->style.background_color = prev_bg;
+				p->style.border_color = prev_bc;
+				p->style.text_color = prev_tc;
+				p->style.opacity = prev_op;
+				p->style.transform_x = prev_tx;
+				p->style.transform_y = prev_ty;
+				p->style.transform_scale = prev_ts;
+			}
+			sync_yoga_style(p);
+			layout_dirty = true;
+			paint_dirty = true;
+		}
+
+		if (p->target_style.transition_duration > 0.001f && p_dt > 0.0f) {
+			float t = std::clamp(p_dt / p->target_style.transition_duration, 0.0f, 1.0f);
+			bool changed = false;
+			p->style.background_color = lerp_c(p->style.background_color, p->target_style.background_color, t, changed);
+			p->style.border_color = lerp_c(p->style.border_color, p->target_style.border_color, t, changed);
+			p->style.text_color = lerp_c(p->style.text_color, p->target_style.text_color, t, changed);
+			if (std::abs(p->style.opacity - p->target_style.opacity) > 0.002f) {
+				p->style.opacity = lerp_f(p->style.opacity, p->target_style.opacity, t);
+				changed = true;
+			} else {
+				p->style.opacity = p->target_style.opacity;
+			}
+			if (std::abs(p->style.transform_scale - p->target_style.transform_scale) > 0.002f) {
+				p->style.transform_scale = lerp_f(p->style.transform_scale, p->target_style.transform_scale, t);
+				changed = true;
+			} else {
+				p->style.transform_scale = p->target_style.transform_scale;
+			}
+			if (std::abs(p->style.transform_x - p->target_style.transform_x) > 0.05f || std::abs(p->style.transform_y - p->target_style.transform_y) > 0.05f) {
+				p->style.transform_x = lerp_f(p->style.transform_x, p->target_style.transform_x, t);
+				p->style.transform_y = lerp_f(p->style.transform_y, p->target_style.transform_y, t);
+				changed = true;
+			} else {
+				p->style.transform_x = p->target_style.transform_x;
+				p->style.transform_y = p->target_style.transform_y;
+			}
+			if (changed) {
+				paint_dirty = true;
+			}
+		}
+
+		// Smooth scroll inertia decay
+		if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && (std::abs(p->scroll_vel_x) > 0.5f || std::abs(p->scroll_vel_y) > 0.5f) && p_dt > 0.0f) {
+			set_scroll(p->id, p->scroll_x + p->scroll_vel_x * p_dt, p->scroll_y + p->scroll_vel_y * p_dt);
+			float damping = std::exp(-10.0f * p_dt);
+			p->scroll_vel_x *= damping;
+			p->scroll_vel_y *= damping;
+			if (std::abs(p->scroll_vel_x) <= 0.5f) p->scroll_vel_x = 0.0f;
+			if (std::abs(p->scroll_vel_y) <= 0.5f) p->scroll_vel_y = 0.0f;
+		}
+	}
+}
+
+void AstraUIRootState::set_text(int64_t p_panel_id, const String &p_text) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel || panel->text == p_text) {
+		return;
+	}
+	panel->text = p_text;
+	if (panel->children.is_empty() && !panel->text.is_empty()) {
+		YGNodeSetMeasureFunc(panel->yg_node, measure_panel_text);
+		YGNodeMarkDirty(panel->yg_node);
+	} else if (panel->text.is_empty() && YGNodeHasMeasureFunc(panel->yg_node)) {
+		YGNodeSetMeasureFunc(panel->yg_node, nullptr);
+	}
+	panel->dirty_paint = true;
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel || panel->texture_rid_id == p_texture_rid_id) {
+		return;
+	}
+	panel->texture_rid_id = p_texture_rid_id;
+	panel->dirty_paint = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel || panel->material_rid_id == p_material_rid_id) {
+		return;
+	}
+	panel->material_rid_id = p_material_rid_id;
+	panel->dirty_paint = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::set_scroll(int64_t p_panel_id, float p_scroll_x, float p_scroll_y) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel) {
+		return;
+	}
+	float max_sx = std::max(0.0f, panel->content_width - panel->width);
+	float max_sy = std::max(0.0f, panel->content_height - panel->height);
+	panel->scroll_x = std::clamp(p_scroll_x, 0.0f, max_sx);
+	panel->scroll_y = std::clamp(p_scroll_y, 0.0f, max_sy);
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::sync_yoga_style(AstraUIPanel *p_panel) {
+	YGNodeRef n = p_panel->yg_node;
+	const AstraUIStyle &s = p_panel->style;
+
+	YGNodeStyleSetDisplay(n, s.display == ASTRA_UI_DISPLAY_NONE ? YGDisplayNone : YGDisplayFlex);
+	YGNodeStyleSetPositionType(n, s.position_type == ASTRA_UI_POSITION_ABSOLUTE ? YGPositionTypeAbsolute : YGPositionTypeRelative);
+	YGNodeStyleSetFlexDirection(n, static_cast<YGFlexDirection>(s.flex_direction));
+	YGNodeStyleSetFlexWrap(n, static_cast<YGWrap>(s.flex_wrap));
+	YGNodeStyleSetJustifyContent(n, static_cast<YGJustify>(s.justify_content));
+	YGNodeStyleSetAlignItems(n, static_cast<YGAlign>(s.align_items));
+	YGNodeStyleSetAlignSelf(n, static_cast<YGAlign>(s.align_self));
+	YGNodeStyleSetAlignContent(n, static_cast<YGAlign>(s.align_content));
+
+	YGNodeStyleSetFlexGrow(n, s.flex_grow);
+	YGNodeStyleSetFlexShrink(n, s.flex_shrink);
+	apply_dim(n, YGNodeStyleSetFlexBasis, YGNodeStyleSetFlexBasisPercent, YGNodeStyleSetFlexBasisAuto, s.flex_basis);
+
+	apply_dim(n, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent, YGNodeStyleSetWidthAuto, s.width);
+	apply_dim(n, YGNodeStyleSetHeight, YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto, s.height);
+	apply_dim(n, YGNodeStyleSetMinWidth, YGNodeStyleSetMinWidthPercent, nullptr, s.min_width);
+	apply_dim(n, YGNodeStyleSetMinHeight, YGNodeStyleSetMinHeightPercent, nullptr, s.min_height);
+	apply_dim(n, YGNodeStyleSetMaxWidth, YGNodeStyleSetMaxWidthPercent, nullptr, s.max_width);
+	apply_dim(n, YGNodeStyleSetMaxHeight, YGNodeStyleSetMaxHeightPercent, nullptr, s.max_height);
+
+	apply_edge_dim(n, YGEdgeLeft, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.left);
+	apply_edge_dim(n, YGEdgeTop, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.top);
+	apply_edge_dim(n, YGEdgeRight, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.right);
+	apply_edge_dim(n, YGEdgeBottom, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.bottom);
+
+	for (int i = 0; i < 4; ++i) {
+		YGEdge e = edge_from_index(i);
+		apply_edge_dim(n, e, YGNodeStyleSetMargin, YGNodeStyleSetMarginPercent, YGNodeStyleSetMarginAuto, s.margin[i]);
+		apply_edge_dim(n, e, YGNodeStyleSetPadding, YGNodeStyleSetPaddingPercent, nullptr, s.padding[i]);
+		YGNodeStyleSetBorder(n, e, s.border_width[i]);
+	}
+
+	YGNodeStyleSetGap(n, YGGutterRow, s.gap_row);
+	YGNodeStyleSetGap(n, YGGutterColumn, s.gap_column);
+	YGNodeStyleSetAspectRatio(n, s.aspect_ratio > 0.0f ? s.aspect_ratio : YGUndefined);
+	YGNodeStyleSetOverflow(n, static_cast<YGOverflow>(s.overflow));
+}
+
+void AstraUIRootState::step_layout() {
+	if (!layout_dirty) {
+		return;
+	}
+	AstraUIPanel *root = get_panel(root_panel_id);
+	if (!root) {
+		return;
+	}
+	YGNodeCalculateLayout(root->yg_node, viewport_width, viewport_height, YGDirectionLTR);
+	compute_abs_rects(root, 0.0f, 0.0f, 0.0f, 0.0f);
+	layout_dirty = false;
+}
+
+void AstraUIRootState::compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x, float p_parent_y, float p_scroll_ox, float p_scroll_oy) {
+	p_panel->abs_x = p_parent_x + YGNodeLayoutGetLeft(p_panel->yg_node) - p_scroll_ox;
+	p_panel->abs_y = p_parent_y + YGNodeLayoutGetTop(p_panel->yg_node) - p_scroll_oy;
+	p_panel->width = YGNodeLayoutGetWidth(p_panel->yg_node);
+	p_panel->height = YGNodeLayoutGetHeight(p_panel->yg_node);
+
+	float max_right = p_panel->width;
+	float max_bottom = p_panel->height;
+
+	float child_sx = (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) ? p_panel->scroll_x : 0.0f;
+	float child_sy = (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) ? p_panel->scroll_y : 0.0f;
+
+	for (int64_t child_id : p_panel->children) {
+		AstraUIPanel *child = get_panel(child_id);
+		if (!child || child->style.display == ASTRA_UI_DISPLAY_NONE) {
+			continue;
+		}
+		compute_abs_rects(child, p_panel->abs_x, p_panel->abs_y, child_sx, child_sy);
+		float cr = YGNodeLayoutGetLeft(child->yg_node) + child->width;
+		float cb = YGNodeLayoutGetTop(child->yg_node) + child->height;
+		max_right = std::max(max_right, cr);
+		max_bottom = std::max(max_bottom, cb);
+	}
+
+	p_panel->content_width = max_right;
+	p_panel->content_height = max_bottom;
+	if (p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) {
+		p_panel->scroll_x = std::clamp(p_panel->scroll_x, 0.0f, std::max(0.0f, p_panel->content_width - p_panel->width));
+		p_panel->scroll_y = std::clamp(p_panel->scroll_y, 0.0f, std::max(0.0f, p_panel->content_height - p_panel->height));
+	}
+}
+
+int64_t AstraUIRootState::hit_test(float p_x, float p_y) const {
+	const AstraUIPanel *root = get_panel(root_panel_id);
+	if (!root) {
+		return 0;
+	}
+	return hit_test_recursive(root, p_x, p_y, 0.0f, 0.0f, viewport_width, viewport_height);
+}
+
+int64_t AstraUIRootState::hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const {
+	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
+		return 0;
+	}
+
+	bool clips = (p_panel->style.overflow != ASTRA_UI_OVERFLOW_VISIBLE);
+	float nx = p_clip_x;
+	float ny = p_clip_y;
+	float nw = p_clip_w;
+	float nh = p_clip_h;
+	if (clips) {
+		float rx = std::max(p_clip_x, p_panel->abs_x);
+		float ry = std::max(p_clip_y, p_panel->abs_y);
+		float rr = std::min(p_clip_x + p_clip_w, p_panel->abs_x + p_panel->width);
+		float rb = std::min(p_clip_y + p_clip_h, p_panel->abs_y + p_panel->height);
+		nx = rx;
+		ny = ry;
+		nw = std::max(0.0f, rr - rx);
+		nh = std::max(0.0f, rb - ry);
+		if (p_x < nx || p_x >= nx + nw || p_y < ny || p_y >= ny + nh) {
+			return 0;
+		}
+	}
+
+	// Sort children by z_index descending (reverse paint order)
+	Vector<const AstraUIPanel *> ordered;
+	ordered.resize(p_panel->children.size());
+	int count = 0;
+	for (int64_t cid : p_panel->children) {
+		const AstraUIPanel *c = get_panel(cid);
+		if (c) {
+			ordered.write[count++] = c;
+		}
+	}
+	ordered.resize(count);
+	std::stable_sort(ordered.ptrw(), ordered.ptrw() + count, [](const AstraUIPanel *a, const AstraUIPanel *b) {
+		return a->style.z_index < b->style.z_index;
+	});
+	for (int i = count - 1; i >= 0; --i) {
+		int64_t hit = hit_test_recursive(ordered[i], p_x, p_y, nx, ny, nw, nh);
+		if (hit != 0) {
+			return hit;
+		}
+	}
+
+	if (p_panel->style.pointer_events == ASTRA_UI_POINTER_NONE) {
+		return 0;
+	}
+	if (p_x >= p_panel->abs_x && p_x < p_panel->abs_x + p_panel->width &&
+			p_y >= p_panel->abs_y && p_y < p_panel->abs_y + p_panel->height) {
+		return p_panel->id;
+	}
+	return 0;
+}
+
+void AstraUIRootState::push_event(int32_t p_type, int64_t p_target_id, float p_x, float p_y, int32_t p_button, int32_t p_keycode, uint32_t p_unicode, int32_t p_modifiers, float p_dx, float p_dy) {
+	AstraUIEvent ev{};
+	ev.type = p_type;
+	ev.target_panel_id = p_target_id;
+	ev.x = p_x;
+	ev.y = p_y;
+	ev.button = p_button;
+	ev.keycode = p_keycode;
+	ev.unicode = p_unicode;
+	ev.modifiers = p_modifiers;
+	ev.delta_x = p_dx;
+	ev.delta_y = p_dy;
+	event_queue.push_back(ev);
+}
+
+void AstraUIRootState::set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers) {
+	if (hovered_panel_id == p_new_id) {
+		return;
+	}
+	if (hovered_panel_id != 0) {
+		if (AstraUIPanel *old_p = get_panel(hovered_panel_id)) {
+			old_p->state_flags &= ~ASTRA_UI_STATE_HOVERED;
+			old_p->dirty_style = true;
+		}
+		push_event(ASTRA_UI_EVENT_POINTER_LEAVE, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
+	}
+	hovered_panel_id = p_new_id;
+	if (hovered_panel_id != 0) {
+		if (AstraUIPanel *new_p = get_panel(hovered_panel_id)) {
+			new_p->state_flags |= ASTRA_UI_STATE_HOVERED;
+			new_p->dirty_style = true;
+		}
+		push_event(ASTRA_UI_EVENT_POINTER_ENTER, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
+	}
+}
+
+void AstraUIRootState::set_focused_panel(int64_t p_new_id) {
+	if (focused_panel_id == p_new_id) {
+		return;
+	}
+	if (focused_panel_id != 0) {
+		if (AstraUIPanel *old_p = get_panel(focused_panel_id)) {
+			old_p->state_flags &= ~ASTRA_UI_STATE_FOCUSED;
+			old_p->dirty_style = true;
+		}
+		push_event(ASTRA_UI_EVENT_BLUR, focused_panel_id);
+	}
+	focused_panel_id = p_new_id;
+	if (focused_panel_id != 0) {
+		if (AstraUIPanel *new_p = get_panel(focused_panel_id)) {
+			new_p->state_flags |= ASTRA_UI_STATE_FOCUSED;
+			new_p->dirty_style = true;
+		}
+		push_event(ASTRA_UI_EVENT_FOCUS, focused_panel_id);
+	}
+}
+
+void AstraUIRootState::feed_mouse_move(float p_x, float p_y, int32_t p_modifiers) {
+	step_layout();
+	if (dragging_scroll_panel_id != 0) {
+		if (AstraUIPanel *sp = get_panel(dragging_scroll_panel_id)) {
+			float max_scroll = std::max(0.0f, sp->content_height - sp->height);
+			float track_h = std::max(1.0f, sp->height);
+			float delta_ratio = (p_y - drag_scroll_start_y) / track_h;
+			set_scroll(sp->id, sp->scroll_x, drag_scroll_start_offset_y + delta_ratio * sp->content_height);
+			sp->scroll_vel_y = 0.0f;
+			return;
+		}
+		dragging_scroll_panel_id = 0;
+	}
+	int64_t hit = hit_test(p_x, p_y);
+	set_hovered_panel(hit, p_x, p_y, p_modifiers);
+}
+
+void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button, bool p_pressed, int32_t p_modifiers) {
+	step_layout();
+	if (!p_pressed && dragging_scroll_panel_id != 0) {
+		dragging_scroll_panel_id = 0;
+	}
+	int64_t hit = hit_test(p_x, p_y);
+	set_hovered_panel(hit, p_x, p_y, p_modifiers);
+
+	if (p_pressed) {
+		// Check if clicking the right-edge vertical scrollbar thumb of a scrollable ancestor
+		int64_t cur = hit;
+		while (cur != 0) {
+			AstraUIPanel *sp = get_panel(cur);
+			if (!sp) break;
+			if (sp->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && sp->content_height > sp->height + 1.0f && p_button == 1) {
+				if (p_x >= sp->abs_x + sp->width - 12.0f && p_x <= sp->abs_x + sp->width) {
+					dragging_scroll_panel_id = sp->id;
+					drag_scroll_start_y = p_y;
+					drag_scroll_start_offset_y = sp->scroll_y;
+					return;
+				}
+			}
+			cur = sp->parent_id;
+		}
+		active_panel_id = hit;
+		if (AstraUIPanel *p = get_panel(hit)) {
+			p->state_flags |= ASTRA_UI_STATE_ACTIVE;
+			p->dirty_style = true;
+			if (p->style.focusable) {
+				set_focused_panel(hit);
+			}
+		}
+		if (hit != 0) {
+			push_event(ASTRA_UI_EVENT_POINTER_DOWN, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
+		}
+	} else {
+		int64_t prev_active = active_panel_id;
+		active_panel_id = 0;
+		if (AstraUIPanel *p = get_panel(prev_active)) {
+			p->state_flags &= ~ASTRA_UI_STATE_ACTIVE;
+			p->dirty_style = true;
+		}
+		if (hit != 0) {
+			push_event(ASTRA_UI_EVENT_POINTER_UP, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
+			if (hit == prev_active && p_button == 1) {
+				push_event(ASTRA_UI_EVENT_CLICK, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
+			}
+		}
+	}
+}
+
+void AstraUIRootState::feed_mouse_wheel(float p_x, float p_y, float p_dx, float p_dy, int32_t p_modifiers) {
+	step_layout();
+	int64_t cur = hit_test(p_x, p_y);
+	while (cur != 0) {
+		AstraUIPanel *p = get_panel(cur);
+		if (!p) {
+			break;
+		}
+		if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) {
+			float old_sx = p->scroll_x;
+			float old_sy = p->scroll_y;
+			set_scroll(cur, old_sx - p_dx * 24.0f, old_sy - p_dy * 24.0f);
+			p->scroll_vel_x -= p_dx * 160.0f;
+			p->scroll_vel_y -= p_dy * 160.0f;
+			if (p->scroll_x != old_sx || p->scroll_y != old_sy) {
+				push_event(ASTRA_UI_EVENT_SCROLL, cur, p_x, p_y, 0, 0, 0, p_modifiers, p->scroll_x, p->scroll_y);
+				break;
+			}
+		}
+		cur = p->parent_id;
+	}
+}
+
+void AstraUIRootState::collect_focusable_panels(const AstraUIPanel *p_panel, Vector<const AstraUIPanel *> &r_out) const {
+	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
+		return;
+	}
+	if (p_panel->style.focusable) {
+		r_out.push_back(p_panel);
+	}
+	for (int64_t cid : p_panel->children) {
+		collect_focusable_panels(get_panel(cid), r_out);
+	}
+}
+
+void AstraUIRootState::move_focus_linear(int p_step) {
+	step_layout();
+	Vector<const AstraUIPanel *> list;
+	collect_focusable_panels(get_panel(root_panel_id), list);
+	if (list.is_empty()) {
+		return;
+	}
+	int cur_idx = -1;
+	for (int i = 0; i < list.size(); ++i) {
+		if (list[i]->id == focused_panel_id) {
+			cur_idx = i;
+			break;
+		}
+	}
+	int next_idx = (cur_idx < 0)
+			? (p_step >= 0 ? 0 : list.size() - 1)
+			: ((cur_idx + p_step + list.size()) % list.size());
+	set_focused_panel(list[next_idx]->id);
+}
+
+void AstraUIRootState::move_focus_directional(float p_dir_x, float p_dir_y) {
+	step_layout();
+	Vector<const AstraUIPanel *> list;
+	collect_focusable_panels(get_panel(root_panel_id), list);
+	if (list.is_empty()) {
+		return;
+	}
+	const AstraUIPanel *cur = get_panel(focused_panel_id);
+	if (!cur) {
+		set_focused_panel(list[0]->id);
+		return;
+	}
+	float cx = cur->abs_x + cur->width * 0.5f;
+	float cy = cur->abs_y + cur->height * 0.5f;
+	int64_t best_id = 0;
+	float best_score = 1e30f;
+
+	for (const AstraUIPanel *cand : list) {
+		if (cand->id == cur->id) {
+			continue;
+		}
+		float tx = cand->abs_x + cand->width * 0.5f;
+		float ty = cand->abs_y + cand->height * 0.5f;
+		float dx = tx - cx;
+		float dy = ty - cy;
+		float dot = dx * p_dir_x + dy * p_dir_y;
+		if (dot <= 1.0f) {
+			continue;
+		}
+		float perp = std::abs(dx * (-p_dir_y) + dy * p_dir_x);
+		float score = dot + perp * 2.5f;
+		if (score < best_score) {
+			best_score = score;
+			best_id = cand->id;
+		}
+	}
+	if (best_id != 0) {
+		set_focused_panel(best_id);
+	}
+}
+
+void AstraUIRootState::feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers) {
+	if (p_pressed) {
+		// Godot Key::TAB = 4194306, ASCII '\t' = 9
+		if (p_keycode == 4194306 || p_keycode == 9) {
+			move_focus_linear((p_modifiers & 1) ? -1 : 1);
+			return;
+		}
+		// Godot Key::LEFT=4194319, UP=4194320, RIGHT=4194321, DOWN=4194322
+		if (p_keycode == 4194319) {
+			move_focus_directional(-1.0f, 0.0f);
+			return;
+		}
+		if (p_keycode == 4194320) {
+			move_focus_directional(0.0f, -1.0f);
+			return;
+		}
+		if (p_keycode == 4194321) {
+			move_focus_directional(1.0f, 0.0f);
+			return;
+		}
+		if (p_keycode == 4194322) {
+			move_focus_directional(0.0f, 1.0f);
+			return;
+		}
+		// Enter (4194309) activates focused panel
+		if (p_keycode == 4194309 && focused_panel_id != 0) {
+			push_event(ASTRA_UI_EVENT_CLICK, focused_panel_id, 0.0f, 0.0f, 1, p_keycode, p_unicode, p_modifiers);
+		}
+	}
+	if (focused_panel_id == 0) {
+		return;
+	}
+	push_event(p_pressed ? ASTRA_UI_EVENT_KEY_DOWN : ASTRA_UI_EVENT_KEY_UP, focused_panel_id, 0.0f, 0.0f, 0, p_keycode, p_unicode, p_modifiers);
+}

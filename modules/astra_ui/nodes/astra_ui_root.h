@@ -1,0 +1,41 @@
+#pragma once
+
+#include "scene/2d/node_2d.h"
+
+class AstraUIRoot : public Node2D {
+	GDCLASS(AstraUIRoot, Node2D);
+
+private:
+	int64_t root_id = 0;
+	String stylesheet_path;
+	uint64_t stylesheet_mtime = 0;
+	bool hot_reload = false;
+	double hot_reload_accum = 0.0;
+	bool dedicated_hud_viewport = false;
+	RID hud_viewport_rid;
+	RID hud_canvas_rid;
+	RID hud_canvas_item_rid;
+
+	void _cleanup_hud_viewport();
+	void _ensure_hud_viewport(const Size2i &p_size);
+
+protected:
+	static void _bind_methods();
+	void _notification(int p_what);
+
+public:
+	AstraUIRoot();
+	~AstraUIRoot();
+
+	int64_t get_root_id() const { return root_id; }
+	int64_t get_root_panel_id() const;
+	void set_stylesheet(const String &p_css);
+	void load_stylesheet(const String &p_path);
+	void set_hot_reload(bool p_enabled) { hot_reload = p_enabled; }
+	bool is_hot_reload() const { return hot_reload; }
+	void set_dedicated_hud_viewport(bool p_enabled);
+	bool is_dedicated_hud_viewport() const { return dedicated_hud_viewport; }
+	RID get_hud_texture_rid() const;
+
+	virtual void input(const Ref<InputEvent> &p_event) override;
+};

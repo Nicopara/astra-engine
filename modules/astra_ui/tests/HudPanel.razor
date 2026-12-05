@@ -1,0 +1,29 @@
+@namespace Astra.UI.Tests
+
+<div id="hud-root" class="hud-card" style="flex-direction: column; gap: 8px; padding: 16px; background-color: #181a24; border-radius: 8px;">
+    <label class="hud-title" style="font-size: 20px; color: #e2e8f0;">HP: @Health</label>
+    <StatBadge Label="Shield" Value="@Shield" />
+    <input @bind="PlayerName" />
+    <checkbox label="God Mode" @bind="GodMode" />
+    <slider min="0" max="100" @bind="Volume" />
+    @if (Health > 0)
+    {
+        <button class="btn-primary" style="padding: 8px; background-color: #3b82f6; border-radius: 4px;" @onclick="TakeDamage()">Hit</button>
+    }
+</div>
+
+@code {
+    public int Health { get; set; } = 100;
+    public int Shield { get; set; } = 50;
+    public string PlayerName { get; set; } = "Pilot";
+    public bool GodMode { get; set; } = false;
+    public float Volume { get; set; } = 75f;
+
+    protected override int BuildHash() => HashCode.Combine(Health, Shield, PlayerName, GodMode, Volume);
+
+    private void TakeDamage()
+    {
+        Health = Math.Max(0, Health - 25);
+        StateHasChanged();
+    }
+}

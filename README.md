@@ -6,6 +6,7 @@ Custom **Godot 4.8 `.NET` / Mono** engine fork featuring:
 - **`Astra.Audio` (`modules/astra_audio/`)** — Vercidium CPU acoustic raytracing, OpenAL Soft HRTF spatial playback, `SoundCue` graph compiler (`DspSynth`), and `AstraSoundCueMcp` / `AstraDspMcp` packs.
 - **`Astra.Dsp` (`modules/astra_dsp/`)** — Native C++17 `BubbleGunSynth`, 4-bus Mick Gordon `DoomParallelRig`, 48-band `ResonantToneFilterBank`, and WAV bake (`astra_dsp_*` ABI).
 - **`Astra.HordeNav` (`modules/astra_horde_nav/`)** — Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hashing, and fused crowd steering (`astra_horde_*` ABI + Unity-style `AstraHordeNav` API).
+- **`Astra.UI` (`modules/astra_ui/`)** — Low-latency *s&box*-style retained UI engine: Meta Yoga v3.2.2 C++ Flexbox layout, CSS cascade & transitions, direct `RenderingServer` + `Font` rendering, `AstraUIRoot` (`Node2D` + `.css` hot-reload), C# `Astra.UI` runtime, and `Astra.UI.Razor` compile-time `.razor` source generator.
 - **Native Performance ABIs** — `modules/astra_animation/` (`Skeleton3D` batch pose/transform v1/v2) and `modules/arch_physx_abi/` (batched PhysX raycasts, joint drives, and articulation ragdolls).
 - **World & Rendering** — NVIDIA PhysX 5 (`modules/godot_physx/`), `osc_gi` radiance cache + DDGI + Path Tracing, Intel XeSS 3.0.2 & AMD FSR (`use_xess=yes use_fsr3=yes`), native `WindServer` & `Weather` (`modules/weather/`), `level_streaming`, `texture_streaming`, and built-in PS3 XMB theme & particle overlay.
 
