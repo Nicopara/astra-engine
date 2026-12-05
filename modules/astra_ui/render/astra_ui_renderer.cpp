@@ -1,5 +1,6 @@
 #include "astra_ui_renderer.h"
 
+#include "core/config/project_settings.h"
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
 #include "servers/rendering/rendering_server.h"
@@ -114,6 +115,7 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 				rs->shader_set_code(sh, R"(
 shader_type canvas_item;
 uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform int astra_glass_quality = 2;
 instance uniform vec2 astra_size = vec2(100.0, 100.0);
 instance uniform vec4 astra_radii = vec4(0.0);
 instance uniform float astra_blur_lod = 2.5;
@@ -129,21 +131,40 @@ void fragment() {
 	float d = sd_rounded_box(px, half_b, astra_radii);
 	float alpha = 1.0 - smoothstep(-0.75, 0.75, d);
 
-	// Curved glass bezel normal & chromatic light refraction
-	float dx = sd_rounded_box(px + vec2(1.5, 0.0), half_b, astra_radii) - sd_rounded_box(px - vec2(1.5, 0.0), half_b, astra_radii);
-	float dy = sd_rounded_box(px + vec2(0.0, 1.5), half_b, astra_radii) - sd_rounded_box(px - vec2(0.0, 1.5), half_b, astra_radii);
-	vec2 grad = vec2(dx, dy);
-	float gl = length(grad);
-	vec2 n2 = gl > 0.001 ? (grad / gl) : vec2(0.0);
+	if (astra_glass_quality <= 0) {
+		vec3 frost = textureLod(screen_tex, SCREEN_UV, astra_blur_lod * 0.8).rgb;
+		COLOR = vec4(frost, alpha);
+	} else {
+		float dx = sd_rounded_box(px + vec2(1.5, 0.0), half_b, astra_radii) - sd_rounded_box(px - vec2(1.5, 0.0), half_b, astra_radii);
+		float dy = sd_rounded_box(px + vec2(0.0, 1.5), half_b, astra_radii) - sd_rounded_box(px - vec2(0.0, 1.5), half_b, astra_radii);
+		vec2 grad = vec2(dx, dy);
+		float gl = length(grad);
+		vec2 n2 = gl > 0.001 ? (grad / gl) : vec2(0.0);
 
-	float bezel = smoothstep(-26.0, -1.0, d);
-	vec2 refract_uv = n2 * bezel * 0.016;
-	float r = textureLod(screen_tex, SCREEN_UV - refract_uv * 1.18, astra_blur_lod).r;
-	float g = textureLod(screen_tex, SCREEN_UV - refract_uv * 1.00, astra_blur_lod).g;
-	float b = textureLod(screen_tex, SCREEN_UV - refract_uv * 0.82, astra_blur_lod).b;
-	float rim = pow(clamp(1.0 + d * 0.06, 0.0, 1.0), 3.0) * 0.24 * max(0.0, -n2.y * 0.6 + 0.4);
-	vec3 glass_rgb = vec3(r, g, b) + vec3(0.55, 0.88, 1.0) * rim;
-	COLOR = vec4(glass_rgb, alpha);
+		float bezel = smoothstep(-28.0, -1.0, d);
+		vec2 refract_uv = n2 * bezel * (astra_glass_quality >= 3 ? 0.020 : 0.015);
+		vec3 glass_rgb;
+		if (astra_glass_quality == 1) {
+			glass_rgb = textureLod(screen_tex, SCREEN_UV - refract_uv, astra_blur_lod).rgb;
+		} else {
+			float disp = astra_glass_quality >= 3 ? 0.24 : 0.18;
+			float r = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 + disp), astra_blur_lod).r;
+			float g = textureLod(screen_tex, SCREEN_UV - refract_uv, astra_blur_lod).g;
+			float b = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 - disp), astra_blur_lod).b;
+			glass_rgb = vec3(r, g, b);
+			if (astra_glass_quality >= 3) {
+				vec2 t_off = vec2(-n2.y, n2.x) * 0.004;
+				vec3 extra = (textureLod(screen_tex, SCREEN_UV - refract_uv + t_off, astra_blur_lod).rgb
+				            + textureLod(screen_tex, SCREEN_UV - refract_uv - t_off, astra_blur_lod).rgb) * 0.5;
+				glass_rgb = mix(glass_rgb, extra, 0.30);
+			}
+		}
+		float rim = pow(clamp(1.0 + d * 0.06, 0.0, 1.0), 3.0) * 0.26 * max(0.0, -n2.y * 0.6 + 0.4);
+		float gloss = (astra_glass_quality >= 2) ? smoothstep(0.42, 0.0, UV.y) * 0.10 : 0.0;
+		float dual_gloss = (astra_glass_quality >= 3) ? smoothstep(0.18, 0.02, abs(UV.y - 0.16)) * 0.06 : 0.0;
+		glass_rgb += vec3(0.55, 0.88, 1.0) * rim + vec3(0.82, 0.96, 1.0) * (gloss + dual_gloss);
+		COLOR = vec4(glass_rgb, alpha);
+	}
 }
 )");
 				RID mat = rs->material_create();
@@ -151,6 +172,11 @@ void fragment() {
 				p_root->glass_shader_rid = sh.get_id();
 				p_root->glass_material_rid = mat.get_id();
 			}
+			int glass_q = 2;
+			if (ProjectSettings::get_singleton()) {
+				glass_q = static_cast<int>(ProjectSettings::get_singleton()->get_setting("astra_ui/glass_quality_tier", 2));
+			}
+			rs->material_set_param(RID::from_uint64(p_root->glass_material_rid), "astra_glass_quality", glass_q);
 			RID gci;
 			if (p_panel->glass_ci_rid == 0) {
 				gci = rs->canvas_item_create();

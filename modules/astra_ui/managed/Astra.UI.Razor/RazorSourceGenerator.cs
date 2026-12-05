@@ -481,6 +481,10 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
         {
             sb.Append("        __b.OnClick(_ => { ").Append(onClick).AppendLine("; });");
         }
+        if (attrs.TryGetValue("@onmouseenter", out string? onEnter) || attrs.TryGetValue("@onhover", out onEnter))
+        {
+            sb.Append("        __b.OnPointerEnter(_ => { ").Append(onEnter).AppendLine("; });");
+        }
         if (attrs.TryGetValue("style", out string? styleText))
         {
             sb.Append("        { var __s = UIStyleNative.CreateDefault(); ");
