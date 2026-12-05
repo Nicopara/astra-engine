@@ -1,11 +1,11 @@
-using System;
+﻿using System;
 using System.IO;
 using System.Text.Json.Nodes;
 using Astra.Dsp;
 using Astra.Mcp;
 using Godot;
 
-namespace Astra.Audio;
+namespace Astra.Dsp;
 
 public interface IAstraDspRigController
 {
@@ -141,7 +141,7 @@ public static class AstraDspMcp
                 float vel = Math.Clamp(args["velocity"]?.GetValue<float>() ?? 1.0f, 0.1f, 1.5f);
 
                 bool hasPos = args.ContainsKey("x") || args.ContainsKey("y") || args.ContainsKey("z");
-                if (hasPos && AstraAudioRuntime.IsPlaybackAvailable && AstraAudioRuntime.Engine != null)
+                if (hasPos && AstraAudioServer.IsPlaybackActive())
                 {
                     var gun = AstraBubbleGunParams.Default;
                     gun.WeaponClass = weapon;
@@ -153,8 +153,10 @@ public static class AstraDspMcp
                     float mx = ctrl?.MorphX ?? 0.35f;
                     float my = ctrl?.MorphY ?? 0.15f;
                     short[] mono = AstraDsp.BakeShotPcm16(in gun, in doom, in tone, mx, my, 44100f, 0.55f, channels: 1);
+                    byte[] pcmBytes = new byte[mono.Length * sizeof(short)];
+                    Buffer.BlockCopy(mono, 0, pcmBytes, 0, pcmBytes.Length);
                     var pos = new Vector3(args["x"]?.GetValue<float>() ?? 0f, args["y"]?.GetValue<float>() ?? 0f, args["z"]?.GetValue<float>() ?? 0f);
-                    bool played3d = AstraAudioRuntime.Engine.PlayOneShotPcm(mono, 44100, pos);
+                    bool played3d = AstraAudioServer.PlayOneShotPcm(pcmBytes, 1, 44100, pos);
                     return AstraMcpToolResult.Complete(Ok(o => { o["mode"] = "astra_audio_3d"; o["played"] = played3d; o["weaponClass"] = weapon; }));
                 }
 

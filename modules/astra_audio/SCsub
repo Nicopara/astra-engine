@@ -1,0 +1,15 @@
+#!/usr/bin/env python
+from misc.utility.scons_hints import *
+
+Import("env")
+Import("env_modules")
+
+env_astra_audio = env_modules.Clone()
+env_astra_audio.Append(CPPPATH=["#modules/astra_audio/thirdparty/vaudio/include"])
+
+module_obj = []
+env_astra_audio.add_source_files(module_obj, "*.cpp")
+if env.editor_build:
+    env_astra_audio.add_source_files(module_obj, "editor/*.cpp")
+
+env.modules_sources += module_obj
