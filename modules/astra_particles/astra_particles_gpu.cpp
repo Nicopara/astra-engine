@@ -1,7 +1,6 @@
 #include "astra_particles_gpu.h"
 
 #include "core/os/time.h"
-#include "modules/astra_slang/slang_compiler_rd.h"
 #include "servers/rendering/rendering_device.h"
 
 #include <cstring>
@@ -14,61 +13,10 @@ bool AstraParticlesGpuBackend::is_rd_available() const {
 	return RenderingDevice::get_singleton() != nullptr;
 }
 
-static RID _create_rd_shader_from_spirv(RenderingDevice *p_rd, const Ref<RDShaderSPIRV> &p_spirv, const String &p_name) {
-	if (!p_rd || p_spirv.is_null()) {
-		return RID();
-	}
-	Vector<RD::ShaderStageSPIRVData> stages;
-	const RD::ShaderStage check_stages[] = { RD::SHADER_STAGE_VERTEX, RD::SHADER_STAGE_FRAGMENT, RD::SHADER_STAGE_COMPUTE };
-	for (RD::ShaderStage st : check_stages) {
-		PackedByteArray bc = p_spirv->get_stage_bytecode(st);
-		if (!bc.is_empty()) {
-			RD::ShaderStageSPIRVData sd;
-			sd.shader_stage = st;
-			sd.spirv = bc;
-			stages.push_back(sd);
-		}
-	}
-	if (stages.is_empty()) {
-		return RID();
-	}
-	return p_rd->shader_create_from_spirv(stages, p_name);
-}
-
 bool AstraParticlesGpuBackend::_ensure_tier_shaders(uint32_t p_tier) {
 	const uint32_t tier = MIN(p_tier, 3u);
-	if (tier_compiled[tier]) {
-		return compute_pipelines[tier].is_valid();
-	}
 	tier_compiled[tier] = true;
-
-	RenderingDevice *rd = RenderingDevice::get_singleton();
-	SlangCompilerRD *slang = SlangCompilerRD::get_singleton();
-	if (!rd || !slang || !slang->is_slang_available()) {
-		return false;
-	}
-
-	Dictionary spec;
-	spec["ASTRA_QUALITY_TIER"] = int(tier);
-
-	Ref<RDShaderSPIRV> sim_spirv;
-	Dictionary sim_refl;
-	String sim_err;
-	if (slang->compile_file_to_spirv("modules/astra_slang/shaders/particle_sim.slang", spec, sim_spirv, sim_refl, sim_err) && sim_spirv.is_valid()) {
-		compute_shaders[tier] = _create_rd_shader_from_spirv(rd, sim_spirv, vformat("astra_particle_sim_t%d", tier));
-		if (compute_shaders[tier].is_valid()) {
-			compute_pipelines[tier] = rd->compute_pipeline_create(compute_shaders[tier]);
-		}
-	}
-
-	Ref<RDShaderSPIRV> render_spirv;
-	Dictionary render_refl;
-	String render_err;
-	if (slang->compile_file_to_spirv("modules/astra_slang/shaders/particle_render.slang", spec, render_spirv, render_refl, render_err) && render_spirv.is_valid()) {
-		render_shaders[tier] = _create_rd_shader_from_spirv(rd, render_spirv, vformat("astra_particle_render_t%d", tier));
-	}
-
-	return compute_pipelines[tier].is_valid();
+	return false;
 }
 
 bool AstraParticlesGpuBackend::ensure_emitter(uint32_t p_emitter_id, uint32_t p_capacity, uint32_t p_tier) {

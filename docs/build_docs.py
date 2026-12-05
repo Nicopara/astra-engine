@@ -32,7 +32,7 @@ TAB_MODULE_MAP = {
     "astra-ui": ["astra_ui"],
     "astra-net": ["astra_net"],
     "astra-lod": ["astra_lod"],
-    "astra-particles-and-slang": ["astra_particles", "astra_slang"],
+    "astra-particles-and-slang": ["astra_particles"],
     "astra-fire": ["astra_fire"],
 }
 
