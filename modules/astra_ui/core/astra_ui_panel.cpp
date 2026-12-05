@@ -571,13 +571,27 @@ void AstraUIRootState::set_scroll(int64_t p_panel_id, float p_scroll_x, float p_
 	paint_dirty = true;
 }
 
+static YGFlexDirection to_yg_flex_direction(int p_dir) {
+	switch (p_dir) {
+		case ASTRA_UI_FLEX_ROW:
+			return YGFlexDirectionRow;
+		case ASTRA_UI_FLEX_COLUMN_REVERSE:
+			return YGFlexDirectionColumnReverse;
+		case ASTRA_UI_FLEX_ROW_REVERSE:
+			return YGFlexDirectionRowReverse;
+		case ASTRA_UI_FLEX_COLUMN:
+		default:
+			return YGFlexDirectionColumn;
+	}
+}
+
 void AstraUIRootState::sync_yoga_style(AstraUIPanel *p_panel) {
 	YGNodeRef n = p_panel->yg_node;
 	const AstraUIStyle &s = p_panel->style;
 
 	YGNodeStyleSetDisplay(n, s.display == ASTRA_UI_DISPLAY_NONE ? YGDisplayNone : YGDisplayFlex);
 	YGNodeStyleSetPositionType(n, s.position_type == ASTRA_UI_POSITION_ABSOLUTE ? YGPositionTypeAbsolute : YGPositionTypeRelative);
-	YGNodeStyleSetFlexDirection(n, static_cast<YGFlexDirection>(s.flex_direction));
+	YGNodeStyleSetFlexDirection(n, to_yg_flex_direction(s.flex_direction));
 	YGNodeStyleSetFlexWrap(n, static_cast<YGWrap>(s.flex_wrap));
 	YGNodeStyleSetJustifyContent(n, static_cast<YGJustify>(s.justify_content));
 	YGNodeStyleSetAlignItems(n, static_cast<YGAlign>(s.align_items));
