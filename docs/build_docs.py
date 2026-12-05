@@ -31,6 +31,7 @@ TAB_MODULE_MAP = {
     "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
     "astra-ui": ["astra_ui"],
     "astra-net": ["astra_net"],
+    "astra-lod": ["astra_lod"],
     "astra-particles-and-slang": ["astra_particles", "astra_slang"],
     "astra-fire": ["astra_fire"],
 }
@@ -717,7 +718,7 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "options": [
                 "In an external C# NuGet package",
                 "Directly inside modules/astra_audio/ as native C++ ClassDB bindings exposed in GodotSharp",
-                "Inside Frutiger World project scripts only",
+                "Inside the game project project scripts only",
                 "Inside modules/godot_physx/",
             ],
             "answer": 1,

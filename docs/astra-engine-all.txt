@@ -745,7 +745,7 @@ Intentionally excluded from `GameHud.razor` for now:
 TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
 SLUG: astra-lod
 TAG: ENGINE MODULE
-SUMMARY: C++ native ABI (`modules/astra_lod/`) and `Astra.Lod` C# SDK unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
+SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# SDK, MCP 2.0 telemetry/control (`AstraLodMcp`), and Cloudflare Code Mode `lod.*` bindings unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
 
 --- Overview ---
 
@@ -753,11 +753,30 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`) and `Astra.Lod` C# SDK unifying s
 
 | Component | C ABI Entrypoints | C# SDK |
 | --- | --- | --- |
-| Screen-Size LOD & Hysteresis | `astra_lod_evaluate_batch` | `AstraLodRuntime.EvaluateBatch` |
+| Screen-Size LOD & Hysteresis | `astra_lod_evaluate_batch` | `AstraLodRuntime.EvaluateBatch`, `AstraLodGroup` |
 | Adaptive Budget Scaler | `astra_lod_budget_step` | `AstraLodRuntime.StepBudget` |
 | 8-Band Impostor Packer | `astra_lod_pack_impostors` | `AstraLodRuntime.PackImpostors` |
 | Terrain Heightfield & Ground-Snap | `astra_lod_terrain_*`, `astra_lod_ground_snap_batch` | `AstraTerrainHeightCache` |
 | Foliage Concealment Grid | `astra_lod_foliage_*` | `AstraFoliageConcealmentGrid` |
+
+--- Unity-Style `AstraLodGroup` API ---
+
+`AstraLodGroup` (`modules/astra_lod/managed/AstraLodGroup.cs`) provides a Unity `LODGroup`-compatible workflow:
+
+- `SetLODs(params AstraLodLevel[] levels)` / `GetLODs()` — sorted screen-relative transition heights (`0.001..1.0`) with optional fade widths.
+- `Evaluate(worldOrigin, cameraPos, tanHalfFov, lodBias, hysteresisRatio)` — returns active LOD index (`0..N-1`, or `N` for culled).
+- `ForceLOD(int index)` — pins a specific LOD level (`-1` restores automatic evaluation).
+
+--- MCP 2.0 & Cloudflare Code Mode (`lod.*`) ---
+
+`AstraLodMcp` (`modules/astra_lod/managed/AstraLodMcp.cs`) auto-registers on `AstraMcpRuntime` via `[ModuleInitializer]`. Games bind `AstraLodMcp.TelemetrySource = new MyLodTelemetrySource()` (implementing `IAstraLodTelemetrySource`) to expose live runtime metrics and terrain/foliage queries.
+
+| MCP 2.0 Tool | Cloudflare Code Mode (`devtools/cloudflare-codemode/worker.ts`) | Purpose |
+| --- | --- | --- |
+| `lod_get_telemetry` | `lod.telemetry()` | Read LOD bias, smoothed frame ms, active impostor count, cached terrain tiles, and foliage count |
+| `lod_set_bias` | `lod.setBias(bias)` / `lod.clearBias()` | Pin manual LOD bias (`0.35..2.0`) or pass `auto: true` to resume dynamic budget scaling |
+| `lod_sample_terrain` | `lod.sampleTerrain(x, z)` | Sample cached 128m heightfield (`groundY`, `normal`, `slopeDegrees`) with zero raycasts |
+| `lod_sample_foliage_concealment` | `lod.sampleConcealment(x, z, maxConcealment?)` | Sample octahedral foliage stealth concealment `[0..1]` at world `(x, z)` |
 
 --- Verification ---
 
