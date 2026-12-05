@@ -1,0 +1,48 @@
+ASTRA ATMOSPHERE MODULE (modules/astra_atmosphere)
+==================================================
+
+1. PURPOSE & ARCHITECTURE
+-------------------------
+`astra_atmosphere` is a native C++ engine module + managed C# SDK (`Astra.Atmosphere`) providing true 3D spherical planet atmospheric physics and multi-planet sky/aerial-perspective synchronization.
+
+Unlike legacy 1D flat-plane (+Y) atmosphere assumptions, `astra_atmosphere` evaluates every sample point against a planet's 3D center, radius, rotation axis, and atmospheric thickness:
+  - Radial altitude: `altitude_m = length(world_pos - planet_center) - radius_m`
+  - Radial up normal: `up = normalize(world_pos - planet_center)`
+  - Multi-planet nearest-atmosphere selection (`astra_atmo_create_planet`, `astra_atmo_sample_point`)
+
+2. PHYSICAL SIMULATION FEATURES
+-------------------------------
+- Planet Presets (`AstraPlanetAtmoPreset`):
+  * `Earth` (R = 6,371 km, H = 100 km, US Standard Atmosphere 1976 multi-layer lapse rates)
+  * `Mars` (R = 3,389.5 km, H = 120 km, CO2 thin atmosphere + high Mie dust)
+  * `Titan` (R = 2,574.73 km, H = 450 km, dense N2/CH4 super-rotating haze)
+  * `Moon` (R = 1,737.4 km, vacuum)
+- Thermodynamic & Gas State (`AstraAtmoSample`):
+  * Pressure (Pa), Density (kg/m^3), Temperature (K), Speed of Sound (m/s)
+  * Optical densities: Rayleigh, Mie, Ozone
+  * Tangent Coriolis jet-stream wind (`cross(rot_axis, radial_up)` modulated by latitude and tropopause jet-stream bell)
+- Batch Aerodynamics & Re-Entry Heating (`astra_atmo_compute_aero_batch`):
+  * Aerodynamic drag vector relative to local tangent wind
+  * Mach number & dynamic pressure `q = 0.5 * rho * v^2`
+  * Sutton-Graves convective re-entry heat flux `q_dot = k * sqrt(rho / R_n) * V^3` and normalized `plasma_intensity_01`
+
+3. RENDERING & QUALITY SCALABILITY (`HillaireAtmosphereEffect`)
+---------------------------------------------------------------
+`ArchInfiniteStratosphere` binds `AstraPlanetAtmosphere` to `HillaireAtmosphereEffect` (Godot `CompositorEffect` RD compute):
+- Passes true 3D `cam_rel_km = CameraPosKm - PlanetCenterKm` into the 128-byte Vulkan push constants.
+- Supports 4 quality tiers (`QualityTier` 0..3):
+  * 0 (Low): 12 sky / 6 aerial steps, multi-scatter disabled
+  * 1 (Medium): 20 sky / 10 aerial steps
+  * 2 (High): 32 sky / 16 aerial steps
+  * 3 (Epic): 48 sky / 24 aerial steps
+
+4. MCP 2.0 & CLOUDFLARE CODE MODE
+---------------------------------
+- MCP Tools (`AstraAtmosphereMcp`):
+  * `atmo_get_telemetry`
+  * `atmo_sample_point`
+  * `atmo_set_planet`
+- Cloudflare Code Mode (`atmosphere.*`):
+  * `atmosphere.telemetry()`
+  * `atmosphere.sample(x, y, z, vx?, vy?, vz?)`
+  * `atmosphere.setPlanet(preset, options?)`

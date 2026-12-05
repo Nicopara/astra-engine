@@ -359,6 +359,46 @@ export default {
               },
             },
           },
+          {
+            name: "atmosphere",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "atmo_get_telemetry");
+              },
+              sample: async (x: unknown, y: unknown, z: unknown, vx?: unknown, vy?: unknown, vz?: unknown) => {
+                guard();
+                if (typeof x !== "number" || !Number.isFinite(x) ||
+                    typeof y !== "number" || !Number.isFinite(y) ||
+                    typeof z !== "number" || !Number.isFinite(z)) {
+                  throw new Error("x, y, z must be finite numbers.");
+                }
+                const payload: Record<string, unknown> = { x, y, z };
+                if (typeof vx === "number" && Number.isFinite(vx)) payload.vx = vx;
+                if (typeof vy === "number" && Number.isFinite(vy)) payload.vy = vy;
+                if (typeof vz === "number" && Number.isFinite(vz)) payload.vz = vz;
+                return callAstraTool(endpoint, token, "atmo_sample_point", payload);
+              },
+              setPlanet: async (preset: unknown, options?: unknown) => {
+                guard();
+                if (preset !== "Earth" && preset !== "Mars" && preset !== "Titan" && preset !== "Moon") {
+                  throw new Error("preset must be Earth, Mars, Titan, or Moon.");
+                }
+                const payload: Record<string, unknown> = { preset };
+                if (options && typeof options === "object") {
+                  const o = options as Record<string, unknown>;
+                  if (typeof o.centerX === "number" && Number.isFinite(o.centerX)) payload.centerX = o.centerX;
+                  if (typeof o.centerY === "number" && Number.isFinite(o.centerY)) payload.centerY = o.centerY;
+                  if (typeof o.centerZ === "number" && Number.isFinite(o.centerZ)) payload.centerZ = o.centerZ;
+                  if (typeof o.radiusM === "number" && Number.isFinite(o.radiusM) && o.radiusM >= 100) payload.radiusM = o.radiusM;
+                  if (typeof o.qualityTier === "number" && Number.isInteger(o.qualityTier) && o.qualityTier >= 0 && o.qualityTier <= 3) {
+                    payload.qualityTier = o.qualityTier;
+                  }
+                }
+                return callAstraTool(endpoint, token, "atmo_set_planet", payload);
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));

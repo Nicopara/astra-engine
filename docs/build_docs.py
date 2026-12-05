@@ -34,6 +34,7 @@ TAB_MODULE_MAP = {
     "astra-lod": ["astra_lod"],
     "astra-particles-and-slang": ["astra_particles"],
     "astra-fire": ["astra_fire"],
+    "astra-atmosphere": ["astra_atmosphere"],
 }
 
 MCP_FILE_SLUG_OVERRIDE = {
