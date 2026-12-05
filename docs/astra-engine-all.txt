@@ -701,7 +701,8 @@ Intentionally excluded from `GameHud.razor` for now:
 - `network_desync_module` (packet/desync indicator)
 - `revive_ffyl_module` (downed/revive overlay)
 
-=== Deferred Engine & UI Ideas ===
+=== Deferred Engine, Online & UI Ideas ===
 
+- **Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
