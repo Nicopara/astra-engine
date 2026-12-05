@@ -8,4 +8,7 @@
     <RootNamespace>Astra.Animation</RootNamespace>
     <AssemblyName>Astra.Animation</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\astra_mcp\managed\Astra.Mcp.csproj" />
+  </ItemGroup>
 </Project>

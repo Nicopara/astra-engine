@@ -432,6 +432,34 @@ export default {
               },
             },
           },
+          {
+            name: "animation",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "anim_get_telemetry");
+              },
+              solveTraversal: async (mode: unknown, vx?: unknown, vy?: unknown, vz?: unknown, ledgeHeightM?: unknown) => {
+                guard();
+                if (typeof mode !== "string" || mode.length === 0) {
+                  throw new Error("mode must be a traversal mode string.");
+                }
+                const payload: Record<string, unknown> = { mode };
+                if (typeof vx === "number" && Number.isFinite(vx)) payload.vx = vx;
+                if (typeof vy === "number" && Number.isFinite(vy)) payload.vy = vy;
+                if (typeof vz === "number" && Number.isFinite(vz)) payload.vz = vz;
+                if (typeof ledgeHeightM === "number" && Number.isFinite(ledgeHeightM)) payload.ledgeHeightM = ledgeHeightM;
+                return callAstraTool(endpoint, token, "anim_solve_traversal", payload);
+              },
+              readPoseBuffer: async (actorId: unknown) => {
+                guard();
+                if (typeof actorId !== "number" || !Number.isInteger(actorId) || actorId < 1) {
+                  throw new Error("actorId must be a positive integer.");
+                }
+                return callAstraTool(endpoint, token, "anim_read_pose_buffer", { actorId });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
