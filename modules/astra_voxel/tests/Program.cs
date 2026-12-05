@@ -1,0 +1,77 @@
+using System;
+using System.IO;
+using Astra.Voxel;
+
+static void Assert(bool cond, string msg)
+{
+    if (!cond) throw new InvalidOperationException("ASSERT FAILED: " + msg);
+}
+
+AstraVoxelSystem.ClearPlanets();
+string tempDir = Path.Combine(Path.GetTempPath(), "astra_voxel_test_" + Guid.NewGuid().ToString("N"));
+
+try
+{
+    var desc = new AstraVoxelPlanetDesc
+    {
+        CenterX = 0,
+        CenterY = -6371000,
+        CenterZ = 0,
+        RadiusM = 6371000,
+        TerrainAmplitudeM = 0f,
+        MacroFrequency = 0.001f,
+        CaveStrength = 0f,
+        BaseVoxelSizeM = 1.0f,
+        ChunkSpan = 16,
+        Seed = 42,
+    };
+
+    // 1. 3D spherical SDF at sea level (0, 0, 0) & underground (0, -20, 0)
+    using (var planet = new AstraVoxelPlanet(desc))
+    {
+        float sSurf = planet.EvaluateSdf(0, 0, 0, out _);
+        Assert(MathF.Abs(sSurf) < 0.1f, $"Expected surface SDF ~0, got {sSurf}");
+
+        float sDeep = planet.EvaluateSdf(0, -20, 0, out int mat);
+        Assert(sDeep < -15f && mat == 2, $"Expected solid bedrock SDF < -15, got {sDeep}, mat={mat}");
+
+        // 2. Carve sphere at (0, 0, 0) radius 10m -> (0, 0, 0) becomes air (+10m)
+        var op = new AstraVoxelEditOp
+        {
+            CenterX = 0,
+            CenterY = 0,
+            CenterZ = 0,
+            RadiusM = 10f,
+            SmoothnessM = 1f,
+            Kind = (int)AstraVoxelEditKind.CarveSphere,
+            BrushProfile = (int)AstraVoxelBrushProfile.GeologicalFull,
+            MaterialId = 3,
+            Seed = 7,
+        };
+        Span<AstraVoxelChunkKey> touched = stackalloc AstraVoxelChunkKey[64];
+        int nTouched = planet.ApplyEdit(in op, touched);
+        Assert(nTouched > 0, "Expected touched chunks > 0");
+
+        float sCarved = planet.EvaluateSdf(0, 0, 0, out _);
+        Assert(sCarved > 5f, $"Expected carved center SDF > 5 (air), got {sCarved}");
+
+        int saved = planet.SaveRegion(tempDir);
+        Assert(saved == 1, $"Expected 1 saved edit, got {saved}");
+    }
+
+    // 3. Reload into a fresh planet instance -> permanence check!
+    AstraVoxelSystem.ClearPlanets();
+    using (var planet2 = new AstraVoxelPlanet(desc))
+    {
+        int loaded = planet2.LoadRegion(tempDir);
+        Assert(loaded == 1, $"Expected 1 loaded edit, got {loaded}");
+        float sReloaded = planet2.EvaluateSdf(0, 0, 0, out _);
+        Assert(sReloaded > 5f, $"Expected persisted crater SDF > 5 after reload, got {sReloaded}");
+    }
+
+    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload permanence)");
+}
+finally
+{
+    if (Directory.Exists(tempDir)) Directory.Delete(tempDir, recursive: true);
+}

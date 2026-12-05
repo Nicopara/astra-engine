@@ -1,0 +1,121 @@
+#ifndef ASTRA_VOXEL_ABI_H
+#define ASTRA_VOXEL_ABI_H
+
+#include <stdint.h>
+
+#ifdef _WIN32
+#define ASTRA_VOXEL_API __declspec(dllexport)
+#define ASTRA_VOXEL_CALL __cdecl
+#else
+#define ASTRA_VOXEL_API __attribute__((visibility("default")))
+#define ASTRA_VOXEL_CALL
+#endif
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+enum AstraVoxelMesherMode {
+	ASTRA_VOXEL_SURFACE_NETS = 0,
+	ASTRA_VOXEL_DUAL_CONTOURING_QEF = 1,
+};
+
+enum AstraVoxelEditKind {
+	ASTRA_VOXEL_CARVE_SPHERE = 0,
+	ASTRA_VOXEL_ADD_SPHERE = 1,
+};
+
+enum AstraVoxelBrushProfile {
+	ASTRA_VOXEL_BRUSH_SMOOTH = 0,
+	ASTRA_VOXEL_BRUSH_VORONOI_FRACTURE = 1,
+	ASTRA_VOXEL_BRUSH_CRATER_EJECTA_RIM = 2,
+	ASTRA_VOXEL_BRUSH_GEOLOGICAL_FULL = 3,
+};
+
+typedef struct AstraVoxelPlanetDesc {
+	double center_x;
+	double center_y;
+	double center_z;
+	double radius_m;
+	float terrain_amplitude_m;
+	float macro_frequency;
+	float cave_strength;
+	float base_voxel_size_m;
+	int32_t chunk_span;
+	uint32_t seed;
+} AstraVoxelPlanetDesc;
+
+typedef struct AstraVoxelEditOp {
+	double center_x;
+	double center_y;
+	double center_z;
+	float radius_m;
+	float smoothness_m;
+	int32_t kind;
+	int32_t brush_profile;
+	int32_t material_id;
+	uint32_t seed;
+} AstraVoxelEditOp;
+
+typedef struct AstraVoxelChunkKey {
+	int32_t lod;
+	int64_t cx;
+	int64_t cy;
+	int64_t cz;
+} AstraVoxelChunkKey;
+
+typedef struct AstraVoxelVertex {
+	float px, py, pz;
+	float nx, ny, nz;
+	float r, g, b, a;
+	float u, v;
+} AstraVoxelVertex;
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void);
+ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc);
+ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
+ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_destroy_planet(int64_t planet_id);
+ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_clear_planets(void);
+
+ASTRA_VOXEL_API float ASTRA_VOXEL_CALL astra_voxel_evaluate_sdf(
+		int64_t planet_id,
+		double world_x,
+		double world_y,
+		double world_z,
+		int32_t *out_material_id);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_edit(
+		int64_t planet_id,
+		const AstraVoxelEditOp *op,
+		AstraVoxelChunkKey *out_touched_chunks,
+		int32_t max_touched);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_chunk(
+		int64_t planet_id,
+		int32_t lod,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		int32_t mesher_mode,
+		AstraVoxelVertex *out_verts,
+		int32_t max_verts,
+		int32_t *out_indices,
+		int32_t max_indices,
+		int32_t *out_vert_count,
+		int32_t *out_index_count);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
+		int64_t planet_id,
+		const char *directory_utf8);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
+		int64_t planet_id,
+		const char *directory_utf8);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t planet_id);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif // ASTRA_VOXEL_ABI_H

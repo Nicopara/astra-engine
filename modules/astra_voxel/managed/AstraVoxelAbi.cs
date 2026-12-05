@@ -1,0 +1,136 @@
+#nullable enable
+using System;
+using System.Runtime.InteropServices;
+
+namespace Astra.Voxel;
+
+public enum AstraVoxelMesherMode
+{
+    SurfaceNets = 0,
+    DualContouringQef = 1,
+}
+
+public enum AstraVoxelEditKind
+{
+    CarveSphere = 0,
+    AddSphere = 1,
+}
+
+public enum AstraVoxelBrushProfile
+{
+    Smooth = 0,
+    VoronoiFracture = 1,
+    CraterEjectaRim = 2,
+    GeologicalFull = 3,
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelPlanetDesc
+{
+    public double CenterX;
+    public double CenterY;
+    public double CenterZ;
+    public double RadiusM;
+    public float TerrainAmplitudeM;
+    public float MacroFrequency;
+    public float CaveStrength;
+    public float BaseVoxelSizeM;
+    public int ChunkSpan;
+    public uint Seed;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelEditOp
+{
+    public double CenterX;
+    public double CenterY;
+    public double CenterZ;
+    public float RadiusM;
+    public float SmoothnessM;
+    public int Kind;
+    public int BrushProfile;
+    public int MaterialId;
+    public uint Seed;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelChunkKey
+{
+    public int Lod;
+    public long Cx;
+    public long Cy;
+    public long Cz;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelVertex
+{
+    public float Px, Py, Pz;
+    public float Nx, Ny, Nz;
+    public float R, G, B, A;
+    public float U, V;
+}
+
+public static unsafe class AstraVoxelAbi
+{
+    public static bool IsAvailable { get; }
+
+    public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetDesc*, long> CreatePlanetFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetDesc*, void> UpdatePlanetFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, void> DestroyPlanetFn;
+    public static readonly delegate* unmanaged[Cdecl]<void> ClearPlanetsFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, int*, float> EvaluateSdfFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelEditOp*, AstraVoxelChunkKey*, int, int> ApplyEditFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, int, long, long, long, int, AstraVoxelVertex*, int, int*, int, int*, int*, int> MeshChunkFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, byte*, int> SaveRegionFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, byte*, int> LoadRegionFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, int> GetEditCountFn;
+
+    static AstraVoxelAbi()
+    {
+        nint lib = 0;
+        string? overrideDll = Environment.GetEnvironmentVariable("ASTRA_VOXEL_NATIVE_DLL");
+        if (!string.IsNullOrWhiteSpace(overrideDll) && NativeLibrary.TryLoad(overrideDll, out nint customLib))
+        {
+            lib = customLib;
+        }
+        else
+        {
+            lib = NativeLibrary.GetMainProgramHandle();
+        }
+
+        if (lib == 0 || !NativeLibrary.TryGetExport(lib, "astra_voxel_abi_version", out nint verAddr))
+            return;
+
+        var verFn = (delegate* unmanaged[Cdecl]<int>)verAddr;
+        if (verFn() != 1) return;
+
+        if (!NativeLibrary.TryGetExport(lib, "astra_voxel_create_planet", out nint createFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_update_planet", out nint updateFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_destroy_planet", out nint destroyFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_clear_planets", out nint clearFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_evaluate_sdf", out nint evalFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_apply_edit", out nint applyFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_mesh_chunk", out nint meshFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_save_region", out nint saveFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_load_region", out nint loadFn) ||
+            !NativeLibrary.TryGetExport(lib, "astra_voxel_get_edit_count", out nint countFn))
+        {
+            return;
+        }
+
+        AbiVersionFn = verFn;
+        CreatePlanetFn = (delegate* unmanaged[Cdecl]<AstraVoxelPlanetDesc*, long>)createFn;
+        UpdatePlanetFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetDesc*, void>)updateFn;
+        DestroyPlanetFn = (delegate* unmanaged[Cdecl]<long, void>)destroyFn;
+        ClearPlanetsFn = (delegate* unmanaged[Cdecl]<void>)clearFn;
+        EvaluateSdfFn = (delegate* unmanaged[Cdecl]<long, double, double, double, int*, float>)evalFn;
+        ApplyEditFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelEditOp*, AstraVoxelChunkKey*, int, int>)applyFn;
+        MeshChunkFn = (delegate* unmanaged[Cdecl]<long, int, long, long, long, int, AstraVoxelVertex*, int, int*, int, int*, int*, int>)meshFn;
+        SaveRegionFn = (delegate* unmanaged[Cdecl]<long, byte*, int>)saveFn;
+        LoadRegionFn = (delegate* unmanaged[Cdecl]<long, byte*, int>)loadFn;
+        GetEditCountFn = (delegate* unmanaged[Cdecl]<long, int>)countFn;
+        IsAvailable = true;
+    }
+}

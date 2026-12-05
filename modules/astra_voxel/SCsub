@@ -1,0 +1,4 @@
+Import("env")
+
+env_voxel = env.Clone()
+env_voxel.add_source_files(env.modules_sources, "*.cpp")

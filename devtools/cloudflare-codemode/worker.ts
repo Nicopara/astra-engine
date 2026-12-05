@@ -399,6 +399,39 @@ export default {
               },
             },
           },
+          {
+            name: "voxel",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "voxel_get_telemetry");
+              },
+              carveSphere: async (x: unknown, y: unknown, z: unknown, radiusM: unknown) => {
+                guard();
+                if (typeof x !== "number" || !Number.isFinite(x) ||
+                    typeof y !== "number" || !Number.isFinite(y) ||
+                    typeof z !== "number" || !Number.isFinite(z) ||
+                    typeof radiusM !== "number" || !Number.isFinite(radiusM) || radiusM < 0.5 || radiusM > 250) {
+                  throw new Error("x, y, z must be finite numbers and radiusM in [0.5, 250].");
+                }
+                return callAstraTool(endpoint, token, "voxel_carve_sphere", { x, y, z, radiusM });
+              },
+              saveRegion: async (directory: unknown) => {
+                guard();
+                if (typeof directory !== "string" || directory.length === 0) {
+                  throw new Error("directory must be a non-empty string.");
+                }
+                return callAstraTool(endpoint, token, "voxel_save_region", { directory });
+              },
+              loadRegion: async (directory: unknown) => {
+                guard();
+                if (typeof directory !== "string" || directory.length === 0) {
+                  throw new Error("directory must be a non-empty string.");
+                }
+                return callAstraTool(endpoint, token, "voxel_load_region", { directory });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
