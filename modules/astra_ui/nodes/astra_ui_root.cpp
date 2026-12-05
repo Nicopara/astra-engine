@@ -18,6 +18,7 @@ void AstraUIRoot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_dedicated_hud_viewport", "enabled"), &AstraUIRoot::set_dedicated_hud_viewport);
 	ClassDB::bind_method(D_METHOD("is_dedicated_hud_viewport"), &AstraUIRoot::is_dedicated_hud_viewport);
 	ClassDB::bind_method(D_METHOD("get_hud_texture_rid"), &AstraUIRoot::get_hud_texture_rid);
+	ClassDB::bind_method(D_METHOD("save_snapshot", "png_path"), &AstraUIRoot::save_snapshot);
 	ClassDB::bind_method(D_METHOD("set_debug_overlay", "enabled"), &AstraUIRoot::set_debug_overlay);
 	ClassDB::bind_method(D_METHOD("set_css_var", "name", "value"), &AstraUIRoot::set_css_var);
 	ClassDB::bind_method(D_METHOD("clear_css_vars"), &AstraUIRoot::clear_css_vars);
@@ -111,6 +112,27 @@ RID AstraUIRoot::get_hud_texture_rid() const {
 		return RID();
 	}
 	return rs->viewport_get_texture(hud_viewport_rid);
+}
+
+bool AstraUIRoot::save_snapshot(const String &p_png_path) const {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs || p_png_path.is_empty()) {
+		return false;
+	}
+	RID tex_rid;
+	if (dedicated_hud_viewport && hud_viewport_rid.is_valid()) {
+		tex_rid = rs->viewport_get_texture(hud_viewport_rid);
+	} else if (Viewport *vp = get_viewport()) {
+		tex_rid = rs->viewport_get_texture(vp->get_viewport_rid());
+	}
+	if (!tex_rid.is_valid()) {
+		return false;
+	}
+	Ref<Image> img = rs->texture_2d_get(tex_rid);
+	if (img.is_null() || img->is_empty()) {
+		return false;
+	}
+	return img->save_png(p_png_path) == OK;
 }
 
 void AstraUIRoot::set_debug_overlay(bool p_enabled) {

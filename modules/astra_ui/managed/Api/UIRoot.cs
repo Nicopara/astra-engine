@@ -46,6 +46,9 @@ public sealed class UIRoot : IDisposable
     }
 
     public UIPanel? GetPanel(long nativeId) => _panelMap.TryGetValue(nativeId, out var p) ? p : null;
+    public Func<string, bool>? SnapshotHandler { get; set; }
+
+    public bool SaveSnapshot(string pngPath) => SnapshotHandler != null && SnapshotHandler(pngPath);
 
     public static UIRoot CreateHeadless(float width = 1280f, float height = 720f)
     {

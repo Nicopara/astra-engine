@@ -137,7 +137,17 @@ internal static class Program
         ta.DispatchEvent(new UIEventNative { Type = (int)UIEventType.KeyDown, Keycode = 0, Unicode = '!' });
         Assert(ta.Text == "a!bc\nd", "Textarea Up moves caret to previous line");
 
-        Console.WriteLine("AstraUITests: ALL PASSED");
+        // Microbenchmark: 1000 UISignal updates + Tick frame time
+        var benchSw = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < 1000; i++)
+        {
+            hpSig.Value = i;
+        }
+        root.Tick(0.016f);
+        benchSw.Stop();
+        Assert(benchSw.ElapsedMilliseconds < 250, $"1000 UISignal updates + Tick took {benchSw.ElapsedMilliseconds}ms (<250ms)");
+
+        Console.WriteLine($"AstraUITests: ALL PASSED (signal+tick bench: {benchSw.ElapsedMilliseconds}ms)");
         return 0;
     }
 }

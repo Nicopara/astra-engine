@@ -38,6 +38,7 @@ public:
 	void set_dedicated_hud_viewport(bool p_enabled);
 	bool is_dedicated_hud_viewport() const { return dedicated_hud_viewport; }
 	RID get_hud_texture_rid() const;
+	bool save_snapshot(const String &p_png_path) const;
 	void set_debug_overlay(bool p_enabled);
 	void set_css_var(const String &p_name, const String &p_value);
 	void clear_css_vars();

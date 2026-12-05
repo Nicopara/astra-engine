@@ -324,6 +324,52 @@ public static class AstraUiMcp
             category: "ui",
             tags: new[] { "ui", "astra_ui", "css", "theme" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "ui_snapshot",
+            "Capture the active Astra.UI root viewport to a PNG image for visual verification.",
+            Schema(new JsonObject
+            {
+                ["rootId"] = Prop("integer", "Optional nativeRootId"),
+                ["path"] = Prop("string", "Output PNG path (defaults to user://astra_ui_snapshot.png)"),
+            }),
+            args =>
+            {
+                UIRoot? root = ResolveRoot(args);
+                if (root == null) return AstraMcpToolResult.Complete(Err("No active UIRoot found."));
+                string path = args.TryGetPropertyValue("path", out var pv) && pv != null
+                    ? pv.GetValue<string>()
+                    : "user://astra_ui_snapshot.png";
+                root.Tick(0.016f);
+                bool saved = root.SaveSnapshot(path);
+                if (!saved && Godot.Engine.GetMainLoop() is Godot.SceneTree tree && tree.Root != null)
+                {
+                    saved = TrySaveNodeSnapshot(tree.Root, root.NativeRootId, path);
+                }
+                return saved
+                    ? AstraMcpToolResult.Complete(Ok(o => o["path"] = path))
+                    : AstraMcpToolResult.Complete(Err($"Snapshot failed (headless or texture unavailable): {path}"));
+            },
+            category: "ui",
+            tags: new[] { "ui", "astra_ui", "snapshot", "debug" }
+        ));
+    }
+
+    private static bool TrySaveNodeSnapshot(Godot.Node node, long targetRootId, string path)
+    {
+        if (node is Godot.AstraUIRoot aui && (long)aui.GetRootId() == targetRootId)
+        {
+            return aui.SaveSnapshot(path);
+        }
+        int count = node.GetChildCount();
+        for (int i = 0; i < count; i++)
+        {
+            if (TrySaveNodeSnapshot(node.GetChild(i), targetRootId, path))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static UIRoot? ResolveRoot(JsonObject args)
