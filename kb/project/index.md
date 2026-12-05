@@ -1,5 +1,9 @@
 # Project
 
+* [Astra pose warping](/project/astra-pose-warping.md) - native pelvis yaw, spine counter-rotation, and stride IK
+
+* [Astra SoundCue runtime](/project/astra-sound-cue.md) - managed cue graphs, sound classes, and compatible asset migration
+
 * [Astra animation pose ABI](/project/astra-animation-abi.md) - batch local skeleton poses through an optional native interface
 
 * [Forward+ shader variants and pipelines compiled only where used](/project/shader-permutations.md) - feature groups, per-shader skipped variants, pruned transparent precompiles, full-key pipeline maps: variants per material 28 to ~4, cold stall 146 to 95 s, warm 2.4 to 0.65 s, memory 353 to 84 MB

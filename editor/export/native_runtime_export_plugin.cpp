@@ -85,6 +85,17 @@ static const char *FSR_RUNTIME_FILES[] = {
 	"amd_fidelityfx_framegeneration_vk.dll",
 };
 
+// A Slang-enabled Windows template imports slang.dll before the game starts.
+static const char *SLANG_RUNTIME_FILES[] = {
+	"slang.dll",
+	"slang-compiler.dll",
+	"slang-glsl-module.dll",
+	"slang-glslang.dll",
+	"slang-llvm.dll",
+	"slang-rt.dll",
+	"slang-licenses.zip",
+};
+
 bool NativeRuntimeExportPlugin::supports_platform(const Ref<EditorExportPlatform> &p_export_platform) const {
 	return p_export_platform.is_valid() && p_export_platform->get_os_name() == "Windows";
 }
@@ -144,6 +155,15 @@ void NativeRuntimeExportPlugin::_export_begin(const HashSet<String> &p_features,
 				if (FileAccess::exists(path)) {
 					add_shared_object(path, tags);
 				}
+			}
+		}
+	}
+
+	if (FileAccess::exists(editor_dir.path_join("slang.dll"))) {
+		for (const char *file : SLANG_RUNTIME_FILES) {
+			const String path = editor_dir.path_join(file);
+			if (FileAccess::exists(path)) {
+				add_shared_object(path, tags);
 			}
 		}
 	}

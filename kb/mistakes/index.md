@@ -1,5 +1,7 @@
 # Mistakes
 
+* [Two references ran the Astra Razor generator twice](/mistakes/duplicate-razor-generator.md) - use one analyzer input and verify the restored package
+
 * [Decomposing a zero-scale bone emitted an error](/mistakes/singular-bone-pose-decomposition.md) - explicitly collapse or reject degenerate transforms
 
 * [A DLL export in an unreferenced static-library object was omitted](/mistakes/unreferenced-static-module-export.md) - reference the export from module registration and check runtime lookup

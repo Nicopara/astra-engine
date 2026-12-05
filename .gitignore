@@ -177,6 +177,7 @@ gmon.out
 
 # Qt Creator
 *.config
+!/modules/astra_audio/managed/NuGet.Config
 *.creator
 *.creator.*
 *.files
@@ -409,3 +410,6 @@ $RECYCLE.BIN/
 
 # The Astra ABI test solution is maintained for editor and export smoke tests.
 !/modules/astra_animation/tests/AstraAnimationTests.sln
+
+# Slang SDK binaries (fetched via misc/scripts/install_slang.py)
+/thirdparty/slang/

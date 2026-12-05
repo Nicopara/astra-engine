@@ -1,0 +1,68 @@
+TITLE: AstraCore & AstraWorld (Gravity, Streaming & Sim)
+SLUG: astra-core-and-world
+CATEGORY: World & Rendering
+ORDER: 8
+SUMMARY: Native C++ core simulation, planetary gravity, 3D chunk streaming, VFX pooling, and offline farm/factory catch-up.
+
+=== AstraCore (`modules/astra_core/`) ===
+
+`modules/astra_core/` provides deterministic C++ core simulation, spatial indexing, physics locomotion, ballistics, planetary gravity, camera blending, and Zstd region persistence — all exposed directly in `GodotSharp` (`using Godot;`).
+
+| Class / Singleton | Role |
+| --- | --- |
+| `AstraGravityServer` (Singleton) | Multi-planet radial gravity (`RegisterPlanet`), ship/station gravity boxes (`RegisterGravityBox`), flat-world default `(0, -9.81, 0)`, `GetGravity`, `GetUp`, `GetSurfaceBasis`, `GetGravityBatch` |
+| `AstraGalaxyServer` (Singleton) | Centered `1e12 m` (`~6.68 AU`) `Vector3i` galaxy sectors (`~226,000 ly` span) + `double` offsets, deterministic Keplerian orbits & axial spin (`Step`), live `AstraGravityServer` tracking, seamless SOI frame handoffs (`EvaluatePlayerFrame`), and AU/light-year sky-proxy projection (`GetRenderProxy`) |
+| `AstraLocomotionSolver` | Native `PhysicsServer3D::body_test_motion` capsule sweep, step-up, slope/slide, and ground snap using `AstraGravityServer.GetUp(position)` |
+| `AstraBallisticsServer` (Singleton) | Double-precision sector projectile pool with aerodynamic drag, `AstraGravityServer` gravity, native `intersect_ray`, and direct `RenderingServer` MultiMesh updates |
+| `AstraSpatialHash3D` | 3-scale (4 m / 16 m / 64 m over 128 m sectors) spatial hash with radius/cone queries and spherical trigger Enter/Stay/Exit events |
+| `AstraClock` | Fixed-step 60 Hz physics / 20 Hz AI / 5 Hz streaming accumulator (`Advance(delta)` → `Vector3I`) |
+| `AstraGpuUniformBus` (Singleton) | Frame-deduplicated `RenderingServer.GlobalShaderParameterSet` batching |
+| `AstraCameraStack` | Double-precision weighted camera mode blend with critically damped spring and Reverse-Z clip output |
+| `AstraRegionStore` | Sparse 32×32 2D regions (`.archreg`) and 3D planet chunks + `last_sim_time` persistence (`planet_<id>.astrachunks`) with Zstd compression |
+
+=== AstraWorld (`modules/astra_world/`) ===
+
+`modules/astra_world/` provides world-scale culling, 3D chunk streaming, pooling, shader prewarming, and offline planet simulation.
+
+| Class / Singleton | Role |
+| --- | --- |
+| `AstraWorldServer` (Singleton) | Single-pass C++ 6-plane frustum culling + 5-tier significance batching (`EvaluateSignificanceBatch`), 2D/3D streaming hysteresis (`ComputeStreamingCells`, `ComputeStreamingChunks3D`), and ragdoll pool eviction (`SelectEvictedRagdolls`) |
+| `AstraVirtualSimServer` (Singleton) | Layer 1 O(1) timestamp catch-up (`EvaluateCropCatchup`, `EvaluateProcessorCatchup`, `EvaluatePowerCatchup`) + Layer 2 headless 5 Hz virtual graph (`RegisterVirtualNode`, `LinkVirtualNodes`, `StepVirtual`) and capped chunk anchors (`RegisterChunkAnchor`, `GetAnchoredChunks`) |
+| `AstraVfxPool3D` (`Node3D`) | Pre-allocated ring-buffer pools for bullet decals, blood decals, and impact VFX |
+| `AstraShaderPrewarmer3D` (`Node3D`) | Off-camera PSO warmup quad node |
+
+=== Core & World Integrations (`AstraParticles` + `AstraFire`) ===
+
+- `AstraGravityServer` + `WindServer` → `AstraParticlesServer` & `AstraFireServer`: Particle force stages and fire plume cones (`AstraSpatialHash3D::query_cone`) query planetary/box gravity (`-gravity.normalized()`) and local wind, falling back to isotropic spread in zero-G.
+- `PhysXParticleFluid3D.fire_fluid_kind` → `AstraFireServer`: `Water` fluid particles cool/extinguish burning cells; `Fuel` fluid particles ignite near fire and carry flames downhill along gravity.
+- `AstraWorldServer` 5-Tier Significance: `AstraParticlesServer::set_camera_position(...)` drives distance significance culling (`0..4`) across emitters.
+
+--- Native Player Pose Warping ---
+
+`AstraPoseWarping3D` runs under a `Skeleton3D`. It pivots the pelvis in place, counter-rotates the spine to preserve chest facing, and adjusts stride using the native two-bone IK solver. Configure the pelvis, ordered spine chain and thigh, knee and foot bones. Feed world-space velocity, the direction and effective speed of the animation clip, and grounded state through `set_motion` or C# `SetMotion`.
+
+With ground adaptation enabled, each foot probes for a walkable surface and follows its height and normal. Use authored foot-plant weights when available. Other clips can use height-based contact with a calibrated ankle clearance. Planted feet hold a world-space anchor, and the horizontal offset blends back into the animation during swing. Takeoff, large teleports, and handing pose ownership to a ragdoll clear the anchors.
+
+The headless UE4 mannequin player test used PhysX on flat ground, a ramp and two stair treads. A controlled 100 mm lateral body shift moved the planted foot about 100 mm with warping disabled and 2.1 mm with it enabled. The ramp applied about 11.5 degrees of foot tilt. The same test checked takeoff, landing and ragdoll transitions.
+
+--- SoundCue, Razor UI, and Windows Exports ---
+
+- `Astra.Audio` now provides the managed `AstraSoundCue`, `AstraSoundClass`, and graph compiler. A standalone Windows test loaded seven sound classes and compiled sixteen saved cues with the authoring addon absent. Projects can retain their existing resource format by deriving project-local resource scripts from the Astra types.
+- Astra.UI draws its GPU backgrounds and frosted glass behind panel text. The Razor generator decodes HTML entities once and preserves C# text bindings. Both changes were checked on the running menu in Vulkan Forward+.
+- Windows export stages the installed Slang runtime DLLs and their license archive beside the executable. Standalone .NET fixtures built with both current Windows templates exercised the C# ground adaptation and foot-lock APIs under PhysX.
+
+--- To Be Done ---
+
+- GPU Depth-Buffer Collision: Add screen-space / depth-buffer collision inside `particle_sim.slang` for 1M+ GPU-resident particles.
+- `osc_gi` / DDGI Emissive Injection: Inject dynamic emissive radiance from active `AstraFireServer` cells and `AstraParticlesServer` emitters into `osc_gi` / `DDGIVolume`.
+- `ParticleAudit` Node-Graph Editor: Add visual behavior-graph authoring alongside the live emitter/fire audit grid.
+- Live 3D Scene Validation: End-to-end visual verification in `godot.windows.editor.x86_64.mono.exe` with `AstraParticleSystem`, `AstraFlammable3D`, `PhysXParticleFluid3D` (`Water` / `Fuel`), and `.slang` shader hot-reload.
+
+--- Headless Verification ---
+
+```powershell
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_core\tests\test_astra_core_world.gd --quit
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_core\tests\test_galaxy_sim.gd --quit
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_world\tests\test_offline_sim.gd --quit
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_animation\tests\test_pose_warping.gd --quit-after 120
+```

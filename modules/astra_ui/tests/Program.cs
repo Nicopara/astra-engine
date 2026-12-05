@@ -64,11 +64,13 @@ internal static class Program
         root.Tick(0.016f);
         Assert(hudHost.Children.Count == 1, "HudPanel root div mounted");
         UIPanel hudDiv = hudHost.Children[0];
-        Assert(hudDiv.Children.Count == 6, "HudPanel label + StatBadge + input + checkbox + slider + button mounted");
-        Assert(hudDiv.Children[0].Text == "HP: 100", "Razor @Health binding");
+        Assert(hudDiv.Children.Count == 7, "HudPanel label + StatBadge + input + checkbox + slider + button + inline label mounted");
+        Assert(hudDiv.Children[0].Text == "HP: 100. • @Pilot\n{\"ready\"}", "Razor binding and literal HTML entities");
         Assert(hudDiv.Children[1].Children[0].Children[0].Text == "Shield: 50", "Child StatBadge component prop binding");
         Assert(hudDiv.Children[2].IsTextInput && hudDiv.Children[2].Text == "Pilot", "Input @bind initial value");
         Assert(hudDiv.Children[5].Text == "Hit", "Razor button text");
+        Assert(hudDiv.Children[6].Children[0].Text == "\u00A0", "Razor preserves an inline non-breaking space");
+        Assert(hudDiv.Children[6].Children[1].Text == "&lt; → \n \"Ready\"", "Razor decodes entities once and escapes the generated string");
         Assert(Astra.UI.Tests.HudPanel.ScopedCss.Contains(".hud-card:hover"), "Scoped CSS embedded");
 
         // Verify two-way @bind on <input> + caret/selection/clipboard

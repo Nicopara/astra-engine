@@ -36,3 +36,35 @@ Native code is compiled into the engine or export template. .NET game scripts
 are normally shipped as managed assemblies with the .NET runtime. Startup and
 frame-time gains must be measured for the actual game and are not guaranteed by
 the presence of this ABI.
+
+## Pose warping
+
+Place `AstraPoseWarping3D` under a `Skeleton3D`. Configure the pelvis and order
+the spine bones from pelvis to chest. Add one IK setting per leg with its
+thigh, knee, and foot bones. The modifier derives the foot target and knee pole
+from the animated pose and uses the existing two-bone IK solver.
+
+Call `set_motion(velocity, animated_direction, animated_speed, grounded)`
+before advancing the skeleton. The vectors use world space. Pass the movement
+direction represented by the clip and its speed after applying the playback
+rate. The modifier uses the horizontal velocity, caps and smooths pelvis yaw,
+counter-rotates the spine, and scales foot stride along the warped direction.
+Stationary and airborne poses pass through. Set the animated speed to zero to
+apply orientation warping alone.
+
+Enable `ground_adaptation` and set `foot_height` to the rig's ankle clearance
+in metres. Ground probes use `ground_mask`. Pass the character body's RID to
+`set_ground_excluded_body` to exclude it. Pass authored plant curves through
+`set_foot_contact(leg, weight)`. A negative weight selects height-based contact
+for clips without plant curves.
+
+Planted feet hold a world-space anchor and adjust to the surface normal. Swing
+blends the horizontal offset back to the authored trajectory. Takeoff, rig
+teleports over 0.75 m and modifier deactivation clear anchors. Call
+`clear_foot_locks()` for explicit warps that move the rig a shorter distance.
+
+Run the headless modifier regression test with the rebuilt editor:
+
+```powershell
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules/astra_animation/tests/test_pose_warping.gd --quit-after 120
+```

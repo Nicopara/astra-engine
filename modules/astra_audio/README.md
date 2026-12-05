@@ -28,3 +28,15 @@ Native Godot 4.8 engine module integrating **Vercidium Audio** (`vaudionative.dl
 ```powershell
 .\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_audio\tests\test_astra_audio.gd --quit
 ```
+
+## Managed SoundCue runtime
+
+Reference `managed/Astra.Audio.csproj` from a .NET game to use `AstraSoundCue`,
+`AstraSoundClass`, and `AstraSoundCueCompiler`. The compiler turns saved cue
+graphs into Godot `AudioStream`s and uses `Astra.Dsp` for procedural synth nodes.
+`AstraSoundCue` can configure standard Godot audio players or submit a spatial
+one-shot to `AstraAudioServer`.
+
+For project-authored `.tres` resources, use a project-local `[Tool, GlobalClass]`
+script that inherits from the matching Astra resource type. Keep the script UID
+when relocating an existing resource script and update its saved `res://` paths.

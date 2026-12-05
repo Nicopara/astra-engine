@@ -636,6 +636,17 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "answer": 0,
             "explain": "AstraRegionStore uses planet_<id>.astrachunks for 3D chunks + last_sim_time and .archreg for sparse 32x32 2D regions.",
         },
+        {
+            "q": "How does `AstraGalaxyServer` support ~226,000 light-year galaxy scales while keeping `PhysX 5` and shaders in `float32`?",
+            "options": [
+                "It forces all PhysX bodies to use 128-bit floats",
+                "Centered 1e12 m Vector3i galaxy sectors + double offsets, seamless SOI frame handoffs (EvaluatePlayerFrame), and sky-proxy projection (GetRenderProxy)",
+                "It pauses orbits whenever the player moves",
+                "It loads every planet as a single flat 2D heightmap",
+            ],
+            "answer": 1,
+            "explain": "AstraGalaxyServer tracks 64-bit galactic/orbital coordinates, rebases local frames on SOI transitions, and projects distant bodies onto a scaled proxy sphere.",
+        },
     ],
     "astra-ui": [
         {
@@ -808,7 +819,7 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
 
         {body_html}
 
-        {exam_html}
+{exam_html}
 
         <div class="pager">
           <div>{prev_link}</div>

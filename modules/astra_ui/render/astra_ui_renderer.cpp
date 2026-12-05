@@ -141,6 +141,7 @@ void fragment() {
 				gci = rs->canvas_item_create();
 				rs->canvas_item_set_parent(gci, draw_ci);
 				rs->canvas_item_set_draw_index(gci, -2);
+				rs->canvas_item_set_draw_behind_parent(gci, true);
 				rs->canvas_item_set_material(gci, RID::from_uint64(p_root->glass_material_rid));
 				p_panel->glass_ci_rid = gci.get_id();
 			} else {
@@ -229,6 +230,7 @@ void fragment() {
 				sci = rs->canvas_item_create();
 				rs->canvas_item_set_parent(sci, draw_ci);
 				rs->canvas_item_set_draw_index(sci, -1);
+				rs->canvas_item_set_draw_behind_parent(sci, true);
 				rs->canvas_item_set_material(sci, RID::from_uint64(p_root->sdf_material_rid));
 				p_panel->sdf_ci_rid = sci.get_id();
 			} else {

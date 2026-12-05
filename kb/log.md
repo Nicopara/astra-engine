@@ -1,5 +1,22 @@
 # Update log
 
+## 2026-12-05 (Pose warping ground contacts)
+
+* Verified [slope adaptation and planted foot locks](/project/astra-pose-warping.md) in the native regression and the live UE4 player's PhysX rig.
+* Ran Windows Debug and Release export fixtures with the updated .NET API and automatic staging of the Slang runtime.
+
+## 2026-12-05 (Astra pose warping)
+
+* Added [Astra pose warping](/project/astra-pose-warping.md) and verified orientation and stride behavior on the native test rig and authored walk and jog clips.
+
+## 2026-12-05 (Astra SoundCue runtime)
+
+* Added [Astra SoundCue runtime](/project/astra-sound-cue.md) with the resource migration and Windows export verification.
+
+## 2026-12-05 (Astra Razor text and packaging)
+
+* Recorded the [duplicate Razor analyzer](/mistakes/duplicate-razor-generator.md) build failure and verified the packaged generator in a consumer build. Rendered the menu on Windows Vulkan Forward+ and checked the button labels and decoded subtitle.
+
 ## 2026-12-04 (Astra animation pose ABI)
 
 * Updated the ABI to version 2 with explicit errors, full ragdoll transforms, Windows export tests and a narrow pose-submission benchmark.

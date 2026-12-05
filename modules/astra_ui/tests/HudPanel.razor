@@ -2,7 +2,7 @@
 @using System.Text
 
 <div id="hud-root" @key='"hud_root"' class="hud-card" style="flex-direction: column; gap: 8px; padding: 16px; background-color: #181a24; border-radius: 8px;">
-    <label class="hud-title" style="font-size: 20px; color: #e2e8f0;">HP: @Health</label>
+    <label class="hud-title" style="font-size: 20px; color: #e2e8f0;">HP: @Health. &bull; &#64;Pilot&#10;&#123;&quot;ready&quot;&#125;</label>
     <StatBadge Label="Shield" Value="@Shield" />
     <input @bind="PlayerName" />
     <checkbox label="God Mode" @bind="GodMode" />
@@ -11,6 +11,7 @@
     {
         <button class="btn-primary" style="padding: 8px; background-color: #3b82f6; border-radius: 4px;" @onclick="TakeDamage()">Hit</button>
     }
+    <label>&nbsp;<span>&amp;lt; &#x2192; &#10; &quot;Ready&quot;</span></label>
 </div>
 
 @code {

@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.Text;
+using CSharpSymbolDisplay = Microsoft.CodeAnalysis.CSharp.SymbolDisplay;
 
 namespace Astra.UI.Razor;
 
@@ -15,6 +17,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
     private static readonly Regex InheritsRegex = new(@"^\s*@inherits\s+([A-Za-z_][A-Za-z0-9_.<>]*)\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex UsingRegex = new(@"^\s*@using\s+([A-Za-z_][A-Za-z0-9_.]*);?\s*$", RegexOptions.Multiline | RegexOptions.Compiled);
     private static readonly Regex InlineStyleTagRegex = new(@"<style[^>]*>([\s\S]*?)</style>", RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex TextBindingRegex = new(@"@([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)", RegexOptions.Compiled);
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -560,15 +563,7 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
         textBuf.Clear();
         if (string.IsNullOrWhiteSpace(raw)) return;
         sb.AppendLine($"        __b.OpenElement(\"span\", {seq++});");
-        if (raw.Contains("@"))
-        {
-            string interp = Regex.Replace(raw, @"@([A-Za-z_][A-Za-z0-9_.]*)", "{$1}");
-            sb.Append("        __b.SetText($\"").Append(EscapeString(interp)).AppendLine("\");");
-        }
-        else
-        {
-            sb.Append("        __b.SetText(\"").Append(EscapeString(raw)).AppendLine("\");");
-        }
+        EmitText(raw, sb);
         sb.AppendLine("        __b.CloseElement();");
     }
 
@@ -576,20 +571,40 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
     {
         string raw = textBuf.ToString().Trim();
         textBuf.Clear();
-        if (string.IsNullOrEmpty(raw))
+        if (raw.Length != 0)
         {
+            EmitText(raw, sb);
+        }
+    }
+
+    private static void EmitText(string raw, StringBuilder sb)
+    {
+        Match binding = TextBindingRegex.Match(raw);
+        if (!binding.Success)
+        {
+            sb.Append("        __b.SetText(")
+                .Append(CSharpSymbolDisplay.FormatLiteral(WebUtility.HtmlDecode(raw), quote: true))
+                .AppendLine(");");
             return;
         }
-        if (raw.Contains("@"))
+
+        // Find bindings in the markup so an encoded @ remains literal text.
+        sb.Append("        __b.SetText($\"");
+        int start = 0;
+        for (; binding.Success; binding = binding.NextMatch())
         {
-            // Interpolate @Expr tokens into C# string interpolation
-            string interp = Regex.Replace(raw, @"@([A-Za-z_][A-Za-z0-9_.]*)", "{$1}");
-            sb.Append("        __b.SetText($\"").Append(EscapeString(interp)).AppendLine("\");");
+            sb.Append(FormatInterpolatedLiteral(raw.Substring(start, binding.Index - start)));
+            sb.Append('{').Append(binding.Groups[1].Value).Append('}');
+            start = binding.Index + binding.Length;
         }
-        else
-        {
-            sb.Append("        __b.SetText(\"").Append(EscapeString(raw)).AppendLine("\");");
-        }
+        sb.Append(FormatInterpolatedLiteral(raw.Substring(start))).AppendLine("\");");
+    }
+
+    private static string FormatInterpolatedLiteral(string raw)
+    {
+        string decoded = WebUtility.HtmlDecode(raw).Replace("{", "{{").Replace("}", "}}");
+        string quoted = CSharpSymbolDisplay.FormatLiteral(decoded, quote: true);
+        return quoted.Substring(1, quoted.Length - 2);
     }
 
     private static bool StartsWithWord(string s, int idx, string word)
