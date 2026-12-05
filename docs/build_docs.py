@@ -30,6 +30,7 @@ TAB_MODULE_MAP = {
     "core-performance": ["objectdb_profiler"],
     "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
     "astra-ui": ["astra_ui"],
+    "astra-net": ["astra_net"],
     "astra-particles-and-slang": ["astra_particles", "astra_slang"],
     "astra-fire": ["astra_fire"],
 }

@@ -673,11 +673,44 @@ SUMMARY: Sparse AstraSpatialHash3D fire propagation coupled with AstraGravitySer
 - `astra_fire_abi.{h,cpp}` exports `astra_fire_*` POD symbols; `AstraFireMcp` auto-hooks into `AstraMcpRuntime` with `fire_get_telemetry`, `fire_ignite`, `fire_extinguish`, and `astra://fire/telemetry`.
 - Editor Controls: Live `AstraFire` telemetry + `Ignite Origin` / `Extinguish Origin` buttons are integrated directly into the `ParticleAudit` main-screen tab.
 
---- [12] To Do — Hypothetical (12-todo-hypothetical.txt) ---
+--- [12] Astra.Net (ECS Multiplayer & Delta Sync) (12-astra-net.txt) ---
+TITLE: Astra.Net (ECS Multiplayer & Delta Sync)
+SLUG: astra-net
+CATEGORY: Engine SDKs
+ORDER: 12
+SUMMARY: Free, server-authoritative ECS multiplayer engine featuring a C++ XOR-RLE delta & smallest-three Quaternion ABI, Roslyn [NetComponent] serializer generator, ENet transport, client prediction/interpolation, tiered spatial interest, and MCP 2.0 / Cloudflare Code Mode net.* telemetry.
+
+=== Architecture Overview ===
+
+`Astra.Net` (`modules/astra_net/`) provides zero-GC ECS replication built directly around `Arch.Core.World` and Godot's `ENetMultiplayerPeer`:
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Native C++ ABI | `modules/astra_net/astra_net_abi.*` | XOR-RLE delta snapshot encoder/decoder, 32-bit smallest-three quaternion packing, deterministic latency/jitter/loss network simulator |
+| C# SDK (`net10.0`) | `modules/astra_net/managed/Astra.Net.csproj` | `NetBitWriter`/`NetBitReader`, `NetDeltaCodec`, `SnapshotBaselineRing`, `ENetAstraTransport`, `ClientPredictionBuffer`, `SnapshotInterpolator`, `TieredInterestFilter` |
+| Roslyn Generator | `modules/astra_net/managed/Astra.Net.Generator/` | Compile-time `IIncrementalGenerator` emitting `NetTypeId`, `NetWrite`, and `NetRead` for `[NetComponent]` structs |
+| MCP 2.0 & Code Mode | `AstraNetMcp.cs` + `worker.ts` (`net.*`) | Live bandwidth/peer telemetry, simulator tuning, entity list, and keyframe forcing |
+
+--- Quickstart ([NetComponent] + ENetAstraTransport) ---
+
+```csharp
+using Astra.Net;
+using Godot;
+
+[NetComponent(1)]
+public partial struct NetTransformState
+{
+    [NetQuantize(-4096f, 4096f, 18)]
+    public Vector3 Position;
+    public Quaternion Rotation;
+}
+```
+
+--- [13] To Do — Hypothetical (12-todo-hypothetical.txt) ---
 TITLE: To Do — Hypothetical
 SLUG: todo-hypothetical
 CATEGORY: Roadmap
-ORDER: 12
+ORDER: 13
 SUMMARY: Retired Slice 3 UI systems, omitted Slice 2 HUD modules, and deferred engine/UI backlog items tracked as hypothetical future work.
 
 === Retired Slice 3 (Legacy Diversion DV Diegetic & Meta UI) ===

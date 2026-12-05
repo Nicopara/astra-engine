@@ -1,0 +1,31 @@
+TITLE: Astra.Net (ECS Multiplayer & Delta Sync)
+SLUG: astra-net
+CATEGORY: Engine SDKs
+ORDER: 12
+SUMMARY: Free, server-authoritative ECS multiplayer engine featuring a C++ XOR-RLE delta & smallest-three Quaternion ABI, Roslyn [NetComponent] serializer generator, ENet transport, client prediction/interpolation, tiered spatial interest, and MCP 2.0 / Cloudflare Code Mode net.* telemetry.
+
+=== Architecture Overview ===
+
+`Astra.Net` (`modules/astra_net/`) provides zero-GC ECS replication built directly around `Arch.Core.World` and Godot's `ENetMultiplayerPeer`:
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Native C++ ABI | `modules/astra_net/astra_net_abi.*` | XOR-RLE delta snapshot encoder/decoder, 32-bit smallest-three quaternion packing, deterministic latency/jitter/loss network simulator |
+| C# SDK (`net10.0`) | `modules/astra_net/managed/Astra.Net.csproj` | `NetBitWriter`/`NetBitReader`, `NetDeltaCodec`, `SnapshotBaselineRing`, `ENetAstraTransport`, `ClientPredictionBuffer`, `SnapshotInterpolator`, `TieredInterestFilter` |
+| Roslyn Generator | `modules/astra_net/managed/Astra.Net.Generator/` | Compile-time `IIncrementalGenerator` emitting `NetTypeId`, `NetWrite`, and `NetRead` for `[NetComponent]` structs |
+| MCP 2.0 & Code Mode | `AstraNetMcp.cs` + `worker.ts` (`net.*`) | Live bandwidth/peer telemetry, simulator tuning, entity list, and keyframe forcing |
+
+--- Quickstart ([NetComponent] + ENetAstraTransport) ---
+
+```csharp
+using Astra.Net;
+using Godot;
+
+[NetComponent(1)]
+public partial struct NetTransformState
+{
+    [NetQuantize(-4096f, 4096f, 18)]
+    public Vector3 Position;
+    public Quaternion Rotation;
+}
+```

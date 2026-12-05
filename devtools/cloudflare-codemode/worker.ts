@@ -285,6 +285,42 @@ export default {
               },
             },
           },
+          {
+            name: "net",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "net_get_telemetry");
+              },
+              setSimProfile: async (latencyMs: unknown, jitterMs?: unknown, lossPercent?: unknown) => {
+                guard();
+                if (typeof latencyMs !== "number" || !Number.isFinite(latencyMs) || latencyMs < 0 || latencyMs > 2000) {
+                  throw new Error("latencyMs must be a number in [0, 2000].");
+                }
+                const jit = jitterMs === undefined ? 0 : jitterMs;
+                const loss = lossPercent === undefined ? 0 : lossPercent;
+                if (typeof jit !== "number" || !Number.isFinite(jit) || jit < 0 || jit > 500) {
+                  throw new Error("jitterMs must be a number in [0, 500].");
+                }
+                if (typeof loss !== "number" || !Number.isFinite(loss) || loss < 0 || loss > 100) {
+                  throw new Error("lossPercent must be a number in [0, 100].");
+                }
+                return callAstraTool(endpoint, token, "net_set_sim_profile", {
+                  latencyMs,
+                  jitterMs: jit,
+                  lossPercent: loss,
+                });
+              },
+              listEntities: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "net_list_replicated_entities");
+              },
+              forceFullSnapshot: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "net_force_full_snapshot");
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
