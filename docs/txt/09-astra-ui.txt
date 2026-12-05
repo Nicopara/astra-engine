@@ -113,10 +113,3 @@ dotnet run --project modules\astra_ui\tests\AstraUITests.csproj -c Release
 dotnet build modules\astra_ui\demo\AstraUIDemo.csproj -c Debug
 .\bin\godot.windows.editor.x86_64.mono.console.exe --path modules\astra_ui\demo --headless --quit-after 3
 ```
-
-## To Do - Hypothetical (Retired Slice 3)
-Deferred legacy Diversion DV diegetic & meta-progression UI systems for future Astra.UI + Crystal Frutiger Aero glass replication:
-- Character Customizer (`character_creator_module.js`, 119 KB): appearance, gear, presets, live studio camera
-- Phone OS (`phone/`, 17 apps): Radio, Halo Toss, Star Beater, Virtuoso, Emotes, Loadout, Missions, Friends, Camera, Calculator, etc.
-- Workshop & Bio-Synthesis (`workshop_module.js`, `bio_synthesis_module.js`): weapon mutation & bio-plastic extraction stations
-- Pawn Shop, Perk Tree & Inventory (`pawn_shop_module.js`, `perk_tree_module.js`, `inventory_module.js`): economy, node graph perks, grid inventory

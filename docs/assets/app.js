@@ -635,9 +635,215 @@
     }
     window.scrollTo(0, 0);
     bindCopyButtons(mainEl);
+    bindApiReference(mainEl);
     initExam();
     return true;
   }
+
+  function bindApiReference(scope) {
+    var root = scope || document;
+    var filterInput = root.querySelector('.api-filter-input');
+    var pills = root.querySelectorAll('.api-pill');
+    var activeKind = 'all';
+
+    function applyFilter() {
+      var q = filterInput ? (filterInput.value || '').trim().toLowerCase() : '';
+      var groups = root.querySelectorAll('.api-group');
+      for (var g = 0; g < groups.length; g++) {
+        var grp = groups[g];
+        var rows = grp.querySelectorAll('.api-row');
+        var visible = 0;
+        for (var r = 0; r < rows.length; r++) {
+          var row = rows[r];
+          var rk = row.getAttribute('data-kind') || '';
+          var hay = row.getAttribute('data-search') || '';
+          var okKind = activeKind === 'all' || rk === activeKind;
+          var okText = !q || hay.indexOf(q) >= 0;
+          var show = okKind && okText;
+          row.style.display = show ? '' : 'none';
+          if (show) visible += 1;
+        }
+        grp.style.display = visible > 0 ? '' : 'none';
+        if ((q || activeKind !== 'all') && visible > 0) grp.open = true;
+      }
+      var mcpNote = root.querySelector('.mcp-empty-note');
+      if (mcpNote) {
+        mcpNote.style.display = (activeKind === 'all' || activeKind === 'mcp') ? '' : 'none';
+      }
+    }
+
+    if (filterInput) {
+      filterInput.addEventListener('input', applyFilter);
+    }
+    for (var p = 0; p < pills.length; p++) {
+      pills[p].addEventListener('click', function (ev) {
+        var btn = ev.currentTarget;
+        activeKind = btn.getAttribute('data-kind') || 'all';
+        for (var j = 0; j < pills.length; j++) pills[j].classList.remove('active');
+        btn.classList.add('active');
+        applyFilter();
+      });
+    }
+
+    var copyBtns = root.querySelectorAll('.api-copy-btn');
+    for (var c = 0; c < copyBtns.length; c++) {
+      copyBtns[c].addEventListener('click', function (ev) {
+        var btn = ev.currentTarget;
+        var payload = btn.getAttribute('data-copy') || '';
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(payload).then(function () {
+            btn.textContent = 'Copied';
+            setTimeout(function () { btn.textContent = 'Copy'; }, 1100);
+          });
+        }
+      });
+    }
+
+    var printBtn = root.querySelector('.print-btn');
+    if (printBtn) {
+      printBtn.addEventListener('click', function () {
+        var groups = document.querySelectorAll('.api-group');
+        for (var i = 0; i < groups.length; i++) groups[i].open = true;
+        window.print();
+      });
+    }
+  }
+  bindApiReference(document);
+
+  // Unified Zoom & Wide Reading Mode (persisted in localStorage across all tabs)
+  var zoomValEl = document.getElementById('astra-zoom-val');
+  var zoomOutBtn = document.getElementById('astra-zoom-out');
+  var zoomInBtn = document.getElementById('astra-zoom-in');
+  var wideBtn = document.getElementById('astra-wide-btn');
+  var currentZoom = 100;
+  try {
+    var savedZ = Number(localStorage.getItem('astra_docs_zoom') || '100');
+    if (savedZ >= 80 && savedZ <= 140) currentZoom = savedZ;
+    if (localStorage.getItem('astra_docs_wide') === '1') {
+      document.body.classList.add('wide-mode');
+      if (wideBtn) wideBtn.classList.add('active');
+    }
+  } catch (e) {}
+
+  function applyZoom(z) {
+    currentZoom = Math.max(80, Math.min(140, z));
+    document.documentElement.style.zoom = (currentZoom / 100).toFixed(2);
+    if (zoomValEl) zoomValEl.textContent = currentZoom + '%';
+    try { localStorage.setItem('astra_docs_zoom', String(currentZoom)); } catch (e) {}
+  }
+  applyZoom(currentZoom);
+
+  if (zoomOutBtn) zoomOutBtn.addEventListener('click', function () { applyZoom(currentZoom - 10); });
+  if (zoomInBtn) zoomInBtn.addEventListener('click', function () { applyZoom(currentZoom + 10); });
+  if (wideBtn) {
+    wideBtn.addEventListener('click', function () {
+      var on = document.body.classList.toggle('wide-mode');
+      wideBtn.classList.toggle('active', on);
+      try { localStorage.setItem('astra_docs_wide', on ? '1' : '0'); } catch (e) {}
+    });
+  }
+
+  // Global Ctrl+K Command Palette
+  var cmdkModal = document.createElement('div');
+  cmdkModal.id = 'astra-cmdk-modal';
+  cmdkModal.innerHTML =
+    '<div class="cmdk-card">' +
+    '  <input id="astra-cmdk-input" class="cmdk-input" type="search" placeholder="Jump to any page, ClassDB method, C ABI, C# SDK, or MCP command..." autocomplete="off" />' +
+    '  <div id="astra-cmdk-list" class="cmdk-list"></div>' +
+    '  <div class="cmdk-hint">[Up/Down] Navigate &bull; [Enter] Jump &bull; [Esc] Close</div>' +
+    '</div>';
+  document.body.appendChild(cmdkModal);
+
+  var cmdkInput = document.getElementById('astra-cmdk-input');
+  var cmdkList = document.getElementById('astra-cmdk-list');
+  var cmdkTrigger = document.getElementById('astra-cmdk-btn');
+  var cmdkHits = [];
+  var cmdkSel = 0;
+
+  function openCmdk() {
+    cmdkModal.classList.add('open');
+    if (cmdkInput) { cmdkInput.value = ''; cmdkInput.focus(); }
+    renderCmdk('');
+  }
+  function closeCmdk() { cmdkModal.classList.remove('open'); }
+
+  function renderCmdk(q) {
+    if (!cmdkList || !Array.isArray(window.ASTRA_API_INDEX)) return;
+    var ql = (q || '').trim().toLowerCase();
+    cmdkHits = [];
+    for (var i = 0; i < window.ASTRA_API_INDEX.length; i++) {
+      var it = window.ASTRA_API_INDEX[i];
+      var hay = (it.name + ' ' + it.sig + ' ' + it.group + ' ' + it.desc).toLowerCase();
+      if (!ql || hay.indexOf(ql) >= 0) {
+        cmdkHits.push(it);
+        if (cmdkHits.length >= 24) break;
+      }
+    }
+    cmdkSel = 0;
+    cmdkList.innerHTML = cmdkHits.length === 0
+      ? '<div class="cmdk-empty">No matching pages, methods, or MCP commands.</div>'
+      : cmdkHits.map(function (h, idx) {
+          return '<button type="button" class="cmdk-item' + (idx === 0 ? ' selected' : '') + '" data-idx="' + idx + '">' +
+            '<span class="api-kind kind-' + escapeHtml(h.kind) + '">' + escapeHtml(h.kind.toUpperCase()) + '</span>' +
+            '<span class="cmdk-sig">' + escapeHtml(h.sig) + '</span>' +
+            '<span class="cmdk-slug">' + escapeHtml(h.slug) + '</span>' +
+          '</button>';
+        }).join('');
+  }
+
+  function jumpCmdk(idx) {
+    var h = cmdkHits[idx];
+    if (!h) return;
+    closeCmdk();
+    navigateToSlug(h.slug, true);
+    if (h.kind !== 'page') {
+      setTimeout(function () {
+        var target = document.getElementById('api-' + h.slug + '-' + h.name);
+        if (target) {
+          var det = target.closest('details');
+          if (det) det.open = true;
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          target.classList.add('api-highlight');
+          setTimeout(function () { target.classList.remove('api-highlight'); }, 1600);
+        }
+      }, 40);
+    }
+  }
+
+  if (cmdkTrigger) cmdkTrigger.addEventListener('click', openCmdk);
+  cmdkModal.addEventListener('click', function (ev) { if (ev.target === cmdkModal) closeCmdk(); });
+  if (cmdkInput) {
+    cmdkInput.addEventListener('input', function () { renderCmdk(cmdkInput.value); });
+    cmdkInput.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') { closeCmdk(); return; }
+      if (ev.key === 'ArrowDown' && cmdkHits.length > 0) {
+        ev.preventDefault();
+        cmdkSel = (cmdkSel + 1) % cmdkHits.length;
+      } else if (ev.key === 'ArrowUp' && cmdkHits.length > 0) {
+        ev.preventDefault();
+        cmdkSel = (cmdkSel - 1 + cmdkHits.length) % cmdkHits.length;
+      } else if (ev.key === 'Enter' && cmdkHits.length > 0) {
+        ev.preventDefault();
+        jumpCmdk(cmdkSel);
+        return;
+      } else { return; }
+      var items = cmdkList.querySelectorAll('.cmdk-item');
+      for (var i = 0; i < items.length; i++) items[i].classList.toggle('selected', i === cmdkSel);
+    });
+  }
+  if (cmdkList) {
+    cmdkList.addEventListener('click', function (ev) {
+      var btn = ev.target && ev.target.closest ? ev.target.closest('.cmdk-item') : null;
+      if (btn) jumpCmdk(Number(btn.getAttribute('data-idx')));
+    });
+  }
+  document.addEventListener('keydown', function (ev) {
+    if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'k') {
+      ev.preventDefault();
+      if (cmdkModal.classList.contains('open')) closeCmdk();
+      else openCmdk();
+    }
+  });
 
   document.addEventListener('click', function (ev) {
     var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link[data-slug], .pager a[data-slug], .search-item[data-slug]') : null;

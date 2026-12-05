@@ -16,9 +16,290 @@ import re
 from pathlib import Path
 
 DOCS_DIR = Path(__file__).resolve().parent
+ROOT_DIR = DOCS_DIR.parent
+MODULES_DIR = ROOT_DIR / "modules"
 TXT_DIR = DOCS_DIR / "txt"
 PAGES_DIR = DOCS_DIR / "pages"
 ASSETS_DIR = DOCS_DIR / "assets"
+
+TAB_MODULE_MAP = {
+    "astra-mcp": ["astra_mcp"],
+    "astra-audio": ["astra_audio", "astra_dsp"],
+    "animation-and-physx": ["astra_animation", "astra_euphoria", "arch_physx_abi", "godot_physx"],
+    "rendering-and-world": ["osc_gi", "weather", "level_streaming", "texture_streaming"],
+    "core-performance": ["objectdb_profiler"],
+    "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
+    "astra-ui": ["astra_ui"],
+    "astra-particles-and-slang": ["astra_particles", "astra_slang"],
+    "astra-fire": ["astra_fire"],
+}
+
+MCP_FILE_SLUG_OVERRIDE = {
+    "AstraUiMcp.cs": "astra-ui",
+    "AstraPoseWarpingMcp.cs": "animation-and-physx",
+}
+
+
+def humanize_ident(name: str) -> str:
+    s = re.sub(r"^(astra_ui_|astra_|arch_)", "", name)
+    s = re.sub(r"([a-z0-9])([A-Z])", r"\1 \2", s).replace("_", " ").strip()
+    if not s:
+        return name
+    return s[0].upper() + s[1:]
+
+
+def extract_classdb_methods(mod_dir: Path) -> list[dict]:
+    items = []
+    seen = set()
+    pat = re.compile(
+        r'ClassDB::bind_method\(\s*D_METHOD\(\s*"([^"]+)"([^)]*)\)\s*,\s*&([A-Za-z0-9_]+)::([A-Za-z0-9_]+)'
+    )
+    for p in sorted(mod_dir.rglob("*.cpp")):
+        if any(x in p.parts for x in ("tests", "thirdparty", "obj", "bin")):
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for m in pat.finditer(txt):
+            method_name = m.group(1)
+            raw_args = m.group(2)
+            cls_name = m.group(3)
+            args = re.findall(r'"([^"]+)"', raw_args)
+            key = (cls_name, method_name)
+            if key in seen:
+                continue
+            seen.add(key)
+            sig = f"{cls_name}.{method_name}({', '.join(args)})"
+            items.append({
+                "kind": "classdb",
+                "group": cls_name,
+                "name": method_name,
+                "sig": sig,
+                "desc": f"Godot ClassDB method on {cls_name}: {humanize_ident(method_name)}.",
+                "copy": f"{method_name}({', '.join(args)})",
+            })
+    return items
+
+
+def extract_c_abi(mod_dir: Path) -> list[dict]:
+    items = []
+    seen = set()
+    pat = re.compile(
+        r'^\s*(?:ASTRA_[A-Z0-9_]+_API|ARCH_[A-Z0-9_]+_API|extern\s+"C"\s+[A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;',
+        re.M,
+    )
+    for p in sorted(mod_dir.rglob("*.h")):
+        if any(x in p.parts for x in ("tests", "thirdparty", "obj", "bin")):
+            continue
+        if "abi" not in p.name.lower() and "c_api" not in p.name.lower():
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for m in pat.finditer(txt):
+            ret = " ".join(m.group(1).split())
+            fn = m.group(2)
+            params = " ".join(m.group(3).split())
+            if fn in seen:
+                continue
+            seen.add(fn)
+            items.append({
+                "kind": "abi",
+                "group": p.stem,
+                "name": fn,
+                "sig": f"{ret} {fn}({params})",
+                "desc": f"In-process C ABI entry point ({p.name}): {humanize_ident(fn)}.",
+                "copy": f"{fn}({params})",
+            })
+    return items
+
+
+def extract_csharp_sdk(mod_dir: Path) -> list[dict]:
+    items = []
+    seen = set()
+    managed = mod_dir / "managed"
+    if not managed.exists():
+        return items
+    cls_pat = re.compile(r'public\s+(?:static\s+|sealed\s+|partial\s+|abstract\s+)*(?:class|struct|interface)\s+([A-Za-z0-9_]+)')
+    meth_pat = re.compile(
+        r'^\s*public\s+(?:static\s+|virtual\s+|override\s+|async\s+|unsafe\s+)*([A-Za-z0-9_<>\[\]?,.\s]+?)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)',
+        re.M,
+    )
+    for p in sorted(managed.rglob("*.cs")):
+        if any(x in p.parts for x in ("obj", "bin", "tests", ".godot")):
+            continue
+        try:
+            txt = p.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        cm = cls_pat.search(txt)
+        cls_name = cm.group(1) if cm else p.stem
+        for m in meth_pat.finditer(txt):
+            ret = " ".join(m.group(1).split())
+            fn = m.group(2)
+            if fn in ("if", "for", "foreach", "while", "switch", "catch", "using", cls_name):
+                continue
+            if ret in ("class", "struct", "interface", "enum", "delegate", "event"):
+                continue
+            params = " ".join(m.group(3).split())
+            key = (cls_name, fn)
+            if key in seen:
+                continue
+            seen.add(key)
+            items.append({
+                "kind": "csharp",
+                "group": cls_name,
+                "name": fn,
+                "sig": f"{ret} {cls_name}.{fn}({params})",
+                "desc": f"Managed C# SDK method on {cls_name}: {humanize_ident(fn)}.",
+                "copy": f"{cls_name}.{fn}({params})",
+            })
+    return items
+
+
+def extract_mcp_tools_for_slug(slug: str) -> list[dict]:
+    items = []
+    seen = set()
+    mod_names = set(TAB_MODULE_MAP.get(slug, []))
+    scan_dirs = [MODULES_DIR / m for m in mod_names if (MODULES_DIR / m).exists()]
+    # Include Astra.Mcp override files routed to this slug
+    mcp_dir = MODULES_DIR / "astra_mcp"
+    if mcp_dir.exists() and "astra_mcp" not in mod_names:
+        for fname, target_slug in MCP_FILE_SLUG_OVERRIDE.items():
+            if target_slug == slug:
+                scan_dirs.append(mcp_dir)
+                break
+
+    pat_def = re.compile(
+        r'new\s+AstraMcpToolDefinition\(\s*"([^"]+)"\s*,\s*"((?:\\"|[^"])*)"',
+        re.S,
+    )
+    pat_reg = re.compile(
+        r'RegisterTool(?:<[^>]+>)?\(\s*"([^"]+)"\s*,\s*"((?:\\"|[^"])*)"',
+        re.S,
+    )
+    for d in scan_dirs:
+        for p in sorted(d.rglob("*.cs")):
+            if any(x in p.parts for x in ("obj", "bin", "tests", ".godot")):
+                continue
+            override = MCP_FILE_SLUG_OVERRIDE.get(p.name)
+            if override is not None and override != slug:
+                continue
+            if d == mcp_dir and "astra_mcp" not in mod_names and override != slug:
+                continue
+            try:
+                txt = p.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for pat in (pat_def, pat_reg):
+                for m in pat.finditer(txt):
+                    tname = m.group(1)
+                    tdesc = m.group(2).replace('\\"', '"').strip()
+                    if tname in seen:
+                        continue
+                    seen.add(tname)
+                    rpc = json.dumps({
+                        "jsonrpc": "2.0",
+                        "id": 1,
+                        "method": "tools/call",
+                        "params": {"name": tname, "arguments": {}},
+                    })
+                    items.append({
+                        "kind": "mcp",
+                        "group": "MCP Commands",
+                        "name": tname,
+                        "sig": tname,
+                        "desc": tdesc,
+                        "copy": rpc,
+                    })
+    return items
+
+
+def collect_tab_api(slug: str) -> dict:
+    mod_names = TAB_MODULE_MAP.get(slug, [])
+    classdb, abi, csharp = [], [], []
+    for m in mod_names:
+        mdir = MODULES_DIR / m
+        if not mdir.exists():
+            continue
+        classdb.extend(extract_classdb_methods(mdir))
+        abi.extend(extract_c_abi(mdir))
+        csharp.extend(extract_csharp_sdk(mdir))
+    mcp = extract_mcp_tools_for_slug(slug)
+    return {"classdb": classdb, "abi": abi, "csharp": csharp, "mcp": mcp}
+
+
+def render_api_and_mcp_section(slug: str, api_data: dict) -> tuple[str, str]:
+    classdb = api_data["classdb"]
+    abi = api_data["abi"]
+    csharp = api_data["csharp"]
+    mcp = api_data["mcp"]
+    total = len(classdb) + len(abi) + len(csharp) + len(mcp)
+
+    health_html = (
+        '<div class="health-strip">'
+        f'<span class="health-pill">ClassDB: <strong>{len(classdb)}</strong></span>'
+        f'<span class="health-pill">C ABI: <strong>{len(abi)}</strong></span>'
+        f'<span class="health-pill">C# SDK: <strong>{len(csharp)}</strong></span>'
+        f'<span class="health-pill is-mcp">MCP Commands: <strong>{len(mcp)}</strong></span>'
+        '</div>'
+    )
+
+    if total == 0:
+        return health_html, (
+            '<h2 id="api-mcp-reference">Supported Methods &amp; MCP Commands</h2>'
+            '<p class="muted-note">No native ClassDB/C ABI/MCP bindings in this section; '
+            'all engine nodes remain accessible via <code>Astra.Mcp</code> <code>arch_execute</code>.</p>'
+        )
+
+    parts = [
+        '<h2 id="api-mcp-reference">Supported Methods &amp; MCP Commands</h2>',
+        '<div class="api-toolbar">',
+        '  <input class="api-filter-input" type="search" placeholder="Filter methods, classes, or MCP commands..." autocomplete="off" />',
+        '  <div class="api-pills">',
+        f'    <button type="button" class="api-pill active" data-kind="all">All ({total})</button>',
+        f'    <button type="button" class="api-pill" data-kind="mcp">MCP ({len(mcp)})</button>',
+        f'    <button type="button" class="api-pill" data-kind="classdb">ClassDB ({len(classdb)})</button>',
+        f'    <button type="button" class="api-pill" data-kind="csharp">C# SDK ({len(csharp)})</button>',
+        f'    <button type="button" class="api-pill" data-kind="abi">C ABI ({len(abi)})</button>',
+        '  </div>',
+        '</div>',
+    ]
+
+    if not mcp:
+        parts.append(
+            '<div class="mcp-empty-note" data-kind="mcp">'
+            'No built-in MCP commands for this module — accessible via <code>Astra.Mcp</code> '
+            '<code>arch_execute</code> / <code>ClassDB</code>.'
+            '</div>'
+        )
+
+    grouped: dict[str, list[dict]] = {}
+    for entry in mcp + classdb + csharp + abi:
+        grouped.setdefault(entry["group"], []).append(entry)
+
+    for gname, rows in grouped.items():
+        open_attr = " open" if gname == "MCP Commands" else ""
+        parts.append(f'<details class="api-group" data-group="{html.escape(gname)}"{open_attr}>')
+        parts.append(f'<summary>{html.escape(gname)} <span class="api-count">{len(rows)}</span></summary>')
+        parts.append('<div class="api-rows">')
+        for r in rows:
+            hay = f'{r["group"]} {r["name"]} {r["sig"]} {r["desc"]}'.lower()
+            parts.append(
+                f'<div class="api-row" data-kind="{r["kind"]}" data-search="{html.escape(hay)}" id="api-{html.escape(slug)}-{html.escape(r["name"])}">'
+                f'  <div class="api-row-head">'
+                f'    <span class="api-kind kind-{r["kind"]}">{r["kind"].upper()}</span>'
+                f'    <code class="api-sig">{html.escape(r["sig"])}</code>'
+                f'    <button type="button" class="api-copy-btn" data-copy="{html.escape(r["copy"])}">Copy</button>'
+                f'  </div>'
+                f'  <div class="api-desc">{html.escape(r["desc"])}</div>'
+                f'</div>'
+            )
+        parts.append('</div></details>')
+
+    return health_html, "\n".join(parts)
 
 SVG_DIAGRAMS = {
     "astra_architecture": """
@@ -692,11 +973,12 @@ def page_href(doc: dict, is_root: bool) -> str:
     return f"pages/{doc['slug']}.html" if is_root else f"{doc['slug']}.html"
 
 
-def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headings: list[tuple[str, str]]) -> str:
+def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headings: list[tuple[str, str]], api_data: dict) -> tuple[str, str, str]:
     is_root = doc["slug"] == "index"
     base_prefix = "" if is_root else "../"
     txt_href = f"{base_prefix}txt/{doc['txt_name']}"
     bundle_href = f"{base_prefix}astra-engine-all.txt"
+    health_html, api_html = render_api_and_mcp_section(doc["slug"], api_data) if doc["slug"] in TAB_MODULE_MAP else ("", "")
 
     nav_html_parts = []
     current_cat = None
@@ -721,6 +1003,8 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
         f'<li><a class="toc-link" href="#{anchor}">{html.escape(title)}</a></li>'
         for anchor, title in headings
     ]
+    if api_html:
+        toc_items.append('<li><a class="toc-link" href="#api-mcp-reference">Supported Methods &amp; MCP</a></li>')
     if exam_questions:
         toc_items.append('<li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li>')
     toc_html = (
@@ -762,12 +1046,18 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
 
     main_inner_html = f"""        <div class="topbar">
           <span class="badge">{html.escape(doc['category'])}</span>
-          <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
+          <div class="topbar-actions">
+            <span>Offline HTML + TXT Stack &bull; <a href="{txt_href}">View .txt source</a></span>
+            <button type="button" class="print-btn">Print / PDF</button>
+          </div>
         </div>
         <h1>{html.escape(doc['title'])}</h1>
         <p class="lead">{inline_format(doc['summary'])}</p>
+        {health_html}
 
         {body_html}
+
+        {api_html}
 
 {exam_html}
 
@@ -804,6 +1094,14 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
         <div id="astra-search-results" class="search-results"></div>
       </div>
 
+      <div class="zoom-bar">
+        <button type="button" id="astra-cmdk-btn" class="cmdk-trigger">Ctrl+K Jump</button>
+        <button type="button" id="astra-zoom-out" class="zoom-btn" title="Zoom Out">A-</button>
+        <span id="astra-zoom-val" class="zoom-val">100%</span>
+        <button type="button" id="astra-zoom-in" class="zoom-btn" title="Zoom In">A+</button>
+        <button type="button" id="astra-wide-btn" class="zoom-btn" title="Wide Reading Mode">Wide</button>
+      </div>
+
       <nav aria-label="Documentation">
         {''.join(nav_html_parts)}
       </nav>
@@ -832,6 +1130,7 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
     </div>
   </div>
   <script src="{base_prefix}assets/search-index.js"></script>
+  <script src="{base_prefix}assets/api-index.js"></script>
   <script src="{base_prefix}assets/pages-bundle.js"></script>
   <script src="{base_prefix}assets/app.js"></script>
 </body>
@@ -849,6 +1148,7 @@ def main() -> None:
     docs.sort(key=lambda d: d["order"])
 
     search_index = []
+    api_index = []
     pages_bundle = {}
     bundle_parts = [
         "======================================================================",
@@ -858,8 +1158,9 @@ def main() -> None:
     ]
 
     for idx, doc in enumerate(docs):
+        api_data = collect_tab_api(doc["slug"])
         body_html, plain_text, headings = render_body(doc["body_lines"])
-        out_html, main_inner_html, toc_html = build_html_page(doc, docs, idx, body_html, headings)
+        out_html, main_inner_html, toc_html = build_html_page(doc, docs, idx, body_html, headings, api_data)
         out_path = (DOCS_DIR / "index.html") if doc["slug"] == "index" else (PAGES_DIR / f"{doc['slug']}.html")
         out_path.write_text(out_html, encoding="utf-8")
 
@@ -871,6 +1172,24 @@ def main() -> None:
             "href": rel_href,
             "text": re.sub(r"\s+", " ", plain_text).strip(),
         })
+        api_index.append({
+            "slug": doc["slug"],
+            "kind": "page",
+            "group": doc["category"],
+            "name": doc["title"],
+            "sig": doc["title"],
+            "desc": doc["summary"],
+        })
+        for bucket in ("mcp", "classdb", "csharp", "abi"):
+            for entry in api_data[bucket]:
+                api_index.append({
+                    "slug": doc["slug"],
+                    "kind": entry["kind"],
+                    "group": entry["group"],
+                    "name": entry["name"],
+                    "sig": entry["sig"],
+                    "desc": entry["desc"],
+                })
         pages_bundle[doc["slug"]] = {
             "title": doc["title"],
             "txt_name": doc["txt_name"],
@@ -884,10 +1203,12 @@ def main() -> None:
 
     search_js = "window.ASTRA_SEARCH_INDEX = " + json.dumps(search_index, ensure_ascii=False) + ";\n"
     (ASSETS_DIR / "search-index.js").write_text(search_js, encoding="utf-8")
+    api_js = "window.ASTRA_API_INDEX = " + json.dumps(api_index, ensure_ascii=False).replace("</", "<\\/") + ";\n"
+    (ASSETS_DIR / "api-index.js").write_text(api_js, encoding="utf-8")
     bundle_js = "window.ASTRA_PAGES = " + json.dumps(pages_bundle, ensure_ascii=False).replace("</", "<\\/") + ";\n"
     (ASSETS_DIR / "pages-bundle.js").write_text(bundle_js, encoding="utf-8")
     (DOCS_DIR / "astra-engine-all.txt").write_text("\n".join(bundle_parts), encoding="utf-8")
-    print(f"Generated {len(docs)} HTML pages, pages-bundle.js, search-index.js, and astra-engine-all.txt")
+    print(f"Generated {len(docs)} HTML pages, {len(api_index)} API/MCP index entries, pages-bundle.js, search-index.js, and astra-engine-all.txt")
 
 
 if __name__ == "__main__":

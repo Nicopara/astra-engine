@@ -26,6 +26,14 @@
         <div id="astra-search-results" class="search-results"></div>
       </div>
 
+      <div class="zoom-bar">
+        <button type="button" id="astra-cmdk-btn" class="cmdk-trigger">Ctrl+K Jump</button>
+        <button type="button" id="astra-zoom-out" class="zoom-btn" title="Zoom Out">A-</button>
+        <span id="astra-zoom-val" class="zoom-val">100%</span>
+        <button type="button" id="astra-zoom-in" class="zoom-btn" title="Zoom In">A+</button>
+        <button type="button" id="astra-wide-btn" class="zoom-btn" title="Wide Reading Mode">Wide</button>
+      </div>
+
       <nav aria-label="Documentation">
         <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link active" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
@@ -50,10 +58,14 @@
       <main class="main">
         <div class="topbar">
           <span class="badge">Performance</span>
-          <span>Offline HTML + TXT Stack &bull; <a href="../txt/07-core-and-performance.txt">View .txt source</a></span>
+          <div class="topbar-actions">
+            <span>Offline HTML + TXT Stack &bull; <a href="../txt/07-core-and-performance.txt">View .txt source</a></span>
+            <button type="button" class="print-btn">Print / PDF</button>
+          </div>
         </div>
         <h1>Core Modernization &amp; Performance</h1>
         <p class="lead">Engine core container/hash/SIMD guidelines, shader scalability patterns, and standalone testing workflows.</p>
+        <div class="health-strip"><span class="health-pill">ClassDB: <strong>1</strong></span><span class="health-pill">C ABI: <strong>0</strong></span><span class="health-pill">C# SDK: <strong>0</strong></span><span class="health-pill is-mcp">MCP Commands: <strong>0</strong></span></div>
 
         <h2 id="core-architecture-guidelines">Core Architecture Guidelines</h2>
 <ul><li>Preserve Godot Container Semantics: Keep <code>LocalVector</code>, <code>HashMap</code>, <code>HashSet</code>, <code>StringName</code>, and <code>RID_Alloc</code> invariants intact when tuning hot paths; validate every optimization against correctness tests and baseline benchmarks before merging.</li><li>Single-Call Batching Over Per-Object Bridges: Move high-frequency loops (<code>Skeleton3D</code> pose updates, PhysX raycast batches, articulation drives, <code>ObjectDB</code> scans) into contiguous C ABI structs rather than per-entity managed interop.</li><li>Zero Allocation Inside <code>ObjectDB</code> Spin Locks: Inside <code>ObjectDB::debug_objects(...)</code> callbacks, never allocate Godot <code>Object</code>s or call back into <code>ObjectDB</code>; record lightweight <code>(ObjectID / StringName / flags)</code> into a pre-reserved <code>LocalVector</code> and process after the lock exits.</li></ul>
@@ -72,6 +84,24 @@ dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_horde_nav\tes
 .\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path &quot;E:\godot-dev\astra-engine\modules\astra_animation\tests&quot;</code></pre></div>
 <h2 id="windows-msvc-export-guard">Windows MSVC Export Guard</h2>
 <div class="callout important"><div class="callout-title">IMPORTANT</div><p style="margin:0">When adding a new static engine module exporting <code>extern "C" __declspec(dllexport)</code> symbols, call at least one exported function (such as <code>*_abi_version()</code>) from <code>register_types.cpp</code> during <code>MODULE_INITIALIZATION_LEVEL_SCENE</code>. Otherwise the MSVC linker can omit the unreferenced <code>.obj</code> from the final executable even though the build succeeds.</p></div>
+
+        <h2 id="api-mcp-reference">Supported Methods &amp; MCP Commands</h2>
+<div class="api-toolbar">
+  <input class="api-filter-input" type="search" placeholder="Filter methods, classes, or MCP commands..." autocomplete="off" />
+  <div class="api-pills">
+    <button type="button" class="api-pill active" data-kind="all">All (1)</button>
+    <button type="button" class="api-pill" data-kind="mcp">MCP (0)</button>
+    <button type="button" class="api-pill" data-kind="classdb">ClassDB (1)</button>
+    <button type="button" class="api-pill" data-kind="csharp">C# SDK (0)</button>
+    <button type="button" class="api-pill" data-kind="abi">C ABI (0)</button>
+  </div>
+</div>
+<div class="mcp-empty-note" data-kind="mcp">No built-in MCP commands for this module — accessible via <code>Astra.Mcp</code> <code>arch_execute</code> / <code>ClassDB</code>.</div>
+<details class="api-group" data-group="SnapshotDataObject">
+<summary>SnapshotDataObject <span class="api-count">1</span></summary>
+<div class="api-rows">
+<div class="api-row" data-kind="classdb" data-search="snapshotdataobject _is_read_only snapshotdataobject._is_read_only() godot classdb method on snapshotdataobject: is read only." id="api-core-performance-_is_read_only">  <div class="api-row-head">    <span class="api-kind kind-classdb">CLASSDB</span>    <code class="api-sig">SnapshotDataObject._is_read_only()</code>    <button type="button" class="api-copy-btn" data-copy="_is_read_only()">Copy</button>  </div>  <div class="api-desc">Godot ClassDB method on SnapshotDataObject: Is read only.</div></div>
+</div></details>
 
 
       <section id="knowledge-exam" class="exam-card" data-slug="core-performance">
@@ -97,10 +127,11 @@ dotnet run --project &quot;E:\godot-dev\astra-engine\modules\astra_horde_nav\tes
           <div><a data-slug="astra-core-and-world" href="astra-core-and-world.html">AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim) &rarr;</a></div>
         </div>
       </main>
-      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-architecture-guidelines">Core Architecture Guidelines</a></li><li><a class="toc-link" href="#unit-module-test-commands">Unit &amp; Module Test Commands</a></li><li><a class="toc-link" href="#windows-msvc-export-guard">Windows MSVC Export Guard</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-architecture-guidelines">Core Architecture Guidelines</a></li><li><a class="toc-link" href="#unit-module-test-commands">Unit &amp; Module Test Commands</a></li><li><a class="toc-link" href="#windows-msvc-export-guard">Windows MSVC Export Guard</a></li><li><a class="toc-link" href="#api-mcp-reference">Supported Methods &amp; MCP</a></li><li><a class="toc-link" href="#knowledge-exam">Knowledge Check Exam</a></li></ul></aside>
     </div>
   </div>
   <script src="../assets/search-index.js"></script>
+  <script src="../assets/api-index.js"></script>
   <script src="../assets/pages-bundle.js"></script>
   <script src="../assets/app.js"></script>
 </body>

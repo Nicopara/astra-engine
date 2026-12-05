@@ -26,6 +26,14 @@
         <div id="astra-search-results" class="search-results"></div>
       </div>
 
+      <div class="zoom-bar">
+        <button type="button" id="astra-cmdk-btn" class="cmdk-trigger">Ctrl+K Jump</button>
+        <button type="button" id="astra-zoom-out" class="zoom-btn" title="Zoom Out">A-</button>
+        <span id="astra-zoom-val" class="zoom-val">100%</span>
+        <button type="button" id="astra-zoom-in" class="zoom-btn" title="Zoom In">A+</button>
+        <button type="button" id="astra-wide-btn" class="zoom-btn" title="Wide Reading Mode">Wide</button>
+      </div>
+
       <nav aria-label="Documentation">
         <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link active" data-slug="index" href="index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="pages/astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul>
       </nav>
@@ -50,10 +58,14 @@
       <main class="main">
         <div class="topbar">
           <span class="badge">Architecture</span>
-          <span>Offline HTML + TXT Stack &bull; <a href="txt/01-overview.txt">View .txt source</a></span>
+          <div class="topbar-actions">
+            <span>Offline HTML + TXT Stack &bull; <a href="txt/01-overview.txt">View .txt source</a></span>
+            <button type="button" class="print-btn">Print / PDF</button>
+          </div>
         </div>
         <h1>Overview &amp; Architecture</h1>
         <p class="lead">Ad Astra Engine (Godot 4.8 .NET/Mono) module architecture, built-in GodotSharp C++ modules, managed Astra.* SDKs, and in-process C ABIs.</p>
+        
 
         <p>Ad Astra Engine (<code>astra-engine</code>) is a custom Godot 4.8 <code>.NET</code> / Mono engine fork combining Vulkan Forward+ rendering, NVIDIA PhysX 5, <code>osc_gi</code> radiance caching, XeSS 3.0.2 / AMD FSR / DLSS upscaling, native Weather &amp; Wind, and a suite of native C++ <code>Astra*</code> engine modules (<code>ClassDB</code> / <code>GodotSharp</code>), in-process C ABIs, and <code>.NET 10</code> SDKs.</p>
 
@@ -101,6 +113,8 @@
 <h2 id="offline-documentation-layout">Offline Documentation Layout</h2>
 <ul><li><code>docs/index.html</code> + <code>docs/pages/*.html</code> — Zero-CDN offline HTML documentation (works directly over <code>file:///</code>).</li><li><code>docs/txt/*.txt</code> — Clean plain-text source files for every manual page.</li><li><code>docs/astra-engine-all.txt</code> — Single combined plain-text bundle for terminal grep and AI agent ingestion.</li><li><code>docs/build_docs.py</code> — Deterministic generator that keeps HTML, search index, and <code>.txt</code> mirrors synchronized.</li></ul>
 
+        
+
 
       <section id="knowledge-exam" class="exam-card" data-slug="index">
         <div class="exam-header">
@@ -129,6 +143,7 @@
     </div>
   </div>
   <script src="assets/search-index.js"></script>
+  <script src="assets/api-index.js"></script>
   <script src="assets/pages-bundle.js"></script>
   <script src="assets/app.js"></script>
 </body>
