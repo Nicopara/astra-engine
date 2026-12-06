@@ -91,9 +91,22 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 			std::abs(h - p_panel->last_paint_h) > 0.05f);
 
 	bool clips = (p_panel->style.overflow != ASTRA_UI_OVERFLOW_VISIBLE && rect.size.x > 0.0f && rect.size.y > 0.0f);
+	Rect2 clip_rect = rect;
+	if (clips && p_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) {
+		float bw_l = std::max(0.0f, p_panel->style.border_width[0]);
+		float bw_t = std::max(0.0f, p_panel->style.border_width[1]);
+		float bw_r = std::max(0.0f, p_panel->style.border_width[2]);
+		float bw_b = std::max(0.0f, p_panel->style.border_width[3]);
+		if (clip_rect.size.x > bw_l + bw_r + 2.0f && clip_rect.size.y > bw_t + bw_b + 2.0f) {
+			clip_rect.position.x += bw_l;
+			clip_rect.position.y += bw_t;
+			clip_rect.size.x -= (bw_l + bw_r);
+			clip_rect.size.y -= (bw_t + bw_b);
+		}
+	}
 	rs->canvas_item_set_clip(draw_ci, clips);
 	if (clips) {
-		rs->canvas_item_set_custom_rect(draw_ci, true, rect);
+		rs->canvas_item_set_custom_rect(draw_ci, true, clip_rect);
 	}
 
 	bool use_content_warp = (p_root->content_warp_material_rid != 0 && p_panel->backdrop_blur > 0.5f && !p_inside_content_group && rect.size.x > 0.0f && rect.size.y > 0.0f);
@@ -351,7 +364,7 @@ void fragment() {
 		}
 
 		// Text & Caret/Selection rendering
-		bool is_focused_input = (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED) && (p_panel->style.focusable || p_panel->tag == "input" || p_panel->tag == "textarea");
+		bool is_focused_input = (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED) && (p_panel->tag == "input" || p_panel->tag == "textarea");
 		if (!p_panel->text.is_empty() || is_focused_input) {
 			Ref<Font> font;
 			if (!p_panel->font_path.is_empty()) {

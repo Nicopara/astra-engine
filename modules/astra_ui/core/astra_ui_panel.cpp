@@ -90,8 +90,8 @@ YGSize measure_panel_text(YGNodeConstRef p_node, float p_width, YGMeasureMode p_
 		return YGSize{ 0.0f, 0.0f };
 	}
 
-	Ref<Font> font;
-	if (ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+	Ref<Font> font = panel->font_ref;
+	if (font.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
 		font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
 	}
 
@@ -595,6 +595,16 @@ void AstraUIRootState::set_font_path(int64_t p_panel_id, const String &p_res_pat
 		}
 	}
 	panel->font_path = p_res_path;
+	panel->font_ref.unref();
+	if (!p_res_path.is_empty()) {
+		if (const HashMap<String, Ref<Font>>::ConstIterator fit = font_cache.find(p_res_path)) {
+			panel->font_ref = fit->value;
+		}
+	}
+	if (panel->yg_node && !panel->text.is_empty()) {
+		YGNodeMarkDirty(panel->yg_node);
+		layout_dirty = true;
+	}
 	panel->dirty_paint = true;
 	paint_dirty = true;
 }

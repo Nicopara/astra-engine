@@ -15,5 +15,11 @@ ASTRA FEEL MODULE (modules/astra_feel)
 
 3. MCP 2.0 & CLOUDFLARE CODE MODE (`feel.*`)
 --------------------------------------------
-- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`.
-- Cloudflare Code Mode (`feel.*`): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`.
+- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`.
+- Cloudflare Code Mode (`feel.*` / snippets): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`, plus saved snippet `feel_wobbly_inspect_and_pulse`.
+
+4. ARCH ECS 4x4 BICUBIC BEZIER WOBBLY UI (`Game.Feel.Wobbly`)
+-----------------------------------------------------------------------
+- **Components**: `NodePosition`, `NodeVelocity`, `NodeForce`, `NodePhysics`, `NodeAnchor`, `SpringConstraint`, `WobblyWindow` (16 control nodes in 4x4 row-major order + 24 vectorial rest-offset springs).
+- **Simulation (`WobblyPhysicsSystem`)**: 4-substep symplectic Euler integration with viscous damping, `GrabNearestNode` / `DragGrabbedNode` / `Release`, `AddRadialImpulse`, `ApplyMagneticAttraction` (window-to-window), and `ApplyDockAttraction`.
+- **Evaluator (`BezierPatchEvaluator`)**: Evaluates deformed 2D screen positions `(u, v) in [0, 1]` and performs 5-step Gauss-Newton inverse UV mapping (`TryInverseEvaluate`) for accurate pointer input on deformed windows.

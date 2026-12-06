@@ -33,6 +33,16 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 | `lod_set_bias` | `lod.setBias(bias)` / `lod.clearBias()` | Pin manual LOD bias (`0.35..2.0`) or pass `auto: true` to resume dynamic budget scaling |
 | `lod_sample_terrain` | `lod.sampleTerrain(x, z)` | Sample cached 128m heightfield (`groundY`, `normal`, `slopeDegrees`) with zero raycasts |
 | `lod_sample_foliage_concealment` | `lod.sampleConcealment(x, z, maxConcealment?)` | Sample octahedral foliage stealth concealment `[0..1]` at world `(x, z)` |
+| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats & SQLite cache hits/misses |
+| `lod_voxel_set_debug` | `lod_voxel_inspect_and_tune` (Code Mode) | Toggle F3 LOD ring debug tint, F4 Voxy micro-detail, or flush SQLite WAL cache |
+
+=== 5-Ring Arch ECS Voxel LOD & SQLite Cache (`Game.WorldLod.VoxelLod`) ===
+
+- **Concentric 5-Ring Streaming (`LodStreamingSystem`)**: Streams LOD `0..4` (`1m`, `2m`, `4m`, `8m`, `16m` voxels; radii `4, 5, 6, 7, 11` chunks) out to ~3 km around the camera without overdraw between rings.
+- **Off-Thread Generation & Skirted Meshing (`TerrainGenerationSystem`, `LodMeshingSystem`)**: Samples `SimdProceduralTerrain` / `AstraWorldSystem` planet DNA off-thread and emits culled voxel quads with downward boundary skirts on LOD `1..4` edges to eliminate T-junction cracks.
+- **Direct `RenderingServer` Sync & Origin Rebase (`GodotRenderSyncSystem`)**: Uploads `MeshRid` / `InstanceRid` directly onto Arch ECS `RenderHandle` components and updates transforms on `FloatingOriginRebaseSystem` rebases.
+- **WAL SQLite + GZip Cache (`LodSqliteCache`)**: Persists compressed chunk payloads per world at `user://worlds/<worldId>/lod_cache.sqlite`.
+- **Horizon Shader (`lod_terrain.gdshader`)**: Blends distant LOD4 into the atmosphere/horizon sky (`fog_start = 420.0`, `fog_end = 2750.0`), with `F3` LOD ring tinting and `F4` Voxy micro-detail toggles.
 
 --- Verification ---
 

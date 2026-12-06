@@ -14,10 +14,17 @@ public interface IAstraLodTelemetrySource
     float SampleFoliageConcealment(float x, float z, float maxConcealment);
 }
 
+public interface IVoxelLodTelemetrySource
+{
+    JsonObject GetVoxelLodTelemetryJson();
+    JsonObject SetVoxelLodDebug(bool? debugColors, bool? voxyMicroDetail, bool flushCache);
+}
+
 public static class AstraLodMcp
 {
     private static bool _hooked;
     public static IAstraLodTelemetrySource? TelemetrySource { get; set; }
+    public static IVoxelLodTelemetrySource? VoxelLodSource { get; set; }
 
     [ModuleInitializer]
     internal static void AutoHook()
@@ -147,5 +154,57 @@ public static class AstraLodMcp
             category: "lod",
             tags: new[] { "lod", "foliage", "stealth" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "lod_voxel_get_telemetry",
+            "Read 5-ring Arch ECS Voxel LOD streaming stats, SQLite cache hits/misses, and uploaded triangle counts.",
+            Schema(new JsonObject()),
+            _ =>
+            {
+                JsonObject payload = VoxelLodSource?.GetVoxelLodTelemetryJson() ?? new JsonObject
+                {
+                    ["ok"] = true,
+                    ["active"] = false,
+                    ["rings"] = 5,
+                };
+                return AstraMcpToolResult.Complete(payload);
+            },
+            category: "lod",
+            tags: new[] { "lod", "voxel", "sqlite", "telemetry" }
+        ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "lod_voxel_set_debug",
+            "Toggle 5-ring Voxel LOD debug tint (F3), Voxy micro-detail (F4), or flush SQLite WAL cache.",
+            Schema(new JsonObject
+            {
+                ["debugLodColors"] = new JsonObject { ["type"] = "boolean" },
+                ["voxyMicroDetail"] = new JsonObject { ["type"] = "boolean" },
+                ["flushCache"] = new JsonObject { ["type"] = "boolean" },
+            }),
+            args =>
+            {
+                bool? dbg = args?["debugLodColors"]?.GetValue<bool>();
+                bool? micro = args?["voxyMicroDetail"]?.GetValue<bool>();
+                bool flush = args?["flushCache"]?.GetValue<bool>() ?? false;
+                JsonObject payload = VoxelLodSource?.SetVoxelLodDebug(dbg, micro, flush) ?? new JsonObject
+                {
+                    ["ok"] = true,
+                    ["active"] = false,
+                };
+                return AstraMcpToolResult.Complete(payload);
+            },
+            category: "lod",
+            tags: new[] { "lod", "voxel", "debug", "sqlite" }
+        ));
+
+        registry.SaveSnippet(new AstraMcpSavedSnippet
+        {
+            Name = "lod_voxel_inspect_and_tune",
+            Description = "Code Mode pipeline: inspect 5-ring Voxel LOD telemetry, enable Voxy micro-detail, and flush SQLite cache.",
+            Tags = new[] { "lod", "voxel", "sqlite" },
+            Steps = JsonNode.Parse("[{\"tool\":\"lod_voxel_get_telemetry\",\"args\":{},\"saveAs\":\"before\"},{\"tool\":\"lod_voxel_set_debug\",\"args\":{\"voxyMicroDetail\":true,\"flushCache\":true},\"saveAs\":\"tuned\"}]")!.AsArray(),
+            ReturnVars = new[] { "before", "tuned" },
+        });
     }
 }

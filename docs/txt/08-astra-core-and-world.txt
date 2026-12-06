@@ -19,6 +19,7 @@ SUMMARY: Native C++ core simulation, planetary gravity, 3D chunk streaming, VFX 
 | `AstraGpuUniformBus` (Singleton) | Frame-deduplicated `RenderingServer.GlobalShaderParameterSet` batching |
 | `AstraCameraStack` | Double-precision weighted camera mode blend with critically damped spring and Reverse-Z clip output |
 | `AstraRegionStore` | Sparse 32×32 2D regions (`.archreg`) and 3D planet chunks + `last_sim_time` persistence (`planet_<id>.astrachunks`) with Zstd compression |
+| `AstraSystemMonitor` (Singleton) | Throttled hardware & engine telemetry (`get_snapshot`, `get_cpu_percent`, `get_process_cpu_percent`, `get_gpu_percent`, `get_ram_used_mb`, `get_ram_total_mb`, `get_process_ram_mb`, `get_vram_used_mb`, `get_vram_budget_mb`, `get_vram_total_mb`, `get_fps`, `get_cpu_frame_ms`, `get_gpu_frame_ms`, `get_draw_calls`): Windows `GetSystemTimes`/`GetProcessTimes`, `GlobalMemoryStatusEx`/`GetProcessMemoryInfo`, DXGI 1.4 `IDXGIAdapter3::QueryVideoMemoryInfo`, dynamic PDH `\GPU Engine` utilization, and `Performance` RD VRAM breakdown |
 
 === AstraWorld (`modules/astra_world/`) ===
 

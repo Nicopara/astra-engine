@@ -11,10 +11,17 @@ public interface IAstraFeelTelemetrySource
     JsonObject GetFeelTelemetryJson();
 }
 
+public interface IWobblyUiTelemetrySource
+{
+    JsonObject GetWobblyUiTelemetryJson();
+    JsonObject PulseOrRearrange(bool rearrange, float impulseStrength);
+}
+
 public static class AstraFeelMcp
 {
     private static bool _hooked;
     public static IAstraFeelTelemetrySource? TelemetrySource { get; set; }
+    public static IWobblyUiTelemetrySource? WobblyUiSource { get; set; }
 
 #pragma warning disable CA2255
     [ModuleInitializer]
@@ -130,5 +137,54 @@ public static class AstraFeelMcp
             category: "feel",
             tags: new[] { "feel", "cue", "haptics", "recoil" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "feel_wobbly_get_telemetry",
+            "Read 4x4 bicubic Bezier Wobbly Window ECS and draggable MenuWaterDock telemetry.",
+            Schema(new JsonObject()),
+            _ =>
+            {
+                JsonObject payload = WobblyUiSource?.GetWobblyUiTelemetryJson() ?? new JsonObject
+                {
+                    ["ok"] = true,
+                    ["active"] = false,
+                };
+                return AstraMcpToolResult.Complete(payload);
+            },
+            category: "feel",
+            tags: new[] { "feel", "wobbly", "ui", "telemetry" }
+        ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "feel_wobbly_impulse",
+            "Trigger a radial jelly impulse across wobbly UI windows or run the staggered Rearrange cascade.",
+            Schema(new JsonObject
+            {
+                ["rearrange"] = new JsonObject { ["type"] = "boolean" },
+                ["impulseStrength"] = new JsonObject { ["type"] = "number", ["minimum"] = 0.0, ["maximum"] = 1000.0 },
+            }),
+            args =>
+            {
+                bool rearrange = args?["rearrange"]?.GetValue<bool>() ?? false;
+                float strength = args?["impulseStrength"]?.GetValue<float>() ?? 260f;
+                JsonObject payload = WobblyUiSource?.PulseOrRearrange(rearrange, strength) ?? new JsonObject
+                {
+                    ["ok"] = true,
+                    ["active"] = false,
+                };
+                return AstraMcpToolResult.Complete(payload);
+            },
+            category: "feel",
+            tags: new[] { "feel", "wobbly", "ui", "rearrange" }
+        ));
+
+        registry.SaveSnippet(new AstraMcpSavedSnippet
+        {
+            Name = "feel_wobbly_inspect_and_pulse",
+            Description = "Code Mode pipeline: inspect Wobbly UI telemetry and trigger a playful radial jelly pulse.",
+            Tags = new[] { "feel", "wobbly", "ui" },
+            Steps = JsonNode.Parse("[{\"tool\":\"feel_wobbly_get_telemetry\",\"args\":{},\"saveAs\":\"state\"},{\"tool\":\"feel_wobbly_impulse\",\"args\":{\"rearrange\":false,\"impulseStrength\":320.0},\"saveAs\":\"pulsed\"}]")!.AsArray(),
+            ReturnVars = new[] { "state", "pulsed" },
+        });
     }
 }

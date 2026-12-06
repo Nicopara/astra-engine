@@ -455,6 +455,7 @@ SUMMARY: Native C++ core simulation, planetary gravity, 3D chunk streaming, VFX 
 | `AstraGpuUniformBus` (Singleton) | Frame-deduplicated `RenderingServer.GlobalShaderParameterSet` batching |
 | `AstraCameraStack` | Double-precision weighted camera mode blend with critically damped spring and Reverse-Z clip output |
 | `AstraRegionStore` | Sparse 32×32 2D regions (`.archreg`) and 3D planet chunks + `last_sim_time` persistence (`planet_<id>.astrachunks`) with Zstd compression |
+| `AstraSystemMonitor` (Singleton) | Throttled hardware & engine telemetry (`get_snapshot`, `get_cpu_percent`, `get_process_cpu_percent`, `get_gpu_percent`, `get_ram_used_mb`, `get_ram_total_mb`, `get_process_ram_mb`, `get_vram_used_mb`, `get_vram_budget_mb`, `get_vram_total_mb`, `get_fps`, `get_cpu_frame_ms`, `get_gpu_frame_ms`, `get_draw_calls`): Windows `GetSystemTimes`/`GetProcessTimes`, `GlobalMemoryStatusEx`/`GetProcessMemoryInfo`, DXGI 1.4 `IDXGIAdapter3::QueryVideoMemoryInfo`, dynamic PDH `\GPU Engine` utilization, and `Performance` RD VRAM breakdown |
 
 === AstraWorld (`modules/astra_world/`) ===
 
@@ -610,6 +611,7 @@ public partial class Main : AstraUIRoot
 | Frame-Gen HUD Isolation | Call `SetDedicatedHudViewport(true)` on `AstraUIRoot` to render the UI into an isolated transparent viewport (`frame_generation = false`) and expose `GetHudTextureRid()` for post-FG compositing without optical-flow ghosting. |
 | Custom Glass & Content Warp | Call `SetGlassMaterial(materialRid)` / `UIRoot.SetGlassMaterial(ridId)` to override the default frosted `backdrop-filter` shader across all panels (still receiving `astra_size`, `astra_radii`, and `astra_blur_lod` instance uniforms). Call `SetContentWarpMaterial(materialRid)` / `UIRoot.SetContentWarpMaterial(ridId)` to wrap `backdrop-filter` panel contents in a `CANVAS_GROUP_MODE_TRANSPARENT` pass for Slang liquid-water wave distortion. |
 | Live `.css` Hot-Reload | Call `SetHotReload(true)` + `LoadStylesheet("res://...")` on `AstraUIRoot` to reload modified `.css` files automatically every 0.25 s. |
+| Wobbly Liquid-Water Windows, Dock & SoundCues | `MenuWindowLayer` drives native `Astra.UI` floating windows via `Game.Feel.Wobbly` (`liquid_water_glass.gdshader` `astra_sheet_life` liquid swell fade-in over `0.34 s`, convex 3D water-lens dome & Y2K upper gloss crescent on all `backdrop-filter` pills/tabs/widgets, one-time spawn overlap slide-off repulsion, `TargetSize` + viewport-clamped active `Size`/`Position` bounds, hard `win.Body` pixel clipping, `soap_bubble_pop.gdshader` on close, and 24-slot `liquid_water_layer.gdshader` `smin` bridges). `MenuWaterDock` centers `.mm-nav-item` / `"Rearrange"` labels at `(0,0)`, scales hovered buttons `1.5x` with neighbor spring repulsion, displays the live UI zoom badge above `"Rearrange"`, and sweeps buttons/windows into active screen confines. Typography uses `FrutigerMsdfFont.tres` (`SystemFont` MSDF), with `AstraUIPanel::font_ref` wired into `measure_panel_text` and border-inset clipping on `overflow: scroll`. `OptionsMenu` renders glossy sliding Aqua gel switches (`.aqua-toggle`), liquid-fill scrub sliders (`.aqua-slider-track`), optically centered stepper arrows, live `AstraSystemMonitor` telemetry in `PARAM INSPECTOR // LIVE`, and a floating `SystemMonitorWindow` (Main/Pause rail + Options toggle + `F9`). `OptionsBackend` exposes live Astra Engine settings (`UpscalingMethod`, `FrameGeneration`, `SMAA`, `MeshLodThreshold`, `OcclusionCulling`, `RenderingServer` shadow/SSAO/SSIL/SDFGI/VoxelGI quality, `TextureStreaming`, `WeatherQuality`, `0–100%` audio) and keeps `PhysX 3D` GPU dynamics, TGS solver, and stabilization forced ON with a single `PhysxGpuCompute` soft-body CPU/GPU toggle. `MenuUiAudioProfileAsset` (`DA_MenuUiAudio.tres`) provides `SoundCue`/`AudioStream` slots for UI feedback. |
 
 --- Verification & Demo ---
 
@@ -749,6 +751,7 @@ Intentionally excluded from `GameHud.razor` for now:
 
 - **Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
 - **Raymarched Volumetric Clouds (`0.3.0` fork)**: Wire/integrate the `0.3.0` fork's raymarched volumetric clouds (`modules/godot_physx/sky/physx_cloud_scene_effect.cpp` / `modules/weather/`) into the `the game project` sky/weather pipeline with quality-tier raymarch step scaling.
+- **6-DOF Axis-Free Flight (`AnthemFlightController`)**: Parked on 2026-12-06 (`flight_axis_free`, `flight_roll_left`/`right`, and 6-DOF quaternion camera look disabled in `ArchPlayerInputAdapter.cs` / `AnthemFlightController.cs`) so horizon-locked Anthem flight stays predictable; revisit when dedicated 6-DOF flight tuning is scheduled.
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
 
@@ -816,6 +819,16 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 | `lod_set_bias` | `lod.setBias(bias)` / `lod.clearBias()` | Pin manual LOD bias (`0.35..2.0`) or pass `auto: true` to resume dynamic budget scaling |
 | `lod_sample_terrain` | `lod.sampleTerrain(x, z)` | Sample cached 128m heightfield (`groundY`, `normal`, `slopeDegrees`) with zero raycasts |
 | `lod_sample_foliage_concealment` | `lod.sampleConcealment(x, z, maxConcealment?)` | Sample octahedral foliage stealth concealment `[0..1]` at world `(x, z)` |
+| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats & SQLite cache hits/misses |
+| `lod_voxel_set_debug` | `lod_voxel_inspect_and_tune` (Code Mode) | Toggle F3 LOD ring debug tint, F4 Voxy micro-detail, or flush SQLite WAL cache |
+
+=== 5-Ring Arch ECS Voxel LOD & SQLite Cache (`Game.WorldLod.VoxelLod`) ===
+
+- **Concentric 5-Ring Streaming (`LodStreamingSystem`)**: Streams LOD `0..4` (`1m`, `2m`, `4m`, `8m`, `16m` voxels; radii `4, 5, 6, 7, 11` chunks) out to ~3 km around the camera without overdraw between rings.
+- **Off-Thread Generation & Skirted Meshing (`TerrainGenerationSystem`, `LodMeshingSystem`)**: Samples `SimdProceduralTerrain` / `AstraWorldSystem` planet DNA off-thread and emits culled voxel quads with downward boundary skirts on LOD `1..4` edges to eliminate T-junction cracks.
+- **Direct `RenderingServer` Sync & Origin Rebase (`GodotRenderSyncSystem`)**: Uploads `MeshRid` / `InstanceRid` directly onto Arch ECS `RenderHandle` components and updates transforms on `FloatingOriginRebaseSystem` rebases.
+- **WAL SQLite + GZip Cache (`LodSqliteCache`)**: Persists compressed chunk payloads per world at `user://worlds/<worldId>/lod_cache.sqlite`.
+- **Horizon Shader (`lod_terrain.gdshader`)**: Blends distant LOD4 into the atmosphere/horizon sky (`fog_start = 420.0`, `fog_end = 2750.0`), with `F3` LOD ring tinting and `F4` Voxy micro-detail toggles.
 
 --- Verification ---
 
@@ -967,5 +980,11 @@ ASTRA FEEL MODULE (modules/astra_feel)
 
 3. MCP 2.0 & CLOUDFLARE CODE MODE (`feel.*`)
 --------------------------------------------
-- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`.
-- Cloudflare Code Mode (`feel.*`): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`.
+- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`.
+- Cloudflare Code Mode (`feel.*` / snippets): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`, plus saved snippet `feel_wobbly_inspect_and_pulse`.
+
+4. ARCH ECS 4x4 BICUBIC BEZIER WOBBLY UI (`Game.Feel.Wobbly`)
+-----------------------------------------------------------------------
+- **Components**: `NodePosition`, `NodeVelocity`, `NodeForce`, `NodePhysics`, `NodeAnchor`, `SpringConstraint`, `WobblyWindow` (16 control nodes in 4x4 row-major order + 24 vectorial rest-offset springs).
+- **Simulation (`WobblyPhysicsSystem`)**: 4-substep symplectic Euler integration with viscous damping, `GrabNearestNode` / `DragGrabbedNode` / `Release`, `AddRadialImpulse`, `ApplyMagneticAttraction` (window-to-window), and `ApplyDockAttraction`.
+- **Evaluator (`BezierPatchEvaluator`)**: Evaluates deformed 2D screen positions `(u, v) in [0, 1]` and performs 5-step Gauss-Newton inverse UV mapping (`TryInverseEvaluate`) for accurate pointer input on deformed windows.

@@ -21,6 +21,7 @@ struct AstraUIPanel {
 	AstraGridDef grid;
 	String text;
 	String font_path;
+	Ref<Font> font_ref;
 	String tag;
 	String id_attr;
 	String role;
