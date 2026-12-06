@@ -5,4 +5,5 @@
 class AstraUIRenderer {
 public:
 	static void render(AstraUIRootState *p_root);
+	static void render_cursor(AstraUIRootState *p_root);
 };

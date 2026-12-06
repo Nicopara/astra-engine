@@ -19,6 +19,8 @@ private:
 	int8_t joy_axis_dir_y = 0;
 	uint64_t custom_glass_material_rid = 0;
 	uint64_t content_warp_material_rid = 0;
+	bool water_cursor_enabled = false;
+	int32_t water_cursor_quality = 2;
 
 	void _cleanup_hud_viewport();
 	void _ensure_hud_viewport(const Size2i &p_size);
@@ -46,6 +48,13 @@ public:
 	void clear_css_vars();
 	void set_glass_material(const RID &p_material_rid);
 	void set_content_warp_material(const RID &p_material_rid);
+	void set_water_cursor_enabled(bool p_enabled);
+	bool is_water_cursor_enabled() const { return water_cursor_enabled; }
+	void set_water_cursor_quality(int32_t p_quality);
+	int32_t get_water_cursor_quality() const { return water_cursor_quality; }
+	int64_t get_hovered_panel_id() const;
+	String get_hovered_cursor() const;
+	String get_hovered_prompt() const;
 
 	virtual void input(const Ref<InputEvent> &p_event) override;
 };

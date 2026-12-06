@@ -144,6 +144,14 @@ public abstract class UIComponent
         {
             panel.SetA11y(frame.Role, frame.AriaLabel);
         }
+        if (frame.CursorPrompt != null || panel.CursorPrompt != null)
+        {
+            panel.SetCursorPrompt(frame.CursorPrompt);
+        }
+        if (frame.InlineCss != null || !string.IsNullOrEmpty(panel.InlineCss))
+        {
+            panel.SetInlineCss(frame.InlineCss);
+        }
         panel.Text = frame.Text;
         if (frame.SignalBindings != null)
         {

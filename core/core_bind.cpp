@@ -1994,6 +1994,14 @@ Dictionary Engine::get_version_info() const {
 	return ::Engine::get_singleton()->get_version_info();
 }
 
+Dictionary Engine::get_game_version_info() const {
+	return ::Engine::get_singleton()->get_game_version_info();
+}
+
+bool Engine::is_game_version_compatible(const String &p_remote_version) const {
+	return ::Engine::get_singleton()->is_game_version_compatible(p_remote_version);
+}
+
 Dictionary Engine::get_author_info() const {
 	return ::Engine::get_singleton()->get_author_info();
 }
@@ -2152,6 +2160,8 @@ void Engine::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_main_loop"), &Engine::get_main_loop);
 
 	ClassDB::bind_method(D_METHOD("get_version_info"), &Engine::get_version_info);
+	ClassDB::bind_method(D_METHOD("get_game_version_info"), &Engine::get_game_version_info);
+	ClassDB::bind_method(D_METHOD("is_game_version_compatible", "remote_version"), &Engine::is_game_version_compatible);
 	ClassDB::bind_method(D_METHOD("get_author_info"), &Engine::get_author_info);
 	ClassDB::bind_method(D_METHOD("get_copyright_info"), &Engine::get_copyright_info);
 	ClassDB::bind_method(D_METHOD("get_donor_info"), &Engine::get_donor_info);

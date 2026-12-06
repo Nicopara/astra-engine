@@ -11,6 +11,7 @@ public partial class Main : AstraUIRoot
     public override void _Ready()
     {
         _ui = new UIRoot((long)GetRootId(), ownsNativeRoot: false);
+        SetWaterCursorEnabled(true);
         _ui.SetStylesheet(DemoHud.ScopedCss);
         _hud = new DemoHud(_ui.RootPanel);
         _ui.Tick(0f);
@@ -31,6 +32,12 @@ public partial class Main : AstraUIRoot
         float bx = btnRect.X + btnRect.Width * 0.5f;
         float by = btnRect.Y + btnRect.Height * 0.5f;
         _ui.FeedMouseMove(bx, by);
+        if (_ui.HoveredCursor != "pointer" || _ui.HoveredPrompt != "Increment Clicks")
+        {
+            GD.PushError($"AstraUIDemo: expected pointer / 'Increment Clicks', got '{_ui.HoveredCursor}' / '{_ui.HoveredPrompt}'");
+            GetTree().Quit(1);
+            return;
+        }
         _ui.FeedMouseButton(bx, by, 1, true);
         _ui.FeedMouseButton(bx, by, 1, false);
         _ui.Tick(0.016f);

@@ -345,7 +345,15 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 {
                     char quote = s[i++];
                     int valStart = i;
-                    while (i < end && s[i] != quote) i++;
+                    while (i < end && s[i] != quote)
+                    {
+                        if (s[i] == '@' && i + 1 < end && s[i + 1] == '(')
+                        {
+                            i = SkipBalancedParenExpr(s, i + 1, end);
+                            continue;
+                        }
+                        i++;
+                    }
                     val = s.Substring(valStart, i - valStart);
                     if (i < end && s[i] == quote) i++;
                 }
@@ -472,6 +480,16 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
                 : "null";
             sb.AppendLine($"        __b.SetA11y({rExpr}, {aExpr});");
         }
+        if (attrs.TryGetValue("data-prompt", out string? promptVal) && promptVal != null)
+        {
+            string pExpr = promptVal.StartsWith("@", StringComparison.Ordinal) ? promptVal.Substring(1) : "\"" + EscapeString(promptVal) + "\"";
+            sb.AppendLine($"        __b.SetCursorPrompt({pExpr});");
+        }
+        else if (attrs.TryGetValue("cursor-prompt", out string? cPromptVal) && cPromptVal != null)
+        {
+            string pExpr = cPromptVal.StartsWith("@", StringComparison.Ordinal) ? cPromptVal.Substring(1) : "\"" + EscapeString(cPromptVal) + "\"";
+            sb.AppendLine($"        __b.SetCursorPrompt({pExpr});");
+        }
         if (attrs.TryGetValue("@bind", out string? bindProp))
         {
             sb.Append("        __b.SetText(").Append(bindProp).AppendLine(");");
@@ -487,77 +505,24 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
         }
         if (attrs.TryGetValue("style", out string? styleText))
         {
-            sb.Append("        { var __s = UIStyleNative.CreateDefault(); ");
-            EmitInlineCss(styleText, sb);
-            sb.AppendLine("__b.SetStyle(in __s); }");
-        }
-    }
-
-    private static void EmitInlineCss(string css, StringBuilder sb)
-    {
-        foreach (string decl in css.Split(';'))
-        {
-            int colon = decl.IndexOf(':');
-            if (colon <= 0) continue;
-            string prop = decl.Substring(0, colon).Trim().ToLowerInvariant();
-            string val = decl.Substring(colon + 1).Trim();
-            switch (prop)
+            string trimmedStyle = styleText.Trim();
+            if (trimmedStyle.StartsWith("@(", StringComparison.Ordinal) && trimmedStyle.EndsWith(")", StringComparison.Ordinal))
             {
-                case "flex-direction":
-                    if (val == "row") sb.Append("__s.FlexDirection = (int)UIFlexDirection.Row; ");
-                    else if (val == "column") sb.Append("__s.FlexDirection = (int)UIFlexDirection.Column; ");
-                    break;
-                case "gap":
-                    if (TryParsePx(val, out float gap)) sb.Append($"__s.GapRow = {gap}f; __s.GapColumn = {gap}f; ");
-                    break;
-                case "width":
-                    if (val.StartsWith("@")) sb.Append($"__s.Width = UIValue.Percent({val.Substring(1)}); ");
-                    else if (TryParsePx(val, out float w)) sb.Append($"__s.Width = UIValue.Px({w}f); ");
-                    break;
-                case "height":
-                    if (TryParsePx(val, out float h)) sb.Append($"__s.Height = UIValue.Px({h}f); ");
-                    break;
-                case "padding":
-                    if (TryParsePx(val, out float p)) sb.Append($"__s.PaddingLeft = __s.PaddingTop = __s.PaddingRight = __s.PaddingBottom = UIValue.Px({p}f); ");
-                    break;
-                case "font-size":
-                    if (TryParsePx(val, out float fs)) sb.Append($"__s.FontSize = {fs}f; ");
-                    break;
-                case "border-radius":
-                    if (TryParsePx(val, out float br)) sb.Append($"__s.RadiusTopLeft = __s.RadiusTopRight = __s.RadiusBottomRight = __s.RadiusBottomLeft = {br}f; ");
-                    break;
-                case "background-color":
-                case "background":
-                    if (val.StartsWith("@")) sb.Append($"__s.BackgroundColor = {val.Substring(1)}; ");
-                    else if (TryParseHexColor(val, out var bg)) sb.Append($"__s.BackgroundColor = new UIColor({bg.r}f, {bg.g}f, {bg.b}f, {bg.a}f); ");
-                    break;
-                case "color":
-                    if (TryParseHexColor(val, out var fg)) sb.Append($"__s.TextColor = new UIColor({fg.r}f, {fg.g}f, {fg.b}f, {fg.a}f); ");
-                    break;
+                string expr = trimmedStyle.Substring(2, trimmedStyle.Length - 3).Trim();
+                sb.AppendLine($"        __b.SetInlineCss({expr});");
+            }
+            else if (trimmedStyle.StartsWith("@", StringComparison.Ordinal) && !trimmedStyle.StartsWith("@@", StringComparison.Ordinal))
+            {
+                string expr = trimmedStyle.Substring(1).Trim();
+                sb.AppendLine($"        __b.SetInlineCss({expr});");
+            }
+            else
+            {
+                sb.Append("        __b.SetInlineCss(")
+                    .Append(CSharpSymbolDisplay.FormatLiteral(styleText, quote: true))
+                    .AppendLine(");");
             }
         }
-    }
-
-    private static bool TryParsePx(string val, out float px)
-    {
-        string clean = val.EndsWith("px", StringComparison.OrdinalIgnoreCase) ? val.Substring(0, val.Length - 2) : val;
-        return float.TryParse(clean, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out px);
-    }
-
-    private static bool TryParseHexColor(string val, out (float r, float g, float b, float a) color)
-    {
-        color = (1f, 1f, 1f, 1f);
-        if (!val.StartsWith("#")) return false;
-        string hex = val.Substring(1);
-        if (hex.Length == 6 &&
-            int.TryParse(hex.Substring(0, 2), System.Globalization.NumberStyles.HexNumber, null, out int r) &&
-            int.TryParse(hex.Substring(2, 2), System.Globalization.NumberStyles.HexNumber, null, out int g) &&
-            int.TryParse(hex.Substring(4, 2), System.Globalization.NumberStyles.HexNumber, null, out int b))
-        {
-            color = (r / 255f, g / 255f, b / 255f, 1f);
-            return true;
-        }
-        return false;
     }
 
     private static void FlushInlineTextSpan(StringBuilder textBuf, StringBuilder sb, ref int seq)
@@ -583,8 +548,35 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
 
     private static void EmitText(string raw, StringBuilder sb)
     {
-        Match binding = TextBindingRegex.Match(raw);
-        if (!binding.Success)
+        var tokens = new List<(int start, int end, string expr, bool wrapParens)>();
+        int pos = 0;
+        while (pos < raw.Length)
+        {
+            if (raw[pos] == '@')
+            {
+                if (pos + 1 < raw.Length && raw[pos + 1] == '(')
+                {
+                    int after = SkipBalancedParenExpr(raw, pos + 1, raw.Length);
+                    if (after > pos + 2 && raw[after - 1] == ')')
+                    {
+                        string expr = raw.Substring(pos + 2, after - (pos + 3)).Trim();
+                        tokens.Add((pos, after, expr, true));
+                        pos = after;
+                        continue;
+                    }
+                }
+                Match idMatch = TextBindingRegex.Match(raw, pos);
+                if (idMatch.Success && idMatch.Index == pos)
+                {
+                    tokens.Add((pos, pos + idMatch.Length, idMatch.Groups[1].Value, false));
+                    pos += idMatch.Length;
+                    continue;
+                }
+            }
+            pos++;
+        }
+
+        if (tokens.Count == 0)
         {
             sb.Append("        __b.SetText(")
                 .Append(CSharpSymbolDisplay.FormatLiteral(WebUtility.HtmlDecode(raw), quote: true))
@@ -595,13 +587,64 @@ public sealed class RazorSourceGenerator : IIncrementalGenerator
         // Find bindings in the markup so an encoded @ remains literal text.
         sb.Append("        __b.SetText($\"");
         int start = 0;
-        for (; binding.Success; binding = binding.NextMatch())
+        foreach (var tok in tokens)
         {
-            sb.Append(FormatInterpolatedLiteral(raw.Substring(start, binding.Index - start)));
-            sb.Append('{').Append(binding.Groups[1].Value).Append('}');
-            start = binding.Index + binding.Length;
+            sb.Append(FormatInterpolatedLiteral(raw.Substring(start, tok.start - start)));
+            if (tok.wrapParens)
+            {
+                sb.Append("{(").Append(tok.expr).Append(")}");
+            }
+            else
+            {
+                sb.Append('{').Append(tok.expr).Append('}');
+            }
+            start = tok.end;
         }
         sb.Append(FormatInterpolatedLiteral(raw.Substring(start))).AppendLine("\");");
+    }
+
+    private static int SkipBalancedParenExpr(string s, int openParenIdx, int end)
+    {
+        int depth = 0;
+        bool inString = false;
+        bool escaped = false;
+        for (int i = openParenIdx; i < end; i++)
+        {
+            char c = s[i];
+            if (inString)
+            {
+                if (escaped)
+                {
+                    escaped = false;
+                }
+                else if (c == '\\')
+                {
+                    escaped = true;
+                }
+                else if (c == '"')
+                {
+                    inString = false;
+                }
+                continue;
+            }
+            if (c == '"')
+            {
+                inString = true;
+            }
+            else if (c == '(')
+            {
+                depth++;
+            }
+            else if (c == ')')
+            {
+                depth--;
+                if (depth == 0)
+                {
+                    return i + 1;
+                }
+            }
+        }
+        return end;
     }
 
     private static string FormatInterpolatedLiteral(string raw)

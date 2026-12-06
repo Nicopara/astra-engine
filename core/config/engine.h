@@ -196,6 +196,9 @@ public:
 #endif
 
 	Dictionary get_version_info() const;
+	static Dictionary parse_version_inf_text(const String &p_text, int p_default_engine_build, const String &p_fallback_version = String());
+	Dictionary get_game_version_info() const;
+	bool is_game_version_compatible(const String &p_remote_version) const;
 	Dictionary get_author_info() const;
 	TypedArray<Dictionary> get_copyright_info() const;
 	Dictionary get_donor_info() const;

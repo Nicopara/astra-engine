@@ -1,48 +1,49 @@
-ASTRA ATMOSPHERE MODULE (modules/astra_atmosphere)
-==================================================
+TITLE: Astra.Atmosphere (3D Spherical Planets & Aerodynamics)
+SLUG: astra-atmosphere
+CATEGORY: World & Rendering
+ORDER: 14
+SUMMARY: Native C++ & C# 3D spherical planet atmosphere engine supporting multi-planet nearest-atmosphere selection, US Standard Atmosphere 1976 / Mars / Titan / Moon presets, Coriolis jet-stream winds, and Sutton-Graves re-entry aero heating.
 
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_atmosphere` is a native C++ engine module + managed C# SDK (`Astra.Atmosphere`) providing true 3D spherical planet atmospheric physics and multi-planet sky/aerial-perspective synchronization.
+=== Architecture Overview ===
 
-Unlike legacy 1D flat-plane (+Y) atmosphere assumptions, `astra_atmosphere` evaluates every sample point against a planet's 3D center, radius, rotation axis, and atmospheric thickness:
-  - Radial altitude: `altitude_m = length(world_pos - planet_center) - radius_m`
-  - Radial up normal: `up = normalize(world_pos - planet_center)`
-  - Multi-planet nearest-atmosphere selection (`astra_atmo_create_planet`, `astra_atmo_sample_point`)
+`Astra.Atmosphere` (`modules/astra_atmosphere/`) replaces flat `+Y` atmosphere assumptions with true 3D spherical planet atmospheric physics and multi-planet sky/aerial-perspective synchronization:
 
-2. PHYSICAL SIMULATION FEATURES
--------------------------------
-- Planet Presets (`AstraPlanetAtmoPreset`):
-  * `Earth` (R = 6,371 km, H = 100 km, US Standard Atmosphere 1976 multi-layer lapse rates)
-  * `Mars` (R = 3,389.5 km, H = 120 km, CO2 thin atmosphere + high Mie dust)
-  * `Titan` (R = 2,574.73 km, H = 450 km, dense N2/CH4 super-rotating haze)
-  * `Moon` (R = 1,737.4 km, vacuum)
-- Thermodynamic & Gas State (`AstraAtmoSample`):
-  * Pressure (Pa), Density (kg/m^3), Temperature (K), Speed of Sound (m/s)
-  * Optical densities: Rayleigh, Mie, Ozone
-  * Tangent Coriolis jet-stream wind (`cross(rot_axis, radial_up)` modulated by latitude and tropopause jet-stream bell)
-- Batch Aerodynamics & Re-Entry Heating (`astra_atmo_compute_aero_batch`):
-  * Aerodynamic drag vector relative to local tangent wind
-  * Mach number & dynamic pressure `q = 0.5 * rho * v^2`
-  * Sutton-Graves convective re-entry heat flux `q_dot = k * sqrt(rho / R_n) * V^3` and normalized `plasma_intensity_01`
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Native C ABI (`v1`) | `modules/astra_atmosphere/astra_atmosphere_abi.{h,cpp}` | Multi-planet registry (`astra_atmo_create_planet`), spherical altitude/up-normal evaluation, thermodynamic & Rayleigh/Mie/Ozone sampling (`astra_atmo_sample_point`), and batch aerodynamics + Sutton-Graves re-entry heating (`astra_atmo_compute_aero_batch`) |
+| C# SDK (`net10.0`) | `modules/astra_atmosphere/managed/Astra.Atmosphere.csproj` | Zero-allocation `AstraAtmosphereAbi`, `AstraPlanetAtmosphere` (`Earth`, `Mars`, `Titan`, `Moon`, `Custom`), and `AstraAtmosphereSystem` with managed ISA/aero fallback |
+| MCP 2.0 & CodeMode | `modules/astra_atmosphere/managed/AstraAtmosphereMcp.cs` | `[ModuleInitializer]` auto-registration of `atmo_get_telemetry`, `atmo_sample_point`, and `atmo_set_planet` (`qualityTier` `0..3` for Hillaire sky shader scalability) |
 
-3. RENDERING & QUALITY SCALABILITY (`HillaireAtmosphereEffect`)
----------------------------------------------------------------
-`ArchInfiniteStratosphere` binds `AstraPlanetAtmosphere` to `HillaireAtmosphereEffect` (Godot `CompositorEffect` RD compute):
-- Passes true 3D `cam_rel_km = CameraPosKm - PlanetCenterKm` into the 128-byte Vulkan push constants.
-- Supports 4 quality tiers (`QualityTier` 0..3):
-  * 0 (Low): 12 sky / 6 aerial steps, multi-scatter disabled
-  * 1 (Medium): 20 sky / 10 aerial steps
-  * 2 (High): 32 sky / 16 aerial steps
-  * 3 (Epic): 48 sky / 24 aerial steps
+--- Presets & Physical Model (`AstraPlanetAtmoPreset`) ---
 
-4. MCP 2.0 & CLOUDFLARE CODE MODE
----------------------------------
-- MCP Tools (`AstraAtmosphereMcp`):
-  * `atmo_get_telemetry`
-  * `atmo_sample_point`
-  * `atmo_set_planet`
-- Cloudflare Code Mode (`atmosphere.*`):
-  * `atmosphere.telemetry()`
-  * `atmosphere.sample(x, y, z, vx?, vy?, vz?)`
-  * `atmosphere.setPlanet(preset, options?)`
+Every sample evaluates radial altitude `altitude_m = length(world_pos - planet_center) - radius_m` and radial up `normalize(world_pos - planet_center)` against the nearest registered planet:
+
+| Preset | Radius / Thickness | Characteristics |
+| --- | --- | --- |
+| `Earth` (`0`) | `6,371 km` / `100 km` | US Standard Atmosphere 1976 multi-layer lapse rates, Rayleigh + Mie + Ozone densities |
+| `Mars` (`1`) | `3,389.5 km` / `120 km` | Thin CO2 atmosphere with elevated Mie dust optical density |
+| `Titan` (`2`) | `2,574.73 km` / `450 km` | Dense N2/CH4 super-rotating haze |
+| `Moon` (`3`) | `1,737.4 km` / `0 m` | Vacuum baseline (zero pressure, density, and drag) |
+| `Custom` (`4`) | Configurable | User-defined `AstraPlanetAtmoDesc` parameters |
+
+- **Thermodynamics & Wind (`AstraAtmoSample`):** Returns pressure (Pa), density (kg/m^3), temperature (K), speed of sound (m/s), Rayleigh/Mie/Ozone optical densities, and tangent Coriolis jet-stream wind (`cross(rot_axis, radial_up)` modulated by latitude and tropopause jet-stream bell).
+- **Batch Aerodynamics & Re-Entry (`AstraAeroInput` / `AstraAeroOutput`):** Computes aerodynamic drag vector relative to local tangent wind, Mach number, dynamic pressure (`q = 0.5 * rho * v^2`), Sutton-Graves convective heat flux (`q_dot = k * sqrt(rho / R_n) * V^3`), and normalized `plasma_intensity_01`.
+
+--- Quickstart (C# SDK) ---
+
+```csharp
+using Astra.Atmosphere;
+using Godot;
+
+using var earth = AstraPlanetAtmosphere.Earth(center: Vector3.Zero);
+if (AstraAtmosphereSystem.Sample(new Vector3(0f, 6_371_000f + 50_000f, 0f), out AstraAtmoSample sample))
+{
+    GD.Print($"T={sample.TemperatureK}K rho={sample.DensityKgM3}");
+}
+```
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_atmosphere\tests\AstraAtmosphereTests.csproj -c Release
+```

@@ -2,6 +2,7 @@
 
 #include "../astra_ui_abi.h"
 
+#include "core/input/input.h"
 #include "core/input/input_event.h"
 #include "core/io/file_access.h"
 #include "core/object/class_db.h"
@@ -24,6 +25,15 @@ void AstraUIRoot::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("clear_css_vars"), &AstraUIRoot::clear_css_vars);
 	ClassDB::bind_method(D_METHOD("set_glass_material", "material_rid"), &AstraUIRoot::set_glass_material);
 	ClassDB::bind_method(D_METHOD("set_content_warp_material", "material_rid"), &AstraUIRoot::set_content_warp_material);
+	ClassDB::bind_method(D_METHOD("set_water_cursor_enabled", "enabled"), &AstraUIRoot::set_water_cursor_enabled);
+	ClassDB::bind_method(D_METHOD("is_water_cursor_enabled"), &AstraUIRoot::is_water_cursor_enabled);
+	ClassDB::bind_method(D_METHOD("set_water_cursor_quality", "quality"), &AstraUIRoot::set_water_cursor_quality);
+	ClassDB::bind_method(D_METHOD("get_water_cursor_quality"), &AstraUIRoot::get_water_cursor_quality);
+	ClassDB::bind_method(D_METHOD("get_hovered_panel_id"), &AstraUIRoot::get_hovered_panel_id);
+	ClassDB::bind_method(D_METHOD("get_hovered_cursor"), &AstraUIRoot::get_hovered_cursor);
+	ClassDB::bind_method(D_METHOD("get_hovered_prompt"), &AstraUIRoot::get_hovered_prompt);
+	ADD_PROPERTY(PropertyInfo(Variant::BOOL, "water_cursor_enabled"), "set_water_cursor_enabled", "is_water_cursor_enabled");
+	ADD_PROPERTY(PropertyInfo(Variant::INT, "water_cursor_quality", PROPERTY_HINT_RANGE, "0,3,1"), "set_water_cursor_quality", "get_water_cursor_quality");
 }
 
 AstraUIRoot::AstraUIRoot() {
@@ -219,8 +229,18 @@ void AstraUIRoot::_notification(int p_what) {
 			if (content_warp_material_rid != 0) {
 				astra_ui_root_set_content_warp_material(root_id, content_warp_material_rid);
 			}
+			if (water_cursor_enabled) {
+				astra_ui_root_set_water_cursor_enabled(root_id, 1);
+				astra_ui_root_set_water_cursor_quality(root_id, water_cursor_quality);
+				if (Input::get_singleton()) {
+					Input::get_singleton()->set_mouse_mode(InputClassEnums::MOUSE_MODE_HIDDEN);
+				}
+			}
 		} break;
 		case NOTIFICATION_EXIT_TREE: {
+			if (water_cursor_enabled && Input::get_singleton()) {
+				Input::get_singleton()->set_mouse_mode(InputClassEnums::MOUSE_MODE_VISIBLE);
+			}
 			if (root_id != 0) {
 				astra_ui_destroy_root(root_id);
 				root_id = 0;
@@ -357,4 +377,43 @@ void AstraUIRoot::input(const Ref<InputEvent> &p_event) {
 			}
 		}
 	}
+}
+
+void AstraUIRoot::set_water_cursor_enabled(bool p_enabled) {
+	water_cursor_enabled = p_enabled;
+	if (root_id != 0) {
+		astra_ui_root_set_water_cursor_enabled(root_id, p_enabled ? 1 : 0);
+	}
+	if (is_inside_tree() && Input::get_singleton()) {
+		Input::get_singleton()->set_mouse_mode(p_enabled ? InputClassEnums::MOUSE_MODE_HIDDEN : InputClassEnums::MOUSE_MODE_VISIBLE);
+	}
+}
+
+void AstraUIRoot::set_water_cursor_quality(int32_t p_quality) {
+	water_cursor_quality = CLAMP(p_quality, 0, 3);
+	if (root_id != 0) {
+		astra_ui_root_set_water_cursor_quality(root_id, water_cursor_quality);
+	}
+}
+
+int64_t AstraUIRoot::get_hovered_panel_id() const {
+	return root_id != 0 ? astra_ui_root_get_hovered_panel(root_id) : 0;
+}
+
+String AstraUIRoot::get_hovered_cursor() const {
+	if (root_id == 0) {
+		return "default";
+	}
+	char buf[64] = {};
+	astra_ui_root_get_hovered_cursor(root_id, buf, sizeof(buf));
+	return String::utf8(buf);
+}
+
+String AstraUIRoot::get_hovered_prompt() const {
+	if (root_id == 0) {
+		return String();
+	}
+	char buf[256] = {};
+	astra_ui_root_get_hovered_prompt(root_id, buf, sizeof(buf));
+	return String::utf8(buf);
 }

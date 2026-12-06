@@ -278,3 +278,10 @@ int32_t astra_net_sim_poll(int64_t p_sim_id, double p_now_ms, uint8_t *p_out_cha
 	std::memcpy(p_out_data, pkt.data.data(), copy_len);
 	return copy_len;
 }
+
+int32_t astra_net_check_version(const char *p_client_version, const char *p_server_version) {
+	if (!p_client_version || !p_server_version || p_client_version[0] == '\0' || p_server_version[0] == '\0') {
+		return 0;
+	}
+	return std::strcmp(p_client_version, p_server_version) == 0 ? 1 : 0;
+}

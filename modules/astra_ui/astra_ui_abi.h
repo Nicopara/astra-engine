@@ -234,6 +234,7 @@ ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_remove_child(int64_t root_id, int
 
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_meta(int64_t root_id, int64_t panel_id, const char *tag, const char *id_attr, const char *classes_space_sep);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_style(int64_t root_id, int64_t panel_id, const AstraUIStyle *style);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_inline_css(int64_t root_id, int64_t panel_id, const char *utf8_css);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_clear_inline_style(int64_t root_id, int64_t panel_id);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_text(int64_t root_id, int64_t panel_id, const char *utf8_text);
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_texture(int64_t root_id, int64_t panel_id, uint64_t texture_rid_id);
@@ -255,3 +256,10 @@ ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_feed_mouse_button(int64_t root_
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_feed_mouse_wheel(int64_t root_id, float x, float y, float delta_x, float delta_y, int32_t modifiers);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_feed_key(int64_t root_id, int32_t keycode, uint32_t unicode, int32_t pressed, int32_t modifiers);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_poll_events(int64_t root_id, AstraUIEvent *out_events, int32_t max_events);
+
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_panel_set_cursor_prompt(int64_t root_id, int64_t panel_id, const char *utf8_prompt);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_water_cursor_enabled(int64_t root_id, int32_t enabled);
+ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_set_water_cursor_quality(int64_t root_id, int32_t quality);
+ASTRA_UI_API int64_t ASTRA_UI_CALL astra_ui_root_get_hovered_panel(int64_t root_id);
+ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_get_hovered_cursor(int64_t root_id, char *out_utf8, int32_t max_bytes);
+ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_root_get_hovered_prompt(int64_t root_id, char *out_utf8, int32_t max_bytes);

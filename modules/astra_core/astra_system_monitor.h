@@ -33,20 +33,25 @@ private:
 	void *pdh_module = nullptr;
 	void *pdh_query = nullptr;
 	void *pdh_gpu_counter = nullptr;
+	void *pdh_vram_adapter_counter = nullptr;
+	void *pdh_vram_process_counter = nullptr;
 	void *pdh_collect_fn = nullptr;
 	void *pdh_get_array_fn = nullptr;
 	void *pdh_close_fn = nullptr;
 	bool pdh_init_attempted = false;
 	bool pdh_primed = false;
+	String dxgi_luid_token;
 
 	// Cached telemetry values
 	double cpu_percent = 0.0;
 	double process_cpu_percent = 0.0;
 	double gpu_percent = 0.0;
+	double process_gpu_percent = 0.0;
 	double ram_used_mb = 0.0;
 	double ram_total_mb = 0.0;
 	double process_ram_mb = 0.0;
 	double vram_used_mb = 0.0;
+	double process_vram_mb = 0.0;
 	double vram_budget_mb = 0.0;
 	double vram_total_mb = 0.0;
 	double rd_vram_used_mb = 0.0;
@@ -85,10 +90,12 @@ public:
 	double get_cpu_percent() const { return cpu_percent; }
 	double get_process_cpu_percent() const { return process_cpu_percent; }
 	double get_gpu_percent() const { return gpu_percent; }
+	double get_process_gpu_percent() const { return process_gpu_percent; }
 	double get_ram_used_mb() const { return ram_used_mb; }
 	double get_ram_total_mb() const { return ram_total_mb; }
 	double get_process_ram_mb() const { return process_ram_mb; }
 	double get_vram_used_mb() const { return vram_used_mb; }
+	double get_process_vram_mb() const { return process_vram_mb; }
 	double get_vram_budget_mb() const { return vram_budget_mb; }
 	double get_vram_total_mb() const { return vram_total_mb; }
 	double get_rd_vram_used_mb() const { return rd_vram_used_mb; }

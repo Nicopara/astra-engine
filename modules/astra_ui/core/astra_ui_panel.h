@@ -26,6 +26,9 @@ struct AstraUIPanel {
 	String id_attr;
 	String role;
 	String aria_label;
+	String css_cursor;
+	String cursor_prompt;
+	String inline_css;
 	Vector<String> classes;
 	bool has_inline_style = false;
 	bool dirty_style = false;
@@ -82,6 +85,21 @@ public:
 	uint64_t content_warp_material_rid = 0;
 	uint64_t sdf_shader_rid = 0;
 	uint64_t sdf_material_rid = 0;
+	bool water_cursor_enabled = false;
+	int32_t water_cursor_quality = 2;
+	uint64_t cursor_ci_rid = 0;
+	uint64_t cursor_prompt_ci_rid = 0;
+	uint64_t cursor_shader_rid = 0;
+	uint64_t cursor_material_rid = 0;
+	float pointer_x = -1000.0f;
+	float pointer_y = -1000.0f;
+	float pointer_vx = 0.0f;
+	float pointer_vy = 0.0f;
+	float cursor_time = 0.0f;
+	float click_pulse = 0.0f;
+	float hover_blend = 0.0f;
+	bool pointer_pressed = false;
+	bool has_pointer = false;
 
 	int64_t hovered_panel_id = 0;
 	int64_t active_panel_id = 0;
@@ -114,7 +132,15 @@ public:
 	void set_content_warp_material(uint64_t p_material_rid_id);
 	void set_panel_meta(int64_t p_panel_id, const String &p_tag, const String &p_id_attr, const String &p_classes);
 	void set_a11y(int64_t p_panel_id, const String &p_role, const String &p_aria_label);
+	void set_cursor_prompt(int64_t p_panel_id, const String &p_prompt);
+	String resolve_panel_cursor(const AstraUIPanel *p_panel) const;
+	String resolve_panel_prompt(const AstraUIPanel *p_panel) const;
+	String get_hovered_cursor() const;
+	String get_hovered_prompt() const;
+	void set_water_cursor_enabled(bool p_enabled);
+	void set_water_cursor_quality(int32_t p_quality);
 	void set_style(int64_t p_panel_id, const AstraUIStyle &p_style);
+	void set_inline_css(int64_t p_panel_id, const String &p_css);
 	void clear_inline_style(int64_t p_panel_id);
 	void set_text(int64_t p_panel_id, const String &p_text);
 	void set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id);

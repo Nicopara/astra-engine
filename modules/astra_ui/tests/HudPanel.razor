@@ -9,9 +9,10 @@
     <slider min="0" max="100" @bind="Volume" />
     @if (Health > 0)
     {
-        <button class="btn-primary" style="padding: 8px; background-color: #3b82f6; border-radius: 4px;" @onclick="TakeDamage()">Hit</button>
+        <button class="btn-primary" data-prompt="Deal Damage" style="padding: 8px; background-color: #3b82f6; border-radius: 4px;" @onclick="TakeDamage()">Hit</button>
     }
     <label>&nbsp;<span>&amp;lt; &#x2192; &#10; &quot;Ready&quot;</span></label>
+    <div style="@($"width: {Volume.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)}%;")"><label>@(Health.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%")</label></div>
 </div>
 
 @code {

@@ -1,25 +1,36 @@
-ASTRA FEEL MODULE (modules/astra_feel)
-======================================
+TITLE: Astra.Feel & Astra.Euphoria (Game Feel, Trauma & Active Ragdolls)
+SLUG: astra-feel
+CATEGORY: Engine SDKs
+ORDER: 18
+SUMMARY: Native C++ game-feel & kinesthetics suite combining Astra.Feel (trauma, hitstop, slow-mo, FOV/recoil kicks, haptics, sphere blasts) with Astra.Euphoria (21-body/20-joint active ragdolls, swing-twist PD drives, gravity comp & BVH export).
 
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_feel` is a native C++17 multi-sensory game-feel engine + managed C# SDK (`Astra.Feel`) providing trauma camera shake, critically-damped recoil/FOV springs, prioritized hitstop/slow-mo time dilation with audio pitch warping, DualSense haptics, and batch radial sphere-blast solvers.
+=== Architecture Overview ===
 
-2. CORE API (`astra_feel_abi.h` / `AstraFeelSystem`)
-----------------------------------------------------
-- `astra_feel_add_trauma(amount_01)`: Trauma-squared (`trauma^2`) 3D rotational & translational camera shake.
-- `astra_feel_trigger_hitstop(duration_sec, time_scale)` & `astra_feel_set_slowmo(...)`: Prioritized time-scale mixer outputting both `time_scale` and `audio_pitch_scale`.
-- `astra_feel_add_fov_kick` / `astra_feel_add_recoil_kick`: Critically-damped spring recovery.
-- `astra_feel_trigger_haptic(low_freq, high_freq, duration_sec, trigger_resist)`: DualSense rumble & adaptive trigger envelope.
-- `astra_feel_eval_sphere_blast_batch`: Quadratic-falloff radial impulse batch solver.
+`Astra.Feel` (`modules/astra_feel/`) and `Astra.Euphoria` (`modules/astra_euphoria/`) pair crisp combat/camera juice with physically-driven active ragdoll synthesis:
 
-3. MCP 2.0 & CLOUDFLARE CODE MODE (`feel.*`)
---------------------------------------------
-- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`.
-- Cloudflare Code Mode (`feel.*` / snippets): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`, plus saved snippet `feel_wobbly_inspect_and_pulse`.
+| Module | Location | Responsibility |
+| --- | --- | --- |
+| `Astra.Feel` (C ABI `v1` + C#) | `modules/astra_feel/` (`Astra.Feel.csproj`) | Trauma shake, hitstop freeze frames, time-scale slow-mo with audio pitch warp, FOV/recoil kicks, controller haptics, `AstraFeelCue` presets, and batch sphere-blast impulse evaluation (`eval_sphere_blast_batch`) |
+| `Astra.Euphoria` (C ABI `v1` + C#) | `modules/astra_euphoria/` (`Astra.Euphoria.csproj`) | 21-body / 20-joint humanoid topology (`EuphoriaRigTopology`), batch swing-twist quaternion PD drives (`solve_swing_twist_batch`), gravity compensation (`solve_gravity_comp`), COM/momentum kinesthetics (`compute_kinesthetics`), `AstraAnimationEuphoriaBridge`, and `EuphoriaBvhRecorder` |
+| MCP 2.0 & CodeMode | `AstraFeelMcp.cs` + `AstraEuphoriaMcp.cs` | `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_*`, plus 11 `euphoria_*` tools (`euphoria_get_status`, `euphoria_set_behaviors`, `euphoria_apply_hit_or_push`, `euphoria_export_bvh_task`, etc.) & `arch://euphoria/telemetry` |
 
-4. ARCH ECS 4x4 BICUBIC BEZIER WOBBLY UI (`Game.Feel.Wobbly`)
------------------------------------------------------------------------
-- **Components**: `NodePosition`, `NodeVelocity`, `NodeForce`, `NodePhysics`, `NodeAnchor`, `SpringConstraint`, `WobblyWindow` (16 control nodes in 4x4 row-major order + 24 vectorial rest-offset springs).
-- **Simulation (`WobblyPhysicsSystem`)**: 4-substep symplectic Euler integration with viscous damping, `GrabNearestNode` / `DragGrabbedNode` / `Release`, `AddRadialImpulse`, `ApplyMagneticAttraction` (window-to-window), and `ApplyDockAttraction`.
-- **Evaluator (`BezierPatchEvaluator`)**: Evaluates deformed 2D screen positions `(u, v) in [0, 1]` and performs 5-step Gauss-Newton inverse UV mapping (`TryInverseEvaluate`) for accurate pointer input on deformed windows.
+--- Astra.Feel (`AstraFeelSystem`) ---
+
+- **Step Output (`AstraFeelStepOutput`):** Single per-frame native step (`AstraFeelSystem.Step(dt)`) returning camera shake offset/roll, effective `time_scale`, audio pitch scale, FOV delta, recoil pitch/yaw, and dual-motor haptic intensities.
+- **Batch Blast Evaluation:** `AstraFeelSystem.EvalSphereBlastBatch` computes falloff-attenuated radial impulses across `AstraFeelBlastTarget` arrays in C++.
+- **Wobbly UI Telemetry:** `AstraFeelMcp` exposes `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`, and the CodeMode snippet `feel_wobbly_inspect_and_pulse`.
+
+--- Astra.Euphoria (`AstraEuphoriaNativeAbi` & `EuphoriaRigTopology`) ---
+
+- **21-Body / 20-Joint Topology:** `EuphoriaBodyId` & `EuphoriaJointId` define pelvis, spine, chest, neck, head, clavicles/arms/hands, and legs/feet with per-joint `EuphoriaJointSpec` limits.
+- **Active Ragdoll Solvers:**
+  * `SolveSwingTwistBatch`: Computes PD torque/target drives from current vs desired orientations (`ComposeSwingTwist` / `DecomposeSwingTwist`).
+  * `SolveGravityComp` & `ComputeKinesthetics`: Balances upright posture and evaluates center-of-mass / linear & angular momentum.
+- **Animation Bridge & BVH Recording:** `AstraAnimationEuphoriaBridge` syncs `Astra.Animation` pose buffers into ragdoll targets; `EuphoriaBvhRecorder` records ticks and exports ZXY Euler `.bvh` motion capture files (also exposed via `euphoria_export_bvh_task`).
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_feel\tests\AstraFeelTests.csproj -c Release
+dotnet run --project modules\astra_euphoria\tests\AstraEuphoriaTests.csproj -c Release
+```

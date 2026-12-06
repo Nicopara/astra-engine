@@ -600,14 +600,59 @@
   }
   initExam();
 
-  // Unified SPA tab router so all sidebar tabs share the exact same URL, zoom, and cookies/storage
-  function navigateToSlug(slug, pushHash) {
-    if (!window.ASTRA_PAGES || !window.ASTRA_PAGES[slug]) return false;
-    var page = window.ASTRA_PAGES[slug];
-    var mainEl = document.querySelector('.main-shell > main.main');
-    var shellEl = document.querySelector('.main-shell');
-    if (!mainEl || !shellEl) return false;
+  // Permanent dark liquid-glass highlighter on the left sidebar
+  var sidebarNav = document.querySelector('.sidebar nav');
+  var navHighlighter = null;
+  function positionHighlighter(targetEl, instant) {
+    if (!sidebarNav || !navHighlighter || !targetEl) return;
+    var y = targetEl.offsetTop;
+    var h = targetEl.offsetHeight;
+    if (instant) {
+      var prevTrans = navHighlighter.style.transition;
+      navHighlighter.style.transition = 'none';
+      navHighlighter.style.height = h + 'px';
+      navHighlighter.style.transform = 'translate3d(0, ' + y + 'px, 0)';
+      void navHighlighter.offsetHeight;
+      navHighlighter.style.transition = prevTrans;
+    } else {
+      navHighlighter.style.height = h + 'px';
+      navHighlighter.style.transform = 'translate3d(0, ' + y + 'px, 0)';
+    }
+  }
+  if (sidebarNav) {
+    navHighlighter = document.createElement('div');
+    navHighlighter.id = 'astra-nav-highlighter';
+    navHighlighter.className = 'nav-liquid-highlighter';
+    navHighlighter.setAttribute('aria-hidden', 'true');
+    navHighlighter.innerHTML = '<span class="nav-liquid-sheen"></span>';
+    sidebarNav.insertBefore(navHighlighter, sidebarNav.firstChild);
 
+    var initialActive = sidebarNav.querySelector('.nav-link.active') || sidebarNav.querySelector('.nav-link');
+    if (initialActive) {
+      positionHighlighter(initialActive, true);
+    }
+
+    sidebarNav.addEventListener('mouseover', function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+      if (link) positionHighlighter(link, false);
+    });
+    sidebarNav.addEventListener('focusin', function (ev) {
+      var link = ev.target && ev.target.closest ? ev.target.closest('.nav-link') : null;
+      if (link) positionHighlighter(link, false);
+    });
+    sidebarNav.addEventListener('mouseleave', function () {
+      var active = sidebarNav.querySelector('.nav-link.active') || sidebarNav.querySelector('.nav-link');
+      if (active) positionHighlighter(active, false);
+    });
+    window.addEventListener('resize', function () {
+      var active = sidebarNav.querySelector('.nav-link.active') || sidebarNav.querySelector('.nav-link');
+      if (active) positionHighlighter(active, true);
+    });
+  }
+
+  // Unified SPA tab router with rightward fade-out / left-to-center fade-in and preserved vertical scroll
+  var navSeq = 0;
+  function applyPageContent(slug, pushHash, mainEl, shellEl, page) {
     mainEl.innerHTML = page.main_html;
     var oldToc = shellEl.querySelector('.toc-rail');
     if (oldToc) oldToc.remove();
@@ -619,6 +664,10 @@
     var navLinks = document.querySelectorAll('.nav-link[data-slug]');
     for (var i = 0; i < navLinks.length; i++) {
       navLinks[i].classList.toggle('active', navLinks[i].getAttribute('data-slug') === slug);
+    }
+    if (sidebarNav) {
+      var active = sidebarNav.querySelector('.nav-link.active');
+      if (active) positionHighlighter(active, false);
     }
     var txtLink = document.querySelector('.sidebar-footer a.pill-link');
     if (txtLink && page.txt_name) {
@@ -633,10 +682,35 @@
     if (pushHash && window.location.hash !== '#' + slug) {
       window.location.hash = '#' + slug;
     }
-    window.scrollTo(0, 0);
     bindCopyButtons(mainEl);
     bindApiReference(mainEl);
     initExam();
+  }
+
+  function navigateToSlug(slug, pushHash, immediate) {
+    if (!window.ASTRA_PAGES || !window.ASTRA_PAGES[slug]) return false;
+    var page = window.ASTRA_PAGES[slug];
+    var mainEl = document.querySelector('.main-shell > main.main');
+    var shellEl = document.querySelector('.main-shell');
+    if (!mainEl || !shellEl) return false;
+
+    var seq = ++navSeq;
+    if (immediate) {
+      mainEl.classList.remove('is-leaving-right', 'is-entering-left');
+      applyPageContent(slug, pushHash, mainEl, shellEl, page);
+      return true;
+    }
+
+    mainEl.classList.remove('is-entering-left');
+    mainEl.classList.add('is-leaving-right');
+    setTimeout(function () {
+      if (seq !== navSeq) return;
+      mainEl.classList.remove('is-leaving-right');
+      mainEl.classList.add('is-entering-left');
+      applyPageContent(slug, pushHash, mainEl, shellEl, page);
+      void mainEl.offsetWidth;
+      mainEl.classList.remove('is-entering-left');
+    }, 185);
     return true;
   }
 
@@ -863,7 +937,7 @@
 
   var initialHash = (window.location.hash || '').replace(/^#/, '');
   if (initialHash && window.ASTRA_PAGES && window.ASTRA_PAGES[initialHash]) {
-    navigateToSlug(initialHash, false);
+    navigateToSlug(initialHash, false, true);
   }
 
   function escapeHtml(s) {

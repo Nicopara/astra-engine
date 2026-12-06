@@ -181,6 +181,22 @@ AstraUIRootState::~AstraUIRootState() {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(sdf_shader_rid));
 		sdf_shader_rid = 0;
 	}
+	if (cursor_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_ci_rid));
+		cursor_ci_rid = 0;
+	}
+	if (cursor_prompt_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_prompt_ci_rid));
+		cursor_prompt_ci_rid = 0;
+	}
+	if (cursor_material_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_material_rid));
+		cursor_material_rid = 0;
+	}
+	if (cursor_shader_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_shader_rid));
+		cursor_shader_rid = 0;
+	}
 	if (yg_config) {
 		YGConfigFree(yg_config);
 		yg_config = nullptr;
@@ -398,16 +414,37 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	paint_dirty = true;
 }
 
+void AstraUIRootState::set_inline_css(int64_t p_panel_id, const String &p_css) {
+	AstraUIPanel *panel = get_panel(p_panel_id);
+	if (!panel || panel->inline_css == p_css) {
+		return;
+	}
+	panel->inline_css = p_css;
+	panel->has_inline_style = false;
+	panel->dirty_style = true;
+}
+
 void AstraUIRootState::clear_inline_style(int64_t p_panel_id) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
 	if (!panel) {
 		return;
 	}
+	panel->inline_css = String();
 	panel->has_inline_style = false;
 	panel->dirty_style = true;
 }
 
 void AstraUIRootState::step_transitions(float p_dt) {
+	if (water_cursor_enabled) {
+		cursor_time += p_dt;
+		const float decay = std::exp(-p_dt * 12.0f);
+		pointer_vx *= decay;
+		pointer_vy *= decay;
+		click_pulse = std::max(0.0f, click_pulse - p_dt * 3.5f);
+		const String cur = get_hovered_cursor();
+		const float target_hover = (cur == "pointer" || cur == "text" || cur == "grab" || cur == "grabbing") ? 1.0f : 0.0f;
+		hover_blend += (target_hover - hover_blend) * std::min(1.0f, p_dt * 14.0f);
+	}
 	auto lerp_f = [](float a, float b, float t) { return a + (b - a) * t; };
 	auto lerp_c = [&](const AstraUIColor &a, const AstraUIColor &b, float t, bool &r_changed) {
 		if (std::abs(a.r - b.r) < 0.002f && std::abs(a.g - b.g) < 0.002f && std::abs(a.b - b.b) < 0.002f && std::abs(a.a - b.a) < 0.002f) {
@@ -450,10 +487,26 @@ void AstraUIRootState::step_transitions(float p_dt) {
 			}
 			String bg_image;
 			String font_path;
+			String cursor_str;
 			AstraGridDef grid_def;
 			float blur = 0.0f;
-			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur);
+			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str);
+			if (!p->inline_css.is_empty()) {
+				Vector<String> decls = p->inline_css.split(";");
+				const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
+				for (int di = 0; di < decls.size(); ++di) {
+					String decl = decls[di].strip_edges();
+					int colon = decl.find(":");
+					if (colon <= 0) {
+						continue;
+					}
+					String prop = decl.substr(0, colon).strip_edges().to_lower();
+					String val = decl.substr(colon + 1).strip_edges();
+					AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str);
+				}
+			}
 			p->grid = grid_def;
+			p->css_cursor = cursor_str;
 			if (p->backdrop_blur != blur) {
 				p->backdrop_blur = blur;
 				p->dirty_paint = true;
@@ -963,6 +1016,13 @@ void AstraUIRootState::set_focused_panel(int64_t p_new_id) {
 }
 
 void AstraUIRootState::feed_mouse_move(float p_x, float p_y, int32_t p_modifiers) {
+	if (has_pointer) {
+		pointer_vx = std::clamp(pointer_vx * 0.4f + (p_x - pointer_x) * 0.6f, -60.0f, 60.0f);
+		pointer_vy = std::clamp(pointer_vy * 0.4f + (p_y - pointer_y) * 0.6f, -60.0f, 60.0f);
+	}
+	pointer_x = p_x;
+	pointer_y = p_y;
+	has_pointer = true;
 	step_layout();
 	if (dragging_scroll_panel_id != 0) {
 		if (AstraUIPanel *sp = get_panel(dragging_scroll_panel_id)) {
@@ -980,6 +1040,15 @@ void AstraUIRootState::feed_mouse_move(float p_x, float p_y, int32_t p_modifiers
 }
 
 void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button, bool p_pressed, int32_t p_modifiers) {
+	pointer_x = p_x;
+	pointer_y = p_y;
+	has_pointer = true;
+	if (p_button == 1) {
+		pointer_pressed = p_pressed;
+		if (p_pressed) {
+			click_pulse = 1.0f;
+		}
+	}
 	step_layout();
 	if (!p_pressed && dragging_scroll_panel_id != 0) {
 		dragging_scroll_panel_id = 0;
@@ -1162,4 +1231,86 @@ void AstraUIRootState::feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pr
 		return;
 	}
 	push_event(p_pressed ? ASTRA_UI_EVENT_KEY_DOWN : ASTRA_UI_EVENT_KEY_UP, focused_panel_id, 0.0f, 0.0f, 0, p_keycode, p_unicode, p_modifiers);
+}
+
+void AstraUIRootState::set_cursor_prompt(int64_t p_panel_id, const String &p_prompt) {
+	if (AstraUIPanel *p = get_panel(p_panel_id)) {
+		p->cursor_prompt = p_prompt;
+	}
+}
+
+String AstraUIRootState::resolve_panel_cursor(const AstraUIPanel *p_panel) const {
+	const AstraUIPanel *cur = p_panel;
+	while (cur) {
+		if (!cur->css_cursor.is_empty() && cur->css_cursor != "auto") {
+			return cur->css_cursor;
+		}
+		if (cur->tag == "button" || cur->tag == "checkbox" || cur->tag == "select" || cur->tag == "a") {
+			return "pointer";
+		}
+		if (cur->tag == "input" || cur->tag == "textarea") {
+			return "text";
+		}
+		if (cur->tag == "slider") {
+			return (cur->state_flags & ASTRA_UI_STATE_ACTIVE) ? "grabbing" : "grab";
+		}
+		cur = cur->parent_id != 0 ? get_panel(cur->parent_id) : nullptr;
+	}
+	return "default";
+}
+
+String AstraUIRootState::resolve_panel_prompt(const AstraUIPanel *p_panel) const {
+	const AstraUIPanel *cur = p_panel;
+	while (cur) {
+		if (!cur->cursor_prompt.is_empty()) {
+			return cur->cursor_prompt;
+		}
+		if (cur->tag == "button" || cur->tag == "a") {
+			return "Click";
+		}
+		if (cur->tag == "checkbox") {
+			return "Toggle";
+		}
+		if (cur->tag == "select") {
+			return "Select";
+		}
+		if (cur->tag == "input" || cur->tag == "textarea") {
+			return "Edit";
+		}
+		if (cur->tag == "slider") {
+			return "Drag";
+		}
+		cur = cur->parent_id != 0 ? get_panel(cur->parent_id) : nullptr;
+	}
+	return String();
+}
+
+String AstraUIRootState::get_hovered_cursor() const {
+	if (hovered_panel_id == 0) {
+		return "default";
+	}
+	return resolve_panel_cursor(get_panel(hovered_panel_id));
+}
+
+String AstraUIRootState::get_hovered_prompt() const {
+	if (hovered_panel_id == 0) {
+		return String();
+	}
+	return resolve_panel_prompt(get_panel(hovered_panel_id));
+}
+
+void AstraUIRootState::set_water_cursor_enabled(bool p_enabled) {
+	water_cursor_enabled = p_enabled;
+	if (!p_enabled && RenderingServer::get_singleton()) {
+		if (cursor_ci_rid != 0) {
+			RenderingServer::get_singleton()->canvas_item_clear(RID::from_uint64(cursor_ci_rid));
+		}
+		if (cursor_prompt_ci_rid != 0) {
+			RenderingServer::get_singleton()->canvas_item_clear(RID::from_uint64(cursor_prompt_ci_rid));
+		}
+	}
+}
+
+void AstraUIRootState::set_water_cursor_quality(int32_t p_quality) {
+	water_cursor_quality = std::clamp(p_quality, 0, 3);
 }

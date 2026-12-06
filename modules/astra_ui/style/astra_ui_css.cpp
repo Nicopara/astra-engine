@@ -402,7 +402,8 @@ void AstraUIStyleSheet::resolve_style(
 		const HashMap<String, String> *p_var_overrides,
 		String *r_font_path,
 		AstraGridDef *r_grid,
-		float *r_backdrop_blur) const {
+		float *r_backdrop_blur,
+		String *r_cursor) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -420,7 +421,7 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur);
+			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor);
 		}
 	}
 }
@@ -558,9 +559,14 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur) {
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
+
+	if (p_prop == "cursor" && r_cursor) {
+		*r_cursor = vl.strip_edges();
+		return true;
+	}
 
 	if (p_prop == "backdrop-filter" && r_backdrop_blur) {
 		if (vl.begins_with("blur(") && vl.ends_with(")")) {

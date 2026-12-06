@@ -31,6 +31,7 @@ public sealed class AstraMcpServer : IDisposable
         Router.SetNativeAbiInfoProvider(AstraMcpNativeAbi.DescribeCapability);
         CodeMode = new AstraMcpCodeMode(Registry, Tasks);
         CodeMode.RegisterMetaTools();
+        AstraSystemMonitorMcp.Register(Registry);
     }
 
     public bool Start(AstraMcpConfig config, out string error)

@@ -5,7 +5,7 @@
         <label class="demo-title">Ad Astra UI — @PlayerName (Clicks: @Clicks)</label>
         <input class="demo-input" @bind="PlayerName" />
         <select options="Low,Medium,High,Ultra" @bind="Quality" />
-        <button class="demo-btn" @onclick="OnClicked()">Click Me (Hover &amp; Scale)</button>
+        <button class="demo-btn" data-prompt="Increment Clicks" @onclick="OnClicked()">Click Me (Hover &amp; Scale)</button>
         <div class="demo-list">
             @for (int i = 1; i <= 8; i++)
             {

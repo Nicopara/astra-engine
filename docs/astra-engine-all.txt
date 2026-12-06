@@ -489,6 +489,15 @@ The headless UE4 mannequin player test used PhysX on flat ground, a ramp and two
 - Astra.UI draws its GPU backgrounds and frosted glass behind panel text. The Razor generator decodes HTML entities once and preserves C# text bindings. Both changes were checked on the running menu in Vulkan Forward+.
 - Windows export stages the installed Slang runtime DLLs and their license archive beside the executable. Standalone .NET fixtures built with both current Windows templates exercised the C# ground adaptation and foot-lock APIs under PhysX.
 
+--- AstraSystemMonitor (Hardware & Process Telemetry + MCP 2.0 / CodeMode) ---
+
+`AstraSystemMonitor` (`modules/astra_core/astra_system_monitor.{h,cpp}`) is a throttled engine singleton (`get_snapshot()`, `sample(force)`, `set_sample_interval_ms(ms)`) providing both system-wide and per-process (**Game vs Others**) telemetry:
+- **CPU:** Windows `GetSystemTimes` (`cpu_percent`) + `GetProcessTimes` (`process_cpu_percent`).
+- **GPU:** Active DXGI adapter-LUID-filtered PDH `\GPU Engine(*)\Utilization Percentage` split into `gpu_percent` and `process_gpu_percent` (with `gpu_frame_ms` fallback).
+- **RAM:** `GlobalMemoryStatusEx` (`ram_used_mb`, `ram_total_mb`) + `GetProcessMemoryInfo` (`process_ram_mb`).
+- **VRAM:** PDH `\GPU Adapter Memory(*)\Dedicated Usage` (`vram_used_mb`, supporting Vulkan + DXGI) and `\GPU Process Memory(*)\Local Usage` (`process_vram_mb`, with DXGI 1.4 `IDXGIAdapter3::QueryVideoMemoryInfo` and `Performance` RD VRAM fallbacks), plus `vram_budget_mb` / `vram_total_mb`.
+- **MCP 2.0 & Cloudflare CodeMode:** `AstraSystemMonitorMcp` (`modules/astra_mcp/managed/AstraSystemMonitorMcp.cs`) registers `sysmon_get_snapshot`, `sysmon_set_interval`, and `arch://telemetry/system_monitor` on `AstraMcpServer`, making live telemetry discoverable and callable via MCP 2.0 (`tools/list`, `tools/call`) and CodeMode (`search`, `execute`).
+
 --- To Be Done ---
 
 - GPU Depth-Buffer Collision: Add screen-space / depth-buffer collision inside `particle_sim.slang` for 1M+ GPU-resident particles.
@@ -598,7 +607,9 @@ public partial class Main : AstraUIRoot
 
 - **Selectors & Cascade:** `tag`, `.class`, `#id`, compound `tag.class`, `:root { --var: val; }` custom properties with `var(--name, fallback)`, and pseudo-classes `:hover`, `:active`, `:focus`.
 - **Flexbox & Box Model (Yoga v3.2.2):** `display` (`flex` / `none`), `position` (`relative` / `absolute`), `flex-direction`, `flex-wrap`, `justify-content`, `align-items`, `align-self`, `flex-grow`, `flex-shrink`, `flex-basis`, `aspect-ratio`, `width` / `height` / `min-*` / `max-*` (`px`, `%`, `auto`), `left` / `top` / `right` / `bottom`, `margin` & `padding` (shorthand & per-edge), `gap` / `row-gap` / `column-gap`.
-- **Visuals & Effects:** `background-color`, `background: linear-gradient(180deg, #a, #b)`, `border-color`, `border-width`, `border-radius`, `box-shadow: x y blur color`, `opacity`, `overflow` (`visible` / `hidden` / `scroll`), `z-index`, `pointer-events`, `transform` (`translate()`, `scale()`), and `transition` / `transition-duration`.
+- **Visuals & Effects:** `background-color`, `background: linear-gradient(180deg, #a, #b)`, `border-color`, `border-width`, `border-radius`, `box-shadow: x y blur color`, `opacity`, `overflow` (`visible` / `hidden` / `scroll`), `z-index`, `pointer-events`, `cursor` (`auto`, `default`, `pointer`, `text`, `grab`, `grabbing`, `not-allowed`, `none`), `transform` (`translate()`, `scale()`), and `transition` / `transition-duration`.
+- **Inline Cascade (`SetInlineCss` / `style="..."`):** Inline `style="..."` attributes (static or dynamic `style="@($"width: {Pct:0.0}%;")"`) are evaluated via `astra_ui_panel_set_inline_css` **on top of** resolved CSS class rules rather than replacing them.
+- **Roslyn `.razor` Interpolation:** `Astra.UI.Razor` supports `@Identifier`, `@(...)` inline C# expressions (including ternary `@(cond ? a : b)` and `@($"{Val:0.0}")`), `style="@(...)"` cascade bindings, and `data-prompt="..."` / `cursor-prompt="..."` attributes.
 - **Text:** `color`, `font-size`, `text-align` (`left` / `center` / `right`), `white-space: nowrap`.
 
 --- Focus Navigation, 3D Diegetic UI & Frame Generation ---
@@ -611,6 +622,8 @@ public partial class Main : AstraUIRoot
 | Frame-Gen HUD Isolation | Call `SetDedicatedHudViewport(true)` on `AstraUIRoot` to render the UI into an isolated transparent viewport (`frame_generation = false`) and expose `GetHudTextureRid()` for post-FG compositing without optical-flow ghosting. |
 | Custom Glass & Content Warp | Call `SetGlassMaterial(materialRid)` / `UIRoot.SetGlassMaterial(ridId)` to override the default frosted `backdrop-filter` shader across all panels (still receiving `astra_size`, `astra_radii`, and `astra_blur_lod` instance uniforms). Call `SetContentWarpMaterial(materialRid)` / `UIRoot.SetContentWarpMaterial(ridId)` to wrap `backdrop-filter` panel contents in a `CANVAS_GROUP_MODE_TRANSPARENT` pass for Slang liquid-water wave distortion. |
 | Live `.css` Hot-Reload | Call `SetHotReload(true)` + `LoadStylesheet("res://...")` on `AstraUIRoot` to reload modified `.css` files automatically every 0.25 s. |
+| Bubbly Water-Refraction Cursor & Contextual Prompts | Enable `water_cursor_enabled = true` (`SetWaterCursorEnabled(true)`) on `AstraUIRoot` to hide the OS cursor and render a scalable (`water_cursor_quality` 0–3: Low/Medium/High/Epic) `hint_screen_texture` water-droplet SDF cursor with convex refraction, Y2K gloss crescent, velocity squash-and-stretch, click ripple, and a floating glass prompt pill (`get_hovered_cursor()`, `get_hovered_prompt()`, `data-prompt="..."`, plus automatic tag defaults for `button`/`input`/`select`/`checkbox`/`slider`). |
+| System Monitor & MCP 2.0 / CodeMode Telemetry | `SystemMonitorWindow` consumes `AstraSystemMonitor` (`cpu_percent`, `process_cpu_percent`, `gpu_percent`, `process_gpu_percent`, `ram_used_mb`, `ram_total_mb`, `process_ram_mb`, `vram_used_mb`, `process_vram_mb`, `vram_total_mb`) to render split **Game vs Others** bars with dynamic inline labels. In `Astra.Mcp`, `sysmon_get_snapshot` and `sysmon_set_interval` expose this telemetry to MCP 2.0 and Cloudflare CodeMode (`search` / `execute`). |
 | Wobbly Liquid-Water Windows, Dock & SoundCues | `MenuWindowLayer` drives native `Astra.UI` floating windows via `Game.Feel.Wobbly` (`liquid_water_glass.gdshader` `astra_sheet_life` liquid swell fade-in over `0.34 s`, convex 3D water-lens dome & Y2K upper gloss crescent on all `backdrop-filter` pills/tabs/widgets, one-time spawn overlap slide-off repulsion, `TargetSize` + viewport-clamped active `Size`/`Position` bounds, hard `win.Body` pixel clipping, `soap_bubble_pop.gdshader` on close, and 24-slot `liquid_water_layer.gdshader` `smin` bridges). `MenuWaterDock` centers `.mm-nav-item` / `"Rearrange"` labels at `(0,0)`, scales hovered buttons `1.5x` with neighbor spring repulsion, displays the live UI zoom badge above `"Rearrange"`, and sweeps buttons/windows into active screen confines. Typography uses `FrutigerMsdfFont.tres` (`SystemFont` MSDF), with `AstraUIPanel::font_ref` wired into `measure_panel_text` and border-inset clipping on `overflow: scroll`. `OptionsMenu` renders glossy sliding Aqua gel switches (`.aqua-toggle`), liquid-fill scrub sliders (`.aqua-slider-track`), optically centered stepper arrows, live `AstraSystemMonitor` telemetry in `PARAM INSPECTOR // LIVE`, and a floating `SystemMonitorWindow` (Main/Pause rail + Options toggle + `F9`). `OptionsBackend` exposes live Astra Engine settings (`UpscalingMethod`, `FrameGeneration`, `SMAA`, `MeshLodThreshold`, `OcclusionCulling`, `RenderingServer` shadow/SSAO/SSIL/SDFGI/VoxelGI quality, `TextureStreaming`, `WeatherQuality`, `0–100%` audio) and keeps `PhysX 3D` GPU dynamics, TGS solver, and stabilization forced ON with a single `PhysxGpuCompute` soft-body CPU/GPU toggle. `MenuUiAudioProfileAsset` (`DA_MenuUiAudio.tres`) provides `SoundCue`/`AudioStream` slots for UI feedback. |
 
 --- Verification & Demo ---
@@ -755,6 +768,217 @@ Intentionally excluded from `GameHud.razor` for now:
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
 
+--- [14] Astra.Atmosphere (3D Spherical Planets & Aerodynamics) (14-astra-atmosphere.txt) ---
+TITLE: Astra.Atmosphere (3D Spherical Planets & Aerodynamics)
+SLUG: astra-atmosphere
+CATEGORY: World & Rendering
+ORDER: 14
+SUMMARY: Native C++ & C# 3D spherical planet atmosphere engine supporting multi-planet nearest-atmosphere selection, US Standard Atmosphere 1976 / Mars / Titan / Moon presets, Coriolis jet-stream winds, and Sutton-Graves re-entry aero heating.
+
+=== Architecture Overview ===
+
+`Astra.Atmosphere` (`modules/astra_atmosphere/`) replaces flat `+Y` atmosphere assumptions with true 3D spherical planet atmospheric physics and multi-planet sky/aerial-perspective synchronization:
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Native C ABI (`v1`) | `modules/astra_atmosphere/astra_atmosphere_abi.{h,cpp}` | Multi-planet registry (`astra_atmo_create_planet`), spherical altitude/up-normal evaluation, thermodynamic & Rayleigh/Mie/Ozone sampling (`astra_atmo_sample_point`), and batch aerodynamics + Sutton-Graves re-entry heating (`astra_atmo_compute_aero_batch`) |
+| C# SDK (`net10.0`) | `modules/astra_atmosphere/managed/Astra.Atmosphere.csproj` | Zero-allocation `AstraAtmosphereAbi`, `AstraPlanetAtmosphere` (`Earth`, `Mars`, `Titan`, `Moon`, `Custom`), and `AstraAtmosphereSystem` with managed ISA/aero fallback |
+| MCP 2.0 & CodeMode | `modules/astra_atmosphere/managed/AstraAtmosphereMcp.cs` | `[ModuleInitializer]` auto-registration of `atmo_get_telemetry`, `atmo_sample_point`, and `atmo_set_planet` (`qualityTier` `0..3` for Hillaire sky shader scalability) |
+
+--- Presets & Physical Model (`AstraPlanetAtmoPreset`) ---
+
+Every sample evaluates radial altitude `altitude_m = length(world_pos - planet_center) - radius_m` and radial up `normalize(world_pos - planet_center)` against the nearest registered planet:
+
+| Preset | Radius / Thickness | Characteristics |
+| --- | --- | --- |
+| `Earth` (`0`) | `6,371 km` / `100 km` | US Standard Atmosphere 1976 multi-layer lapse rates, Rayleigh + Mie + Ozone densities |
+| `Mars` (`1`) | `3,389.5 km` / `120 km` | Thin CO2 atmosphere with elevated Mie dust optical density |
+| `Titan` (`2`) | `2,574.73 km` / `450 km` | Dense N2/CH4 super-rotating haze |
+| `Moon` (`3`) | `1,737.4 km` / `0 m` | Vacuum baseline (zero pressure, density, and drag) |
+| `Custom` (`4`) | Configurable | User-defined `AstraPlanetAtmoDesc` parameters |
+
+- **Thermodynamics & Wind (`AstraAtmoSample`):** Returns pressure (Pa), density (kg/m^3), temperature (K), speed of sound (m/s), Rayleigh/Mie/Ozone optical densities, and tangent Coriolis jet-stream wind (`cross(rot_axis, radial_up)` modulated by latitude and tropopause jet-stream bell).
+- **Batch Aerodynamics & Re-Entry (`AstraAeroInput` / `AstraAeroOutput`):** Computes aerodynamic drag vector relative to local tangent wind, Mach number, dynamic pressure (`q = 0.5 * rho * v^2`), Sutton-Graves convective heat flux (`q_dot = k * sqrt(rho / R_n) * V^3`), and normalized `plasma_intensity_01`.
+
+--- Quickstart (C# SDK) ---
+
+```csharp
+using Astra.Atmosphere;
+using Godot;
+
+using var earth = AstraPlanetAtmosphere.Earth(center: Vector3.Zero);
+if (AstraAtmosphereSystem.Sample(new Vector3(0f, 6_371_000f + 50_000f, 0f), out AstraAtmoSample sample))
+{
+    GD.Print($"T={sample.TemperatureK}K rho={sample.DensityKgM3}");
+}
+```
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_atmosphere\tests\AstraAtmosphereTests.csproj -c Release
+```
+
+--- [15] Astra.Voxel (Spherical SDF Planets, Meshing & Biomes) (15-astra-voxel.txt) ---
+TITLE: Astra.Voxel (Spherical SDF Planets, Meshing & Biomes)
+SLUG: astra-voxel
+CATEGORY: World & Rendering
+ORDER: 15
+SUMMARY: Native C++ & C# deformable 3D voxel planet engine with Surface Nets & Dual Contouring QEF meshers, geological fracture/crater brushes, .avox region persistence, biome sampling, and grass scatter.
+
+=== Architecture Overview ===
+
+`Astra.Voxel` (`modules/astra_voxel/`) provides native C++ 3D SDF evaluation, multi-LOD chunk meshing, and deformable terrain persistence behind a pure C ABI (`v2`):
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Native C ABI (`v2`) | `modules/astra_voxel/astra_voxel_abi.{h,cpp}` | Planet registry (`create_planet` / `create_planet_ex`), 3D SDF evaluation (`evaluate_sdf`), geological CSG edits (`apply_edit`), Surface Nets / Dual Contouring QEF meshing (`mesh_chunk`), `.avox` persistence (`save_region` / `load_region`), `sample_biome`, and `scatter_chunk_grass` |
+| C# SDK (`net10.0`) | `modules/astra_voxel/managed/Astra.Voxel.csproj` | `AstraVoxelAbi`, `AstraVoxelPlanet` (`IDisposable`), and `AstraVoxelSystem` with managed fallbacks for SDF, edits, `.avox` I/O, and grass scatter |
+| MCP 2.0 & CodeMode | `modules/astra_voxel/managed/AstraVoxelMcp.cs` | `[ModuleInitializer]` auto-registration of `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`, and CodeMode snippet `voxel_biome_grass_probe` |
+
+--- Meshing, Brushes & Biomes ---
+
+- **Mesher Modes (`AstraVoxelMesherMode`):**
+  * `SurfaceNets` (`0`): Smooth organic terrain surfaces with cavity AO and vertex attributes (`nx/ny/nz`, `r = dom_mat * 0.25`, `g = up_dot`, `b = cavity AO`).
+  * `DualContouringQef` (`1`): Sharp-feature preservation via Quadric Error Function (QEF) solving.
+- **Deformable Brushes (`AstraVoxelEditKind` & `AstraVoxelBrushProfile`):**
+  * `CarveSphere` / `AddSphere` with `Smooth` (`0`), `VoronoiFracture` (`1`), `CraterEjectaRim` (`2`), and `GeologicalFull` (`3`).
+  * `astra_voxel_apply_edit` returns the exact list of touched `AstraVoxelChunkKey` coordinates for incremental remeshing.
+- **Planet Archetypes & Biome DNA (`AstraVoxelPlanetExDesc`):**
+  * Supports archetype presets (`0` Temperate, `1` Desert, `2` Ice, `3` Volcanic, `4` Toxic, `6` BarrenMoon), `astra_voxel_sample_biome` (temperature, humidity, continentalness), and `astra_voxel_scatter_chunk_grass` (`AstraVoxelGrassInstance`).
+- **Sparse `.avox` Persistence:** Untouched planets produce zero-byte/empty saves; only edited chunks are serialized via `SaveRegion` / `LoadRegion`.
+
+--- Quickstart (C# SDK) ---
+
+```csharp
+using Astra.Voxel;
+
+using var planet = new AstraVoxelPlanet(new AstraVoxelPlanetDesc
+{
+    RadiusM = 1200.0,
+    VoxelSizeM = 1.0f,
+});
+planet.ApplyEdit(new AstraVoxelEditOp { Kind = AstraVoxelEditKind.CarveSphere, Radius = 12f });
+```
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_voxel\tests\AstraVoxelTests.csproj -c Release
+```
+
+--- [16] Astra.Ai & Astra.HordeNav (AI, EQS, Collectives & FlowField Crowds) (16-astra-ai.txt) ---
+TITLE: Astra.Ai & Astra.HordeNav (AI, EQS, Collectives & FlowField Crowds)
+SLUG: astra-ai
+CATEGORY: Engine SDKs
+ORDER: 16
+SUMMARY: Native C++ & C# AI + crowd navigation suite combining multi-sense perception, Utility AI, hazard-aware 3D EQS, behavior trees, collective token budgets, 4-tier AI LOD, and SIMD FlowField + SpatialHash2D crowd steering.
+
+=== Architecture Overview ===
+
+`Astra.Ai` (`modules/astra_ai/`) and `Astra.HordeNav` (`modules/astra_horde_nav/`) separate tactical decision-making from high-density crowd steering behind zero-allocation C ABIs (`v1`):
+
+| Module | Location | Responsibility |
+| --- | --- | --- |
+| `Astra.Ai` (C ABI `v1` + C#) | `modules/astra_ai/` (`Astra.Ai.csproj`) | Utility AI curves (`Linear`, `Quadratic`, `Logistic`, `Inverse`), 7-modality perception (`Visual`, `Auditory`, `Thermal`, `Seismic`, `Olfactory`, `Pheromone`, `Elemental`), 3D spherical hazard-aware EQS (`query_eqs`), 4-tier AI LOD (`60Hz` / `15Hz` / `2Hz` / `Virtualized`), `AstraAiCollective` token budgets & split/merge, `AstraAiBlackboard`, and Behavior Trees (`AstraBtSelector` / `AstraBtSequence`) |
+| `Astra.HordeNav` (C ABI `v1` + C#) | `modules/astra_horde_nav/` (`Astra.HordeNav.csproj`) | Multi-channel 2D Dijkstra `AstraFlowField` (circle/box/terrain-slope cost stamping, recentering, zero-copy `Span<T>` pointers), `AstraSpatialHash` separation/alignment, and fused crowd steering (`astra_horde_eval_agent_steer` / `eval_agents_batch`) |
+| MCP 2.0 & CodeMode | `modules/astra_ai/managed/AstraAiMcp.cs` | `[ModuleInitializer]` auto-registration of `ai_get_telemetry`, `ai_evaluate_utility`, `ai_query_eqs`, and `ai_inspect_collective` |
+
+--- Astra.Ai Systems ---
+
+- **Multi-Sense Perception (`AstraAiSenseMask` & `astra_ai_evaluate_perception`):** Evaluates `AstraAiStimulus` against `AstraAiSensorProfile` (vision cone, hearing, thermal, seismic, olfactory, pheromone, elemental) with concealment attenuation into `AstraAiPerceptResult`.
+- **Hazard-Aware 3D EQS (`astra_ai_query_eqs`):** Scores `AstraAiEqsCandidate` positions in 3D spherical/orbital space around `AstraAiEqsQuery`.
+- **Collectives & Attack Tokens (`AstraAiCollective`):** Supports `TacticalSquad`, `PackOrHerd`, and `HiveSuperorganism` archetypes with `TryAcquireToken` / `ReleaseToken`, `ReportStimulus`, `TrySplit`, and `Merge`.
+- **Behavior Trees & Blackboards:** `AstraAiBlackboard` (`SetFloat`/`GetFloat`, `SetBool`, `SetVector3`, `SetLong`) paired with `AstraBtSelector`, `AstraBtSequence`, `AstraBtCondition`, and `AstraBtAction`.
+
+--- Astra.HordeNav Systems ---
+
+- **FlowField (`AstraFlowField`):** Supports `StampCircleCost`, `StampBoxCost`, `StampTerrainSlopeCosts`, `SetChannelGoal`, `RebuildChannel`, `SampleFlowDirection`, and `Recenter` with managed fallbacks.
+- **Spatial Hash & Crowd Steering (`AstraSpatialHash` & `AstraHordeNav`):** `EvaluateAgentsBatch` fuses flow-field direction sampling with spatial-hash separation/alignment for thousands of agents in a single native call.
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_ai\tests\AstraAiTests.csproj -c Release
+dotnet run --project modules\astra_horde_nav\tests\AstraHordeNavTests.csproj -c Release
+```
+
+--- [17] Astra.Animation & ABP (Pose Warping, Kinematics & Anim Blueprints) (17-astra-abp.txt) ---
+TITLE: Astra.Animation & ABP (Pose Warping, Kinematics & Anim Blueprints)
+SLUG: astra-abp
+CATEGORY: Native ABIs
+ORDER: 17
+SUMMARY: Native C++ & C# animation runtime combining AstraPoseWarping3D (ClassDB), v2 SIMD pose/transform ABI, spring/twist/IK/traversal kinematics, and JSON-backed AstraAnimBlueprint state machines & 2D blendspaces.
+
+=== Architecture Overview ===
+
+`Astra.Animation` (`modules/astra_animation/`) unifies Godot `ClassDB` procedural pose warping, high-throughput C ABI pose evaluation, kinematics solvers, and Unreal-style Animation Blueprints (ABP):
+
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Godot ClassDB Node | `AstraPoseWarping3D` (`TwoBoneIK3D` subclass) | Pelvis/spine orientation & stride warping, raycast ground adaptation, and foot-locking (`set_motion`, `set_ground_adaptation`, `set_foot_locking`, `set_foot_contact`) |
+| Native C ABI (`v2`) | `astra_animation_abi.h` (`_abi.cpp`, `_kinematics.cpp`, `_abp.cpp`) | Batch skeleton pose/transform submission, native SLERP, shared pose buffers, spring chains, twist bones, FK retargeting, two-bone IK, traversal kinematics, and ABP blend/blendspace evaluation |
+| C# SDK (`net10.0`) | `modules/astra_animation/managed/Astra.Animation.csproj` | `AstraAnimationAbi`, `AstraAnimationKinematics`, `CustomSkeletonAsset`, `CustomBoneRigInstance`, `AstraAnimBlueprint`, `AstraAnimBlueprintAsset`, `AstraAnimGraphEvaluator`, and `AstraAbpRuntimeInstance` |
+| MCP 2.0 & CodeMode | `AstraAnimationMcp.cs` + `AstraAbpMcp.cs` + `AstraPoseWarpingMcp.cs` | Live graph authoring (`abp_create_graph`, `abp_add_node`, `abp_connect_pins`, `abp_add_state`, `abp_set_blendspace_point`, `abp_set_param`), `anim_solve_traversal`, `anim_read_pose_buffer`, and `animation_get_pose_warping` |
+
+--- Kinematics & Active Ragdoll Bridge ---
+
+- **Batch Pose & SLERP ABI (`v2`):** `astra_animation_apply_skeleton_pose_v2`, `astra_animation_apply_skeleton_transforms_v2`, and `astra_animation_slerp_poses` avoid per-bone managed-to-native overhead.
+- **Kinematics Solvers (`astra_animation_kinematics.cpp`):**
+  * `astra_animation_publish_pose_buffer` / `read_pose_buffer` for cross-module pose sharing (used by `AstraAnimationEuphoriaBridge`).
+  * `solve_spring_chain`, `solve_twist_bones`, `retarget_fk`, `solve_two_bone_ik`, and `solve_traversal_kinematics` (`AstraTraversalMode`).
+- **Animation Blueprints (`Astra.Animation.AstraAnimBlueprint`):**
+  * Nodes (`AstraAbpNodeKind`), typed parameters (`AstraAbpParam`), 2D blendspaces (`AstraAbpBlendSpacePoint`, `EvalBlendSpace2D`), state machines (`AstraAbpState`, `AstraAbpTransition`), montage slots (`TriggerMontageSlot`), and notify events (`AstraAbpNotifyEvent`).
+  * `AstraAnimBlueprintAsset` (`[GlobalClass] Resource`) serializes cleanly to/from JSON (`ToJson` / `FromJson` / `SaveJson` / `LoadJson`).
+
+--- Verification ---
+
+```powershell
+# Headless GDScript AstraPoseWarping3D regression test
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_animation\tests\test_pose_warping.gd --quit-after 120
+
+# Managed & C ABI test scene
+dotnet build modules\astra_animation\tests\AstraAnimationTests.csproj -c Debug
+```
+
+--- [18] Astra.Feel & Astra.Euphoria (Game Feel, Trauma & Active Ragdolls) (18-astra-feel.txt) ---
+TITLE: Astra.Feel & Astra.Euphoria (Game Feel, Trauma & Active Ragdolls)
+SLUG: astra-feel
+CATEGORY: Engine SDKs
+ORDER: 18
+SUMMARY: Native C++ game-feel & kinesthetics suite combining Astra.Feel (trauma, hitstop, slow-mo, FOV/recoil kicks, haptics, sphere blasts) with Astra.Euphoria (21-body/20-joint active ragdolls, swing-twist PD drives, gravity comp & BVH export).
+
+=== Architecture Overview ===
+
+`Astra.Feel` (`modules/astra_feel/`) and `Astra.Euphoria` (`modules/astra_euphoria/`) pair crisp combat/camera juice with physically-driven active ragdoll synthesis:
+
+| Module | Location | Responsibility |
+| --- | --- | --- |
+| `Astra.Feel` (C ABI `v1` + C#) | `modules/astra_feel/` (`Astra.Feel.csproj`) | Trauma shake, hitstop freeze frames, time-scale slow-mo with audio pitch warp, FOV/recoil kicks, controller haptics, `AstraFeelCue` presets, and batch sphere-blast impulse evaluation (`eval_sphere_blast_batch`) |
+| `Astra.Euphoria` (C ABI `v1` + C#) | `modules/astra_euphoria/` (`Astra.Euphoria.csproj`) | 21-body / 20-joint humanoid topology (`EuphoriaRigTopology`), batch swing-twist quaternion PD drives (`solve_swing_twist_batch`), gravity compensation (`solve_gravity_comp`), COM/momentum kinesthetics (`compute_kinesthetics`), `AstraAnimationEuphoriaBridge`, and `EuphoriaBvhRecorder` |
+| MCP 2.0 & CodeMode | `AstraFeelMcp.cs` + `AstraEuphoriaMcp.cs` | `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_*`, plus 11 `euphoria_*` tools (`euphoria_get_status`, `euphoria_set_behaviors`, `euphoria_apply_hit_or_push`, `euphoria_export_bvh_task`, etc.) & `arch://euphoria/telemetry` |
+
+--- Astra.Feel (`AstraFeelSystem`) ---
+
+- **Step Output (`AstraFeelStepOutput`):** Single per-frame native step (`AstraFeelSystem.Step(dt)`) returning camera shake offset/roll, effective `time_scale`, audio pitch scale, FOV delta, recoil pitch/yaw, and dual-motor haptic intensities.
+- **Batch Blast Evaluation:** `AstraFeelSystem.EvalSphereBlastBatch` computes falloff-attenuated radial impulses across `AstraFeelBlastTarget` arrays in C++.
+- **Wobbly UI Telemetry:** `AstraFeelMcp` exposes `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`, and the CodeMode snippet `feel_wobbly_inspect_and_pulse`.
+
+--- Astra.Euphoria (`AstraEuphoriaNativeAbi` & `EuphoriaRigTopology`) ---
+
+- **21-Body / 20-Joint Topology:** `EuphoriaBodyId` & `EuphoriaJointId` define pelvis, spine, chest, neck, head, clavicles/arms/hands, and legs/feet with per-joint `EuphoriaJointSpec` limits.
+- **Active Ragdoll Solvers:**
+  * `SolveSwingTwistBatch`: Computes PD torque/target drives from current vs desired orientations (`ComposeSwingTwist` / `DecomposeSwingTwist`).
+  * `SolveGravityComp` & `ComputeKinesthetics`: Balances upright posture and evaluates center-of-mass / linear & angular momentum.
+- **Animation Bridge & BVH Recording:** `AstraAnimationEuphoriaBridge` syncs `Astra.Animation` pose buffers into ragdoll targets; `EuphoriaBvhRecorder` records ticks and exports ZXY Euler `.bvh` motion capture files (also exposed via `euphoria_export_bvh_task`).
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_feel\tests\AstraFeelTests.csproj -c Release
+dotnet run --project modules\astra_euphoria\tests\AstraEuphoriaTests.csproj -c Release
+```
+
 --- [19] Astra.Pcg (Environment Assembly & Scatter) (19-astra-pcg.txt) ---
 TITLE: Astra.Pcg (Environment Assembly & Scatter)
 SLUG: astra-pcg
@@ -835,156 +1059,3 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 ```powershell
 dotnet run --project modules/astra_lod/tests/AstraLodTests.csproj
 ```
-
---- [99] 14-astra-atmosphere (14-astra-atmosphere.txt) ---
-ASTRA ATMOSPHERE MODULE (modules/astra_atmosphere)
-==================================================
-
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_atmosphere` is a native C++ engine module + managed C# SDK (`Astra.Atmosphere`) providing true 3D spherical planet atmospheric physics and multi-planet sky/aerial-perspective synchronization.
-
-Unlike legacy 1D flat-plane (+Y) atmosphere assumptions, `astra_atmosphere` evaluates every sample point against a planet's 3D center, radius, rotation axis, and atmospheric thickness:
-  - Radial altitude: `altitude_m = length(world_pos - planet_center) - radius_m`
-  - Radial up normal: `up = normalize(world_pos - planet_center)`
-  - Multi-planet nearest-atmosphere selection (`astra_atmo_create_planet`, `astra_atmo_sample_point`)
-
-2. PHYSICAL SIMULATION FEATURES
--------------------------------
-- Planet Presets (`AstraPlanetAtmoPreset`):
-  * `Earth` (R = 6,371 km, H = 100 km, US Standard Atmosphere 1976 multi-layer lapse rates)
-  * `Mars` (R = 3,389.5 km, H = 120 km, CO2 thin atmosphere + high Mie dust)
-  * `Titan` (R = 2,574.73 km, H = 450 km, dense N2/CH4 super-rotating haze)
-  * `Moon` (R = 1,737.4 km, vacuum)
-- Thermodynamic & Gas State (`AstraAtmoSample`):
-  * Pressure (Pa), Density (kg/m^3), Temperature (K), Speed of Sound (m/s)
-  * Optical densities: Rayleigh, Mie, Ozone
-  * Tangent Coriolis jet-stream wind (`cross(rot_axis, radial_up)` modulated by latitude and tropopause jet-stream bell)
-- Batch Aerodynamics & Re-Entry Heating (`astra_atmo_compute_aero_batch`):
-  * Aerodynamic drag vector relative to local tangent wind
-  * Mach number & dynamic pressure `q = 0.5 * rho * v^2`
-  * Sutton-Graves convective re-entry heat flux `q_dot = k * sqrt(rho / R_n) * V^3` and normalized `plasma_intensity_01`
-
-3. RENDERING & QUALITY SCALABILITY (`HillaireAtmosphereEffect`)
----------------------------------------------------------------
-`ArchInfiniteStratosphere` binds `AstraPlanetAtmosphere` to `HillaireAtmosphereEffect` (Godot `CompositorEffect` RD compute):
-- Passes true 3D `cam_rel_km = CameraPosKm - PlanetCenterKm` into the 128-byte Vulkan push constants.
-- Supports 4 quality tiers (`QualityTier` 0..3):
-  * 0 (Low): 12 sky / 6 aerial steps, multi-scatter disabled
-  * 1 (Medium): 20 sky / 10 aerial steps
-  * 2 (High): 32 sky / 16 aerial steps
-  * 3 (Epic): 48 sky / 24 aerial steps
-
-4. MCP 2.0 & CLOUDFLARE CODE MODE
----------------------------------
-- MCP Tools (`AstraAtmosphereMcp`):
-  * `atmo_get_telemetry`
-  * `atmo_sample_point`
-  * `atmo_set_planet`
-- Cloudflare Code Mode (`atmosphere.*`):
-  * `atmosphere.telemetry()`
-  * `atmosphere.sample(x, y, z, vx?, vy?, vz?)`
-  * `atmosphere.setPlanet(preset, options?)`
-
---- [99] 15-astra-voxel (15-astra-voxel.txt) ---
-ASTRA VOXEL MODULE (modules/astra_voxel)
-========================================
-
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_voxel` is a native C++ engine module + managed C# SDK (`Astra.Voxel`) providing full 3D spherical planet SDF generation, dual-mode Surface Nets / Dual Contouring QEF meshing with LODs, and `.avox` binary region persistence.
-
-2. 3D SPHERICAL PLANET SDF & OCTREE/LOD MESHING
------------------------------------------------
-- `astra_voxel_create_planet` / `astra_voxel_create_planet_ex`: Registers a 3D spherical planet with `center`, `radius_m`, `terrain_amplitude_m`, `macro_frequency`, `cave_strength`, `base_voxel_size_m`, `chunk_span`, and `seed` (or full `AstraVoxelPlanetExDesc` with `PlanetAddress` + `biome_seed`, `cave_seed`, `overhang_strength`, `sea_level_offset_m`, `archetype`).
-- `astra_voxel_evaluate_sdf` & `astra_voxel_sample_biome`: Evaluates spherical biome climate (`continentalness`, `temperature`, `humidity`), ridged mountains, `overhang_strength` 3D density warping, multi-layer caves + deep caverns, and biome voxel strata (`1=Topsoil`, `2=Bedrock`, `3=Sand`, `4=Snow/Ice`, `5=DeepOre`).
-- `astra_voxel_scatter_chunk_grass`: Samples chunk-coupled surface points with radial planet normals (`SurfaceTopsoil`, `up_dot >= 0.70`, above sea level) so crater edits auto-update grass/scatter.
-- `astra_voxel_mesh_chunk`: Supports LOD levels 0..6 (`voxel_size = base * 2^lod`) and both `SurfaceNets` (smooth organic) and `DualContouringQef` (sharp craters/fractures), outputting vertex normals, material ID (`r`), slope/biome weight (`g`), and 4-tap SDF cavity AO (`b`).
-
-3. PERMANENCE (.avox REGION FILES)
-----------------------------------
-- `astra_voxel_save_region` / `astra_voxel_load_region`: Persists sparse CSG edit-op deltas into `planet_<universe_seed>_g<galaxy>_s<x>_<y>_<z>_p<idx>.avox` (or legacy `planet_<seed>.avox`). Unmodified procedural terrain uses 0 bytes on disk.
-
-4. MCP 2.0 & CLOUDFLARE CODE MODE
----------------------------------
-- MCP Tools (`AstraVoxelMcp`): `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`.
-- Cloudflare Code Mode (`voxel_biome_grass_probe`): pre-seeded telemetry & surface verification snippet.
-
---- [99] 16-astra-ai (16-astra-ai.txt) ---
-ASTRA AI FRAMEWORK MODULE (modules/astra_ai)
-=============================================
-
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_ai` is a modular native C++17 AI framework + managed C# SDK (`Astra.Ai`) designed for massive open worlds and diverse agent archetypes — humanoids, animals, aliens, flyers, and superorganism/blob enemies (such as HL3-style splitting/merging blobs).
-
-2. CORE SYSTEMS
----------------
-- Hybrid Decision Stack:
-  * Native C++ Utility AI response curves (`astra_ai_evaluate_utility`: Linear, Quadratic, Logistic, Inverse).
-  * C# Behavior Tree nodes (`AstraBtSequence`, `AstraBtSelector`, `AstraBtCondition`, `AstraBtAction`) + typed `AstraAiBlackboard`.
-- Modality-Agnostic Multi-Sense Perception (`astra_ai_evaluate_perception`):
-  * Bitmask sensory channels (`Visual`, `Auditory`, `Thermal`, `Seismic`, `Olfactory`, `Pheromone`, `Elemental`).
-  * Supports directional FOV cones or 360-degree omnidirectional fields, visual concealment attenuation, and separated hazard detection (`is_hazard`).
-- 2D/3D Hazard-Aware EQS-Lite (`astra_ai_query_eqs`):
-  * Generates 2D XZ rings or 3D Fibonacci spherical shells (`is_3d_spherical`) and scores candidates by preferred distance, flank angle, cover away from threat, and elemental/predator hazard avoidance.
-- Collective Coordinator (`AstraAiCollective`):
-  * `TacticalSquad` (attack/flank tokens, shared last-known target), `PackOrHerd` (alert & fear contagion), and `HiveSuperorganism` (`astra_ai_collective_try_split` / `astra_ai_collective_merge` biomass tracking).
-- 4-Tier Open-World AI LOD (`astra_ai_compute_lod_tier`):
-  * `Full60Hz (0)`, `Mid15Hz (1)`, `Far2Hz (2)`, `Virtualized (3)`.
-
-3. MCP 2.0 & CLOUDFLARE CODE MODE
----------------------------------
-- MCP Tools (`AstraAiMcp`): `ai_get_telemetry`, `ai_evaluate_utility`, `ai_query_eqs`, `ai_inspect_collective`.
-- Cloudflare Code Mode (`ai.*`): `ai.telemetry()`, `ai.evaluateUtility(...)`, `ai.queryEqs(...)`, `ai.inspectCollective(id)`.
-
---- [99] 17-astra-abp (17-astra-abp.txt) ---
-ASTRA ANIMATION BLUEPRINT (ABP) SUITE (astra_animation + ArchNodeGraph)
-===========================================================================
-
-1. PURPOSE & ARCHITECTURE
--------------------------
-UE5-style Animation Blueprint (ABP) system built for live AI/MCP authoring and open-world performance:
-- JSON-first `.abp.json` graphs + `AstraAnimBlueprintAsset` (`.tres`) wrapper.
-- Native C++ pose-blending & 2D BlendSpace evaluation (`astra_animation_abp.cpp`).
-- Shared Galaxy PS3 `ArchNodeGraph` editor dock (`addons/AstraAnimBlueprintStudio/`).
-
-2. NODE PALETTE
----------------
-- Sampling: `ClipPlayer`, `BlendSpace1D`, `BlendSpace2D`, `SequenceEvaluator`.
-- Flow & Blending: `StateMachine`, `BlendByBool`, `LayeredBlendPerBone`, `SaveCachedPose`, `UseCachedPose`, `MontageSlot`.
-- Procedural & Physics: `TwoBoneIK`, `PoseWarping3D`, `SpringBoneChain`, `TwistBone`, `EuphoriaActiveRagdoll`, `TraversalKinematics`, `OutputPose`.
-
-3. MCP 2.0 & CLOUDFLARE CODE MODE (`abp.*`)
--------------------------------------------
-- Graph CRUD: `abp_create_graph`, `abp_load_graph`, `abp_save_graph`, `abp_get_graph`.
-- Node/Pin Editing: `abp_add_node`, `abp_remove_node`, `abp_set_node_prop`, `abp_connect_pins`.
-- StateMachine & BlendSpace: `abp_add_state`, `abp_add_transition`, `abp_set_blendspace_point`.
-- Live Runtime: `abp_set_param`, `abp_trigger_montage_slot`, `abp_get_telemetry`.
-
---- [99] 18-astra-feel (18-astra-feel.txt) ---
-ASTRA FEEL MODULE (modules/astra_feel)
-======================================
-
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_feel` is a native C++17 multi-sensory game-feel engine + managed C# SDK (`Astra.Feel`) providing trauma camera shake, critically-damped recoil/FOV springs, prioritized hitstop/slow-mo time dilation with audio pitch warping, DualSense haptics, and batch radial sphere-blast solvers.
-
-2. CORE API (`astra_feel_abi.h` / `AstraFeelSystem`)
-----------------------------------------------------
-- `astra_feel_add_trauma(amount_01)`: Trauma-squared (`trauma^2`) 3D rotational & translational camera shake.
-- `astra_feel_trigger_hitstop(duration_sec, time_scale)` & `astra_feel_set_slowmo(...)`: Prioritized time-scale mixer outputting both `time_scale` and `audio_pitch_scale`.
-- `astra_feel_add_fov_kick` / `astra_feel_add_recoil_kick`: Critically-damped spring recovery.
-- `astra_feel_trigger_haptic(low_freq, high_freq, duration_sec, trigger_resist)`: DualSense rumble & adaptive trigger envelope.
-- `astra_feel_eval_sphere_blast_batch`: Quadratic-falloff radial impulse batch solver.
-
-3. MCP 2.0 & CLOUDFLARE CODE MODE (`feel.*`)
---------------------------------------------
-- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`.
-- Cloudflare Code Mode (`feel.*` / snippets): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`, plus saved snippet `feel_wobbly_inspect_and_pulse`.
-
-4. ARCH ECS 4x4 BICUBIC BEZIER WOBBLY UI (`Game.Feel.Wobbly`)
------------------------------------------------------------------------
-- **Components**: `NodePosition`, `NodeVelocity`, `NodeForce`, `NodePhysics`, `NodeAnchor`, `SpringConstraint`, `WobblyWindow` (16 control nodes in 4x4 row-major order + 24 vectorial rest-offset springs).
-- **Simulation (`WobblyPhysicsSystem`)**: 4-substep symplectic Euler integration with viscous damping, `GrabNearestNode` / `DragGrabbedNode` / `Release`, `AddRadialImpulse`, `ApplyMagneticAttraction` (window-to-window), and `ApplyDockAttraction`.
-- **Evaluator (`BezierPatchEvaluator`)**: Evaluates deformed 2D screen positions `(u, v) in [0, 1]` and performs 5-step Gauss-Newton inverse UV mapping (`TryInverseEvaluate`) for accurate pointer input on deformed windows.

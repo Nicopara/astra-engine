@@ -17,6 +17,8 @@ internal sealed class RenderNodeFrame
     public ulong MaterialRidId;
     public string? Role;
     public string? AriaLabel;
+    public string? CursorPrompt;
+    public string? InlineCss;
     public object? Key;
     public UIPanel? Panel;
     public UIComponent? ChildComponent;
@@ -95,6 +97,16 @@ public sealed class RenderTreeBuilder
         var f = _stack.Peek();
         f.Role = role;
         f.AriaLabel = ariaLabel;
+    }
+
+    public void SetCursorPrompt(string? prompt)
+    {
+        _stack.Peek().CursorPrompt = prompt;
+    }
+
+    public void SetInlineCss(string? css)
+    {
+        _stack.Peek().InlineCss = css;
     }
 
     public void OnClick(Action<UIEventNative> handler) => _stack.Peek().OnClick = handler;

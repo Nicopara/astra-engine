@@ -34,6 +34,7 @@
 #include "core/config/project_settings.h"
 #include "core/core_globals.h"
 #include "core/donors.gen.h"
+#include "core/io/file_access.h"
 #include "core/license.gen.h"
 #include "core/object/object.h"
 #include "core/variant/typed_array.h"
@@ -168,6 +169,10 @@ Dictionary Engine::get_version_info() const {
 	dict["hash"] = hash.is_empty() ? String("unknown") : hash;
 
 	dict["timestamp"] = GODOT_VERSION_TIMESTAMP;
+	dict["build_number"] = astra_get_build_number();
+	dict["build_date"] = String(astra_get_build_date());
+	dict["build_time"] = String(astra_get_build_time());
+	dict["epoch"] = String(ASTRA_VERSION_EPOCH);
 
 	String stringver = String(dict["major"]) + "." + String(dict["minor"]);
 	if ((int)dict["patch"] != 0) {
@@ -177,6 +182,87 @@ Dictionary Engine::get_version_info() const {
 	dict["string"] = stringver;
 
 	return dict;
+}
+
+Dictionary Engine::parse_version_inf_text(const String &p_text, int p_default_engine_build, const String &p_fallback_version) {
+	Dictionary raw;
+	Vector<String> lines = p_text.split("\n");
+	for (int i = 0; i < lines.size(); i++) {
+		String line = lines[i].strip_edges();
+		if (line.is_empty() || line.begins_with("#") || line.begins_with(";") || line.begins_with("[")) {
+			continue;
+		}
+		int eq = line.find("=");
+		if (eq <= 0) {
+			continue;
+		}
+		String key = line.substr(0, eq).strip_edges().to_lower();
+		String val = line.substr(eq + 1).strip_edges();
+		if (val.length() >= 2 && ((val.begins_with("\"") && val.ends_with("\"")) || (val.begins_with("'") && val.ends_with("'")))) {
+			val = val.substr(1, val.length() - 2);
+		}
+		raw[key] = val;
+	}
+
+	String epoch = raw.has("epochdate") ? String(raw["epochdate"]) : String(ASTRA_VERSION_EPOCH);
+	String build_date = raw.has("builddate") ? String(raw["builddate"]) : String(astra_get_build_date());
+
+	int build_number = -1;
+	if (raw.has("buildnumber") && String(raw["buildnumber"]).is_valid_int()) {
+		build_number = String(raw["buildnumber"]).to_int();
+	} else {
+		CharString date_utf8 = build_date.utf8();
+		CharString epoch_utf8 = epoch.utf8();
+		build_number = astra_compute_build_number(date_utf8.get_data(), epoch_utf8.get_data());
+		if (build_number < 0) {
+			build_number = p_default_engine_build;
+		}
+	}
+
+	int engine_build = p_default_engine_build;
+	if (raw.has("enginebuild") && String(raw["enginebuild"]).is_valid_int()) {
+		engine_build = String(raw["enginebuild"]).to_int();
+	}
+
+	String patch_version = raw.has("patchversion") ? String(raw["patchversion"]) : p_fallback_version;
+	if (patch_version.is_empty()) {
+		patch_version = itos(build_number);
+	}
+	String client_version = raw.has("clientversion") ? String(raw["clientversion"]) : patch_version;
+	String server_version = raw.has("serverversion") ? String(raw["serverversion"]) : patch_version;
+
+	Dictionary dict;
+	dict["patch_version"] = patch_version;
+	dict["client_version"] = client_version;
+	dict["server_version"] = server_version;
+	dict["engine_build"] = engine_build;
+	dict["build_number"] = build_number;
+	dict["epoch"] = epoch;
+	dict["build_date"] = build_date;
+	dict["source"] = raw.is_empty() ? String("project_settings") : String("version.inf");
+	return dict;
+}
+
+Dictionary Engine::get_game_version_info() const {
+	String fallback_version;
+	if (ProjectSettings::get_singleton()) {
+		Variant v = ProjectSettings::get_singleton()->get_setting("application/config/version", String());
+		if (v.get_type() == Variant::STRING) {
+			fallback_version = v;
+		}
+	}
+
+	String inf_text;
+	if (FileAccess::exists("res://version.inf")) {
+		inf_text = FileAccess::get_file_as_string("res://version.inf");
+	}
+	return parse_version_inf_text(inf_text, astra_get_build_number(), fallback_version);
+}
+
+bool Engine::is_game_version_compatible(const String &p_remote_version) const {
+	Dictionary info = get_game_version_info();
+	String local_server = info.get("server_version", String());
+	return !local_server.is_empty() && local_server == p_remote_version.strip_edges();
 }
 
 static Array array_from_info(const char *const *p_info_list) {

@@ -1,22 +1,36 @@
-ASTRA ANIMATION BLUEPRINT (ABP) SUITE (astra_animation + ArchNodeGraph)
-===========================================================================
+TITLE: Astra.Animation & ABP (Pose Warping, Kinematics & Anim Blueprints)
+SLUG: astra-abp
+CATEGORY: Native ABIs
+ORDER: 17
+SUMMARY: Native C++ & C# animation runtime combining AstraPoseWarping3D (ClassDB), v2 SIMD pose/transform ABI, spring/twist/IK/traversal kinematics, and JSON-backed AstraAnimBlueprint state machines & 2D blendspaces.
 
-1. PURPOSE & ARCHITECTURE
--------------------------
-UE5-style Animation Blueprint (ABP) system built for live AI/MCP authoring and open-world performance:
-- JSON-first `.abp.json` graphs + `AstraAnimBlueprintAsset` (`.tres`) wrapper.
-- Native C++ pose-blending & 2D BlendSpace evaluation (`astra_animation_abp.cpp`).
-- Shared Galaxy PS3 `ArchNodeGraph` editor dock (`addons/AstraAnimBlueprintStudio/`).
+=== Architecture Overview ===
 
-2. NODE PALETTE
----------------
-- Sampling: `ClipPlayer`, `BlendSpace1D`, `BlendSpace2D`, `SequenceEvaluator`.
-- Flow & Blending: `StateMachine`, `BlendByBool`, `LayeredBlendPerBone`, `SaveCachedPose`, `UseCachedPose`, `MontageSlot`.
-- Procedural & Physics: `TwoBoneIK`, `PoseWarping3D`, `SpringBoneChain`, `TwistBone`, `EuphoriaActiveRagdoll`, `TraversalKinematics`, `OutputPose`.
+`Astra.Animation` (`modules/astra_animation/`) unifies Godot `ClassDB` procedural pose warping, high-throughput C ABI pose evaluation, kinematics solvers, and Unreal-style Animation Blueprints (ABP):
 
-3. MCP 2.0 & CLOUDFLARE CODE MODE (`abp.*`)
--------------------------------------------
-- Graph CRUD: `abp_create_graph`, `abp_load_graph`, `abp_save_graph`, `abp_get_graph`.
-- Node/Pin Editing: `abp_add_node`, `abp_remove_node`, `abp_set_node_prop`, `abp_connect_pins`.
-- StateMachine & BlendSpace: `abp_add_state`, `abp_add_transition`, `abp_set_blendspace_point`.
-- Live Runtime: `abp_set_param`, `abp_trigger_montage_slot`, `abp_get_telemetry`.
+| Layer | Location | Responsibility |
+| --- | --- | --- |
+| Godot ClassDB Node | `AstraPoseWarping3D` (`TwoBoneIK3D` subclass) | Pelvis/spine orientation & stride warping, raycast ground adaptation, and foot-locking (`set_motion`, `set_ground_adaptation`, `set_foot_locking`, `set_foot_contact`) |
+| Native C ABI (`v2`) | `astra_animation_abi.h` (`_abi.cpp`, `_kinematics.cpp`, `_abp.cpp`) | Batch skeleton pose/transform submission, native SLERP, shared pose buffers, spring chains, twist bones, FK retargeting, two-bone IK, traversal kinematics, and ABP blend/blendspace evaluation |
+| C# SDK (`net10.0`) | `modules/astra_animation/managed/Astra.Animation.csproj` | `AstraAnimationAbi`, `AstraAnimationKinematics`, `CustomSkeletonAsset`, `CustomBoneRigInstance`, `AstraAnimBlueprint`, `AstraAnimBlueprintAsset`, `AstraAnimGraphEvaluator`, and `AstraAbpRuntimeInstance` |
+| MCP 2.0 & CodeMode | `AstraAnimationMcp.cs` + `AstraAbpMcp.cs` + `AstraPoseWarpingMcp.cs` | Live graph authoring (`abp_create_graph`, `abp_add_node`, `abp_connect_pins`, `abp_add_state`, `abp_set_blendspace_point`, `abp_set_param`), `anim_solve_traversal`, `anim_read_pose_buffer`, and `animation_get_pose_warping` |
+
+--- Kinematics & Active Ragdoll Bridge ---
+
+- **Batch Pose & SLERP ABI (`v2`):** `astra_animation_apply_skeleton_pose_v2`, `astra_animation_apply_skeleton_transforms_v2`, and `astra_animation_slerp_poses` avoid per-bone managed-to-native overhead.
+- **Kinematics Solvers (`astra_animation_kinematics.cpp`):**
+  * `astra_animation_publish_pose_buffer` / `read_pose_buffer` for cross-module pose sharing (used by `AstraAnimationEuphoriaBridge`).
+  * `solve_spring_chain`, `solve_twist_bones`, `retarget_fk`, `solve_two_bone_ik`, and `solve_traversal_kinematics` (`AstraTraversalMode`).
+- **Animation Blueprints (`Astra.Animation.AstraAnimBlueprint`):**
+  * Nodes (`AstraAbpNodeKind`), typed parameters (`AstraAbpParam`), 2D blendspaces (`AstraAbpBlendSpacePoint`, `EvalBlendSpace2D`), state machines (`AstraAbpState`, `AstraAbpTransition`), montage slots (`TriggerMontageSlot`), and notify events (`AstraAbpNotifyEvent`).
+  * `AstraAnimBlueprintAsset` (`[GlobalClass] Resource`) serializes cleanly to/from JSON (`ToJson` / `FromJson` / `SaveJson` / `LoadJson`).
+
+--- Verification ---
+
+```powershell
+# Headless GDScript AstraPoseWarping3D regression test
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --script modules\astra_animation\tests\test_pose_warping.gd --quit-after 120
+
+# Managed & C ABI test scene
+dotnet build modules\astra_animation\tests\AstraAnimationTests.csproj -c Debug
+```

@@ -85,6 +85,15 @@ extern const char *const GODOT_VERSION_HASH;
 // Set to 0 if unknown.
 extern const unsigned long long GODOT_VERSION_TIMESTAMP;
 
+// Valve-style automatic build number: days elapsed since ASTRA_VERSION_EPOCH (0 on 2026-12-06).
+#define ASTRA_VERSION_EPOCH "2026-12-06"
+
+bool astra_parse_date_ymd(const char *p_date_str, int &r_year, int &r_month, int &r_day);
+int astra_compute_build_number(const char *p_date_str, const char *p_epoch_str = ASTRA_VERSION_EPOCH);
+int astra_get_build_number();
+const char *astra_get_build_date();
+const char *astra_get_build_time();
+
 #ifndef DISABLE_DEPRECATED
 // Compatibility with pre-4.5 modules.
 #define VERSION_SHORT_NAME GODOT_VERSION_SHORT_NAME

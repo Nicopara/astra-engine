@@ -53,6 +53,15 @@ The headless UE4 mannequin player test used PhysX on flat ground, a ramp and two
 - Astra.UI draws its GPU backgrounds and frosted glass behind panel text. The Razor generator decodes HTML entities once and preserves C# text bindings. Both changes were checked on the running menu in Vulkan Forward+.
 - Windows export stages the installed Slang runtime DLLs and their license archive beside the executable. Standalone .NET fixtures built with both current Windows templates exercised the C# ground adaptation and foot-lock APIs under PhysX.
 
+--- AstraSystemMonitor (Hardware & Process Telemetry + MCP 2.0 / CodeMode) ---
+
+`AstraSystemMonitor` (`modules/astra_core/astra_system_monitor.{h,cpp}`) is a throttled engine singleton (`get_snapshot()`, `sample(force)`, `set_sample_interval_ms(ms)`) providing both system-wide and per-process (**Game vs Others**) telemetry:
+- **CPU:** Windows `GetSystemTimes` (`cpu_percent`) + `GetProcessTimes` (`process_cpu_percent`).
+- **GPU:** Active DXGI adapter-LUID-filtered PDH `\GPU Engine(*)\Utilization Percentage` split into `gpu_percent` and `process_gpu_percent` (with `gpu_frame_ms` fallback).
+- **RAM:** `GlobalMemoryStatusEx` (`ram_used_mb`, `ram_total_mb`) + `GetProcessMemoryInfo` (`process_ram_mb`).
+- **VRAM:** PDH `\GPU Adapter Memory(*)\Dedicated Usage` (`vram_used_mb`, supporting Vulkan + DXGI) and `\GPU Process Memory(*)\Local Usage` (`process_vram_mb`, with DXGI 1.4 `IDXGIAdapter3::QueryVideoMemoryInfo` and `Performance` RD VRAM fallbacks), plus `vram_budget_mb` / `vram_total_mb`.
+- **MCP 2.0 & Cloudflare CodeMode:** `AstraSystemMonitorMcp` (`modules/astra_mcp/managed/AstraSystemMonitorMcp.cs`) registers `sysmon_get_snapshot`, `sysmon_set_interval`, and `arch://telemetry/system_monitor` on `AstraMcpServer`, making live telemetry discoverable and callable via MCP 2.0 (`tools/list`, `tools/call`) and CodeMode (`search`, `execute`).
+
 --- To Be Done ---
 
 - GPU Depth-Buffer Collision: Add screen-space / depth-buffer collision inside `particle_sim.slang` for 1M+ GPU-resident particles.

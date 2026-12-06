@@ -216,6 +216,12 @@ void ASTRA_UI_CALL astra_ui_panel_set_meta(int64_t root_id, int64_t panel_id, co
 	}
 }
 
+void ASTRA_UI_CALL astra_ui_panel_set_inline_css(int64_t root_id, int64_t panel_id, const char *utf8_css) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_inline_css(panel_id, utf8_css ? String::utf8(utf8_css) : String());
+	}
+}
+
 void ASTRA_UI_CALL astra_ui_panel_clear_inline_style(int64_t root_id, int64_t panel_id) {
 	if (AstraUIRootState *state = find_root(root_id)) {
 		state->clear_inline_style(panel_id);
@@ -394,6 +400,8 @@ void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt) {
 	state->step_layout();
 	if (did_layout || state->paint_dirty) {
 		AstraUIRenderer::render(state);
+	} else if (state->water_cursor_enabled) {
+		AstraUIRenderer::render_cursor(state);
 	}
 }
 
@@ -453,4 +461,56 @@ int32_t ASTRA_UI_CALL astra_ui_root_poll_events(int64_t root_id, AstraUIEvent *o
 		}
 	}
 	return count;
+}
+
+static int32_t copy_utf8_out(const String &p_str, char *p_out_utf8, int32_t p_max_bytes) {
+	CharString utf8 = p_str.utf8();
+	int32_t len = utf8.length();
+	if (p_out_utf8 && p_max_bytes > 0) {
+		int32_t copy_len = std::min(len, p_max_bytes - 1);
+		if (copy_len > 0) {
+			std::memcpy(p_out_utf8, utf8.get_data(), copy_len);
+		}
+		p_out_utf8[copy_len] = '\0';
+	}
+	return len;
+}
+
+void ASTRA_UI_CALL astra_ui_panel_set_cursor_prompt(int64_t root_id, int64_t panel_id, const char *utf8_prompt) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_cursor_prompt(panel_id, utf8_prompt ? String::utf8(utf8_prompt) : String());
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_root_set_water_cursor_enabled(int64_t root_id, int32_t enabled) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_water_cursor_enabled(enabled != 0);
+	}
+}
+
+void ASTRA_UI_CALL astra_ui_root_set_water_cursor_quality(int64_t root_id, int32_t quality) {
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_water_cursor_quality(quality);
+	}
+}
+
+int64_t ASTRA_UI_CALL astra_ui_root_get_hovered_panel(int64_t root_id) {
+	AstraUIRootState *state = find_root(root_id);
+	return state ? state->hovered_panel_id : 0;
+}
+
+int32_t ASTRA_UI_CALL astra_ui_root_get_hovered_cursor(int64_t root_id, char *out_utf8, int32_t max_bytes) {
+	AstraUIRootState *state = find_root(root_id);
+	if (!state) {
+		return copy_utf8_out("default", out_utf8, max_bytes);
+	}
+	return copy_utf8_out(state->get_hovered_cursor(), out_utf8, max_bytes);
+}
+
+int32_t ASTRA_UI_CALL astra_ui_root_get_hovered_prompt(int64_t root_id, char *out_utf8, int32_t max_bytes) {
+	AstraUIRootState *state = find_root(root_id);
+	if (!state) {
+		return copy_utf8_out(String(), out_utf8, max_bytes);
+	}
+	return copy_utf8_out(state->get_hovered_prompt(), out_utf8, max_bytes);
 }

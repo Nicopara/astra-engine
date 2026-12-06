@@ -91,6 +91,83 @@ public sealed class UIRoot : IDisposable
         }
     }
 
+    public void SetWaterCursorEnabled(bool enabled)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetWaterCursorEnabledFn != null)
+            {
+                AstraUINativeAbi.RootSetWaterCursorEnabledFn(_nativeRootId, enabled ? 1 : 0);
+            }
+        }
+    }
+
+    public void SetWaterCursorQuality(int quality)
+    {
+        unsafe
+        {
+            if (AstraUINativeAbi.IsAvailable && AstraUINativeAbi.RootSetWaterCursorQualityFn != null)
+            {
+                AstraUINativeAbi.RootSetWaterCursorQualityFn(_nativeRootId, quality);
+            }
+        }
+    }
+
+    public long HoveredPanelId
+    {
+        get
+        {
+            unsafe
+            {
+                if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.RootGetHoveredPanelFn == null)
+                {
+                    return 0;
+                }
+                return AstraUINativeAbi.RootGetHoveredPanelFn(_nativeRootId);
+            }
+        }
+    }
+
+    public string HoveredCursor
+    {
+        get
+        {
+            unsafe
+            {
+                if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.RootGetHoveredCursorFn == null)
+                {
+                    return "default";
+                }
+                byte[] buf = new byte[64];
+                fixed (byte* ptr = buf)
+                {
+                    int len = AstraUINativeAbi.RootGetHoveredCursorFn(_nativeRootId, ptr, buf.Length);
+                    return System.Text.Encoding.UTF8.GetString(buf, 0, Math.Clamp(len, 0, buf.Length - 1));
+                }
+            }
+        }
+    }
+
+    public string HoveredPrompt
+    {
+        get
+        {
+            unsafe
+            {
+                if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.RootGetHoveredPromptFn == null)
+                {
+                    return string.Empty;
+                }
+                byte[] buf = new byte[256];
+                fixed (byte* ptr = buf)
+                {
+                    int len = AstraUINativeAbi.RootGetHoveredPromptFn(_nativeRootId, ptr, buf.Length);
+                    return System.Text.Encoding.UTF8.GetString(buf, 0, Math.Clamp(len, 0, buf.Length - 1));
+                }
+            }
+        }
+    }
+
     public void SetCssVar(string name, string value)
     {
         unsafe

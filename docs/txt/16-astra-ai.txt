@@ -1,26 +1,34 @@
-ASTRA AI FRAMEWORK MODULE (modules/astra_ai)
-=============================================
+TITLE: Astra.Ai & Astra.HordeNav (AI, EQS, Collectives & FlowField Crowds)
+SLUG: astra-ai
+CATEGORY: Engine SDKs
+ORDER: 16
+SUMMARY: Native C++ & C# AI + crowd navigation suite combining multi-sense perception, Utility AI, hazard-aware 3D EQS, behavior trees, collective token budgets, 4-tier AI LOD, and SIMD FlowField + SpatialHash2D crowd steering.
 
-1. PURPOSE & ARCHITECTURE
--------------------------
-`astra_ai` is a modular native C++17 AI framework + managed C# SDK (`Astra.Ai`) designed for massive open worlds and diverse agent archetypes — humanoids, animals, aliens, flyers, and superorganism/blob enemies (such as HL3-style splitting/merging blobs).
+=== Architecture Overview ===
 
-2. CORE SYSTEMS
----------------
-- Hybrid Decision Stack:
-  * Native C++ Utility AI response curves (`astra_ai_evaluate_utility`: Linear, Quadratic, Logistic, Inverse).
-  * C# Behavior Tree nodes (`AstraBtSequence`, `AstraBtSelector`, `AstraBtCondition`, `AstraBtAction`) + typed `AstraAiBlackboard`.
-- Modality-Agnostic Multi-Sense Perception (`astra_ai_evaluate_perception`):
-  * Bitmask sensory channels (`Visual`, `Auditory`, `Thermal`, `Seismic`, `Olfactory`, `Pheromone`, `Elemental`).
-  * Supports directional FOV cones or 360-degree omnidirectional fields, visual concealment attenuation, and separated hazard detection (`is_hazard`).
-- 2D/3D Hazard-Aware EQS-Lite (`astra_ai_query_eqs`):
-  * Generates 2D XZ rings or 3D Fibonacci spherical shells (`is_3d_spherical`) and scores candidates by preferred distance, flank angle, cover away from threat, and elemental/predator hazard avoidance.
-- Collective Coordinator (`AstraAiCollective`):
-  * `TacticalSquad` (attack/flank tokens, shared last-known target), `PackOrHerd` (alert & fear contagion), and `HiveSuperorganism` (`astra_ai_collective_try_split` / `astra_ai_collective_merge` biomass tracking).
-- 4-Tier Open-World AI LOD (`astra_ai_compute_lod_tier`):
-  * `Full60Hz (0)`, `Mid15Hz (1)`, `Far2Hz (2)`, `Virtualized (3)`.
+`Astra.Ai` (`modules/astra_ai/`) and `Astra.HordeNav` (`modules/astra_horde_nav/`) separate tactical decision-making from high-density crowd steering behind zero-allocation C ABIs (`v1`):
 
-3. MCP 2.0 & CLOUDFLARE CODE MODE
----------------------------------
-- MCP Tools (`AstraAiMcp`): `ai_get_telemetry`, `ai_evaluate_utility`, `ai_query_eqs`, `ai_inspect_collective`.
-- Cloudflare Code Mode (`ai.*`): `ai.telemetry()`, `ai.evaluateUtility(...)`, `ai.queryEqs(...)`, `ai.inspectCollective(id)`.
+| Module | Location | Responsibility |
+| --- | --- | --- |
+| `Astra.Ai` (C ABI `v1` + C#) | `modules/astra_ai/` (`Astra.Ai.csproj`) | Utility AI curves (`Linear`, `Quadratic`, `Logistic`, `Inverse`), 7-modality perception (`Visual`, `Auditory`, `Thermal`, `Seismic`, `Olfactory`, `Pheromone`, `Elemental`), 3D spherical hazard-aware EQS (`query_eqs`), 4-tier AI LOD (`60Hz` / `15Hz` / `2Hz` / `Virtualized`), `AstraAiCollective` token budgets & split/merge, `AstraAiBlackboard`, and Behavior Trees (`AstraBtSelector` / `AstraBtSequence`) |
+| `Astra.HordeNav` (C ABI `v1` + C#) | `modules/astra_horde_nav/` (`Astra.HordeNav.csproj`) | Multi-channel 2D Dijkstra `AstraFlowField` (circle/box/terrain-slope cost stamping, recentering, zero-copy `Span<T>` pointers), `AstraSpatialHash` separation/alignment, and fused crowd steering (`astra_horde_eval_agent_steer` / `eval_agents_batch`) |
+| MCP 2.0 & CodeMode | `modules/astra_ai/managed/AstraAiMcp.cs` | `[ModuleInitializer]` auto-registration of `ai_get_telemetry`, `ai_evaluate_utility`, `ai_query_eqs`, and `ai_inspect_collective` |
+
+--- Astra.Ai Systems ---
+
+- **Multi-Sense Perception (`AstraAiSenseMask` & `astra_ai_evaluate_perception`):** Evaluates `AstraAiStimulus` against `AstraAiSensorProfile` (vision cone, hearing, thermal, seismic, olfactory, pheromone, elemental) with concealment attenuation into `AstraAiPerceptResult`.
+- **Hazard-Aware 3D EQS (`astra_ai_query_eqs`):** Scores `AstraAiEqsCandidate` positions in 3D spherical/orbital space around `AstraAiEqsQuery`.
+- **Collectives & Attack Tokens (`AstraAiCollective`):** Supports `TacticalSquad`, `PackOrHerd`, and `HiveSuperorganism` archetypes with `TryAcquireToken` / `ReleaseToken`, `ReportStimulus`, `TrySplit`, and `Merge`.
+- **Behavior Trees & Blackboards:** `AstraAiBlackboard` (`SetFloat`/`GetFloat`, `SetBool`, `SetVector3`, `SetLong`) paired with `AstraBtSelector`, `AstraBtSequence`, `AstraBtCondition`, and `AstraBtAction`.
+
+--- Astra.HordeNav Systems ---
+
+- **FlowField (`AstraFlowField`):** Supports `StampCircleCost`, `StampBoxCost`, `StampTerrainSlopeCosts`, `SetChannelGoal`, `RebuildChannel`, `SampleFlowDirection`, and `Recenter` with managed fallbacks.
+- **Spatial Hash & Crowd Steering (`AstraSpatialHash` & `AstraHordeNav`):** `EvaluateAgentsBatch` fuses flow-field direction sampling with spatial-hash separation/alignment for thousands of agents in a single native call.
+
+--- Verification ---
+
+```powershell
+dotnet run --project modules\astra_ai\tests\AstraAiTests.csproj -c Release
+dotnet run --project modules\astra_horde_nav\tests\AstraHordeNavTests.csproj -c Release
+```

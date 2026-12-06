@@ -302,6 +302,12 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> RootFocusPanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetA11yTtsFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, byte*, void> PanelSetA11yFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetCursorPromptFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetWaterCursorEnabledFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, int, void> RootSetWaterCursorQualityFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long> RootGetHoveredPanelFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, byte*, int, int> RootGetHoveredCursorFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, byte*, int, int> RootGetHoveredPromptFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> RootGetRootPanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long> CreatePanelFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> DestroyPanelFn;
@@ -310,6 +316,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, long, long, void> PanelRemoveChildFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, byte*, byte*, void> PanelSetMetaFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, UIStyleNative*, void> PanelSetStyleFn;
+    internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetInlineCssFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, void> PanelClearInlineStyleFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, byte*, void> PanelSetTextFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, long, ulong, void> PanelSetTextureFn;
@@ -428,6 +435,20 @@ internal static unsafe class AstraUINativeAbi
             RootSetA11yTtsFn = (delegate* unmanaged[Cdecl]<long, int, void>)setA11yTts;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_a11y", out nint setA11y))
             PanelSetA11yFn = (delegate* unmanaged[Cdecl]<long, long, byte*, byte*, void>)setA11y;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_cursor_prompt", out nint setCursorPrompt))
+            PanelSetCursorPromptFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setCursorPrompt;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_inline_css", out nint setInlineCss))
+            PanelSetInlineCssFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setInlineCss;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_set_water_cursor_enabled", out nint setWaterCursor))
+            RootSetWaterCursorEnabledFn = (delegate* unmanaged[Cdecl]<long, int, void>)setWaterCursor;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_set_water_cursor_quality", out nint setWaterQuality))
+            RootSetWaterCursorQualityFn = (delegate* unmanaged[Cdecl]<long, int, void>)setWaterQuality;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_get_hovered_panel", out nint getHoveredPanel))
+            RootGetHoveredPanelFn = (delegate* unmanaged[Cdecl]<long, long>)getHoveredPanel;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_get_hovered_cursor", out nint getHoveredCursor))
+            RootGetHoveredCursorFn = (delegate* unmanaged[Cdecl]<long, byte*, int, int>)getHoveredCursor;
+        if (NativeLibrary.TryGetExport(lib, "astra_ui_root_get_hovered_prompt", out nint getHoveredPrompt))
+            RootGetHoveredPromptFn = (delegate* unmanaged[Cdecl]<long, byte*, int, int>)getHoveredPrompt;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_font_path", out nint setFontPath))
             PanelSetFontPathFn = (delegate* unmanaged[Cdecl]<long, long, byte*, void>)setFontPath;
         if (NativeLibrary.TryGetExport(lib, "astra_ui_panel_set_caret", out nint setCaret))

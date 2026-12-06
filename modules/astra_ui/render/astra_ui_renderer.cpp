@@ -565,4 +565,197 @@ void AstraUIRenderer::render(AstraUIRootState *p_root) {
 	}
 
 	p_root->paint_dirty = false;
+	render_cursor(p_root);
+}
+
+void AstraUIRenderer::render_cursor(AstraUIRootState *p_root) {
+	if (!p_root || p_root->canvas_item_rid_id == 0) {
+		return;
+	}
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs) {
+		return;
+	}
+	RID ci = RID::from_uint64(p_root->canvas_item_rid_id);
+	if (!ci.is_valid()) {
+		return;
+	}
+
+	const String active_cursor = p_root->get_hovered_cursor();
+	if (!p_root->water_cursor_enabled || !p_root->has_pointer || active_cursor == "none") {
+		if (p_root->cursor_ci_rid != 0) {
+			rs->canvas_item_set_visible(RID::from_uint64(p_root->cursor_ci_rid), false);
+		}
+		if (p_root->cursor_prompt_ci_rid != 0) {
+			rs->canvas_item_set_visible(RID::from_uint64(p_root->cursor_prompt_ci_rid), false);
+		}
+		return;
+	}
+
+	if (p_root->cursor_shader_rid == 0) {
+		RID sh = rs->shader_create();
+		rs->shader_set_code(sh, R"(
+shader_type canvas_item;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
+uniform int quality_tier = 2;
+uniform float cursor_time = 0.0;
+uniform float click_pulse = 0.0;
+uniform float hover_blend = 0.0;
+uniform vec2 velocity = vec2(0.0);
+uniform int cursor_mode = 0;
+
+void fragment() {
+	vec2 uv = (UV - 0.5) * 2.0;
+
+	// Springy velocity squash-and-stretch + click compression
+	float speed = length(velocity);
+	vec2 dir = speed > 0.01 ? (velocity / speed) : vec2(0.0, 1.0);
+	float stretch = clamp(speed * 0.008, 0.0, 0.24);
+	float along = dot(uv, dir);
+	vec2 perp = uv - dir * along;
+	vec2 warped = perp * (1.0 + stretch * 0.45) + dir * (along / (1.0 + stretch));
+
+	// Subtle organic water wobble
+	float wobble = sin(cursor_time * 4.5 + atan(warped.y, warped.x) * 3.0) * (0.018 + 0.012 * hover_blend);
+	float base_r = mix(0.28, 0.34, hover_blend) * (1.0 - click_pulse * 0.22) + wobble;
+
+	// Shape morphing for text I-beam vs droplet
+	float d = length(warped) - base_r;
+	if (cursor_mode == 2) {
+		vec2 q = abs(warped) - vec2(0.08, base_r * 1.15);
+		d = min(max(q.x, q.y), 0.0) + length(max(q, 0.0)) - 0.04;
+	}
+
+	float body_alpha = 1.0 - smoothstep(-0.025, 0.025, d);
+
+	// Expanding click ripple ring
+	float ripple_r = base_r + (1.0 - click_pulse) * 0.55;
+	float ripple_band = exp(-abs(length(uv) - ripple_r) * 26.0) * click_pulse;
+
+	vec3 tint = (cursor_mode == 4)
+		? vec3(1.0, 0.42, 0.45)
+		: mix(vec3(0.55, 0.88, 1.0), vec3(0.32, 0.96, 0.85), hover_blend);
+
+	if (quality_tier <= 0) {
+		vec3 col = mix(tint * 0.75, vec3(0.95, 0.99, 1.0), smoothstep(0.0, -base_r, d) * 0.45);
+		float a = clamp(body_alpha * 0.65 + ripple_band * 0.7, 0.0, 1.0);
+		COLOR = vec4(col, a);
+	} else {
+		// Convex dome normal & refraction
+		vec2 n2 = length(warped) > 0.001 ? normalize(warped) : vec2(0.0);
+		float dome = clamp(-d / max(0.05, base_r), 0.0, 1.0);
+		vec2 refract_uv = n2 * (1.0 - dome) * (0.014 + 0.006 * hover_blend);
+
+		vec3 bg;
+		if (quality_tier == 1) {
+			bg = textureLod(screen_tex, SCREEN_UV - refract_uv, 0.0).rgb;
+		} else if (quality_tier == 2) {
+			float disp = 0.22;
+			bg.r = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 + disp), 0.0).r;
+			bg.g = textureLod(screen_tex, SCREEN_UV - refract_uv, 0.0).g;
+			bg.b = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 - disp), 0.0).b;
+		} else {
+			float disp = 0.30;
+			bg.r = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 + disp), 0.4).r;
+			bg.g = textureLod(screen_tex, SCREEN_UV - refract_uv, 0.4).g;
+			bg.b = textureLod(screen_tex, SCREEN_UV - refract_uv * (1.0 - disp), 0.4).b;
+		}
+
+		// Y2K upper gloss crescent + Fresnel aqua rim
+		float fresnel = pow(clamp(1.0 - dome, 0.0, 1.0), 2.2);
+		float gloss = smoothstep(0.12, -0.18, warped.y + 0.06) * smoothstep(0.0, -0.10, d) * 0.55;
+		float micro_bubble = 0.0;
+		if (quality_tier >= 3) {
+			vec2 bpos = warped - vec2(cos(cursor_time * 2.2), sin(cursor_time * 2.7)) * (base_r * 0.36);
+			micro_bubble = (1.0 - smoothstep(0.03, 0.055, length(bpos))) * 0.65;
+		}
+
+		vec3 water_col = mix(bg, tint, 0.18 + 0.25 * fresnel) + vec3(0.92, 0.98, 1.0) * (gloss + fresnel * 0.45 + micro_bubble);
+		vec3 final_rgb = mix(tint, water_col, body_alpha) + vec3(0.85, 0.97, 1.0) * ripple_band * 0.9;
+		float final_a = clamp(body_alpha * 0.94 + ripple_band * 0.85, 0.0, 1.0);
+		COLOR = vec4(final_rgb, final_a);
+	}
+}
+)");
+		p_root->cursor_shader_rid = sh.get_id();
+	}
+
+	if (p_root->cursor_material_rid == 0 && p_root->cursor_shader_rid != 0) {
+		RID mat = rs->material_create();
+		rs->material_set_shader(mat, RID::from_uint64(p_root->cursor_shader_rid));
+		p_root->cursor_material_rid = mat.get_id();
+	}
+
+	RID cci = p_root->cursor_ci_rid != 0 ? RID::from_uint64(p_root->cursor_ci_rid) : RID();
+	if (!cci.is_valid()) {
+		cci = rs->canvas_item_create();
+		p_root->cursor_ci_rid = cci.get_id();
+	}
+	rs->canvas_item_set_parent(cci, ci);
+	rs->canvas_item_set_draw_index(cci, 1000000);
+	rs->canvas_item_set_visible(cci, true);
+	rs->canvas_item_clear(cci);
+
+	if (p_root->cursor_material_rid != 0) {
+		RID mat = RID::from_uint64(p_root->cursor_material_rid);
+		int32_t mode_int = 0;
+		if (active_cursor == "pointer") {
+			mode_int = 1;
+		} else if (active_cursor == "text") {
+			mode_int = 2;
+		} else if (active_cursor == "grab" || active_cursor == "grabbing") {
+			mode_int = 3;
+		} else if (active_cursor == "not-allowed") {
+			mode_int = 4;
+		}
+		rs->material_set_param(mat, "quality_tier", p_root->water_cursor_quality);
+		rs->material_set_param(mat, "cursor_time", p_root->cursor_time);
+		rs->material_set_param(mat, "click_pulse", p_root->click_pulse);
+		rs->material_set_param(mat, "hover_blend", p_root->hover_blend);
+		rs->material_set_param(mat, "velocity", Vector2(p_root->pointer_vx, p_root->pointer_vy));
+		rs->material_set_param(mat, "cursor_mode", mode_int);
+		rs->canvas_item_set_material(cci, mat);
+	}
+
+	const float box = 72.0f;
+	Rect2 c_rect(p_root->pointer_x - box * 0.5f, p_root->pointer_y - box * 0.5f, box, box);
+	rs->canvas_item_add_rect(cci, c_rect, Color(1.0f, 1.0f, 1.0f, 1.0f));
+
+	// Contextual prompt pill next to cursor
+	const String prompt = p_root->get_hovered_prompt();
+	if (!prompt.is_empty() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+		Ref<Font> font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+		if (font.is_valid()) {
+			RID pci = p_root->cursor_prompt_ci_rid != 0 ? RID::from_uint64(p_root->cursor_prompt_ci_rid) : RID();
+			if (!pci.is_valid()) {
+				pci = rs->canvas_item_create();
+				p_root->cursor_prompt_ci_rid = pci.get_id();
+			}
+			rs->canvas_item_set_parent(pci, ci);
+			rs->canvas_item_set_draw_index(pci, 1000001);
+			rs->canvas_item_set_visible(pci, true);
+			rs->canvas_item_clear(pci);
+
+			const int font_size = 13;
+			Size2 text_sz = font->get_string_size(prompt, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size);
+			const float pad_x = 10.0f;
+			const float pad_y = 5.0f;
+			const float pill_w = text_sz.x + pad_x * 2.0f;
+			const float pill_h = std::max(24.0f, text_sz.y + pad_y * 2.0f);
+			float px = std::min(p_root->pointer_x + 20.0f, std::max(4.0f, p_root->viewport_width - pill_w - 6.0f));
+			float py = std::min(p_root->pointer_y + 18.0f, std::max(4.0f, p_root->viewport_height - pill_h - 6.0f));
+
+			// Rounded aqua glass pill background + border
+			Rect2 pill_rect(px, py, pill_w, pill_h);
+			rs->canvas_item_add_rect(pci, pill_rect, Color(0.06f, 0.14f, 0.24f, 0.84f));
+			rs->canvas_item_add_rect(pci, Rect2(px, py, pill_w, 1.5f), Color(0.55f, 0.90f, 1.0f, 0.78f));
+			rs->canvas_item_add_rect(pci, Rect2(px, py + pill_h - 1.5f, pill_w, 1.5f), Color(0.32f, 0.78f, 0.96f, 0.55f));
+			Vector2 text_pos(px + pad_x, py + pad_y + font->get_ascent(font_size));
+			font->draw_string(pci, text_pos, prompt, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, font_size, Color(0.94f, 0.98f, 1.0f, 1.0f));
+			return;
+		}
+	}
+	if (p_root->cursor_prompt_ci_rid != 0) {
+		rs->canvas_item_set_visible(RID::from_uint64(p_root->cursor_prompt_ci_rid), false);
+	}
 }

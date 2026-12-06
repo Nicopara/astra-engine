@@ -40,4 +40,7 @@ ASTRA_NET_API void astra_net_sim_configure(int64_t p_sim_id, float p_latency_ms,
 ASTRA_NET_API int32_t astra_net_sim_enqueue(int64_t p_sim_id, double p_now_ms, uint8_t p_channel, const uint8_t *p_data, int32_t p_len);
 ASTRA_NET_API int32_t astra_net_sim_poll(int64_t p_sim_id, double p_now_ms, uint8_t *p_out_channel, uint8_t *p_out_data, int32_t p_out_cap);
 
+// Optional ClientVersion / ServerVersion compatibility check (returns 1 if non-empty and equal, 0 otherwise).
+ASTRA_NET_API int32_t astra_net_check_version(const char *p_client_version, const char *p_server_version);
+
 } // extern "C"

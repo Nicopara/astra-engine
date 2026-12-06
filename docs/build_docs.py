@@ -36,15 +36,16 @@ TAB_MODULE_MAP = {
     "astra-fire": ["astra_fire"],
     "astra-atmosphere": ["astra_atmosphere"],
     "astra-voxel": ["astra_voxel"],
-    "astra-ai": ["astra_ai"],
+    "astra-ai": ["astra_ai", "astra_horde_nav"],
     "astra-abp": ["astra_animation"],
-    "astra-feel": ["astra_feel"],
+    "astra-feel": ["astra_feel", "astra_euphoria"],
     "astra-pcg": ["astra_pcg"],
 }
 
 MCP_FILE_SLUG_OVERRIDE = {
     "AstraUiMcp.cs": "astra-ui",
     "AstraPoseWarpingMcp.cs": "animation-and-physx",
+    "AstraSystemMonitorMcp.cs": "astra-core-and-world",
 }
 
 
@@ -188,6 +189,10 @@ def extract_mcp_tools_for_slug(slug: str) -> list[dict]:
         r'RegisterTool(?:<[^>]+>)?\(\s*"([^"]+)"\s*,\s*"((?:\\"|[^"])*)"',
         re.S,
     )
+    pat_fwd = re.compile(
+        r'RegisterHostForwarder\(\s*[^,]+,\s*"([^"]+)"\s*,\s*"((?:\\"|[^"])*)"',
+        re.S,
+    )
     for d in scan_dirs:
         for p in sorted(d.rglob("*.cs")):
             if any(x in p.parts for x in ("obj", "bin", "tests", ".godot")):
@@ -201,7 +206,7 @@ def extract_mcp_tools_for_slug(slug: str) -> list[dict]:
                 txt = p.read_text(encoding="utf-8", errors="ignore")
             except OSError:
                 continue
-            for pat in (pat_def, pat_reg):
+            for pat in (pat_def, pat_reg, pat_fwd):
                 for m in pat.finditer(txt):
                     tname = m.group(1)
                     tdesc = m.group(2).replace('\\"', '"').strip()
@@ -970,6 +975,71 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             ],
             "answer": 1,
             "explain": "SetDedicatedHudViewport(true) isolates Astra.UI into a transparent viewport with frame_generation=false and exposes GetHudTextureRid() for post-FG compositing.",
+        },
+    ],
+    "astra-atmosphere": [
+        {
+            "q": "How does `Astra.Atmosphere` evaluate altitude and up-normals across spherical planets?",
+            "options": [
+                "It assumes a flat +Y plane at Y = 0",
+                "It computes radial altitude and up-normal from the nearest planet's 3D center and radius",
+                "It samples a 2D heightmap texture",
+                "It requires one WorldEnvironment node per kilometer",
+            ],
+            "answer": 1,
+            "explain": "Astra.Atmosphere evaluates radial altitude = length(world_pos - planet_center) - radius_m and radial up = normalize(world_pos - planet_center).",
+        },
+    ],
+    "astra-voxel": [
+        {
+            "q": "Which two meshing algorithms are supported by `astra_voxel_mesh_chunk`?",
+            "options": [
+                "Surface Nets and Dual Contouring QEF",
+                "Delaunay 2D and SpriteBatch",
+                "BSP Tree and Portal Culling",
+                "Marching Squares and TileMap",
+            ],
+            "answer": 0,
+            "explain": "AstraVoxelMesherMode provides SurfaceNets (0) for smooth organic terrain and DualContouringQef (1) for sharp features.",
+        },
+    ],
+    "astra-ai": [
+        {
+            "q": "Which `Astra.HordeNav` function fuses FlowField direction sampling with SpatialHash2D separation for crowd agents?",
+            "options": [
+                "astra_horde_eval_agents_batch",
+                "astra_ai_query_eqs",
+                "astra_voxel_scatter_chunk_grass",
+                "astra_feel_step",
+            ],
+            "answer": 0,
+            "explain": "astra_horde_eval_agents_batch (and AstraHordeNav.EvaluateAgentsBatch) fuses flow-field direction sampling with spatial-hash separation/alignment.",
+        },
+    ],
+    "astra-abp": [
+        {
+            "q": "Which C++ ClassDB node in `modules/astra_animation/` handles pelvis/spine orientation warping, ground adaptation, and foot-locking?",
+            "options": [
+                "AstraPoseWarping3D",
+                "AstraUIRoot3D",
+                "AstraSystemMonitor",
+                "AstraVoxelPlanet",
+            ],
+            "answer": 0,
+            "explain": "AstraPoseWarping3D subclasses TwoBoneIK3D and exposes orientation/stride warping, ground adaptation, and foot-locking to ClassDB.",
+        },
+    ],
+    "astra-feel": [
+        {
+            "q": "How many bodies and joints does `EuphoriaRigTopology` define for active ragdoll synthesis?",
+            "options": [
+                "12 bodies / 11 joints",
+                "21 bodies / 20 joints",
+                "64 bodies / 63 joints",
+                "5 bodies / 4 joints",
+            ],
+            "answer": 1,
+            "explain": "EuphoriaRigTopology defines BodyCount = 21 and JointCount = 20 with per-joint limits and swing-twist PD drives.",
         },
     ],
 }

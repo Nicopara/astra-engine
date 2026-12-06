@@ -77,6 +77,51 @@ public class UIPanel : IDisposable
     public Action<string>? OnValueChanged { get; set; }
     public bool IsTextInput { get; set; }
     public bool IsMultilineInput { get; set; }
+    public string? CursorPrompt { get; private set; }
+    public string? InlineCss { get; private set; }
+
+    public void SetInlineCss(string? css)
+    {
+        string next = css ?? string.Empty;
+        if (InlineCss == next)
+        {
+            return;
+        }
+        InlineCss = next;
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.PanelSetInlineCssFn == null)
+            {
+                return;
+            }
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(next + "\0");
+            fixed (byte* ptr = bytes)
+            {
+                AstraUINativeAbi.PanelSetInlineCssFn(_root.NativeRootId, _nativeId, ptr);
+            }
+        }
+    }
+
+    public void SetCursorPrompt(string? prompt)
+    {
+        if (CursorPrompt == prompt)
+        {
+            return;
+        }
+        CursorPrompt = prompt;
+        unsafe
+        {
+            if (!AstraUINativeAbi.IsAvailable || AstraUINativeAbi.PanelSetCursorPromptFn == null)
+            {
+                return;
+            }
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes((prompt ?? string.Empty) + "\0");
+            fixed (byte* ptr = bytes)
+            {
+                AstraUINativeAbi.PanelSetCursorPromptFn(_root.NativeRootId, _nativeId, ptr);
+            }
+        }
+    }
 
     public void Focus() => _root.FocusPanel(this);
 
