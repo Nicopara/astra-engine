@@ -45,6 +45,21 @@ typedef struct AstraVoxelPlanetDesc {
 	uint32_t seed;
 } AstraVoxelPlanetDesc;
 
+typedef struct AstraVoxelPlanetExDesc {
+	AstraVoxelPlanetDesc base;
+	uint64_t universe_seed;
+	uint32_t galaxy_id;
+	int32_t sys_x;
+	int32_t sys_y;
+	int32_t sys_z;
+	uint32_t planet_index;
+	uint32_t biome_seed;
+	uint32_t cave_seed;
+	float overhang_strength;
+	float sea_level_offset_m;
+	int32_t archetype;
+} AstraVoxelPlanetExDesc;
+
 typedef struct AstraVoxelEditOp {
 	double center_x;
 	double center_y;
@@ -74,6 +89,16 @@ typedef struct AstraVoxelVertex {
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void);
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
+ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet_ex(const AstraVoxelPlanetExDesc *desc);
+ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet_ex(int64_t planet_id, const AstraVoxelPlanetExDesc *desc);
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_biome(
+		int64_t planet_id,
+		double world_x,
+		double world_y,
+		double world_z,
+		float *out_temperature,
+		float *out_humidity,
+		float *out_continentalness);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_destroy_planet(int64_t planet_id);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_clear_planets(void);
 

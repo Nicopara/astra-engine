@@ -69,7 +69,46 @@ try
         Assert(sReloaded > 5f, $"Expected persisted crater SDF > 5 after reload, got {sReloaded}");
     }
 
-    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload permanence)");
+    // 4. Ex PlanetDesc (3D density + spherical biome climate + PlanetAddress-keyed delta save)
+    AstraVoxelSystem.ClearPlanets();
+    var exDesc = new AstraVoxelPlanetExDesc
+    {
+        Base = new AstraVoxelPlanetDesc
+        {
+            CenterX = 0,
+            CenterY = -3000,
+            CenterZ = 0,
+            RadiusM = 3000,
+            TerrainAmplitudeM = 120f,
+            MacroFrequency = 0.0008f,
+            CaveStrength = 0.55f,
+            BaseVoxelSizeM = 1.0f,
+            ChunkSpan = 16,
+            Seed = 9001,
+        },
+        UniverseSeed = 7777777UL,
+        GalaxyId = 1,
+        SysX = 5,
+        SysY = -2,
+        SysZ = 14,
+        PlanetIndex = 3,
+        BiomeSeed = 12345,
+        CaveSeed = 67890,
+        OverhangStrength = 0.45f,
+        SeaLevelOffsetM = 0f,
+        Archetype = 0,
+    };
+    using (var exPlanet = new AstraVoxelPlanet(exDesc))
+    {
+        float s0 = exPlanet.EvaluateSdf(0, 0, 0, out _);
+        Assert(!float.IsNaN(s0), "Ex planet SDF must be valid");
+        int b = exPlanet.SampleBiome(0, 0, 0, out float temp, out float hum, out float cont);
+        Assert(temp >= 0f && temp <= 1f && hum >= 0f && hum <= 1f && cont >= 0f && cont <= 1f && b >= 0 && b <= 4,
+            $"Invalid biome sample: b={b}, t={temp}, h={hum}, c={cont}");
+        Assert(exPlanet.SaveRegion(tempDir) == 0, "Untouched Ex planet must write 0 bytes");
+    }
+
+    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload, Ex Biome/Delta)");
 }
 finally
 {

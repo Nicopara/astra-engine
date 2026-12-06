@@ -40,6 +40,23 @@ public struct AstraVoxelPlanetDesc
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelPlanetExDesc
+{
+    public AstraVoxelPlanetDesc Base;
+    public ulong UniverseSeed;
+    public uint GalaxyId;
+    public int SysX;
+    public int SysY;
+    public int SysZ;
+    public uint PlanetIndex;
+    public uint BiomeSeed;
+    public uint CaveSeed;
+    public float OverhangStrength;
+    public float SeaLevelOffsetM;
+    public int Archetype;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct AstraVoxelEditOp
 {
     public double CenterX;
@@ -74,10 +91,14 @@ public struct AstraVoxelVertex
 public static unsafe class AstraVoxelAbi
 {
     public static bool IsAvailable { get; }
+    public static bool HasBiomeDna { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetDesc*, long> CreatePlanetFn;
     public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetDesc*, void> UpdatePlanetFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetExDesc*, long> CreatePlanetExFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetExDesc*, void> UpdatePlanetExFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float*, float*, float*, int> SampleBiomeFn;
     public static readonly delegate* unmanaged[Cdecl]<long, void> DestroyPlanetFn;
     public static readonly delegate* unmanaged[Cdecl]<void> ClearPlanetsFn;
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, int*, float> EvaluateSdfFn;
@@ -104,7 +125,7 @@ public static unsafe class AstraVoxelAbi
             return;
 
         var verFn = (delegate* unmanaged[Cdecl]<int>)verAddr;
-        if (verFn() != 1) return;
+        if (verFn() < 1) return;
 
         if (!NativeLibrary.TryGetExport(lib, "astra_voxel_create_planet", out nint createFn) ||
             !NativeLibrary.TryGetExport(lib, "astra_voxel_update_planet", out nint updateFn) ||
@@ -132,5 +153,15 @@ public static unsafe class AstraVoxelAbi
         LoadRegionFn = (delegate* unmanaged[Cdecl]<long, byte*, int>)loadFn;
         GetEditCountFn = (delegate* unmanaged[Cdecl]<long, int>)countFn;
         IsAvailable = true;
+
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_create_planet_ex", out nint createExFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_update_planet_ex", out nint updateExFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_sample_biome", out nint biomeFn))
+        {
+            CreatePlanetExFn = (delegate* unmanaged[Cdecl]<AstraVoxelPlanetExDesc*, long>)createExFn;
+            UpdatePlanetExFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetExDesc*, void>)updateExFn;
+            SampleBiomeFn = (delegate* unmanaged[Cdecl]<long, double, double, double, float*, float*, float*, int>)biomeFn;
+            HasBiomeDna = true;
+        }
     }
 }

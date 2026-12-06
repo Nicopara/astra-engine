@@ -131,9 +131,46 @@ static float apply_edit_op(const AstraVoxelEditOp &op, float base_sdf, double wx
 
 struct PlanetState {
 	AstraVoxelPlanetDesc desc;
+	bool has_ex = false;
+	AstraVoxelPlanetExDesc ex{};
 	std::vector<AstraVoxelEditOp> edits;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_edit_indices;
 };
+
+static std::string planet_avox_filename(const PlanetState &st) {
+	if (st.has_ex) {
+		return "planet_" + std::to_string(st.ex.universe_seed)
+			+ "_g" + std::to_string(st.ex.galaxy_id)
+			+ "_s" + std::to_string(st.ex.sys_x) + "_" + std::to_string(st.ex.sys_y) + "_" + std::to_string(st.ex.sys_z)
+			+ "_p" + std::to_string(st.ex.planet_index) + ".avox";
+	}
+	return "planet_" + std::to_string(st.desc.seed) + ".avox";
+}
+
+static void eval_biome_climate_dir(
+		const PlanetState &st,
+		double ux, double uy, double uz,
+		float &out_temp,
+		float &out_humidity,
+		float &out_continentalness) {
+	uint32_t bseed = st.has_ex ? st.ex.biome_seed : (st.desc.seed ^ 0xB10E5EEDu);
+	float cont_n = fbm_3d(ux * 2.4, uy * 2.4, uz * 2.4, bseed, 3);
+	out_continentalness = std::clamp(cont_n * 0.5f + 0.5f, 0.0f, 1.0f);
+
+	float lat_cold = (float)std::abs(uy); // poles are colder
+	float temp_n = fbm_3d(ux * 3.1 + 11.3, uy * 3.1 - 5.7, uz * 3.1 + 2.9, bseed + 131U, 2) * 0.35f;
+	float base_temp = 0.72f - lat_cold * 0.65f + temp_n;
+	if (st.has_ex) {
+		if (st.ex.archetype == 2) base_temp -= 0.55f;      // Ice
+		else if (st.ex.archetype == 1) base_temp += 0.35f; // Desert
+		else if (st.ex.archetype == 3) base_temp += 0.45f; // Volcanic
+	}
+	out_temp = std::clamp(base_temp, 0.0f, 1.0f);
+
+	float hum_n = fbm_3d(ux * 3.5 - 7.1, uy * 3.5 + 4.3, uz * 3.5 - 9.2, bseed + 257U, 2) * 0.5f + 0.5f;
+	if (st.has_ex && (st.ex.archetype == 1 || st.ex.archetype == 6)) hum_n *= 0.25f;
+	out_humidity = std::clamp(hum_n, 0.0f, 1.0f);
+}
 
 static std::mutex g_voxel_mutex;
 static std::unordered_map<int64_t, PlanetState> g_planets;
@@ -152,16 +189,52 @@ static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double w
 
 	double noise_scale = std::max(1.0, d.radius_m * (double)std::max(1e-5f, d.macro_frequency));
 	float h = fbm_3d(ux * noise_scale, uy * noise_scale, uz * noise_scale, d.seed, 4);
-	double surf_r = d.radius_m + (double)h * (double)d.terrain_amplitude_m;
+
+	float temp = 0.5f, humidity = 0.5f, continentalness = 0.5f;
+	float overhang = 0.0f;
+	if (st.has_ex) {
+		eval_biome_climate_dir(st, ux, uy, uz, temp, humidity, continentalness);
+		// Ridged mountain peaks modulated by continentalness
+		float ridge = 1.0f - std::abs(fbm_3d(ux * noise_scale * 1.9, uy * noise_scale * 1.9, uz * noise_scale * 1.9, d.seed + 409U, 3));
+		float cont_bias = (continentalness - 0.45f) * 0.65f;
+		h = h * 0.55f + (ridge * ridge - 0.35f) * 0.45f + cont_bias;
+		if (st.ex.overhang_strength > 0.01f) {
+			overhang = fbm_3d(wx * 0.018, wy * 0.018, wz * 0.018, d.seed ^ 0x9E37U, 3)
+				* (st.ex.overhang_strength * d.terrain_amplitude_m * 0.22f);
+		}
+	}
+
+	double surf_r = d.radius_m + (double)h * (double)d.terrain_amplitude_m + (double)overhang;
 	float sdf = (float)(r - surf_r);
 
 	int32_t mat = (sdf < -8.0f) ? 2 : 1; // 1 = regolith/topsoil, 2 = bedrock
-	if (d.cave_strength > 0.01f && sdf < -1.5f && sdf > -120.0f) {
-		float cave_n = value_noise_3d(wx * 0.045, wy * 0.045, wz * 0.045, d.seed + 777U);
+	if (st.has_ex && mat == 1) {
+		float sea_r = (float)d.radius_m + st.ex.sea_level_offset_m;
+		if (temp < 0.24f) {
+			mat = 4; // Snow / Ice
+		} else if ((float)r < sea_r + 3.5f || (temp > 0.72f && humidity < 0.30f)) {
+			mat = 3; // Sand / Sediment
+		}
+	}
+
+	uint32_t cseed = st.has_ex ? st.ex.cave_seed : (d.seed + 777U);
+	if (d.cave_strength > 0.01f && sdf < -1.5f && sdf > -140.0f) {
+		float cave_n = value_noise_3d(wx * 0.045, wy * 0.045, wz * 0.045, cseed);
 		float thresh = 0.68f - std::clamp(d.cave_strength, 0.0f, 1.0f) * 0.25f;
 		if (cave_n > thresh) {
 			float cave_sdf = (cave_n - thresh) * 18.0f;
 			sdf = std::max(sdf, cave_sdf);
+		}
+		if (st.has_ex && sdf < -28.0f) {
+			// Deep cavernous chambers + ore pockets
+			float deep_n = fbm_3d(wx * 0.022, wy * 0.022, wz * 0.022, cseed ^ 0x55AAU, 2);
+			if (deep_n > 0.38f) {
+				sdf = std::max(sdf, (deep_n - 0.38f) * 26.0f);
+			}
+			float ore_n = value_noise_3d(wx * 0.14, wy * 0.14, wz * 0.14, cseed + 991U);
+			if (ore_n > 0.78f && sdf < 0.0f) {
+				mat = 5; // Deep Ore / Crystal
+			}
 		}
 	}
 
@@ -234,7 +307,7 @@ static void index_edit_to_chunks(PlanetState &st, size_t edit_idx) {
 extern "C" {
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void) {
-	return 1;
+	return 2;
 }
 
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc) {
@@ -257,6 +330,62 @@ ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_i
 	if (it != g_planets.end()) {
 		it->second.desc = *desc;
 	}
+}
+
+ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet_ex(const AstraVoxelPlanetExDesc *desc) {
+	if (!desc) return 0;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	int64_t id = g_next_planet_id++;
+	PlanetState st;
+	st.desc = desc->base;
+	if (st.desc.chunk_span < 4) st.desc.chunk_span = 16;
+	if (st.desc.base_voxel_size_m <= 0.05f) st.desc.base_voxel_size_m = 1.0f;
+	if (st.desc.radius_m < 50.0) st.desc.radius_m = 6371000.0;
+	st.has_ex = true;
+	st.ex = *desc;
+	st.ex.base = st.desc;
+	g_planets.emplace(id, std::move(st));
+	return id;
+}
+
+ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet_ex(int64_t planet_id, const AstraVoxelPlanetExDesc *desc) {
+	if (!desc || planet_id <= 0) return;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it != g_planets.end()) {
+		it->second.desc = desc->base;
+		it->second.has_ex = true;
+		it->second.ex = *desc;
+	}
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_biome(
+		int64_t planet_id,
+		double world_x,
+		double world_y,
+		double world_z,
+		float *out_temperature,
+		float *out_humidity,
+		float *out_continentalness) {
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+	const PlanetState &st = it->second;
+	double dx = world_x - st.desc.center_x;
+	double dy = world_y - st.desc.center_y;
+	double dz = world_z - st.desc.center_z;
+	double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+	double inv_r = r > 1e-6 ? 1.0 / r : 1.0;
+	float t = 0.5f, h = 0.5f, c = 0.5f;
+	eval_biome_climate_dir(st, dx * inv_r, dy * inv_r, dz * inv_r, t, h, c);
+	if (out_temperature) *out_temperature = t;
+	if (out_humidity) *out_humidity = h;
+	if (out_continentalness) *out_continentalness = c;
+	if (t < 0.24f) return 4; // Cryo / Polar
+	if (c < 0.35f) return 3; // Basin / Ocean
+	if (t > 0.72f && h < 0.30f) return 2; // Canyon / Mesa
+	if (c > 0.70f) return 1; // Highlands / Peaks
+	return 0; // Plains / Lush
 }
 
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_destroy_planet(int64_t planet_id) {
@@ -534,7 +663,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 	std::error_code ec;
 	std::filesystem::path dir(directory_utf8);
 	std::filesystem::create_directories(dir, ec);
-	std::filesystem::path file_path = dir / ("planet_" + std::to_string(st.desc.seed) + ".avox");
+	std::filesystem::path file_path = dir / planet_avox_filename(st);
 
 	std::ofstream ofs(file_path, std::ios::binary | std::ios::trunc);
 	if (!ofs.is_open()) return 0;
@@ -557,7 +686,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 	auto it = g_planets.find(planet_id);
 	if (it == g_planets.end()) return 0;
 
-	std::filesystem::path file_path = std::filesystem::path(directory_utf8) / ("planet_" + std::to_string(it->second.desc.seed) + ".avox");
+	std::filesystem::path file_path = std::filesystem::path(directory_utf8) / planet_avox_filename(it->second);
 	std::ifstream ifs(file_path, std::ios::binary);
 	if (!ifs.is_open()) return 0;
 

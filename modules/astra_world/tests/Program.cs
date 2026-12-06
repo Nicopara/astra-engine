@@ -27,4 +27,27 @@ Span<AstraWorldPcgPoint> ug = stackalloc AstraWorldPcgPoint[8];
 int nug = AstraWorldSystem.GenerateUndergroundPoints(1, 2, 128.0, 4f, 30f, 8, 99, ug);
 Assert(nug == 8 && ug[0].AbsY <= -4f && ug[0].AbsY >= -30f, $"Underground depth out of range: {ug[0].AbsY}");
 
-Console.WriteLine("PASS: AstraWorldTests (Discrete Floating-Origin Rebase, Deterministic PCG Scatter, Underground Anti-Xray Points)");
+// 3. Minecraft-style Seed Parser + NMS Hierarchy & Portal Code + PlanetDNA
+ulong numSeed = AstraWorldSystem.ParseSeed("133742");
+Assert(numSeed == 133742UL, $"Numeric seed mismatch: {numSeed}");
+ulong negSeed = AstraWorldSystem.ParseSeed("-42");
+Assert(negSeed == unchecked((ulong)(-42L)), $"Negative seed mismatch: {negSeed}");
+ulong txtA = AstraWorldSystem.ParseSeed("astra-world");
+ulong txtB = AstraWorldSystem.ParseSeed("astra-world");
+ulong txtC = AstraWorldSystem.ParseSeed("no-mans-sky");
+Assert(txtA == txtB && txtA != txtC, "Text seed hashing must be deterministic and distinct");
+
+var addr = new AstraWorldPlanetAddress { UniverseSeed = txtA, GalaxyId = 3, SysX = -12, SysY = 4, SysZ = 99, PlanetIndex = 2 };
+string portal = AstraWorldSystem.FormatPortalCode(addr);
+Assert(AstraWorldSystem.TryParsePortalCode(portal, txtA, out var parsed) &&
+       parsed.GalaxyId == 3 && parsed.SysX == -12 && parsed.SysY == 4 && parsed.SysZ == 99 && parsed.PlanetIndex == 2,
+       $"Portal code roundtrip failed: {portal}");
+
+var dna1 = AstraWorldSystem.GeneratePlanetDna(addr);
+var dna2 = AstraWorldSystem.GeneratePlanetDna(addr);
+var addrOther = addr; addrOther.PlanetIndex = 3;
+var dna3 = AstraWorldSystem.GeneratePlanetDna(addrOther);
+Assert(dna1.PlanetSeed == dna2.PlanetSeed && dna1.TerrainSeed == dna2.TerrainSeed, "PlanetDNA must be deterministic");
+Assert(dna1.PlanetSeed != dna3.PlanetSeed, "Adjacent planet index must produce distinct PlanetDNA");
+
+Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA)");

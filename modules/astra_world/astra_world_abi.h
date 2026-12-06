@@ -39,6 +39,40 @@ typedef struct AstraWorldPcgPoint {
 	uint32_t seed;
 } AstraWorldPcgPoint;
 
+typedef struct AstraWorldPlanetAddress {
+	uint64_t universe_seed;
+	uint32_t galaxy_id;
+	int32_t sys_x;
+	int32_t sys_y;
+	int32_t sys_z;
+	uint32_t planet_index;
+} AstraWorldPlanetAddress;
+
+typedef struct AstraWorldPlanetDna {
+	uint64_t planet_seed;
+	uint32_t terrain_seed;
+	uint32_t biome_seed;
+	uint32_t cave_seed;
+	uint32_t scatter_seed;
+	uint32_t poi_seed;
+	int32_t archetype; // 0=Temperate, 1=Desert, 2=Ice, 3=Volcanic, 4=Toxic, 5=AlienLush, 6=BarrenMoon, 7=Oceanic
+	double radius_m;
+	float terrain_amplitude_m;
+	float macro_frequency;
+	float cave_strength;
+	float overhang_strength;
+	float sea_level_offset_m;
+	float gravity_mps2;
+	float atmosphere_density;
+	float hazard_intensity;
+	float sky_r, sky_g, sky_b;
+	float fog_r, fog_g, fog_b;
+	float water_r, water_g, water_b;
+	float primary_r, primary_g, primary_b;
+	float secondary_r, secondary_g, secondary_b;
+	float deep_r, deep_g, deep_b;
+} AstraWorldPlanetDna;
+
 ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_abi_version(void);
 
 // Discrete sector floating-origin rebasing (exact integer multiples of sector_size_m)
@@ -78,6 +112,34 @@ ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_generate_underground_points
 		uint32_t world_seed,
 		AstraWorldPcgPoint *out_points,
 		int32_t max_points);
+
+// Minecraft-style text/numeric seed parser -> canonical 64-bit root seed
+ASTRA_WORLD_API uint64_t ASTRA_WORLD_CALL astra_world_parse_seed(const char *text_utf8);
+
+// SplitMix64 domain-separated seed derivation
+ASTRA_WORLD_API uint64_t ASTRA_WORLD_CALL astra_world_derive_seed(
+		uint64_t parent_seed,
+		uint64_t salt_a,
+		uint64_t salt_b,
+		uint64_t salt_c);
+
+// Canonical 64-bit planet seed from NMS-style PlanetAddress
+ASTRA_WORLD_API uint64_t ASTRA_WORLD_CALL astra_world_planet_address_hash(const AstraWorldPlanetAddress *addr);
+
+// NMS-style portal code formatting/parsing: "GGGG-XXXX-YYYY-ZZZZ-PP"
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_format_portal_code(
+		const AstraWorldPlanetAddress *addr,
+		char *out_buf,
+		int32_t max_len);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_parse_portal_code(
+		const char *code_utf8,
+		uint64_t universe_seed,
+		AstraWorldPlanetAddress *out_addr);
+
+// Deterministic NMS Planet DNA generator
+ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna(
+		const AstraWorldPlanetAddress *addr);
 
 #ifdef __cplusplus
 }

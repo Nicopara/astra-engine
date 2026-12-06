@@ -139,4 +139,126 @@ public static unsafe class AstraWorldSystem
     }
 
     private static float HashF01(uint h) => (h & 0x00FFFFFFU) / (float)0x01000000U;
+
+    private static ulong SplitMix64(ulong x)
+    {
+        x += 0x9e3779b97f4a7c15UL;
+        x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9UL;
+        x = (x ^ (x >> 27)) * 0x94d049bb133111ebUL;
+        return x ^ (x >> 31);
+    }
+
+    public static ulong ParseSeed(string? text)
+    {
+        if (AstraWorldAbi.HasSeedHierarchy)
+        {
+            byte[] utf8 = System.Text.Encoding.UTF8.GetBytes((text ?? string.Empty) + "\0");
+            fixed (byte* p = utf8)
+            {
+                return AstraWorldAbi.ParseSeedFn(p);
+            }
+        }
+        string s = (text ?? string.Empty).Trim();
+        if (s.Length == 0) return 0x9e3779b97f4a7c15UL;
+        if (long.TryParse(s, out long sv)) return (ulong)sv;
+        if (ulong.TryParse(s, out ulong uv)) return uv;
+        ulong h = 14695981039346656037UL;
+        foreach (byte b in System.Text.Encoding.UTF8.GetBytes(s))
+        {
+            h ^= b;
+            h *= 1099511628211UL;
+        }
+        return SplitMix64(h);
+    }
+
+    public static ulong DeriveSeed(ulong parentSeed, ulong saltA, ulong saltB = 0, ulong saltC = 0)
+    {
+        if (AstraWorldAbi.HasSeedHierarchy)
+            return AstraWorldAbi.DeriveSeedFn(parentSeed, saltA, saltB, saltC);
+        ulong s = SplitMix64(parentSeed ^ (saltA * 0x9e3779b97f4a7c15UL));
+        s = SplitMix64(s ^ (saltB * 0xbf58476d1ce4e5b9UL));
+        return SplitMix64(s ^ (saltC * 0x94d049bb133111ebUL));
+    }
+
+    public static ulong HashPlanetAddress(in AstraWorldPlanetAddress addr)
+    {
+        if (AstraWorldAbi.HasSeedHierarchy)
+        {
+            fixed (AstraWorldPlanetAddress* p = &addr)
+                return AstraWorldAbi.PlanetAddressHashFn(p);
+        }
+        ulong s = SplitMix64(addr.UniverseSeed ^ ((ulong)addr.GalaxyId * 0x517cc1b727220a95UL));
+        s = DeriveSeed(s, (uint)addr.SysX, (uint)addr.SysY, (uint)addr.SysZ);
+        return SplitMix64(s ^ ((ulong)addr.PlanetIndex * 0xd6e8feb86659fd93UL));
+    }
+
+    public static string FormatPortalCode(in AstraWorldPlanetAddress addr)
+    {
+        if (AstraWorldAbi.HasSeedHierarchy)
+        {
+            byte* buf = stackalloc byte[32];
+            fixed (AstraWorldPlanetAddress* p = &addr)
+            {
+                int n = AstraWorldAbi.FormatPortalCodeFn(p, buf, 32);
+                if (n > 0) return System.Text.Encoding.UTF8.GetString(buf, n);
+            }
+        }
+        ushort g = (ushort)(addr.GalaxyId & 0xFFFFU);
+        ushort x = (ushort)(short)Math.Clamp(addr.SysX, -32768, 32767);
+        ushort y = (ushort)(short)Math.Clamp(addr.SysY, -32768, 32767);
+        ushort z = (ushort)(short)Math.Clamp(addr.SysZ, -32768, 32767);
+        byte pl = (byte)(addr.PlanetIndex & 0xFFU);
+        return $"{g:X4}-{x:X4}-{y:X4}-{z:X4}-{pl:X2}";
+    }
+
+    public static bool TryParsePortalCode(string? code, ulong universeSeed, out AstraWorldPlanetAddress addr)
+    {
+        addr = default;
+        if (string.IsNullOrWhiteSpace(code)) return false;
+        if (AstraWorldAbi.HasSeedHierarchy)
+        {
+            byte[] utf8 = System.Text.Encoding.UTF8.GetBytes(code + "\0");
+            fixed (byte* p = utf8)
+            fixed (AstraWorldPlanetAddress* oa = &addr)
+            {
+                return AstraWorldAbi.ParsePortalCodeFn(p, universeSeed, oa) != 0;
+            }
+        }
+        string clean = code.Replace("-", "").Trim();
+        if (clean.Length != 18) return false;
+        if (!ushort.TryParse(clean[0..4], System.Globalization.NumberStyles.HexNumber, null, out ushort g) ||
+            !ushort.TryParse(clean[4..8], System.Globalization.NumberStyles.HexNumber, null, out ushort x) ||
+            !ushort.TryParse(clean[8..12], System.Globalization.NumberStyles.HexNumber, null, out ushort y) ||
+            !ushort.TryParse(clean[12..16], System.Globalization.NumberStyles.HexNumber, null, out ushort z) ||
+            !byte.TryParse(clean[16..18], System.Globalization.NumberStyles.HexNumber, null, out byte pl))
+            return false;
+        addr = new AstraWorldPlanetAddress { UniverseSeed = universeSeed, GalaxyId = g, SysX = (short)x, SysY = (short)y, SysZ = (short)z, PlanetIndex = pl };
+        return true;
+    }
+
+    public static AstraWorldPlanetDna GeneratePlanetDna(in AstraWorldPlanetAddress addr)
+    {
+        if (AstraWorldAbi.HasSeedHierarchy)
+        {
+            fixed (AstraWorldPlanetAddress* p = &addr)
+                return AstraWorldAbi.GeneratePlanetDnaFn(p);
+        }
+        ulong pseed = HashPlanetAddress(addr);
+        return new AstraWorldPlanetDna
+        {
+            PlanetSeed = pseed,
+            TerrainSeed = (uint)(DeriveSeed(pseed, 1) & 0xFFFFFFFFUL),
+            BiomeSeed = (uint)(DeriveSeed(pseed, 2) & 0xFFFFFFFFUL),
+            CaveSeed = (uint)(DeriveSeed(pseed, 3) & 0xFFFFFFFFUL),
+            ScatterSeed = (uint)(DeriveSeed(pseed, 4) & 0xFFFFFFFFUL),
+            PoiSeed = (uint)(DeriveSeed(pseed, 5) & 0xFFFFFFFFUL),
+            RadiusM = 3200.0,
+            TerrainAmplitudeM = 160f,
+            MacroFrequency = 0.0007f,
+            CaveStrength = 0.55f,
+            OverhangStrength = 0.35f,
+            GravityMps2 = 9.81f,
+            AtmosphereDensity = 1.0f,
+        };
+    }
 }

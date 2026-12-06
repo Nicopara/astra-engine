@@ -25,11 +25,29 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
         _planetId = AstraVoxelSystem.CreatePlanet(ref _desc);
     }
 
+    public AstraVoxelPlanet(AstraVoxelPlanetExDesc exDesc)
+    {
+        if (exDesc.Base.ChunkSpan < 4) exDesc.Base.ChunkSpan = 16;
+        if (exDesc.Base.BaseVoxelSizeM <= 0.05f) exDesc.Base.BaseVoxelSizeM = 1.0f;
+        if (exDesc.Base.RadiusM < 50.0) exDesc.Base.RadiusM = 6_371_000.0;
+        _desc = exDesc.Base;
+        _planetId = AstraVoxelSystem.CreatePlanetEx(ref exDesc);
+    }
+
     public void Update(AstraVoxelPlanetDesc desc)
     {
         _desc = desc;
         if (!_disposed) AstraVoxelSystem.UpdatePlanet(_planetId, ref _desc);
     }
+
+    public void Update(AstraVoxelPlanetExDesc exDesc)
+    {
+        _desc = exDesc.Base;
+        if (!_disposed) AstraVoxelSystem.UpdatePlanetEx(_planetId, ref exDesc);
+    }
+
+    public int SampleBiome(double wx, double wy, double wz, out float temperature, out float humidity, out float continentalness)
+        => AstraVoxelSystem.SampleBiome(_planetId, wx, wy, wz, out temperature, out humidity, out continentalness);
 
     public float EvaluateSdf(double wx, double wy, double wz, out int materialId)
         => AstraVoxelSystem.EvaluateSdf(_planetId, wx, wy, wz, out materialId);
@@ -91,6 +109,72 @@ public static unsafe class AstraVoxelSystem
             }
             ManagedPlanets[id] = new ManagedPlanet { Desc = desc };
             return id;
+        }
+    }
+
+    internal static long CreatePlanetEx(ref AstraVoxelPlanetExDesc desc)
+    {
+        lock (LockObj)
+        {
+            long id;
+            if (AstraVoxelAbi.HasBiomeDna)
+            {
+                fixed (AstraVoxelPlanetExDesc* p = &desc)
+                {
+                    id = AstraVoxelAbi.CreatePlanetExFn(p);
+                }
+            }
+            else if (AstraVoxelAbi.IsAvailable)
+            {
+                fixed (AstraVoxelPlanetDesc* p = &desc.Base)
+                {
+                    id = AstraVoxelAbi.CreatePlanetFn(p);
+                }
+            }
+            else
+            {
+                id = _nextManagedId++;
+            }
+            ManagedPlanets[id] = new ManagedPlanet { Desc = desc.Base };
+            return id;
+        }
+    }
+
+    internal static void UpdatePlanetEx(long id, ref AstraVoxelPlanetExDesc desc)
+    {
+        if (id <= 0) return;
+        lock (LockObj)
+        {
+            if (AstraVoxelAbi.HasBiomeDna)
+            {
+                fixed (AstraVoxelPlanetExDesc* p = &desc)
+                {
+                    AstraVoxelAbi.UpdatePlanetExFn(id, p);
+                }
+            }
+            else if (AstraVoxelAbi.IsAvailable)
+            {
+                fixed (AstraVoxelPlanetDesc* p = &desc.Base)
+                {
+                    AstraVoxelAbi.UpdatePlanetFn(id, p);
+                }
+            }
+            if (ManagedPlanets.TryGetValue(id, out var mp))
+                mp.Desc = desc.Base;
+        }
+    }
+
+    internal static int SampleBiome(long id, double wx, double wy, double wz, out float temp, out float humidity, out float continentalness)
+    {
+        temp = 0.5f;
+        humidity = 0.5f;
+        continentalness = 0.5f;
+        if (id <= 0 || !AstraVoxelAbi.HasBiomeDna) return 0;
+        fixed (float* pt = &temp)
+        fixed (float* ph = &humidity)
+        fixed (float* pc = &continentalness)
+        {
+            return AstraVoxelAbi.SampleBiomeFn(id, wx, wy, wz, pt, ph, pc);
         }
     }
 

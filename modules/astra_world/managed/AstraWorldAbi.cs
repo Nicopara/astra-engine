@@ -34,15 +34,60 @@ public struct AstraWorldPcgPoint
     public uint Seed;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraWorldPlanetAddress
+{
+    public ulong UniverseSeed;
+    public uint GalaxyId;
+    public int SysX;
+    public int SysY;
+    public int SysZ;
+    public uint PlanetIndex;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraWorldPlanetDna
+{
+    public ulong PlanetSeed;
+    public uint TerrainSeed;
+    public uint BiomeSeed;
+    public uint CaveSeed;
+    public uint ScatterSeed;
+    public uint PoiSeed;
+    public int Archetype;
+    public double RadiusM;
+    public float TerrainAmplitudeM;
+    public float MacroFrequency;
+    public float CaveStrength;
+    public float OverhangStrength;
+    public float SeaLevelOffsetM;
+    public float GravityMps2;
+    public float AtmosphereDensity;
+    public float HazardIntensity;
+    public float SkyR, SkyG, SkyB;
+    public float FogR, FogG, FogB;
+    public float WaterR, WaterG, WaterB;
+    public float PrimaryR, PrimaryG, PrimaryB;
+    public float SecondaryR, SecondaryG, SecondaryB;
+    public float DeepR, DeepG, DeepB;
+}
+
 public static unsafe class AstraWorldAbi
 {
     public static bool IsAvailable { get; }
+    public static bool HasSeedHierarchy { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldSectorCoord, float, float, float, double, int, AstraWorldRebaseResult> CheckRebaseFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldSectorCoord, double, double, double, double, float*, float*, float*, void> AbsToLocalFn;
     public static readonly delegate* unmanaged[Cdecl]<long, long, double, int, float, uint, AstraWorldPcgPoint*, int, int> ScatterSectorFn;
     public static readonly delegate* unmanaged[Cdecl]<long, long, double, float, float, int, uint, AstraWorldPcgPoint*, int, int> GenerateUndergroundFn;
+    public static readonly delegate* unmanaged[Cdecl]<byte*, ulong> ParseSeedFn;
+    public static readonly delegate* unmanaged[Cdecl]<ulong, ulong, ulong, ulong, ulong> DeriveSeedFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, ulong> PlanetAddressHashFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, byte*, int, int> FormatPortalCodeFn;
+    public static readonly delegate* unmanaged[Cdecl]<byte*, ulong, AstraWorldPlanetAddress*, int> ParsePortalCodeFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetDna> GeneratePlanetDnaFn;
 
     static AstraWorldAbi()
     {
@@ -57,7 +102,7 @@ public static unsafe class AstraWorldAbi
             return;
 
         var verFn = (delegate* unmanaged[Cdecl]<int>)verAddr;
-        if (verFn() != 1) return;
+        if (verFn() < 1) return;
 
         if (!NativeLibrary.TryGetExport(lib, "astra_world_check_rebase", out nint rebFn) ||
             !NativeLibrary.TryGetExport(lib, "astra_world_abs_to_local", out nint absFn) ||
@@ -73,5 +118,21 @@ public static unsafe class AstraWorldAbi
         ScatterSectorFn = (delegate* unmanaged[Cdecl]<long, long, double, int, float, uint, AstraWorldPcgPoint*, int, int>)scatFn;
         GenerateUndergroundFn = (delegate* unmanaged[Cdecl]<long, long, double, float, float, int, uint, AstraWorldPcgPoint*, int, int>)ugFn;
         IsAvailable = true;
+
+        if (NativeLibrary.TryGetExport(lib, "astra_world_parse_seed", out nint parseFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_world_derive_seed", out nint deriveFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_world_planet_address_hash", out nint hashFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_world_format_portal_code", out nint fmtFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_world_parse_portal_code", out nint parsePortalFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_world_generate_planet_dna", out nint dnaFn))
+        {
+            ParseSeedFn = (delegate* unmanaged[Cdecl]<byte*, ulong>)parseFn;
+            DeriveSeedFn = (delegate* unmanaged[Cdecl]<ulong, ulong, ulong, ulong, ulong>)deriveFn;
+            PlanetAddressHashFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, ulong>)hashFn;
+            FormatPortalCodeFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, byte*, int, int>)fmtFn;
+            ParsePortalCodeFn = (delegate* unmanaged[Cdecl]<byte*, ulong, AstraWorldPlanetAddress*, int>)parsePortalFn;
+            GeneratePlanetDnaFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetDna>)dnaFn;
+            HasSeedHierarchy = true;
+        }
     }
 }
