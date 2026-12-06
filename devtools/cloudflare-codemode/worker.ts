@@ -503,6 +503,44 @@ export default {
               },
             },
           },
+          {
+            name: "abp",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "abp_get_telemetry");
+              },
+              getGraph: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "abp_get_graph");
+              },
+              createGraph: async (name: unknown, blank?: unknown) => {
+                guard();
+                if (typeof name !== "string" || name.length === 0) throw new Error("name must be a non-empty string.");
+                return callAstraTool(endpoint, token, "abp_create_graph", { name, blank: Boolean(blank) });
+              },
+              addNode: async (id: unknown, kind: unknown, title?: unknown, x?: unknown, y?: unknown) => {
+                guard();
+                if (typeof id !== "string" || typeof kind !== "string") throw new Error("id and kind must be strings.");
+                return callAstraTool(endpoint, token, "abp_add_node", { id, kind, title, x, y });
+              },
+              connectPins: async (fromNodeId: unknown, toNodeId: unknown, fromPort = 0, toPort = 0) => {
+                guard();
+                if (typeof fromNodeId !== "string" || typeof toNodeId !== "string") throw new Error("fromNodeId and toNodeId must be strings.");
+                return callAstraTool(endpoint, token, "abp_connect_pins", { fromNodeId, fromPort, toNodeId, toPort });
+              },
+              setParam: async (name: unknown, value: unknown) => {
+                guard();
+                if (typeof name !== "string" || typeof value !== "number") throw new Error("name must be string and value must be number.");
+                return callAstraTool(endpoint, token, "abp_set_param", { name, value });
+              },
+              triggerMontage: async (slotName: unknown, durationSec = 0.6) => {
+                guard();
+                if (typeof slotName !== "string") throw new Error("slotName must be a string.");
+                return callAstraTool(endpoint, token, "abp_trigger_montage_slot", { slotName, durationSec });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));

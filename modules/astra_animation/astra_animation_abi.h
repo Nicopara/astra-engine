@@ -147,3 +147,35 @@ ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_two_bone_ik(
 ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_kinematics(
         const AstraTraversalKinematicsInput *input,
         AstraTraversalKinematicsOutput *output);
+
+// ============================================================================
+// Version 4: Animation Blueprint (ABP) Pose Blending & BlendSpace Evaluators
+// ============================================================================
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_blend_poses(
+        const AstraAnimationVector3 *pos_a,
+        const AstraAnimationQuaternion *rot_a,
+        const AstraAnimationVector3 *pos_b,
+        const AstraAnimationQuaternion *rot_b,
+        float alpha,
+        int32_t bone_count,
+        AstraAnimationVector3 *out_pos,
+        AstraAnimationQuaternion *out_rot);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_layered_blend_per_bone(
+        const AstraAnimationVector3 *base_pos,
+        const AstraAnimationQuaternion *base_rot,
+        const AstraAnimationVector3 *overlay_pos,
+        const AstraAnimationQuaternion *overlay_rot,
+        const float *bone_weights,
+        int32_t bone_count,
+        AstraAnimationVector3 *out_pos,
+        AstraAnimationQuaternion *out_rot);
+
+ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_eval_blendspace_2d(
+        const float *sample_x,
+        const float *sample_y,
+        int32_t sample_count,
+        float target_x,
+        float target_y,
+        float *out_weights);

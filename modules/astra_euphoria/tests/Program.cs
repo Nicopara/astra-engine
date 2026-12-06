@@ -145,6 +145,29 @@ static class Program
             return pub == 4 && boneCount == 4 && kin.EuphoriaStiffnessScale < 0.7f && end.Z > 0.35f && mid.Z > 0f;
         });
 
+        Check("AbpGraphAndMcpRoundTrip", () =>
+        {
+            var bp = AstraAnimBlueprint.CreateDefaultTemplate("TestABP");
+            string json = bp.ToJson();
+            var bp2 = AstraAnimBlueprint.FromJson(json);
+            var rt = new AstraAbpRuntimeInstance(bp2);
+            rt.SetParam("speed", 4.5);
+            rt.SetParam("isGrounded", 1.0);
+            rt.Step(0.016f);
+
+            Span<float> sx = stackalloc float[3] { 0f, 3f, 6f };
+            Span<float> sy = stackalloc float[3] { 0f, 0f, 0f };
+            Span<float> w = stackalloc float[3];
+            AstraAnimGraphEvaluator.EvalBlendSpace2D(sx, sy, 3f, 0f, w);
+
+            var reg = new AstraMcpToolRegistry();
+            AstraAbpMcp.Register(reg);
+            bool hasAbp = reg.TryGetOperation("abp_get_telemetry", out var telTool);
+            string tel = telTool!.Handler(new JsonObject()).ToJsonString();
+
+            return rt.ActiveStates["sm_main"] == "st_move" && w[1] > 0.99f && hasAbp && tel.Contains("blueprintName");
+        });
+
         Console.WriteLine($"ASTRA_EUPHORIA_TEST passed={passed} failed={failed}");
         return failed == 0 ? 0 : 1;
     }

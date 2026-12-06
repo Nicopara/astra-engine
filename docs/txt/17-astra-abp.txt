@@ -1,0 +1,22 @@
+ASTRA ANIMATION BLUEPRINT (ABP) SUITE (astra_animation + ArchNodeGraph)
+===========================================================================
+
+1. PURPOSE & ARCHITECTURE
+-------------------------
+UE5-style Animation Blueprint (ABP) system built for live AI/MCP authoring and open-world performance:
+- JSON-first `.abp.json` graphs + `AstraAnimBlueprintAsset` (`.tres`) wrapper.
+- Native C++ pose-blending & 2D BlendSpace evaluation (`astra_animation_abp.cpp`).
+- Shared Galaxy PS3 `ArchNodeGraph` editor dock (`addons/AstraAnimBlueprintStudio/`).
+
+2. NODE PALETTE
+---------------
+- Sampling: `ClipPlayer`, `BlendSpace1D`, `BlendSpace2D`, `SequenceEvaluator`.
+- Flow & Blending: `StateMachine`, `BlendByBool`, `LayeredBlendPerBone`, `SaveCachedPose`, `UseCachedPose`, `MontageSlot`.
+- Procedural & Physics: `TwoBoneIK`, `PoseWarping3D`, `SpringBoneChain`, `TwistBone`, `EuphoriaActiveRagdoll`, `TraversalKinematics`, `OutputPose`.
+
+3. MCP 2.0 & CLOUDFLARE CODE MODE (`abp.*`)
+-------------------------------------------
+- Graph CRUD: `abp_create_graph`, `abp_load_graph`, `abp_save_graph`, `abp_get_graph`.
+- Node/Pin Editing: `abp_add_node`, `abp_remove_node`, `abp_set_node_prop`, `abp_connect_pins`.
+- StateMachine & BlendSpace: `abp_add_state`, `abp_add_transition`, `abp_set_blendspace_point`.
+- Live Runtime: `abp_set_param`, `abp_trigger_montage_slot`, `abp_get_telemetry`.
