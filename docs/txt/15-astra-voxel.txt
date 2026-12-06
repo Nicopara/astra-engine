@@ -10,21 +10,28 @@ SUMMARY: Native C++ & C# deformable 3D voxel planet engine with Surface Nets & D
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| Native C ABI (`v2`) | `modules/astra_voxel/astra_voxel_abi.{h,cpp}` | Planet registry (`create_planet` / `create_planet_ex`), 3D SDF evaluation (`evaluate_sdf`), geological CSG edits (`apply_edit`), Surface Nets / Dual Contouring QEF meshing (`mesh_chunk`), `.avox` persistence (`save_region` / `load_region`), `sample_biome`, and `scatter_chunk_grass` |
-| C# SDK (`net10.0`) | `modules/astra_voxel/managed/Astra.Voxel.csproj` | `AstraVoxelAbi`, `AstraVoxelPlanet` (`IDisposable`), and `AstraVoxelSystem` with managed fallbacks for SDF, edits, `.avox` I/O, and grass scatter |
+| Native C ABI (`v2`) | `modules/astra_voxel/astra_voxel_abi.{h,cpp}` | Planet registry (`create_planet` / `create_planet_ex`), 3D SDF evaluation (`evaluate_sdf`), geological CSG edits (`apply_edit`), Surface Nets / Dual Contouring QEF meshing (`mesh_chunk`), water chunk storage & clipped meshing (`set_water_chunk` / `get_water_chunk` / `mesh_water_chunk`), `.avox` + `.awtr` persistence (`save_region` / `load_region`), `sample_biome`, and `scatter_chunk_grass` |
+| C# SDK (`net10.0`) | `modules/astra_voxel/managed/Astra.Voxel.csproj` | `AstraVoxelAbi`, `AstraVoxelPlanet` (`IDisposable`), and `AstraVoxelSystem` with managed fallbacks for SDF, edits, water chunks, `.avox`/`.awtr` I/O, and grass scatter |
 | MCP 2.0 & CodeMode | `modules/astra_voxel/managed/AstraVoxelMcp.cs` | `[ModuleInitializer]` auto-registration of `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`, and CodeMode snippet `voxel_biome_grass_probe` |
 
 --- Meshing, Brushes & Biomes ---
 
-- **Mesher Modes (`AstraVoxelMesherMode`):**
-  * `SurfaceNets` (`0`): Smooth organic terrain surfaces with cavity AO and vertex attributes (`nx/ny/nz`, `r = dom_mat * 0.25`, `g = up_dot`, `b = cavity AO`).
-  * `DualContouringQef` (`1`): Sharp-feature preservation via Quadric Error Function (QEF) solving.
-- **Deformable Brushes (`AstraVoxelEditKind` & `AstraVoxelBrushProfile`):**
-  * `CarveSphere` / `AddSphere` with `Smooth` (`0`), `VoronoiFracture` (`1`), `CraterEjectaRim` (`2`), and `GeologicalFull` (`3`).
-  * `astra_voxel_apply_edit` returns the exact list of touched `AstraVoxelChunkKey` coordinates for incremental remeshing.
-- **Planet Archetypes & Biome DNA (`AstraVoxelPlanetExDesc`):**
-  * Supports archetype presets (`0` Temperate, `1` Desert, `2` Ice, `3` Volcanic, `4` Toxic, `6` BarrenMoon), `astra_voxel_sample_biome` (temperature, humidity, continentalness), and `astra_voxel_scatter_chunk_grass` (`AstraVoxelGrassInstance`).
-- **Sparse `.avox` Persistence:** Untouched planets produce zero-byte/empty saves; only edited chunks are serialized via `SaveRegion` / `LoadRegion`.
+- **Mesher Modes (`AstraVoxelMesherMode`):** `SurfaceNets` (`0`) for smooth organic terrain surfaces with cavity AO and vertex attributes (`nx/ny/nz`, `r = dom_mat * 0.25`, `g = up_dot`, `b = cavity AO`), and `DualContouringQef` (`1`) for sharp-feature preservation via Quadric Error Function (QEF) solving.
+- **Deformable Brushes (`AstraVoxelEditKind` & `AstraVoxelBrushProfile`):** `CarveSphere` / `AddSphere` with `Smooth` (`0`), `VoronoiFracture` (`1`), `CraterEjectaRim` (`2`), and `GeologicalFull` (`3`); `astra_voxel_apply_edit` returns the exact list of touched `AstraVoxelChunkKey` coordinates for incremental remeshing.
+- **Planet Archetypes & Biome DNA (`AstraVoxelPlanetExDesc`):** Archetype presets (`0` Temperate, `1` Desert, `2` Ice, `3` Volcanic, `4` Toxic, `6` BarrenMoon), `astra_voxel_sample_biome` (temperature, humidity, continentalness), and `astra_voxel_scatter_chunk_grass` (`AstraVoxelGrassInstance`).
+- **Sparse `.avox` & `.awtr` Persistence:** Untouched terrain/dry basins produce zero bytes on disk; edited terrain writes `.avox` and non-empty water chunks write `planet_*.awtr` atomically in `SaveRegion` / `LoadRegion`.
+
+--- Chunked Water Chunks & 3-Tier Ocean/Lake Simulation ---
+
+To fill player-carved craters, trenches, and caves on a planetary scale while keeping PhysX 5 compute bounded:
+
+1. **Tier 1 — Persistent Voxel Water & Meshing (`astra_voxel_mesh_water_chunk`):**
+   - `AstraVoxelWaterCell` stores chunk-relative `surface_offset_m` (relative to `radius_m`), `depth_m`, `flow_speed`, and `flags` (`ocean_connected | settled`).
+   - `astra_voxel_mesh_water_chunk` builds smooth planetary curved water quads clipped against terrain SDF with half-open `[0, chunk_m)` vertical chunk ownership and vertex channels (`r = depth`, `g = flow_speed`, `b = shore_foam`, `a = edge_fade`), paired with `LodSqliteCache` (`water_chunks` table).
+2. **Tier 2 — Sparse Pipe-Model Hydro-Solver (`VoxelWaterSimulationManager`):**
+   - Simulates `16×16` vertical-interval columns (`FloorOffsetM`, `CeilingOffsetM`, `DepthM`) only inside active/dirty chunks with radial `float64` equilibrium leveling, cave isolation until ceiling breach, sea-level infinite reservoir flooding, coarse stepping beyond `256 m`, and automatic sleep once settled (`0 ms` idle cost).
+3. **Tier 3 — Local PhysX 5 Promotion Bubble (`VoxelPhysxWaterPromoter`):**
+   - Pushes Tier-2 bathymetry in place via `PhysXWaterSurface3D.SetCellDepthGrid` & `ShiftWindow` (`water_shift.glsl`), and spawns MPM-colliding `PhysXParticleFluid3D` bursts (`SetVoxelSdfCollider` + `EmitParticles`) at high-flux waterfall lips and breached dams.
 
 --- Quickstart (C# SDK) ---
 
@@ -33,14 +40,17 @@ using Astra.Voxel;
 
 using var planet = new AstraVoxelPlanet(new AstraVoxelPlanetDesc
 {
-    RadiusM = 1200.0,
-    VoxelSizeM = 1.0f,
+    RadiusM = 6_371_000.0,
+    BaseVoxelSizeM = 1.0f,
+    ChunkSpan = 16,
 });
-planet.ApplyEdit(new AstraVoxelEditOp { Kind = AstraVoxelEditKind.CarveSphere, Radius = 12f });
+planet.ApplyEdit(new AstraVoxelEditOp { Kind = (int)AstraVoxelEditKind.CarveSphere, RadiusM = 12f }, default);
+planet.SetWaterChunk(0, -1, 0, waterCells);
 ```
 
 --- Verification ---
 
 ```powershell
 dotnet run --project modules\astra_voxel\tests\AstraVoxelTests.csproj -c Release
+.\bin\godot.windows.editor.x86_64.mono.console.exe --test --tc="*Astra.VoxelWater*"
 ```

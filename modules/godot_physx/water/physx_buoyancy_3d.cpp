@@ -43,6 +43,8 @@
 void PhysXBuoyancy3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_water_surface_path", "path"), &PhysXBuoyancy3D::set_water_surface_path);
 	ClassDB::bind_method(D_METHOD("get_water_surface_path"), &PhysXBuoyancy3D::get_water_surface_path);
+	ClassDB::bind_method(D_METHOD("set_custom_height_sampler", "callable"), &PhysXBuoyancy3D::set_custom_height_sampler);
+	ClassDB::bind_method(D_METHOD("get_custom_height_sampler"), &PhysXBuoyancy3D::get_custom_height_sampler);
 	ClassDB::bind_method(D_METHOD("set_sample_points", "points"), &PhysXBuoyancy3D::set_sample_points);
 	ClassDB::bind_method(D_METHOD("get_sample_points"), &PhysXBuoyancy3D::get_sample_points);
 	ClassDB::bind_method(D_METHOD("set_hull_area", "area"), &PhysXBuoyancy3D::set_hull_area);
@@ -94,6 +96,15 @@ PhysXWaterSurface3D *PhysXBuoyancy3D::get_water_surface() const {
 
 float PhysXBuoyancy3D::get_water_height(const Vector3 &p_world_pos) const {
 	PhysXWaterSurface3D *water = get_water_surface();
+	if (water != nullptr && water->is_wet(p_world_pos)) {
+		return water->sample_height_excluding_wake(p_world_pos, wake_id);
+	}
+	if (custom_height_sampler.is_valid()) {
+		Variant res = custom_height_sampler.call(p_world_pos);
+		if (res.get_type() == Variant::FLOAT || res.get_type() == Variant::INT) {
+			return (float)res;
+		}
+	}
 	return water != nullptr ? water->sample_height_excluding_wake(p_world_pos, wake_id) : -Math::INF;
 }
 
@@ -168,7 +179,7 @@ void PhysXBuoyancy3D::_physics_step() {
 	_find_wake();
 	RigidBody3D *body = get_body();
 	PhysXWaterSurface3D *water = get_water_surface();
-	if (body == nullptr || water == nullptr || points.is_empty()) {
+	if (body == nullptr || (water == nullptr && !custom_height_sampler.is_valid()) || points.is_empty()) {
 		submerged_fraction = 0.0f;
 		return;
 	}
@@ -181,7 +192,7 @@ void PhysXBuoyancy3D::_physics_step() {
 	float used = 0.0f;
 	for (int i = 0; i < points.size(); i++) {
 		const Vector3 wp = xf.xform(points[i]);
-		const float depth = water->sample_height_excluding_wake(wp, wake_id) - wp.y;
+		const float depth = get_water_height(wp) - wp.y;
 		point_depths.set(i, depth);
 		if (!(depth > 0.0f)) {
 			continue;
@@ -201,11 +212,12 @@ void PhysXBuoyancy3D::_physics_step() {
 		body->apply_torque(-ang * (angular_drag * submerged_fraction));
 	}
 
-	if (disturb_water) {
+	if (disturb_water && water != nullptr) {
 		// Only near the surface, harder the faster it moves -- a still
 		// floater only dimples the water.
-		const float above = xf.origin.y - water->sample_height_excluding_wake(xf.origin, wake_id);
-		const float proximity = CLAMP(1.0f - above / radius, 0.0f, 1.0f);
+		const float h_surface = get_water_height(xf.origin);
+		const float above = xf.origin.y - h_surface;
+		const float proximity = (h_surface > -1e8f) ? CLAMP(1.0f - above / radius, 0.0f, 1.0f) : 0.0f;
 		if (proximity > 0.0f) {
 			const float speed_frac = lin.length() / ripple_reference_speed;
 			const float strength = CLAMP(ripple_rest_strength + (1.0f - ripple_rest_strength) * speed_frac, ripple_rest_strength, 1.0f) * proximity;
@@ -285,7 +297,7 @@ PackedStringArray PhysXBuoyancy3D::get_configuration_warnings() const {
 	if (Object::cast_to<RigidBody3D>(get_parent()) == nullptr) {
 		warnings.push_back(RTR("PhysXBuoyancy3D only floats a RigidBody3D: make it a child of one."));
 	}
-	if (water_surface_path.is_empty()) {
+	if (water_surface_path.is_empty() && !custom_height_sampler.is_valid()) {
 		warnings.push_back(RTR("Set water_surface_path to the PhysXWaterSurface3D to float on."));
 	}
 	return warnings;

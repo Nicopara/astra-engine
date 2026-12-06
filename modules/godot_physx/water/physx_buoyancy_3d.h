@@ -60,6 +60,7 @@ class PhysXBuoyancy3D : public Node3D {
 	// Resolved at runtime.
 	ObjectID water_id;
 	ObjectID wake_id; // a sibling PhysXWaterWake3D: its own dip doesn't count
+	Callable custom_height_sampler;
 	PackedVector3Array points; // in use (explicit or generated)
 	float area = 1.0f;
 	float height = 0.5f;
@@ -81,6 +82,8 @@ public:
 
 	void set_water_surface_path(const NodePath &p_path);
 	NodePath get_water_surface_path() const { return water_surface_path; }
+	void set_custom_height_sampler(const Callable &p_callable) { custom_height_sampler = p_callable; update_configuration_warnings(); }
+	Callable get_custom_height_sampler() const { return custom_height_sampler; }
 	void set_sample_points(const PackedVector3Array &p_points);
 	PackedVector3Array get_sample_points() const { return sample_points; }
 	void set_hull_area(float p_area);

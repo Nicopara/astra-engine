@@ -161,6 +161,9 @@ void PhysXParticleFluid3D::_mpm_configure(bool p_prefill) {
 	_mpm_surface_params(s.surface_iso, s.surface_kernel, s.surface_boost);
 
 	mpm->configure(s, get_global_transform(), p_prefill);
+	if (_has_voxel_sdf) {
+		mpm->set_custom_sdf_field(_voxel_sdf_xform, _voxel_sdf_half_extents, _voxel_sdf_grid_size, _voxel_sdf_values);
+	}
 	// The GPU build runs on the render thread; is_available() only flips true a
 	// frame or two later. Capacity is known synchronously, so treat "configure
 	// requested" as configured and let the per-step is_available() guards handle
@@ -478,6 +481,11 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 			cols.push_back(cands[i].c);
 			col_src.push_back(ColliderSource{ nullptr, cands[i].emitter, cands[i].index });
 		}
+	}
+
+	if (mpm->has_custom_sdf_field() && (int)cols.size() < COLLIDER_BUDGET) {
+		cols.push_back(mpm->get_custom_sdf_collider());
+		col_src.push_back(ColliderSource{ nullptr, nullptr, -1 });
 	}
 
 	// The isosurface march + triple GPU->CPU readback + ArrayMesh rebuild is by
@@ -1040,6 +1048,70 @@ void PhysXParticleFluid3D::clear() {
 		RenderingServer::get_singleton()->multimesh_set_visible_instances(foam_multimesh, 0);
 	}
 	spawned = false;
+}
+
+void PhysXParticleFluid3D::emit_particles(const PackedVector3Array &p_positions, const Vector3 &p_velocity) {
+	if (p_positions.is_empty()) {
+		return;
+	}
+	_make_fluid();
+	if (_mpm_path()) {
+		if (mpm == nullptr || !mpm->has_device()) {
+			return;
+		}
+		if (!_mpm_configured) {
+			_mpm_configure(false);
+		}
+		if (!mpm->is_available()) {
+			return;
+		}
+		LocalVector<MPMFluidSolver::EmittedParticle> batch;
+		batch.resize(p_positions.size());
+		for (int i = 0; i < p_positions.size(); i++) {
+			batch[i] = { p_positions[i], p_velocity };
+		}
+		mpm->emit(batch);
+		spawned = true;
+		return;
+	}
+	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
+	if (!server || fluid.is_null()) {
+		return;
+	}
+	Vector<Vector3> pts;
+	pts.resize(p_positions.size());
+	for (int i = 0; i < p_positions.size(); i++) {
+		pts.write[i] = p_positions[i];
+	}
+	server->particle_fluid_emit(fluid, pts, p_velocity);
+	spawned = true;
+}
+
+void PhysXParticleFluid3D::set_voxel_sdf_collider(const Transform3D &p_box_xform, const Vector3 &p_half_extents, const Vector3i &p_grid_size, const PackedFloat32Array &p_sdf_values) {
+	_has_voxel_sdf = true;
+	_voxel_sdf_xform = p_box_xform;
+	_voxel_sdf_half_extents = p_half_extents;
+	_voxel_sdf_grid_size = p_grid_size;
+	_voxel_sdf_values = p_sdf_values;
+	if (mpm != nullptr) {
+		mpm->set_custom_sdf_field(p_box_xform, p_half_extents, p_grid_size, p_sdf_values);
+	}
+}
+
+void PhysXParticleFluid3D::clear_voxel_sdf_collider() {
+	_has_voxel_sdf = false;
+	_voxel_sdf_values.clear();
+	if (mpm != nullptr) {
+		mpm->clear_custom_sdf_field();
+	}
+}
+
+float PhysXParticleFluid3D::get_particle_volume() const {
+	if (mpm != nullptr && mpm->get_cell_size() > 0.0f) {
+		return mpm->get_particle_volume();
+	}
+	const float r = MAX(particle_size * 0.5f, 0.001f);
+	return r * r * r;
 }
 
 int PhysXParticleFluid3D::get_live_particle_count() const {
@@ -2077,6 +2149,10 @@ PackedStringArray PhysXParticleFluid3D::get_configuration_warnings() const {
 void PhysXParticleFluid3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("spawn"), &PhysXParticleFluid3D::spawn);
 	ClassDB::bind_method(D_METHOD("clear"), &PhysXParticleFluid3D::clear);
+	ClassDB::bind_method(D_METHOD("emit_particles", "positions", "velocity"), &PhysXParticleFluid3D::emit_particles);
+	ClassDB::bind_method(D_METHOD("set_voxel_sdf_collider", "box_xform", "half_extents", "grid_size", "sdf_values"), &PhysXParticleFluid3D::set_voxel_sdf_collider);
+	ClassDB::bind_method(D_METHOD("clear_voxel_sdf_collider"), &PhysXParticleFluid3D::clear_voxel_sdf_collider);
+	ClassDB::bind_method(D_METHOD("get_particle_volume"), &PhysXParticleFluid3D::get_particle_volume);
 	ClassDB::bind_method(D_METHOD("get_live_particle_count"), &PhysXParticleFluid3D::get_live_particle_count);
 	ClassDB::bind_method(D_METHOD("get_mpm_step_msec"), &PhysXParticleFluid3D::get_mpm_step_msec);
 	ClassDB::bind_method(D_METHOD("get_particle_positions"), &PhysXParticleFluid3D::get_particle_positions);

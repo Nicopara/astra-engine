@@ -135,7 +135,18 @@ struct PlanetState {
 	AstraVoxelPlanetExDesc ex{};
 	std::vector<AstraVoxelEditOp> edits;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_edit_indices;
+	std::unordered_map<AstraVoxelChunkKey, std::vector<AstraVoxelWaterCell>, ChunkKeyHash, ChunkKeyEq> water_chunks;
 };
+
+static std::string planet_awtr_filename(const PlanetState &st) {
+	if (st.has_ex) {
+		return "planet_" + std::to_string(st.ex.universe_seed)
+			+ "_g" + std::to_string(st.ex.galaxy_id)
+			+ "_s" + std::to_string(st.ex.sys_x) + "_" + std::to_string(st.ex.sys_y) + "_" + std::to_string(st.ex.sys_z)
+			+ "_p" + std::to_string(st.ex.planet_index) + ".awtr";
+	}
+	return "planet_" + std::to_string(st.desc.seed) + ".awtr";
+}
 
 static std::string planet_avox_filename(const PlanetState &st) {
 	if (st.has_ex) {
@@ -647,6 +658,242 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_chunk(
 	return 1;
 }
 
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_set_water_chunk(
+		int64_t planet_id,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		const AstraVoxelWaterCell *cells,
+		int32_t cell_count) {
+	if (planet_id <= 0) return 0;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+
+	PlanetState &st = it->second;
+	AstraVoxelChunkKey key{ 0, cx, cy, cz };
+	if (!cells || cell_count <= 0) {
+		st.water_chunks.erase(key);
+		return 1;
+	}
+
+	bool any_wet = false;
+	for (int32_t i = 0; i < cell_count; ++i) {
+		if (cells[i].depth_m > 0.0005f) {
+			any_wet = true;
+			break;
+		}
+	}
+	if (!any_wet) {
+		st.water_chunks.erase(key);
+		return 1;
+	}
+
+	std::vector<AstraVoxelWaterCell> &dst = st.water_chunks[key];
+	dst.assign(cells, cells + cell_count);
+	return cell_count;
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_water_chunk(
+		int64_t planet_id,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		AstraVoxelWaterCell *out_cells,
+		int32_t max_cells) {
+	if (planet_id <= 0) return -1;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return -1;
+
+	AstraVoxelChunkKey key{ 0, cx, cy, cz };
+	auto wit = it->second.water_chunks.find(key);
+	if (wit == it->second.water_chunks.end()) return 0;
+
+	int32_t count = (int32_t)wit->second.size();
+	if (out_cells && max_cells > 0) {
+		int32_t copy_n = std::min(count, max_cells);
+		std::memcpy(out_cells, wit->second.data(), (size_t)copy_n * sizeof(AstraVoxelWaterCell));
+	}
+	return count;
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_water_chunk_count(int64_t planet_id) {
+	if (planet_id <= 0) return 0;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+	return (int32_t)it->second.water_chunks.size();
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_water_chunk(
+		int64_t planet_id,
+		int32_t lod,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		AstraVoxelVertex *out_verts,
+		int32_t max_verts,
+		int32_t *out_indices,
+		int32_t max_indices,
+		int32_t *out_vert_count,
+		int32_t *out_index_count) {
+	if (out_vert_count) *out_vert_count = 0;
+	if (out_index_count) *out_index_count = 0;
+	if (!out_verts || !out_indices || max_verts <= 0 || max_indices <= 0 || planet_id <= 0) return 0;
+
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+	const PlanetState &st = it->second;
+
+	int base_span = std::clamp(st.desc.chunk_span, 4, 24);
+	int scale = 1 << std::clamp(lod, 0, 6);
+	float vox = st.desc.base_voxel_size_m * (float)scale;
+	double chunk_m = (double)base_span * (double)vox;
+	double origin_x = (double)cx * chunk_m;
+	double origin_y = (double)cy * chunk_m;
+	double origin_z = (double)cz * chunk_m;
+
+	// Helper sampling LOD0 water column cells across overlapping chunks.
+	auto sample_water_cell = [&](int64_t gx, int64_t gz, int64_t target_cy, AstraVoxelWaterCell &out_cell) -> bool {
+		int64_t wcx = (gx >= 0) ? (gx / base_span) : ((gx - base_span + 1) / base_span);
+		int64_t wcz = (gz >= 0) ? (gz / base_span) : ((gz - base_span + 1) / base_span);
+		int lx = (int)(gx - wcx * base_span);
+		int lz = (int)(gz - wcz * base_span);
+		for (int64_t dy = -1; dy <= 1; ++dy) {
+			AstraVoxelChunkKey key{ 0, wcx, target_cy + dy, wcz };
+			auto wit = st.water_chunks.find(key);
+			if (wit == st.water_chunks.end() || (int)wit->second.size() < base_span * base_span) continue;
+			const AstraVoxelWaterCell &c = wit->second[(size_t)(lz * base_span + lx)];
+			if (c.depth_m > 0.001f) {
+				out_cell = c;
+				return true;
+			}
+		}
+		return false;
+	};
+
+	const int gs = base_span + 1;
+	std::vector<float> corner_surf((size_t)(gs * gs), 0.0f);
+	std::vector<float> corner_depth((size_t)(gs * gs), 0.0f);
+	std::vector<float> corner_flow((size_t)(gs * gs), 0.0f);
+	std::vector<uint8_t> corner_wet((size_t)(gs * gs), 0);
+
+	int64_t gx0 = cx * (int64_t)base_span * (int64_t)scale;
+	int64_t gz0 = cz * (int64_t)base_span * (int64_t)scale;
+	int64_t base_cy = cy * (int64_t)scale;
+
+	bool any_wet = false;
+	for (int z = 0; z < gs; ++z) {
+		for (int x = 0; x < gs; ++x) {
+			float surf_sum = 0.0f;
+			float depth_sum = 0.0f;
+			float flow_sum = 0.0f;
+			int wet_nbr = 0;
+			int64_t cgx = gx0 + (int64_t)x * (int64_t)scale;
+			int64_t cgz = gz0 + (int64_t)z * (int64_t)scale;
+			for (int oz = -1; oz <= 0; ++oz) {
+				for (int ox = -1; ox <= 0; ++ox) {
+					AstraVoxelWaterCell wc{};
+					if (sample_water_cell(cgx + ox * (int64_t)scale, cgz + oz * (int64_t)scale, base_cy, wc)) {
+						surf_sum += wc.surface_offset_m;
+						depth_sum += wc.depth_m;
+						flow_sum += wc.flow_speed;
+						wet_nbr++;
+					}
+				}
+			}
+			size_t idx = (size_t)(z * gs + x);
+			if (wet_nbr > 0) {
+				corner_surf[idx] = surf_sum / (float)wet_nbr;
+				corner_depth[idx] = depth_sum / (float)wet_nbr;
+				corner_flow[idx] = flow_sum / (float)wet_nbr;
+				corner_wet[idx] = 1;
+				any_wet = true;
+			}
+		}
+	}
+
+	if (!any_wet) {
+		return 1;
+	}
+
+	std::vector<int32_t> vert_ids((size_t)(gs * gs), -1);
+	int32_t v_count = 0;
+	for (int z = 0; z < gs; ++z) {
+		for (int x = 0; x < gs; ++x) {
+			size_t idx = (size_t)(z * gs + x);
+			if (!corner_wet[idx]) continue;
+
+			// Determine if this corner touches any dry neighbor -> shoreline skirt
+			bool is_shore = false;
+			if (x == 0 || x == gs - 1 || z == 0 || z == gs - 1) {
+				// Leave border corners evaluated cleanly
+			} else {
+				is_shore = (!corner_wet[idx - 1] || !corner_wet[idx + 1] || !corner_wet[idx - gs] || !corner_wet[idx + gs]);
+			}
+
+			double wx = origin_x + (double)x * (double)vox;
+			double wz = origin_z + (double)z * (double)vox;
+			// Guess radial direction using chunk center Y; refine on sphere radius.
+			double mid_y = origin_y + chunk_m * 0.5;
+			double rx = wx - st.desc.center_x;
+			double ry = mid_y - st.desc.center_y;
+			double rz = wz - st.desc.center_z;
+			double rlen = std::max(1.0, std::sqrt(rx * rx + ry * ry + rz * rz));
+			double target_r = st.desc.radius_m + (double)corner_surf[idx];
+			double inv_r = 1.0 / rlen;
+			double px = st.desc.center_x + rx * inv_r * target_r;
+			double py = st.desc.center_y + ry * inv_r * target_r;
+			double pz = st.desc.center_z + rz * inv_r * target_r;
+
+			// Clip/bias shore skirt slightly beneath terrain SDF so there are no waterline pinhole gaps.
+			float terrain_s = eval_planet_sdf_unlocked(st, px, py, pz, nullptr);
+			float shore_foam = (is_shore || corner_depth[idx] < 0.75f || terrain_s < 0.25f) ? 1.0f : 0.0f;
+
+			if (v_count >= max_verts) break;
+			AstraVoxelVertex &v = out_verts[v_count];
+			v.px = (float)(px - origin_x);
+			v.py = (float)(py - origin_y);
+			v.pz = (float)(pz - origin_z);
+			v.nx = (float)(rx * inv_r);
+			v.ny = (float)(ry * inv_r);
+			v.nz = (float)(rz * inv_r);
+			v.r = std::clamp(corner_depth[idx] / 8.0f, 0.0f, 1.0f);
+			v.g = std::clamp(corner_flow[idx] / 5.0f, 0.0f, 1.0f);
+			v.b = shore_foam;
+			v.a = std::clamp(corner_depth[idx] / 1.5f, 0.15f, 1.0f);
+			v.u = (float)(wx * 0.1);
+			v.v = (float)(wz * 0.1);
+			vert_ids[idx] = v_count++;
+		}
+	}
+
+	int32_t i_count = 0;
+	for (int z = 0; z < base_span; ++z) {
+		for (int x = 0; x < base_span; ++x) {
+			size_t i00 = (size_t)(z * gs + x);
+			size_t i10 = i00 + 1;
+			size_t i01 = i00 + gs;
+			size_t i11 = i01 + 1;
+			int32_t a = vert_ids[i00], b = vert_ids[i10], c = vert_ids[i11], d = vert_ids[i01];
+			if (a < 0 || b < 0 || c < 0 || d < 0) continue;
+			if (i_count + 6 > max_indices) break;
+			// Verify water plane sits vertically inside this chunk slice [0, chunk_m) for single-chunk ownership.
+			float py_avg = 0.25f * (out_verts[a].py + out_verts[b].py + out_verts[c].py + out_verts[d].py);
+			if (py_avg < 0.0f || py_avg >= (float)chunk_m) continue;
+
+			out_indices[i_count++] = a; out_indices[i_count++] = b; out_indices[i_count++] = c;
+			out_indices[i_count++] = a; out_indices[i_count++] = c; out_indices[i_count++] = d;
+		}
+	}
+
+	if (out_vert_count) *out_vert_count = v_count;
+	if (out_index_count) *out_index_count = i_count;
+	return 1;
+}
+
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 		int64_t planet_id,
 		const char *directory_utf8) {
@@ -656,26 +903,52 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 	if (it == g_planets.end()) return 0;
 
 	const PlanetState &st = it->second;
-	if (st.edits.empty()) {
-		return 0; // Unmodified terrain = 0 bytes on disk!
+	if (st.edits.empty() && st.water_chunks.empty()) {
+		return 0; // Unmodified terrain and dry basins = 0 bytes on disk!
 	}
 
 	std::error_code ec;
 	std::filesystem::path dir(directory_utf8);
 	std::filesystem::create_directories(dir, ec);
-	std::filesystem::path file_path = dir / planet_avox_filename(st);
 
-	std::ofstream ofs(file_path, std::ios::binary | std::ios::trunc);
-	if (!ofs.is_open()) return 0;
+	int32_t saved_items = 0;
+	if (!st.edits.empty()) {
+		std::filesystem::path file_path = dir / planet_avox_filename(st);
+		std::ofstream ofs(file_path, std::ios::binary | std::ios::trunc);
+		if (ofs.is_open()) {
+			const char magic[4] = { 'A', 'V', 'O', 'X' };
+			uint32_t version = 1;
+			uint32_t count = (uint32_t)st.edits.size();
+			ofs.write(magic, 4);
+			ofs.write(reinterpret_cast<const char *>(&version), sizeof(version));
+			ofs.write(reinterpret_cast<const char *>(&count), sizeof(count));
+			ofs.write(reinterpret_cast<const char *>(st.edits.data()), (std::streamsize)(count * sizeof(AstraVoxelEditOp)));
+			if (ofs.good()) saved_items += (int32_t)count;
+		}
+	}
 
-	const char magic[4] = { 'A', 'V', 'O', 'X' };
-	uint32_t version = 1;
-	uint32_t count = (uint32_t)st.edits.size();
-	ofs.write(magic, 4);
-	ofs.write(reinterpret_cast<const char *>(&version), sizeof(version));
-	ofs.write(reinterpret_cast<const char *>(&count), sizeof(count));
-	ofs.write(reinterpret_cast<const char *>(st.edits.data()), (std::streamsize)(count * sizeof(AstraVoxelEditOp)));
-	return ofs.good() ? (int32_t)count : 0;
+	if (!st.water_chunks.empty()) {
+		std::filesystem::path water_path = dir / planet_awtr_filename(st);
+		std::ofstream wfs(water_path, std::ios::binary | std::ios::trunc);
+		if (wfs.is_open()) {
+			const char magic[4] = { 'A', 'W', 'T', 'R' };
+			uint32_t version = 1;
+			uint32_t wcount = (uint32_t)st.water_chunks.size();
+			wfs.write(magic, 4);
+			wfs.write(reinterpret_cast<const char *>(&version), sizeof(version));
+			wfs.write(reinterpret_cast<const char *>(&wcount), sizeof(wcount));
+			for (const auto &kv : st.water_chunks) {
+				uint32_t cell_n = (uint32_t)kv.second.size();
+				wfs.write(reinterpret_cast<const char *>(&kv.first), sizeof(AstraVoxelChunkKey));
+				wfs.write(reinterpret_cast<const char *>(&cell_n), sizeof(cell_n));
+				if (cell_n > 0) {
+					wfs.write(reinterpret_cast<const char *>(kv.second.data()), (std::streamsize)(cell_n * sizeof(AstraVoxelWaterCell)));
+				}
+			}
+			if (wfs.good()) saved_items += (int32_t)wcount;
+		}
+	}
+	return saved_items;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
@@ -686,33 +959,67 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 	auto it = g_planets.find(planet_id);
 	if (it == g_planets.end()) return 0;
 
-	std::filesystem::path file_path = std::filesystem::path(directory_utf8) / planet_avox_filename(it->second);
-	std::ifstream ifs(file_path, std::ios::binary);
-	if (!ifs.is_open()) return 0;
-
-	char magic[4] = {};
-	uint32_t version = 0;
-	uint32_t count = 0;
-	ifs.read(magic, 4);
-	ifs.read(reinterpret_cast<char *>(&version), sizeof(version));
-	ifs.read(reinterpret_cast<char *>(&count), sizeof(count));
-	if (!ifs.good() || std::memcmp(magic, "AVOX", 4) != 0 || version != 1 || count > 1000000U) {
-		return 0;
-	}
-
 	PlanetState &st = it->second;
-	st.edits.resize(count);
-	ifs.read(reinterpret_cast<char *>(st.edits.data()), (std::streamsize)(count * sizeof(AstraVoxelEditOp)));
-	if (!ifs.good()) {
-		st.edits.clear();
-		return 0;
+	int32_t loaded_items = 0;
+
+	std::filesystem::path file_path = std::filesystem::path(directory_utf8) / planet_avox_filename(st);
+	std::ifstream ifs(file_path, std::ios::binary);
+	if (ifs.is_open()) {
+		char magic[4] = {};
+		uint32_t version = 0;
+		uint32_t count = 0;
+		ifs.read(magic, 4);
+		ifs.read(reinterpret_cast<char *>(&version), sizeof(version));
+		ifs.read(reinterpret_cast<char *>(&count), sizeof(count));
+		if (ifs.good() && std::memcmp(magic, "AVOX", 4) == 0 && version == 1 && count <= 1000000U) {
+			st.edits.resize(count);
+			ifs.read(reinterpret_cast<char *>(st.edits.data()), (std::streamsize)(count * sizeof(AstraVoxelEditOp)));
+			if (ifs.good()) {
+				st.chunk_edit_indices.clear();
+				for (size_t i = 0; i < st.edits.size(); ++i) {
+					index_edit_to_chunks(st, i);
+				}
+				loaded_items += (int32_t)count;
+			} else {
+				st.edits.clear();
+			}
+		}
 	}
 
-	st.chunk_edit_indices.clear();
-	for (size_t i = 0; i < st.edits.size(); ++i) {
-		index_edit_to_chunks(st, i);
+	std::filesystem::path water_path = std::filesystem::path(directory_utf8) / planet_awtr_filename(st);
+	std::ifstream wfs(water_path, std::ios::binary);
+	if (wfs.is_open()) {
+		char magic[4] = {};
+		uint32_t version = 0;
+		uint32_t wcount = 0;
+		wfs.read(magic, 4);
+		wfs.read(reinterpret_cast<char *>(&version), sizeof(version));
+		wfs.read(reinterpret_cast<char *>(&wcount), sizeof(wcount));
+		if (wfs.good() && std::memcmp(magic, "AWTR", 4) == 0 && version == 1 && wcount <= 1000000U) {
+			st.water_chunks.clear();
+			for (uint32_t i = 0; i < wcount; ++i) {
+				AstraVoxelChunkKey key{};
+				uint32_t cell_n = 0;
+				wfs.read(reinterpret_cast<char *>(&key), sizeof(key));
+				wfs.read(reinterpret_cast<char *>(&cell_n), sizeof(cell_n));
+				if (!wfs.good() || cell_n > 4096U) {
+					st.water_chunks.clear();
+					break;
+				}
+				std::vector<AstraVoxelWaterCell> cells(cell_n);
+				if (cell_n > 0) {
+					wfs.read(reinterpret_cast<char *>(cells.data()), (std::streamsize)(cell_n * sizeof(AstraVoxelWaterCell)));
+				}
+				if (!wfs.good()) {
+					st.water_chunks.clear();
+					break;
+				}
+				st.water_chunks[key] = std::move(cells);
+			}
+			loaded_items += (int32_t)st.water_chunks.size();
+		}
 	}
-	return (int32_t)count;
+	return loaded_items;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t planet_id) {

@@ -159,6 +159,11 @@ public:
 	// Wind / direction / height / fetch at once — ONE in-place spectrum update (no rebuild once built).
 	void set_sea_state(float p_wind_speed, Vector2 p_wind_direction, float p_wave_amplitude, float p_fetch);
 	void recenter(Vector3 p_world_position);
+	// Slides the simulation window to p_world_position (snapped to cell steps) while preserving active GPU ripples,
+	// optionally updating the per-cell bathymetry/shoreline depth grid in place.
+	void shift_window(Vector3 p_world_position, const PackedFloat32Array &p_new_cell_depth = PackedFloat32Array());
+	void set_cell_depth_grid(const PackedFloat32Array &p_depths);
+	PackedFloat32Array get_cell_depth_grid() const { return cell_depth; }
 	void remeasure_seabed();
 	bool get_open_sea_beyond() const { return open_sea_beyond; }
 	// Shore foam moves with the water: each crest pushes it up the beach and
@@ -319,6 +324,7 @@ private:
 	// sample_height().
 	PackedByteArray footprint_mask;
 	PackedFloat32Array cell_depth;
+	PackedFloat32Array custom_cell_depth;
 	// WaterSolver::shallow_fade() of each cell_depth, for sample_height()'s
 	// ocean fade (bilinear on this, so a wall cell doesn't drag it down).
 	PackedFloat32Array cell_fade;

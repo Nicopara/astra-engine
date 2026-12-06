@@ -70,6 +70,21 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     public int SaveRegion(string directory) => AstraVoxelSystem.SaveRegion(_planetId, directory);
     public int LoadRegion(string directory) => AstraVoxelSystem.LoadRegion(_planetId, directory);
     public int EditCount => AstraVoxelSystem.GetEditCount(_planetId);
+    public int WaterChunkCount => AstraVoxelSystem.GetWaterChunkCount(_planetId);
+
+    public int SetWaterChunk(long cx, long cy, long cz, ReadOnlySpan<AstraVoxelWaterCell> cells)
+        => AstraVoxelSystem.SetWaterChunk(_planetId, cx, cy, cz, cells);
+
+    public int GetWaterChunk(long cx, long cy, long cz, Span<AstraVoxelWaterCell> outCells)
+        => AstraVoxelSystem.GetWaterChunk(_planetId, cx, cy, cz, outCells);
+
+    public bool MeshWaterChunk(
+        int lod, long cx, long cy, long cz,
+        Span<AstraVoxelVertex> verts,
+        Span<int> indices,
+        out int vertCount,
+        out int indexCount)
+        => AstraVoxelSystem.MeshWaterChunk(_planetId, lod, cx, cy, cz, verts, indices, out vertCount, out indexCount);
 
     public void Dispose()
     {
@@ -86,6 +101,7 @@ public static unsafe class AstraVoxelSystem
     {
         public AstraVoxelPlanetDesc Desc;
         public readonly List<AstraVoxelEditOp> Edits = new();
+        public readonly Dictionary<(long Cx, long Cy, long Cz), AstraVoxelWaterCell[]> WaterChunks = new();
     }
 
     private static readonly object LockObj = new();
@@ -338,6 +354,95 @@ public static unsafe class AstraVoxelSystem
             }
         }
 
+        vertCount = 0;
+        indexCount = 0;
+        return true;
+    }
+
+    internal static int SetWaterChunk(long planetId, long cx, long cy, long cz, ReadOnlySpan<AstraVoxelWaterCell> cells)
+    {
+        if (planetId <= 0) return 0;
+        if (AstraVoxelAbi.HasWaterChunks)
+        {
+            if (cells.IsEmpty) return AstraVoxelAbi.SetWaterChunkFn(planetId, cx, cy, cz, null, 0);
+            fixed (AstraVoxelWaterCell* p = cells)
+            {
+                return AstraVoxelAbi.SetWaterChunkFn(planetId, cx, cy, cz, p, cells.Length);
+            }
+        }
+        lock (LockObj)
+        {
+            if (!ManagedPlanets.TryGetValue(planetId, out var st)) return 0;
+            var key = (cx, cy, cz);
+            if (cells.IsEmpty)
+            {
+                st.WaterChunks.Remove(key);
+                return 1;
+            }
+            bool anyWet = false;
+            for (int i = 0; i < cells.Length; i++)
+            {
+                if (cells[i].DepthM > 0.0005f) { anyWet = true; break; }
+            }
+            if (!anyWet)
+            {
+                st.WaterChunks.Remove(key);
+                return 1;
+            }
+            st.WaterChunks[key] = cells.ToArray();
+            return cells.Length;
+        }
+    }
+
+    internal static int GetWaterChunk(long planetId, long cx, long cy, long cz, Span<AstraVoxelWaterCell> outCells)
+    {
+        if (planetId <= 0) return -1;
+        if (AstraVoxelAbi.HasWaterChunks)
+        {
+            fixed (AstraVoxelWaterCell* p = outCells)
+            {
+                return AstraVoxelAbi.GetWaterChunkFn(planetId, cx, cy, cz, p, outCells.Length);
+            }
+        }
+        lock (LockObj)
+        {
+            if (!ManagedPlanets.TryGetValue(planetId, out var st)) return -1;
+            if (!st.WaterChunks.TryGetValue((cx, cy, cz), out var arr)) return 0;
+            int copyN = Math.Min(arr.Length, outCells.Length);
+            arr.AsSpan(0, copyN).CopyTo(outCells);
+            return arr.Length;
+        }
+    }
+
+    internal static int GetWaterChunkCount(long planetId)
+    {
+        if (planetId <= 0) return 0;
+        if (AstraVoxelAbi.HasWaterChunks) return AstraVoxelAbi.GetWaterChunkCountFn(planetId);
+        lock (LockObj)
+        {
+            return ManagedPlanets.TryGetValue(planetId, out var st) ? st.WaterChunks.Count : 0;
+        }
+    }
+
+    internal static bool MeshWaterChunk(
+        long planetId, int lod, long cx, long cy, long cz,
+        Span<AstraVoxelVertex> verts,
+        Span<int> indices,
+        out int vertCount,
+        out int indexCount)
+    {
+        if (AstraVoxelAbi.HasWaterChunks)
+        {
+            int vc = 0, ic = 0;
+            fixed (AstraVoxelVertex* pv = verts)
+            fixed (int* pi = indices)
+            {
+                int ok = AstraVoxelAbi.MeshWaterChunkFn(planetId, lod, cx, cy, cz, pv, verts.Length, pi, indices.Length, &vc, &ic);
+                vertCount = vc;
+                indexCount = ic;
+                return ok != 0;
+            }
+        }
         vertCount = 0;
         indexCount = 0;
         return true;

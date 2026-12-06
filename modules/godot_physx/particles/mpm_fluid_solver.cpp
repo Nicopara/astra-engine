@@ -1210,7 +1210,8 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 
 	gpu->built.set_to(false);
 	const bool bs = !settings.granular;
-	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_build).bind(gpu, params, job_particles, capacity, node_count, (int)TRI_BUDGET, bs, max_blocks, hash_slots, baked_voxels));
+	PackedByteArray sdf_blob = _build_combined_sdf();
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_build).bind(gpu, params, job_particles, capacity, node_count, (int)TRI_BUDGET, bs, max_blocks, hash_slots, sdf_blob));
 }
 
 void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
@@ -1293,7 +1294,7 @@ int MPMFluidSolver::get_baked_field(const Ref<Texture3D> &p_texture, float p_vox
 			field.hollow = !_fill_enclosed_voxels(grid, Vector3i(width, height, depth), p_voxel);
 			field.offset = (int)head;
 			field.size = Vector3i(width, height, depth);
-			_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_sdf).bind(gpu, baked_voxels));
+			_upload_combined_sdf();
 		} else {
 			baked_voxels.resize(head * sizeof(float));
 			ERR_PRINT("MPM fluid: a baked collider's slices differ in size.");
@@ -1303,6 +1304,65 @@ int MPMFluidSolver::get_baked_field(const Ref<Texture3D> &p_texture, float p_vox
 	r_size = field.size;
 	r_hollow = field.hollow;
 	return field.offset;
+}
+
+PackedByteArray MPMFluidSolver::_build_combined_sdf() {
+	const int baked_floats = baked_voxels.size() / (int)sizeof(float);
+	if (has_custom_sdf && !custom_sdf_voxels.is_empty()) {
+		custom_sdf_collider.baked_offset = baked_floats;
+		PackedByteArray combined;
+		combined.resize(baked_voxels.size() + custom_sdf_voxels.size());
+		if (!baked_voxels.is_empty()) {
+			memcpy(combined.ptrw(), baked_voxels.ptr(), baked_voxels.size());
+		}
+		memcpy(combined.ptrw() + baked_voxels.size(), custom_sdf_voxels.ptr(), custom_sdf_voxels.size());
+		return combined;
+	}
+	return baked_voxels;
+}
+
+void MPMFluidSolver::_upload_combined_sdf() {
+	if (gpu.is_null() || !is_available()) {
+		return;
+	}
+	PackedByteArray combined = _build_combined_sdf();
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_sdf).bind(gpu, combined));
+}
+
+void MPMFluidSolver::set_custom_sdf_field(const Transform3D &p_box_xform, const Vector3 &p_half_extents, const Vector3i &p_grid_size, const PackedFloat32Array &p_sdf_values, float p_scale) {
+	if (p_grid_size.x <= 1 || p_grid_size.y <= 1 || p_grid_size.z <= 1) {
+		ERR_PRINT("MPMFluidSolver: custom SDF grid dimensions must be >= 2.");
+		return;
+	}
+	const int64_t expected = (int64_t)p_grid_size.x * p_grid_size.y * p_grid_size.z;
+	if (p_sdf_values.size() != expected) {
+		ERR_PRINT(vformat("MPMFluidSolver: custom SDF expected %d floats (%s), got %d.", expected, p_grid_size, p_sdf_values.size()));
+		return;
+	}
+	custom_sdf_voxels.resize((3 + expected) * sizeof(float));
+	float *w = reinterpret_cast<float *>(custom_sdf_voxels.ptrw());
+	w[0] = (float)p_grid_size.x;
+	w[1] = (float)p_grid_size.y;
+	w[2] = (float)p_grid_size.z;
+	memcpy(w + 3, p_sdf_values.ptr(), expected * sizeof(float));
+
+	custom_sdf_collider = Collider();
+	custom_sdf_collider.shape = COLLIDER_BAKED;
+	custom_sdf_collider.position = p_box_xform.origin;
+	custom_sdf_collider.rotation = p_box_xform.basis.get_rotation_quaternion();
+	custom_sdf_collider.extents = p_half_extents.maxf(0.05f);
+	custom_sdf_collider.baked_scale = p_scale;
+	has_custom_sdf = true;
+	_upload_combined_sdf();
+}
+
+void MPMFluidSolver::clear_custom_sdf_field() {
+	if (!has_custom_sdf) {
+		return;
+	}
+	has_custom_sdf = false;
+	custom_sdf_voxels.clear();
+	_upload_combined_sdf();
 }
 
 void MPMFluidSolver::set_domain_transform(const Transform3D &p_xform) {

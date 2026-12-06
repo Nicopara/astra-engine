@@ -69,6 +69,19 @@ TEST_CASE("[Astra.UI] CSS cursor parsing, tag defaults, and contextual prompts")
 	CHECK(fill_rect.width == doctest::Approx(100.0f));
 	CHECK(fill_rect.height == doctest::Approx(20.0f));
 
+	// Subsequent reconciliations calling clear_inline_style must NOT wipe inline_css.
+	astra_ui_panel_clear_inline_style(root_id, fill_id);
+	astra_ui_root_step_and_render(root_id, 0.016f);
+	CHECK(astra_ui_panel_get_layout_rect(root_id, fill_id, &fill_rect) == 1);
+	CHECK(fill_rect.width == doctest::Approx(100.0f));
+	CHECK(fill_rect.height == doctest::Approx(20.0f));
+
+	// Clearing inline_css explicitly via empty string resets width back to auto (stretched 200px).
+	astra_ui_panel_set_inline_css(root_id, fill_id, "");
+	astra_ui_root_step_and_render(root_id, 0.016f);
+	CHECK(astra_ui_panel_get_layout_rect(root_id, fill_id, &fill_rect) == 1);
+	CHECK(fill_rect.width == doctest::Approx(200.0f));
+
 	astra_ui_destroy_root(root_id);
 }
 

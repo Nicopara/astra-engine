@@ -606,6 +606,9 @@ void PhysXWaterSurface3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_open_sea_beyond", "open"), &PhysXWaterSurface3D::set_open_sea_beyond);
 	ClassDB::bind_method(D_METHOD("set_sea_state", "wind_speed", "wind_direction", "wave_amplitude", "fetch"), &PhysXWaterSurface3D::set_sea_state);
 	ClassDB::bind_method(D_METHOD("recenter", "world_position"), &PhysXWaterSurface3D::recenter);
+	ClassDB::bind_method(D_METHOD("shift_window", "world_position", "new_cell_depth"), &PhysXWaterSurface3D::shift_window, DEFVAL(PackedFloat32Array()));
+	ClassDB::bind_method(D_METHOD("set_cell_depth_grid", "depths"), &PhysXWaterSurface3D::set_cell_depth_grid);
+	ClassDB::bind_method(D_METHOD("get_cell_depth_grid"), &PhysXWaterSurface3D::get_cell_depth_grid);
 	ClassDB::bind_method(D_METHOD("remeasure_seabed"), &PhysXWaterSurface3D::remeasure_seabed);
 	ClassDB::bind_method(D_METHOD("get_open_sea_beyond"), &PhysXWaterSurface3D::get_open_sea_beyond);
 	ClassDB::bind_method(D_METHOD("set_shore_undertow", "speed"), &PhysXWaterSurface3D::set_shore_undertow);
@@ -819,6 +822,94 @@ void PhysXWaterSurface3D::recenter(Vector3 p_world_position) {
 	cached_ripple_height.clear(); // (the old square's heights are not this one's)
 	previous_ripple_height.clear();
 	frames_since_refresh = REFRESH_EVERY_FRAMES;
+}
+
+void PhysXWaterSurface3D::set_cell_depth_grid(const PackedFloat32Array &p_depths) {
+	if (!p_depths.is_empty() && p_depths.size() != grid_resolution * grid_resolution) {
+		ERR_PRINT(vformat("PhysXWaterSurface3D: set_cell_depth_grid expected %d entries (grid_resolution^2), got %d.", grid_resolution * grid_resolution, p_depths.size()));
+		return;
+	}
+	custom_cell_depth = p_depths;
+	if (custom_cell_depth.is_empty()) {
+		if (!Engine::get_singleton()->is_editor_hint()) {
+			_rebuild();
+		}
+		return;
+	}
+	cell_depth = custom_cell_depth;
+	seabed_pending = false;
+	seabed_remeasure_pending = false;
+	_update_cell_fade();
+	if (!Engine::get_singleton()->is_editor_hint() && solver.is_available()) {
+		solver.update_seabed(cell_depth);
+	}
+}
+
+void PhysXWaterSurface3D::shift_window(Vector3 p_world_position, const PackedFloat32Array &p_new_cell_depth) {
+	if (!p_new_cell_depth.is_empty() && p_new_cell_depth.size() != grid_resolution * grid_resolution) {
+		ERR_PRINT(vformat("PhysXWaterSurface3D: shift_window expected %d depth entries, got %d.", grid_resolution * grid_resolution, p_new_cell_depth.size()));
+		return;
+	}
+	if (!p_new_cell_depth.is_empty()) {
+		custom_cell_depth = p_new_cell_depth;
+		cell_depth = custom_cell_depth;
+		seabed_pending = false;
+		seabed_remeasure_pending = false;
+		_update_cell_fade();
+	}
+	if (!solver.is_available() || Engine::get_singleton()->is_editor_hint() || surface_mesh.is_valid()) {
+		Vector3 p = get_global_position();
+		p.x = p_world_position.x;
+		p.z = p_world_position.z;
+		set_global_position(p);
+		_rebuild();
+		return;
+	}
+
+	const Vector2 cell_sz = active_domain_size / (real_t)MAX(grid_resolution, 1);
+	const int dx = (int)Math::round((p_world_position.x - grid_center.x) / MAX(cell_sz.x, (real_t)1e-4));
+	const int dz = (int)Math::round((p_world_position.z - grid_center.y) / MAX(cell_sz.y, (real_t)1e-4));
+	const Vector2 snapped_center = grid_center + Vector2((real_t)dx * cell_sz.x, (real_t)dz * cell_sz.y);
+
+	Vector3 pos = get_global_position();
+	pos.x = snapped_center.x;
+	pos.z = snapped_center.y;
+	set_global_position(pos);
+	grid_center = snapped_center;
+	if (water_material.is_valid()) {
+		water_material->set_shader_parameter("grid_center", grid_center);
+	}
+	if (dx != 0 || dz != 0) {
+		solver.shift_toroidal(grid_center, Vector2i(dx, dz));
+		auto shift_cpu_grid = [&](Vector<float> &buf) {
+			const int n = grid_resolution;
+			if (buf.size() != n * n) {
+				buf.clear();
+				return;
+			}
+			if (Math::abs(dx) >= n || Math::abs(dz) >= n) {
+				buf.clear();
+				return;
+			}
+			Vector<float> shifted;
+			shifted.resize(n * n);
+			float *dst = shifted.ptrw();
+			const float *src = buf.ptr();
+			for (int rz = 0; rz < n; rz++) {
+				const int sz = rz + dz;
+				for (int rx = 0; rx < n; rx++) {
+					const int sx = rx + dx;
+					dst[rz * n + rx] = (sx >= 0 && sx < n && sz >= 0 && sz < n) ? src[sz * n + sx] : water_level;
+				}
+			}
+			buf = shifted;
+		};
+		shift_cpu_grid(cached_ripple_height);
+		shift_cpu_grid(previous_ripple_height);
+	}
+	if (!p_new_cell_depth.is_empty()) {
+		solver.update_seabed(cell_depth);
+	}
 }
 
 // The floor changed: its depths are measured again on the next physics tick and written into the solver's textures in
@@ -1088,6 +1179,12 @@ void PhysXWaterSurface3D::_rebuild() {
 		return;
 	}
 
+	if (!custom_cell_depth.is_empty() && custom_cell_depth.size() == grid_resolution * grid_resolution) {
+		cell_depth = custom_cell_depth;
+		seabed_pending = false;
+		_configure_solver();
+		return;
+	}
 	if (seabed_from_floor) {
 		// Rays need the floor already in the physics space -- defer to the
 		// first physics tick (see _update()).
@@ -1277,7 +1374,13 @@ void PhysXWaterSurface3D::_update(double p_delta) {
 	// (Waits for a solver still being built, whose depth textures don't exist yet.)
 	if (seabed_remeasure_pending && solver.is_available()) {
 		seabed_remeasure_pending = false;
-		if (seabed_from_floor) {
+		if (!custom_cell_depth.is_empty() && custom_cell_depth.size() == grid_resolution * grid_resolution) {
+		cell_depth = custom_cell_depth;
+		seabed_pending = false;
+		_configure_solver();
+		return;
+	}
+	if (seabed_from_floor) {
 			_sample_seabed();
 			_update_cell_fade();
 			solver.update_seabed(cell_depth);

@@ -426,10 +426,9 @@ void AstraUIRootState::set_inline_css(int64_t p_panel_id, const String &p_css) {
 
 void AstraUIRootState::clear_inline_style(int64_t p_panel_id) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
-	if (!panel) {
+	if (!panel || !panel->has_inline_style) {
 		return;
 	}
-	panel->inline_css = String();
 	panel->has_inline_style = false;
 	panel->dirty_style = true;
 }

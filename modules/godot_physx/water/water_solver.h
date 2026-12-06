@@ -79,6 +79,9 @@ public:
 	RID shader_shore_foam, pipeline_shore_foam;
 	// Swash run-up and wet sand (water_swash.glsl), on the ripple grid.
 	RID shader_swash, pipeline_swash;
+	// Toroidal integer-cell ripple shift (water_shift.glsl).
+	RID shader_shift, pipeline_shift;
+	RID buf_shift_params, uset_shift_atob, uset_shift_btoa;
 
 	RID buf_params;
 	RID buf_state_a, buf_state_b; // ping-pong ripple state (h, h_prev, foam, _)
@@ -237,6 +240,8 @@ public:
 	// The ripple layer moved (a re-centre): its state + composed height zeroed in place -- the ocean, its textures and
 	// every other buffer stay (see WaterSolver::recenter).
 	void rt_clear_ripples(Ref<WaterSolverGPU> p_self);
+	// Shifts active ripple buffers by integer grid cells (p_shift_x, p_shift_z) while zeroing exposed border strips.
+	void rt_shift_ripples(Ref<WaterSolverGPU> p_self, int p_shift_x, int p_shift_z, float p_water_level);
 	// New per-cell depths for the same grid, written into the depth textures in place: nothing is freed, and the
 	// ripples, foam and swash carry on.
 	void rt_update_depth(Ref<WaterSolverGPU> p_self, PackedFloat32Array p_cell_depth);
@@ -360,6 +365,8 @@ public:
 	// The ripple grid's center moved (a constant-depth square only): no rebuild -- the ripples are cleared, the ocean
 	// (world-anchored) carries on; bodies' spheres / pending impulses are dropped (they were relative to the old center).
 	void recenter(Vector2 p_grid_center);
+	// Slides the ripple grid to p_grid_center by shifting existing GPU ripples by integer cells p_cell_shift.
+	void shift_toroidal(Vector2 p_grid_center, Vector2i p_cell_shift);
 	// The seabed was measured again: new per-cell depths for the same grid, no rebuild.
 	void update_seabed(const PackedFloat32Array &p_cell_depth);
 	// One physics tick: the whole surface steps now (= queue_tick() + flush_ticks()).

@@ -36,6 +36,7 @@
 #include "water_fft.glsl.gen.h"
 #include "water_foam.glsl.gen.h"
 #include "water_ripple.glsl.gen.h"
+#include "water_shift.glsl.gen.h"
 #include "water_shore_foam.glsl.gen.h"
 #include "water_spectrum_evolve.glsl.gen.h"
 #include "water_spectrum_init.glsl.gen.h"
@@ -107,6 +108,7 @@ void WaterSolverGPU::rt_compile(Ref<WaterSolverGPU> p_self) {
 		{ water_foam_shader_glsl, &shader_foam, &pipeline_foam },
 		{ water_shore_foam_shader_glsl, &shader_shore_foam, &pipeline_shore_foam },
 		{ water_swash_shader_glsl, &shader_swash, &pipeline_swash },
+		{ water_shift_shader_glsl, &shader_shift, &pipeline_shift },
 	};
 	for (Entry &e : entries) {
 		Ref<RDShaderFile> sf;
@@ -180,7 +182,7 @@ void WaterSolverGPU::rt_compile(Ref<WaterSolverGPU> p_self) {
 }
 
 void WaterSolverGPU::_rt_free_buffers() {
-	RID *usets[] = { &uset_atob, &uset_btoa, &uset_spectrum_init, &uset_spectrum_evolve,
+	RID *usets[] = { &uset_atob, &uset_btoa, &uset_shift_atob, &uset_shift_btoa, &uset_spectrum_init, &uset_spectrum_evolve,
 		&uset_fft_spec_to_a, &uset_fft_atob, &uset_fft_btoa, &uset_fft_dz_to_c, &uset_fft_ctod, &uset_fft_dtoc,
 		&uset_fft_c_to_e, &uset_fft_etof, &uset_fft_ftoe, &uset_fft_d_to_g, &uset_fft_gtoh, &uset_fft_htog,
 		&uset_blit_ripple, &uset_blit_ocean, &uset_caustics, &uset_foam, &uset_shore_foam, &uset_shore_foam_copy, &uset_swash, &uset_swash_copy };
@@ -211,7 +213,7 @@ void WaterSolverGPU::_rt_free_buffers() {
 			*buffer = RID();
 		}
 	}
-	RID *bufs[] = { &buf_params, &buf_state_a, &buf_state_b, &buf_height, &buf_spheres, &buf_impulses,
+	RID *bufs[] = { &buf_params, &buf_state_a, &buf_state_b, &buf_height, &buf_spheres, &buf_impulses, &buf_shift_params,
 		&buf_ocean_init_params, &buf_ocean_evolve_params, &buf_fft_params, &buf_h0, &buf_ocean_spec, &buf_fft_a, &buf_fft_b,
 		&buf_ocean_spec_dz, &buf_fft_c, &buf_fft_d, &buf_ocean_spec_c, &buf_fft_e, &buf_fft_f, &buf_ocean_spec_d, &buf_fft_g, &buf_fft_h,
 		&buf_blit_ripple_params, &buf_blit_ocean_params, &buf_caustics_params, &buf_foam_params, &buf_shore_foam_params, &buf_shore_foam_copy_params, &buf_swash_params, &buf_swash_copy_params };
@@ -437,6 +439,21 @@ void WaterSolverGPU::_rt_build_buffers() {
 		return rd->uniform_set_create(uniforms, p_shader, 0);
 	};
 	uset_blit_ripple = make_blit_uset(shader_blit_ripple, buf_blit_ripple_params, buf_height, tex_ripple_height);
+	buf_shift_params = rd->uniform_buffer_create(BLIT_PARAMS_BYTES);
+	auto make_shift_uset = [&](RID p_in, RID p_out) {
+		Vector<RD::Uniform> uniforms;
+		const RID by_binding[4] = { buf_shift_params, p_in, p_out, buf_height };
+		for (int bnd = 0; bnd < 4; bnd++) {
+			RD::Uniform u;
+			u.uniform_type = (bnd == 0) ? RD::UNIFORM_TYPE_UNIFORM_BUFFER : RD::UNIFORM_TYPE_STORAGE_BUFFER;
+			u.binding = bnd;
+			u.append_id(by_binding[bnd]);
+			uniforms.push_back(u);
+		}
+		return rd->uniform_set_create(uniforms, shader_shift, 0);
+	};
+	uset_shift_atob = make_shift_uset(buf_state_a, buf_state_b);
+	uset_shift_btoa = make_shift_uset(buf_state_b, buf_state_a);
 	{
 		Vector<RD::Uniform> uniforms;
 		const RID ids[8] = { buf_blit_ocean_params, buf_fft_b, tex_ocean_height, buf_fft_d, tex_ocean_disp, buf_fft_f, buf_fft_h, tex_ocean_deriv };
@@ -762,6 +779,50 @@ void WaterSolverGPU::rt_clear_ripples(Ref<WaterSolverGPU> p_self) {
 	rd->buffer_clear(buf_state_a, 0, cells * 4 * sizeof(float));
 	rd->buffer_clear(buf_state_b, 0, cells * 4 * sizeof(float));
 	rd->buffer_clear(buf_height, 0, cells * sizeof(float));
+	ripple_quiet.set(0);
+}
+
+void WaterSolverGPU::rt_shift_ripples(Ref<WaterSolverGPU> p_self, int p_shift_x, int p_shift_z, float p_water_level) {
+	if (rd == nullptr || !shaders_ok || buf_state_a.is_null() || buf_shift_params.is_null()) {
+		return;
+	}
+	const int n = grid_resolution;
+	if (Math::abs(p_shift_x) >= n || Math::abs(p_shift_z) >= n) {
+		rt_clear_ripples(p_self);
+		return;
+	}
+	if (p_shift_x == 0 && p_shift_z == 0) {
+		return;
+	}
+	int32_t wl_bits = 0;
+	memcpy(&wl_bits, &p_water_level, sizeof(int32_t));
+	int32_t vals[4] = { n, p_shift_x, p_shift_z, wl_bits };
+	PackedByteArray pb;
+	pb.resize(BLIT_PARAMS_BYTES);
+	memcpy(pb.ptrw(), vals, sizeof(vals));
+	rd->buffer_update(buf_shift_params, 0, BLIT_PARAMS_BYTES, pb.ptr());
+
+	RD::ComputeListID cl = rd->compute_list_begin();
+	rd->compute_list_bind_compute_pipeline(cl, pipeline_shift);
+	rd->compute_list_bind_uniform_set(cl, a_is_current ? uset_shift_atob : uset_shift_btoa, 0);
+	rd->compute_list_dispatch(cl, groups_for(n), groups_for(n), 1);
+	rd->compute_list_add_barrier(cl);
+	rd->compute_list_bind_compute_pipeline(cl, pipeline_blit_ripple);
+	rd->compute_list_bind_uniform_set(cl, uset_blit_ripple, 0);
+	rd->compute_list_dispatch(cl, groups_for(n), groups_for(n), 1);
+	rd->compute_list_end();
+
+	a_is_current = !a_is_current;
+	if (local) {
+		rd->submit();
+		rd->sync();
+		MutexLock lock(cache_mtx);
+		Vector<uint8_t> rraw = rd->buffer_get_data(buf_height, 0, n * n * sizeof(float));
+		ripple_height_cache.resize(n * n);
+		if (rraw.size() > 0) {
+			memcpy(ripple_height_cache.ptrw(), rraw.ptr(), MIN((size_t)rraw.size(), (size_t)(n * n * sizeof(float))));
+		}
+	}
 	ripple_quiet.set(0);
 }
 
@@ -1208,14 +1269,14 @@ void WaterSolverGPU::rt_free(Ref<WaterSolverGPU> p_self) {
 		rd->sync();
 	}
 	_rt_free_buffers();
-	RID *pipelines[] = { &pipeline_ripple, &pipeline_spectrum_init, &pipeline_spectrum_evolve, &pipeline_fft, &pipeline_blit_ripple, &pipeline_blit_ocean, &pipeline_foam, &pipeline_shore_foam, &pipeline_swash, &pipeline_caustics };
+	RID *pipelines[] = { &pipeline_ripple, &pipeline_spectrum_init, &pipeline_spectrum_evolve, &pipeline_fft, &pipeline_blit_ripple, &pipeline_blit_ocean, &pipeline_foam, &pipeline_shore_foam, &pipeline_swash, &pipeline_shift, &pipeline_caustics };
 	for (RID *pipeline : pipelines) {
 		if (pipeline->is_valid()) {
 			rd->free_rid(*pipeline);
 			*pipeline = RID();
 		}
 	}
-	RID *shaders[] = { &shader_ripple, &shader_spectrum_init, &shader_spectrum_evolve, &shader_fft, &shader_blit_ripple, &shader_blit_ocean, &shader_foam, &shader_shore_foam, &shader_swash, &shader_caustics };
+	RID *shaders[] = { &shader_ripple, &shader_spectrum_init, &shader_spectrum_evolve, &shader_fft, &shader_blit_ripple, &shader_blit_ocean, &shader_foam, &shader_shore_foam, &shader_swash, &shader_shift, &shader_caustics };
 	for (RID *s : shaders) {
 		if (s->is_valid()) {
 			rd->free_rid(*s);
@@ -1309,6 +1370,17 @@ void WaterSolver::recenter(Vector2 p_grid_center) {
 		return;
 	}
 	_dispatch(callable_mp(gpu.ptr(), &WaterSolverGPU::rt_clear_ripples).bind(gpu));
+}
+
+void WaterSolver::shift_toroidal(Vector2 p_grid_center, Vector2i p_cell_shift) {
+	flush_ticks();
+	settings.grid_center = p_grid_center;
+	pending_impulses.clear();
+	if (gpu.is_null()) {
+		return;
+	}
+	_dispatch(callable_mp(gpu.ptr(), &WaterSolverGPU::rt_shift_ripples).bind(gpu, p_cell_shift.x, p_cell_shift.y, settings.water_level));
+	queued_disturbed = true;
 }
 
 void WaterSolver::update_seabed(const PackedFloat32Array &p_cell_depth) {

@@ -13,6 +13,7 @@ public class UIPanel : IDisposable
     private UIStyleNative _style = UIStyleNative.CreateDefault();
     private string _text = string.Empty;
     private bool _styleDirty;
+    private bool _hasInlineStructStyle;
     private bool _disposed;
     private int _caretIndex;
     private int _selectionAnchor = -1;
@@ -212,6 +213,11 @@ public class UIPanel : IDisposable
     public void ClearInlineStyle()
     {
         _styleDirty = false;
+        if (!_hasInlineStructStyle)
+        {
+            return;
+        }
+        _hasInlineStructStyle = false;
         unsafe
         {
             if (AstraUINativeAbi.IsAvailable)
@@ -309,6 +315,7 @@ public class UIPanel : IDisposable
             return;
         }
         _styleDirty = false;
+        _hasInlineStructStyle = true;
         unsafe
         {
             if (AstraUINativeAbi.IsAvailable)

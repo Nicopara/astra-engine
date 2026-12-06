@@ -1002,6 +1002,28 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "answer": 0,
             "explain": "AstraVoxelMesherMode provides SurfaceNets (0) for smooth organic terrain and DualContouringQef (1) for sharp features.",
         },
+        {
+            "q": "Which `astra-voxel` function meshes planetary water surfaces clipped against terrain SDF with half-open `[0, chunk_m)` vertical chunk ownership?",
+            "options": [
+                "astra_voxel_mesh_water_chunk",
+                "astra_ui_panel_set_inline_css",
+                "astra_lod_pack_impostors",
+                "astra_horde_flow_create",
+            ],
+            "answer": 0,
+            "explain": "astra_voxel_mesh_water_chunk evaluates smoothed corners, clips shore skirts against terrain SDF, and saves water chunks into .awtr alongside .avox.",
+        },
+        {
+            "q": "How do `PhysXWaterSurface3D.shift_window` and `PhysXParticleFluid3D.set_voxel_sdf_collider` accelerate massive chunked water worlds?",
+            "options": [
+                "They simulate every ocean cubic meter globally with PBD particles",
+                "shift_window translates GPU ripple buffers in place without wiping wakes while set_voxel_sdf_collider lets Vulkan MPM waterfalls collide with carved terrain SDFs",
+                "They convert water into static opaque rocks",
+                "They cast 16,000 CPU physics rays per frame",
+            ],
+            "answer": 1,
+            "explain": "shift_window runs water_shift.glsl in place and updates cell_depth textures without raycasts, while set_voxel_sdf_collider feeds local terrain SDFs into Vulkan MPM.",
+        },
     ],
     "astra-ai": [
         {

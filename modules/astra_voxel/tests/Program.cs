@@ -112,9 +112,30 @@ try
         for (int cy = -10; cy <= 10 && gCount == 0; cy++)
             gCount += exPlanet.ScatterChunkGrass(0, 0, cy, 0, 1.0f, grass);
         Assert(gCount > 0, $"Expected surface grass instances > 0 on Temperate planet surface column, got {gCount}");
+
+        // 5. Voxel Water Chunk storage + persistence check
+        var waterCells = new AstraVoxelWaterCell[16 * 16];
+        for (int i = 0; i < waterCells.Length; i++)
+        {
+            waterCells[i] = new AstraVoxelWaterCell
+            {
+                SurfaceOffsetM = 12.5f,
+                DepthM = 3.25f,
+                FlowSpeed = 0.75f,
+                Flags = 2u
+            };
+        }
+        int setRes = exPlanet.SetWaterChunk(1, 0, -1, waterCells);
+        Assert(setRes > 0, $"SetWaterChunk failed: {setRes}");
+        Assert(exPlanet.WaterChunkCount == 1, $"Expected WaterChunkCount == 1, got {exPlanet.WaterChunkCount}");
+
+        Span<AstraVoxelWaterCell> readBack = stackalloc AstraVoxelWaterCell[16 * 16];
+        int got = exPlanet.GetWaterChunk(1, 0, -1, readBack);
+        Assert(got == 16 * 16, $"GetWaterChunk count mismatch: {got}");
+        Assert(MathF.Abs(readBack[0].DepthM - 3.25f) < 0.01f, $"Water depth mismatch: {readBack[0].DepthM}");
     }
 
-    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload, Ex Biome/Delta)");
+    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks)");
 }
 finally
 {

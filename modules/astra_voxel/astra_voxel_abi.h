@@ -94,6 +94,13 @@ typedef struct AstraVoxelGrassInstance {
 	uint32_t seed;
 } AstraVoxelGrassInstance;
 
+typedef struct AstraVoxelWaterCell {
+	float surface_offset_m;
+	float depth_m;
+	float flow_speed;
+	uint32_t flags;
+} AstraVoxelWaterCell;
+
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void);
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
@@ -146,6 +153,37 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		const char *directory_utf8);
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t planet_id);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_set_water_chunk(
+		int64_t planet_id,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		const AstraVoxelWaterCell *cells,
+		int32_t cell_count);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_water_chunk(
+		int64_t planet_id,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		AstraVoxelWaterCell *out_cells,
+		int32_t max_cells);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_water_chunk_count(int64_t planet_id);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_water_chunk(
+		int64_t planet_id,
+		int32_t lod,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		AstraVoxelVertex *out_verts,
+		int32_t max_verts,
+		int32_t *out_indices,
+		int32_t max_indices,
+		int32_t *out_vert_count,
+		int32_t *out_index_count);
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
 		int64_t planet_id,

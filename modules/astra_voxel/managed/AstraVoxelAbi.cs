@@ -98,10 +98,20 @@ public struct AstraVoxelGrassInstance
     public uint Seed;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelWaterCell
+{
+    public float SurfaceOffsetM;
+    public float DepthM;
+    public float FlowSpeed;
+    public uint Flags;
+}
+
 public static unsafe class AstraVoxelAbi
 {
     public static bool IsAvailable { get; }
     public static bool HasBiomeDna { get; }
+    public static bool HasWaterChunks { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetDesc*, long> CreatePlanetFn;
@@ -118,6 +128,10 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<long, byte*, int> SaveRegionFn;
     public static readonly delegate* unmanaged[Cdecl]<long, byte*, int> LoadRegionFn;
     public static readonly delegate* unmanaged[Cdecl]<long, int> GetEditCountFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, long, long, long, AstraVoxelWaterCell*, int, int> SetWaterChunkFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, long, long, long, AstraVoxelWaterCell*, int, int> GetWaterChunkFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, int> GetWaterChunkCountFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, int, long, long, long, AstraVoxelVertex*, int, int*, int, int*, int*, int> MeshWaterChunkFn;
 
     static AstraVoxelAbi()
     {
@@ -177,6 +191,17 @@ public static unsafe class AstraVoxelAbi
         if (NativeLibrary.TryGetExport(lib, "astra_voxel_scatter_chunk_grass", out nint grassFn))
         {
             ScatterChunkGrassFn = (delegate* unmanaged[Cdecl]<long, int, long, long, long, float, AstraVoxelGrassInstance*, int, int>)grassFn;
+        }
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_set_water_chunk", out nint setWFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_get_water_chunk", out nint getWFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_get_water_chunk_count", out nint cntWFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_mesh_water_chunk", out nint meshWFn))
+        {
+            SetWaterChunkFn = (delegate* unmanaged[Cdecl]<long, long, long, long, AstraVoxelWaterCell*, int, int>)setWFn;
+            GetWaterChunkFn = (delegate* unmanaged[Cdecl]<long, long, long, long, AstraVoxelWaterCell*, int, int>)getWFn;
+            GetWaterChunkCountFn = (delegate* unmanaged[Cdecl]<long, int>)cntWFn;
+            MeshWaterChunkFn = (delegate* unmanaged[Cdecl]<long, int, long, long, long, AstraVoxelVertex*, int, int*, int, int*, int*, int>)meshWFn;
+            HasWaterChunks = true;
         }
     }
 }

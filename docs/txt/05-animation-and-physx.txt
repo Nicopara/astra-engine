@@ -34,6 +34,8 @@ Integrated from `uno1982/godot` and adapted for Godot 4.8:
 - Uses `PS3DE::` (`PhysicsServer3DEnums`) and `PS3DT::` (`PhysicsServer3DTypes`) across physics server bindings.
 - Adds `PhysXCloth3D.use_global_wind` so PhysX cloth simulation samples the native `WindServer` global wind field automatically.
 - Exposes fluids, granular simulation, destructibles, water surfaces, vehicles, and `PXTGI3D` / atmosphere nodes when built with `physx_sdk=...`.
+- **Chunked & Sliding-Window Water (`PhysXWaterSurface3D`, `WaterSolver`, `PhysXBuoyancy3D`):** `set_cell_depth_grid` / `get_cell_depth_grid` upload `R16F` bathymetry/shoreline depth grids (`WaterSolverGPU::rt_update_depth`) directly from voxel terrain columns in place without static-body raycasts or buffer rebuilds; `shift_window(world_position, new_cell_depth)` snaps the simulation domain in integer cell increments and runs `WaterSolver::shift_toroidal` (`water_shift.glsl`) to translate GPU ripple/wake state buffers while zeroing only newly exposed border strips; `PhysXBuoyancy3D.set_custom_height_sampler` blends rigid-body buoyancy between active windows and cached lake water levels.
+- **Vulkan MPM Voxel SDF Collision & Multi-Point Emission (`PhysXParticleFluid3D`, `MPMFluidSolver`):** `set_voxel_sdf_collider` / `clear_voxel_sdf_collider` stream a local 3D SDF (`MPMFluidSolver::set_custom_sdf_field`) into `buf_sdf` so both dense and block-sparse Vulkan MLS-MPM waterfalls collide with carved craters, caves, and cliff ledges on non-CUDA GPUs; `emit_particles` & `get_particle_volume` inject world-space bursts across multiple waterfall spillover lips from a single pooled fluid solver.
 
 --- 4. Astra Horde Navigation ABI (`modules/astra_horde_nav/`) ---
 

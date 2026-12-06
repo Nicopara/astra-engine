@@ -122,6 +122,11 @@ protected:
 	bool _mpm_configured = false;
 	bool _mpm_emit_mode = false;
 	bool spawned = false;
+	bool _has_voxel_sdf = false;
+	Transform3D _voxel_sdf_xform;
+	Vector3 _voxel_sdf_half_extents;
+	Vector3i _voxel_sdf_grid_size;
+	PackedFloat32Array _voxel_sdf_values;
 	bool _mpm_path() const { return _resolved_solver() == SOLVER_MPM; }
 	void _mpm_configure(bool p_prefill = true);
 
@@ -326,6 +331,12 @@ public:
 	void spawn();
 	// Remove all particles.
 	void clear();
+	// Inject a world-space burst of particles at explicit positions with shared velocity (MPM or PBD).
+	void emit_particles(const PackedVector3Array &p_positions, const Vector3 &p_velocity);
+	// Upload/update a local 3D voxel terrain SDF grid for Vulkan MPM collision against carved rock/craters.
+	void set_voxel_sdf_collider(const Transform3D &p_box_xform, const Vector3 &p_half_extents, const Vector3i &p_grid_size, const PackedFloat32Array &p_sdf_values);
+	void clear_voxel_sdf_collider();
+	float get_particle_volume() const;
 	int get_live_particle_count() const;
 	// GPU cost of the last MPM solver step (submit+sync), ms. 0 on the PBD path.
 	double get_mpm_step_msec() const;

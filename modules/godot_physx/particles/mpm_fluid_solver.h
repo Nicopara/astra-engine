@@ -246,6 +246,12 @@ public:
 	// starts for Collider::baked_offset (-1: it can't be used), its size in voxels, and whether nothing in
 	// it is enclosed: a hollow mesh, held only by the thickness of its walls.
 	int get_baked_field(const Ref<Texture3D> &p_texture, float p_voxel, Vector3i &r_size, bool &r_hollow);
+	// Upload/update a dynamic raw 3D voxel SDF field (signed distance in meters: negative = solid rock, positive = air),
+	// row-major x -> y -> z of size p_grid_size, without needing a Texture3D round-trip.
+	void set_custom_sdf_field(const Transform3D &p_box_xform, const Vector3 &p_half_extents, const Vector3i &p_grid_size, const PackedFloat32Array &p_sdf_values, float p_scale = 1.0f);
+	void clear_custom_sdf_field();
+	bool has_custom_sdf_field() const { return has_custom_sdf; }
+	Collider get_custom_sdf_collider() const { return custom_sdf_collider; }
 	float get_cell_size() const { return dx; }
 
 	// Move the domain center without reseeding.
@@ -320,6 +326,12 @@ private:
 	};
 	HashMap<ObjectID, BakedField> baked_fields; // by texture
 	PackedByteArray baked_voxels; // floats: each field's size, then its grid (as buf_sdf)
+	bool has_custom_sdf = false;
+	Collider custom_sdf_collider;
+	PackedByteArray custom_sdf_voxels; // optional dynamic voxel SDF block appended after baked_voxels
+
+	PackedByteArray _build_combined_sdf();
+	void _upload_combined_sdf();
 
 	void _compute_scales();
 	void _recompute_surface_iso();
