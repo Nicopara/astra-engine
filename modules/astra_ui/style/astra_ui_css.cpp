@@ -475,8 +475,45 @@ bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
 		r_val = { 0.0f, ASTRA_UI_UNIT_AUTO };
 		return true;
 	}
+	if (s.begins_with("clamp(") && s.ends_with(")")) {
+		String inner = s.substr(6, s.length() - 7);
+		Vector<String> parts = inner.split(",");
+		if (parts.size() == 3) {
+			return parse_value(parts[1], r_val);
+		}
+	}
+	if (s.ends_with("vmin")) {
+		String num = s.substr(0, s.length() - 4).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_VMIN };
+		return true;
+	}
+	if (s.ends_with("vmax")) {
+		String num = s.substr(0, s.length() - 4).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_VMAX };
+		return true;
+	}
+	if (s.ends_with("vw")) {
+		String num = s.substr(0, s.length() - 2).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_VW };
+		return true;
+	}
+	if (s.ends_with("vh")) {
+		String num = s.substr(0, s.length() - 2).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_VH };
+		return true;
+	}
+	if (s.ends_with("rem")) {
+		String num = s.substr(0, s.length() - 3).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_val = { static_cast<float>(num.to_float()) * 16.0f, ASTRA_UI_UNIT_PX };
+		return true;
+	}
 	if (s.ends_with("%")) {
-		String num = s.substr(0, s.length() - 1);
+		String num = s.substr(0, s.length() - 1).strip_edges();
 		if (!num.is_valid_float()) return false;
 		r_val = { static_cast<float>(num.to_float()), ASTRA_UI_UNIT_PERCENT };
 		return true;
@@ -632,6 +669,25 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		else r_style.align_items = ASTRA_UI_ALIGN_STRETCH;
 		return true;
 	}
+	if (p_prop == "flex") {
+		Vector<String> parts = vl.split(" ", false);
+		if (parts.size() >= 1 && parts[0].is_valid_float()) {
+			r_style.flex_grow = static_cast<float>(parts[0].to_float());
+			r_style.flex_shrink = (parts.size() >= 2 && parts[1].is_valid_float()) ? static_cast<float>(parts[1].to_float()) : 1.0f;
+			if (parts.size() >= 3) {
+				parse_value(parts[2], r_style.flex_basis);
+			} else {
+				r_style.flex_basis = { 0.0f, ASTRA_UI_UNIT_PX };
+			}
+			return true;
+		}
+		if (vl == "none") {
+			r_style.flex_grow = 0.0f;
+			r_style.flex_shrink = 0.0f;
+			r_style.flex_basis = { 0.0f, ASTRA_UI_UNIT_AUTO };
+			return true;
+		}
+	}
 	if (p_prop == "flex-grow") {
 		r_style.flex_grow = static_cast<float>(vl.to_float());
 		return true;
@@ -770,7 +826,7 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		r_style.z_index = vl.to_int();
 		return true;
 	}
-	if (p_prop == "overflow") {
+	if (p_prop == "overflow" || p_prop == "overflow-y" || p_prop == "overflow-x") {
 		if (vl == "hidden") r_style.overflow = ASTRA_UI_OVERFLOW_HIDDEN;
 		else if (vl == "scroll" || vl == "auto") r_style.overflow = ASTRA_UI_OVERFLOW_SCROLL;
 		else r_style.overflow = ASTRA_UI_OVERFLOW_VISIBLE;

@@ -99,10 +99,13 @@ void ASTRA_UI_CALL astra_ui_root_set_viewport_size(int64_t root_id, float width,
 	state->viewport_width = std::max(1.0f, width);
 	state->viewport_height = std::max(1.0f, height);
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : state->panels) {
-		if (kv.value && !kv.value->has_inline_style && kv.key != state->root_panel_id) {
-			kv.value->dirty_style = true;
+		if (kv.value && kv.key != state->root_panel_id) {
+			if (!kv.value->has_inline_style) kv.value->dirty_style = true;
+			else state->set_style(kv.key, kv.value->style);
 		}
 	}
+	state->layout_dirty = true;
+	state->paint_dirty = true;
 	if (AstraUIPanel *root_panel = state->get_panel(state->root_panel_id)) {
 		AstraUIStyle s = root_panel->style;
 		s.width = { state->viewport_width, ASTRA_UI_UNIT_PX };

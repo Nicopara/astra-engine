@@ -24,10 +24,24 @@ YGEdge edge_from_index(int i) {
 	}
 }
 
-void apply_dim(YGNodeRef node, void (*set_px)(YGNodeRef, float), void (*set_pct)(YGNodeRef, float), void (*set_auto)(YGNodeRef), const AstraUIValue &v) {
+static float resolve_vp_px(const AstraUIValue &v, float vw, float vh) {
+	switch (v.unit) {
+		case ASTRA_UI_UNIT_VW: return (v.value * 0.01f) * vw;
+		case ASTRA_UI_UNIT_VH: return (v.value * 0.01f) * vh;
+		case ASTRA_UI_UNIT_VMIN: return (v.value * 0.01f) * std::min(vw, vh);
+		case ASTRA_UI_UNIT_VMAX: return (v.value * 0.01f) * std::max(vw, vh);
+		default: return v.value;
+	}
+}
+
+void apply_dim(YGNodeRef node, void (*set_px)(YGNodeRef, float), void (*set_pct)(YGNodeRef, float), void (*set_auto)(YGNodeRef), const AstraUIValue &v, float vw, float vh) {
 	switch (v.unit) {
 		case ASTRA_UI_UNIT_PX:
-			set_px(node, v.value);
+		case ASTRA_UI_UNIT_VW:
+		case ASTRA_UI_UNIT_VH:
+		case ASTRA_UI_UNIT_VMIN:
+		case ASTRA_UI_UNIT_VMAX:
+			set_px(node, resolve_vp_px(v, vw, vh));
 			break;
 		case ASTRA_UI_UNIT_PERCENT:
 			set_pct(node, v.value);
@@ -45,10 +59,14 @@ void apply_dim(YGNodeRef node, void (*set_px)(YGNodeRef, float), void (*set_pct)
 	}
 }
 
-void apply_edge_dim(YGNodeRef node, YGEdge edge, void (*set_px)(YGNodeRef, YGEdge, float), void (*set_pct)(YGNodeRef, YGEdge, float), void (*set_auto)(YGNodeRef, YGEdge), const AstraUIValue &v) {
+void apply_edge_dim(YGNodeRef node, YGEdge edge, void (*set_px)(YGNodeRef, YGEdge, float), void (*set_pct)(YGNodeRef, YGEdge, float), void (*set_auto)(YGNodeRef, YGEdge), const AstraUIValue &v, float vw, float vh) {
 	switch (v.unit) {
 		case ASTRA_UI_UNIT_PX:
-			set_px(node, edge, v.value);
+		case ASTRA_UI_UNIT_VW:
+		case ASTRA_UI_UNIT_VH:
+		case ASTRA_UI_UNIT_VMIN:
+		case ASTRA_UI_UNIT_VMAX:
+			set_px(node, edge, resolve_vp_px(v, vw, vh));
 			break;
 		case ASTRA_UI_UNIT_PERCENT:
 			set_pct(node, edge, v.value);
@@ -632,25 +650,28 @@ void AstraUIRootState::sync_yoga_style(AstraUIPanel *p_panel) {
 	YGNodeStyleSetAlignContent(n, static_cast<YGAlign>(s.align_content));
 
 	YGNodeStyleSetFlexGrow(n, s.flex_grow);
-	YGNodeStyleSetFlexShrink(n, s.flex_shrink);
-	apply_dim(n, YGNodeStyleSetFlexBasis, YGNodeStyleSetFlexBasisPercent, YGNodeStyleSetFlexBasisAuto, s.flex_basis);
+	// Prevent children of scrollable containers from being crushed below their intrinsic size
+	AstraUIPanel *parent_panel = p_panel->parent_id != 0 ? get_panel(p_panel->parent_id) : nullptr;
+	float eff_shrink = (parent_panel && parent_panel->style.overflow == ASTRA_UI_OVERFLOW_SCROLL) ? 0.0f : s.flex_shrink;
+	YGNodeStyleSetFlexShrink(n, eff_shrink);
+	apply_dim(n, YGNodeStyleSetFlexBasis, YGNodeStyleSetFlexBasisPercent, YGNodeStyleSetFlexBasisAuto, s.flex_basis, viewport_width, viewport_height);
 
-	apply_dim(n, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent, YGNodeStyleSetWidthAuto, s.width);
-	apply_dim(n, YGNodeStyleSetHeight, YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto, s.height);
-	apply_dim(n, YGNodeStyleSetMinWidth, YGNodeStyleSetMinWidthPercent, nullptr, s.min_width);
-	apply_dim(n, YGNodeStyleSetMinHeight, YGNodeStyleSetMinHeightPercent, nullptr, s.min_height);
-	apply_dim(n, YGNodeStyleSetMaxWidth, YGNodeStyleSetMaxWidthPercent, nullptr, s.max_width);
-	apply_dim(n, YGNodeStyleSetMaxHeight, YGNodeStyleSetMaxHeightPercent, nullptr, s.max_height);
+	apply_dim(n, YGNodeStyleSetWidth, YGNodeStyleSetWidthPercent, YGNodeStyleSetWidthAuto, s.width, viewport_width, viewport_height);
+	apply_dim(n, YGNodeStyleSetHeight, YGNodeStyleSetHeightPercent, YGNodeStyleSetHeightAuto, s.height, viewport_width, viewport_height);
+	apply_dim(n, YGNodeStyleSetMinWidth, YGNodeStyleSetMinWidthPercent, nullptr, s.min_width, viewport_width, viewport_height);
+	apply_dim(n, YGNodeStyleSetMinHeight, YGNodeStyleSetMinHeightPercent, nullptr, s.min_height, viewport_width, viewport_height);
+	apply_dim(n, YGNodeStyleSetMaxWidth, YGNodeStyleSetMaxWidthPercent, nullptr, s.max_width, viewport_width, viewport_height);
+	apply_dim(n, YGNodeStyleSetMaxHeight, YGNodeStyleSetMaxHeightPercent, nullptr, s.max_height, viewport_width, viewport_height);
 
-	apply_edge_dim(n, YGEdgeLeft, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.left);
-	apply_edge_dim(n, YGEdgeTop, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.top);
-	apply_edge_dim(n, YGEdgeRight, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.right);
-	apply_edge_dim(n, YGEdgeBottom, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.bottom);
+	apply_edge_dim(n, YGEdgeLeft, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.left, viewport_width, viewport_height);
+	apply_edge_dim(n, YGEdgeTop, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.top, viewport_width, viewport_height);
+	apply_edge_dim(n, YGEdgeRight, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.right, viewport_width, viewport_height);
+	apply_edge_dim(n, YGEdgeBottom, YGNodeStyleSetPosition, YGNodeStyleSetPositionPercent, nullptr, s.bottom, viewport_width, viewport_height);
 
 	for (int i = 0; i < 4; ++i) {
 		YGEdge e = edge_from_index(i);
-		apply_edge_dim(n, e, YGNodeStyleSetMargin, YGNodeStyleSetMarginPercent, YGNodeStyleSetMarginAuto, s.margin[i]);
-		apply_edge_dim(n, e, YGNodeStyleSetPadding, YGNodeStyleSetPaddingPercent, nullptr, s.padding[i]);
+		apply_edge_dim(n, e, YGNodeStyleSetMargin, YGNodeStyleSetMarginPercent, YGNodeStyleSetMarginAuto, s.margin[i], viewport_width, viewport_height);
+		apply_edge_dim(n, e, YGNodeStyleSetPadding, YGNodeStyleSetPaddingPercent, nullptr, s.padding[i], viewport_width, viewport_height);
 		YGNodeStyleSetBorder(n, e, s.border_width[i]);
 	}
 

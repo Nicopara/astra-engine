@@ -485,7 +485,17 @@ void fragment() {
 	});
 
 	for (int i = 0; i < count; ++i) {
-		draw_panel_recursive(p_root, ordered[i], paint_ci, i, opacity, p_inside_content_group || use_content_warp);
+		AstraUIPanel *child = ordered[i];
+		if (clips) {
+			Rect2 crect(child->abs_x, child->abs_y, child->width, child->height);
+			if (!rect.intersects(crect)) {
+				if (child->own_ci_rid != 0) {
+					rs->canvas_item_set_visible(RID::from_uint64(child->own_ci_rid), false);
+				}
+				continue;
+			}
+		}
+		draw_panel_recursive(p_root, child, paint_ci, i, opacity, p_inside_content_group || use_content_warp);
 	}
 }
 
