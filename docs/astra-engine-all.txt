@@ -919,3 +919,24 @@ UE5-style Animation Blueprint (ABP) system built for live AI/MCP authoring and o
 - Node/Pin Editing: `abp_add_node`, `abp_remove_node`, `abp_set_node_prop`, `abp_connect_pins`.
 - StateMachine & BlendSpace: `abp_add_state`, `abp_add_transition`, `abp_set_blendspace_point`.
 - Live Runtime: `abp_set_param`, `abp_trigger_montage_slot`, `abp_get_telemetry`.
+
+--- [99] 18-astra-feel (18-astra-feel.txt) ---
+ASTRA FEEL MODULE (modules/astra_feel)
+======================================
+
+1. PURPOSE & ARCHITECTURE
+-------------------------
+`astra_feel` is a native C++17 multi-sensory game-feel engine + managed C# SDK (`Astra.Feel`) providing trauma camera shake, critically-damped recoil/FOV springs, prioritized hitstop/slow-mo time dilation with audio pitch warping, DualSense haptics, and batch radial sphere-blast solvers.
+
+2. CORE API (`astra_feel_abi.h` / `AstraFeelSystem`)
+----------------------------------------------------
+- `astra_feel_add_trauma(amount_01)`: Trauma-squared (`trauma^2`) 3D rotational & translational camera shake.
+- `astra_feel_trigger_hitstop(duration_sec, time_scale)` & `astra_feel_set_slowmo(...)`: Prioritized time-scale mixer outputting both `time_scale` and `audio_pitch_scale`.
+- `astra_feel_add_fov_kick` / `astra_feel_add_recoil_kick`: Critically-damped spring recovery.
+- `astra_feel_trigger_haptic(low_freq, high_freq, duration_sec, trigger_resist)`: DualSense rumble & adaptive trigger envelope.
+- `astra_feel_eval_sphere_blast_batch`: Quadratic-falloff radial impulse batch solver.
+
+3. MCP 2.0 & CLOUDFLARE CODE MODE (`feel.*`)
+--------------------------------------------
+- MCP Tools (`AstraFeelMcp`): `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`.
+- Cloudflare Code Mode (`feel.*`): `feel.telemetry()`, `feel.triggerTrauma(amount01)`, `feel.triggerHitstop(durationSec, timeScale)`, `feel.playCue(cue)`.

@@ -1,0 +1,4 @@
+Import("env")
+
+env_feel = env.Clone()
+env_feel.add_source_files(env.modules_sources, "*.cpp")

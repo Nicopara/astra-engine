@@ -557,6 +557,29 @@ export default {
               },
             },
           },
+          {
+            name: "feel",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "feel_get_telemetry");
+              },
+              triggerTrauma: async (amount01: unknown) => {
+                guard();
+                if (typeof amount01 !== "number" || amount01 < 0 || amount01 > 1) throw new Error("amount01 must be in [0, 1].");
+                return callAstraTool(endpoint, token, "feel_trigger_trauma", { amount01 });
+              },
+              triggerHitstop: async (durationSec: unknown, timeScale = 0.05) => {
+                guard();
+                if (typeof durationSec !== "number" || durationSec <= 0) throw new Error("durationSec must be > 0.");
+                return callAstraTool(endpoint, token, "feel_trigger_hitstop", { durationSec, timeScale });
+              },
+              playCue: async (cue: unknown) => {
+                guard();
+                return callAstraTool(endpoint, token, "feel_play_cue", (cue && typeof cue === "object" ? cue : {}) as Record<string, unknown>);
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
