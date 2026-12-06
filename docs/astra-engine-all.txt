@@ -466,6 +466,7 @@ SUMMARY: Native C++ core simulation, planetary gravity, 3D chunk streaming, VFX 
 | `AstraVirtualSimServer` (Singleton) | Layer 1 O(1) timestamp catch-up (`EvaluateCropCatchup`, `EvaluateProcessorCatchup`, `EvaluatePowerCatchup`) + Layer 2 headless 5 Hz virtual graph (`RegisterVirtualNode`, `LinkVirtualNodes`, `StepVirtual`) and capped chunk anchors (`RegisterChunkAnchor`, `GetAnchoredChunks`) |
 | `AstraVfxPool3D` (`Node3D`) | Pre-allocated ring-buffer pools for bullet decals, blood decals, and impact VFX |
 | `AstraShaderPrewarmer3D` (`Node3D`) | Off-camera PSO warmup quad node |
+| `Astra.World` (`astra_world_abi.h`) | Discrete sector Floating-Origin rebasing (`astra_world_check_rebase`), deterministic PCG sector scatter (`astra_world_scatter_sector`), underground Anti-Xray point generation (`astra_world_generate_underground_points`), MCP 2.0 (`world_get_telemetry`, `world_scatter_sector`), and Code Mode (`world.*`) |
 
 === Core & World Integrations (`AstraParticles` + `AstraFire`) ===
 

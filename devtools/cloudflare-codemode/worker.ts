@@ -541,6 +541,22 @@ export default {
               },
             },
           },
+          {
+            name: "world",
+            fns: {
+              telemetry: async () => {
+                guard();
+                return callAstraTool(endpoint, token, "world_get_telemetry");
+              },
+              scatterSector: async (sectorX: unknown, sectorZ: unknown, gridDim = 4, worldSeed = 1337) => {
+                guard();
+                if (typeof sectorX !== "number" || typeof sectorZ !== "number") {
+                  throw new Error("sectorX and sectorZ must be integers.");
+                }
+                return callAstraTool(endpoint, token, "world_scatter_sector", { sectorX, sectorZ, gridDim, worldSeed });
+              },
+            },
+          },
         ],
       });
       return Response.json(truncateResult(result));
