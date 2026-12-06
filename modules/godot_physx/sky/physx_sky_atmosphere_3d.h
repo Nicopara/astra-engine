@@ -163,6 +163,7 @@ private:
 	float cloud_bottom_density = 0.0f;
 	float cloud_multiple_scattering = 0.25f; // light scattered more than once inside the clouds (octaves)
 	float cloud_shape_scale = 1.0f;
+	Vector4 storm_cells[4]; // xy: center XZ (km), z: radius (km), w: intensity (0..1)
 	CirrusType cirrus_type = CIRRUS_TYPE_CIRRUS;
 	float cirrus_coverage = 0.0f;
 	float cirrus_altitude = 9.0f; // km
@@ -407,6 +408,9 @@ public:
 	// Fraction of sunlight (per channel) that reaches a point p_altitude_km above sea level from the sun's direction:
 	// the sun light's color. Worked out on the CPU, no GPU readback.
 	Color get_sun_transmittance(const Vector3 &p_to_sun, float p_altitude_km = 0.0f) const;
+	void set_storm_cell(int p_index, const Vector2 &p_center_xz_m, float p_radius_m, float p_intensity_01);
+	void clear_storm_cells();
+	float sample_cloud_coverage_at(const Vector3 &p_world_pos) const;
 	Ref<Sky> get_sky() const { return sky; }
 
 	PackedStringArray get_configuration_warnings() const override;

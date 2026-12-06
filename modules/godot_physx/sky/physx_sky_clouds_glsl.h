@@ -164,6 +164,7 @@ layout(set = 0, binding = 0, std140) uniform CloudParams {
 	vec4 profile; // the cloud type's shape over height: x bottom rise, y top fade start, z anvil, w erosion
 	vec4 shape2; // x: stretch along the wind (1: none), y: density toward the bottom (0: even), z: multiple scattering (0..1)
 	vec4 key_color; // rgb: the key light's tint (white for the sun, the moon's tint)
+	vec4 storm_cells[4]; // xy: center XZ (km relative to node), z: radius (km), w: intensity (0..1)
 } C;
 )";
 
@@ -249,11 +250,25 @@ float layer_fraction(vec3 p) {
 	return (length(p) - C.layer.x) / (C.layer.y - C.layer.x);
 }
 
+// Localized storm cell boost in [0, 1] at world-relative km position p.
+float storm_at(vec3 p) {
+	float s = 0.0;
+	for (int i = 0; i < 4; i++) {
+		vec4 sc = C.storm_cells[i];
+		if (sc.z > 0.001 && sc.w > 0.001) {
+			float d = length(p.xz - sc.xy);
+			s = max(s, sc.w * smoothstep(sc.z, sc.z * 0.55, d));
+		}
+	}
+	return s;
+}
+
 // The coverage where p is (cheap: one 2D fetch), to skip empty air quickly.
 float coverage_at(vec3 p) {
 	float w = textureLod(weather_map, (p.xz + C.wind.xy) / C.shape.z, 0.0).r;
 	// Coverage 0: nothing; 0.5: about half the sky; 1: all of it.
-	return clamp((w - (0.62 - C.shape.x * 0.5)) * 2.5, 0.0, 1.0);
+	float base_cov = clamp((w - (0.62 - C.shape.x * 0.5)) * 2.5, 0.0, 1.0);
+	return max(base_cov, storm_at(p));
 }
 
 // Extinction (1/km) at p. The cloud type sets the shape over height (C.profile, C.shape2).
@@ -285,7 +300,8 @@ float density(vec3 p, float cov, bool detail) {
 		d = remap(d, erode * C.profile.w, 1.0, 0.0, 1.0);
 	}
 	// Denser toward the bottom (stratus, the dark base of a storm cloud).
-	d *= mix(1.0, 1.6 - 1.2 * h, C.shape2.y);
+	float b_dens = mix(C.shape2.y, 1.0, storm_at(p));
+	d *= mix(1.0, 1.6 - 1.2 * h, b_dens);
 	return max(d, 0.0) * C.shape.y;
 }
 )";

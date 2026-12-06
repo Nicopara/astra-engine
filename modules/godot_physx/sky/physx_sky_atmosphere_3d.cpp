@@ -83,7 +83,7 @@ constexpr float AERIAL_DEPTH_KM = 160.0f;
 
 constexpr int PARAM_FLOATS = 36; // 9 vec4, see Params in COMMON
 using ParamBlock = std::array<float, PARAM_FLOATS>;
-constexpr int CLOUD_PARAM_FLOATS = 88; // 2 mat4 + 14 vec4, see CloudParams
+constexpr int CLOUD_PARAM_FLOATS = 104; // 2 mat4 + 18 vec4, see CloudParams
 using CloudBlock = std::array<float, CLOUD_PARAM_FLOATS>;
 
 // Shared by the passes: the atmosphere (in kilometers, coefficients per kilometer, the planet's center at the origin
@@ -1915,6 +1915,9 @@ void PhysXSkyAtmosphere3D::_update_clouds() {
 	put_vec4(b, 18, SHADOW_HALF_EXTENT, shadow_off.x, shadow_off.y, 0);
 	put_vec4(b, 19, cloud_bottom_softness, cloud_top_roundness, cloud_anvil, cloud_erosion);
 	put_vec4(b, 20, cloud_stretch, cloud_bottom_density, cloud_multiple_scattering, 0);
+	for (int i = 0; i < 4; i++) {
+		put_vec4(b, 22 + i, storm_cells[i].x, storm_cells[i].y, storm_cells[i].z, storm_cells[i].w);
+	}
 	last_cloud_vp = vp_matrix;
 	cloud_frame++;
 
@@ -2255,6 +2258,9 @@ void PhysXSkyAtmosphere3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_sun_halo_curve", "curve"), &PhysXSkyAtmosphere3D::set_sun_halo_curve);
 	ClassDB::bind_method(D_METHOD("get_sun_halo_curve"), &PhysXSkyAtmosphere3D::get_sun_halo_curve);
 	ClassDB::bind_method(D_METHOD("get_sun_transmittance", "to_sun", "altitude_km"), &PhysXSkyAtmosphere3D::get_sun_transmittance, DEFVAL(0.0f));
+	ClassDB::bind_method(D_METHOD("set_storm_cell", "index", "center_xz_m", "radius_m", "intensity_01"), &PhysXSkyAtmosphere3D::set_storm_cell);
+	ClassDB::bind_method(D_METHOD("clear_storm_cells"), &PhysXSkyAtmosphere3D::clear_storm_cells);
+	ClassDB::bind_method(D_METHOD("sample_cloud_coverage_at", "world_pos"), &PhysXSkyAtmosphere3D::sample_cloud_coverage_at);
 	ClassDB::bind_method(D_METHOD("get_sky"), &PhysXSkyAtmosphere3D::get_sky);
 	ClassDB::bind_method(D_METHOD("set_drive_sun_direction", "enable"), &PhysXSkyAtmosphere3D::set_drive_sun_direction);
 	ClassDB::bind_method(D_METHOD("is_driving_sun_direction"), &PhysXSkyAtmosphere3D::is_driving_sun_direction);
@@ -2469,4 +2475,38 @@ float PhysXSkyAtmosphere3D::get_clear_sky_energy(const Light3D *p_light) {
 	ERR_FAIL_NULL_V(p_light, 0.0f);
 	const float *e = clear_sky_energy.getptr(p_light->get_instance_id());
 	return e != nullptr ? *e : p_light->get_param(Light3D::PARAM_ENERGY);
+}
+
+void PhysXSkyAtmosphere3D::set_storm_cell(int p_index, const Vector2 &p_center_xz_m, float p_radius_m, float p_intensity_01) {
+	if (p_index < 0 || p_index >= 4) {
+		return;
+	}
+	const Vector3 origin = is_inside_tree() ? get_global_position() : Vector3();
+	const float rel_x_km = (p_center_xz_m.x - origin.x) * 0.001f;
+	const float rel_z_km = (p_center_xz_m.y - origin.z) * 0.001f;
+	storm_cells[p_index] = Vector4(rel_x_km, rel_z_km, MAX(p_radius_m * 0.001f, 0.0f), CLAMP(p_intensity_01, 0.0f, 1.0f));
+}
+
+void PhysXSkyAtmosphere3D::clear_storm_cells() {
+	for (int i = 0; i < 4; i++) {
+		storm_cells[i] = Vector4();
+	}
+}
+
+float PhysXSkyAtmosphere3D::sample_cloud_coverage_at(const Vector3 &p_world_pos) const {
+	const Vector3 origin = is_inside_tree() ? get_global_position() : Vector3();
+	const Vector2 p_km((p_world_pos.x - origin.x) * 0.001f, (p_world_pos.z - origin.z) * 0.001f);
+	float storm = 0.0f;
+	for (int i = 0; i < 4; i++) {
+		const Vector4 &sc = storm_cells[i];
+		if (sc.z > 0.001f && sc.w > 0.001f) {
+			const float d = p_km.distance_to(Vector2(sc.x, sc.y));
+			const float edge0 = sc.z;
+			const float edge1 = sc.z * 0.55f;
+			const float t = CLAMP((edge0 - d) / MAX(edge0 - edge1, 1e-4f), 0.0f, 1.0f);
+			const float smooth = t * t * (3.0f - 2.0f * t);
+			storm = MAX(storm, sc.w * smooth);
+		}
+	}
+	return CLAMP(MAX(cloud_coverage, storm), 0.0f, 1.0f);
 }
