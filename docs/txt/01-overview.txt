@@ -16,7 +16,7 @@ Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork
 Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `astra_particles`, `astra_slang`, `astra_fire`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
 
 2. In-Process C ABIs for Hot Loops
-For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/arch_physx_abi/`, `modules/astra_dsp/`).
+For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/astra_physx_abi/`, `modules/astra_dsp/`).
 
 3. Managed Engine SDKs Under `modules/*/managed/`
 Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`, `Astra.Particles`, `Astra.Fire`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
@@ -40,7 +40,7 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
 | Astra Euphoria | `modules/astra_euphoria/` | Native C++17 active-ragdoll Swing-Twist PD, gravity comp & kinesthetics solver | `Astra.Euphoria.csproj` + `astra_euphoria_*` |
 | Astra UI | `modules/astra_ui/` | *s&box*-style retained UI: Yoga v3.2.2 C++ Flexbox, CSS cascade/gradients/transitions, `RenderingServer` batching, `Astra.UI` + `Astra.UI.Razor`, Frame-Gen HUD isolation | `Astra.UI.csproj` + `astra_ui_*` + `ClassDB` |
-| Arch PhysX ABI | `modules/arch_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `arch_physx_*` |
+| Arch PhysX ABI | `modules/astra_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `astra_physx_*` |
 | Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + `ClassDB` |
 | OSC-GI & Rendering | `modules/osc_gi/` | On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline | Native Vulkan RD |
 | Weather & Wind | `modules/weather/` | Native `WindServer`, `WindZone3D`, `Weather`, rain/haze/lightning/sound effects | Native C++ + Shaders |

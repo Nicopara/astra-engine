@@ -4,6 +4,11 @@
 
 * Reproduced and fixed [sideways movement from ground snap](/mistakes/ground-snap-velocity.md) and added a ramp regression.
 
+## 2026-12-05 (Pose warping Code Mode)
+
+* Added [read-only pose warping diagnostics](/project/astra-pose-warping.md) for Astra Code Mode and the local Cloudflare Dynamic Worker.
+* Recorded the [Worker Fetch redirect-mode failure](/mistakes/worker-fetch-redirect-mode.md) caught by the live bridge test.
+
 ## 2026-12-05 (Pose warping ground contacts)
 
 * Verified [slope adaptation and planted foot locks](/project/astra-pose-warping.md) in the native regression and the live UE4 player's PhysX rig.

@@ -124,6 +124,7 @@ internal static class Program
         string tempSnippetPath = Path.Combine(Path.GetTempPath(), $"astra_mcp_snippets_{Guid.NewGuid():N}.json");
         var server = new AstraMcpServer();
         RegisterDemoOperations(server);
+        AstraPoseWarpingMcp.Register(server.Registry, () => null);
 
         if (!server.Start(new AstraMcpConfig
         {
@@ -382,6 +383,12 @@ internal static class Program
 
     private static async Task TestCodeModeAndPromptsAsync(HttpClient http, string url, string snippetFilePath)
     {
+        var (poseSearchStatus, poseSearch) = await SendRpcAsync(http, url, BuildToolCallRpc("arch_search",
+            new JsonObject { ["query"] = "pose warping", ["category"] = "animation" }, 39));
+        Assert(poseSearchStatus == 200
+            && poseSearch["result"]?["structuredContent"]?["operations"]?[0]?["name"]?.ToString() == "animation_get_pose_warping",
+            "Pose warping is discoverable in Code Mode");
+
         var pipelineSteps = new JsonArray
         {
             new JsonObject { ["op"] = "demo_list_entities", ["saveAs"] = "raw" },

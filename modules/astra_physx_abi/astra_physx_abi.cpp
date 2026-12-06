@@ -1,4 +1,4 @@
-#include "arch_physx_abi.h"
+#include "astra_physx_abi.h"
 
 #include "godot_physx_conversions.h"
 #include "godot_physx_server_3d.h"
@@ -183,13 +183,13 @@ public:
 
 static int32_t run_raycast_batch_impl(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
+		const AstraRayQuery *queries,
 		const uint64_t *exclude_rids,
 		const uint64_t *shared_exclude_rids,
 		int32_t shared_exclude_count,
-		ArchRayHitResult *legacy_results,
+		AstraRayHitResult *legacy_results,
 		uint64_t *out_hit_rids,
-		ArchGodotRayHit *godot_results,
+		AstraGodotRayHit *godot_results,
 		int32_t count) {
 	if (!queries || (!legacy_results && !godot_results) || count <= 0) {
 		return 0;
@@ -206,13 +206,13 @@ static int32_t run_raycast_batch_impl(
 		if (!scene) {
 			for (int32_t i = 0; i < count; i++) {
 				if (legacy_results) {
-					legacy_results[i] = ArchRayHitResult{};
+					legacy_results[i] = AstraRayHitResult{};
 				}
 				if (out_hit_rids) {
 					out_hit_rids[i] = 0;
 				}
 				if (godot_results) {
-					godot_results[i] = ArchGodotRayHit{};
+					godot_results[i] = AstraGodotRayHit{};
 				}
 			}
 			hit_count = -2;
@@ -220,15 +220,15 @@ static int32_t run_raycast_batch_impl(
 		}
 
 		for (int32_t i = 0; i < count; i++) {
-			const ArchRayQuery &q = queries[i];
+			const AstraRayQuery &q = queries[i];
 			if (legacy_results) {
-				legacy_results[i] = ArchRayHitResult{};
+				legacy_results[i] = AstraRayHitResult{};
 			}
 			if (out_hit_rids) {
 				out_hit_rids[i] = 0;
 			}
 			if (godot_results) {
-				godot_results[i] = ArchGodotRayHit{};
+				godot_results[i] = AstraGodotRayHit{};
 			}
 
 			if (!std::isfinite(q.max_distance) || q.max_distance <= 0.0f) {
@@ -311,13 +311,13 @@ static int32_t run_raycast_batch_impl(
 			}
 
 			if (legacy_results) {
-				legacy_results[i] = ArchRayHitResult{ flags, body_token, b.distance, pos, norm };
+				legacy_results[i] = AstraRayHitResult{ flags, body_token, b.distance, pos, norm };
 			}
 			if (out_hit_rids) {
 				out_hit_rids[i] = hit_rid;
 			}
 			if (godot_results) {
-				godot_results[i] = ArchGodotRayHit{ flags, body_token, b.distance, pos, norm, hit_rid, collider_id, shape_idx, face_index };
+				godot_results[i] = AstraGodotRayHit{ flags, body_token, b.distance, pos, norm, hit_rid, collider_id, shape_idx, face_index };
 			}
 			hit_count++;
 		}
@@ -327,7 +327,7 @@ static int32_t run_raycast_batch_impl(
 	return hit_count;
 }
 
-static void apply_articulation_drive_cmd(PxArticulationJointReducedCoordinate *joint, const ArchJointDriveCmd &cmd, bool autowake) {
+static void apply_articulation_drive_cmd(PxArticulationJointReducedCoordinate *joint, const AstraJointDriveCmd &cmd, bool autowake) {
 	if (!joint) {
 		return;
 	}
@@ -382,7 +382,7 @@ static void apply_articulation_drive_cmd(PxArticulationJointReducedCoordinate *j
 
 } //namespace
 
-ARCH_ABI_EXPORT uint32_t arch_physx_abi_version() {
+ARCH_ABI_EXPORT uint32_t astra_physx_abi_version() {
 	const GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
 	if (!server || server->is_finishing() || !server->get_px_physics()) {
 		return 0u;
@@ -390,31 +390,31 @@ ARCH_ABI_EXPORT uint32_t arch_physx_abi_version() {
 	return ARCH_ABI_MAGIC_VERSION;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
-		ArchRayHitResult *results,
+		const AstraRayQuery *queries,
+		AstraRayHitResult *results,
 		int32_t count) {
 	return run_raycast_batch_impl(space_rid_u64, queries, nullptr, nullptr, 0, results, nullptr, nullptr, count);
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch_ex(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch_ex(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
+		const AstraRayQuery *queries,
 		const uint64_t *exclude_rids,
-		ArchRayHitResult *results,
+		AstraRayHitResult *results,
 		uint64_t *out_hit_rids,
 		int32_t count) {
 	return run_raycast_batch_impl(space_rid_u64, queries, exclude_rids, nullptr, 0, results, out_hit_rids, nullptr, count);
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch_godot(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch_godot(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
+		const AstraRayQuery *queries,
 		const uint64_t *per_ray_exclude_rids,
 		const uint64_t *shared_exclude_rids,
 		int32_t shared_exclude_count,
-		ArchGodotRayHit *results,
+		AstraGodotRayHit *results,
 		int32_t count) {
 	return run_raycast_batch_impl(
 			space_rid_u64,
@@ -428,13 +428,13 @@ ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch_godot(
 			count);
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_sync_and_drive_bodies(
+ARCH_ABI_EXPORT int32_t astra_physx_sync_and_drive_bodies(
 		const uint64_t *body_rids,
 		const int32_t *body_handles,
-		ArchBodyStateSnapshot *out_states,
+		AstraBodyStateSnapshot *out_states,
 		int32_t body_count,
 		const uint64_t *joint_rids,
-		const ArchJointDriveCmd *cmds,
+		const AstraJointDriveCmd *cmds,
 		int32_t joint_count,
 		float delta_seconds) {
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
@@ -448,7 +448,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_sync_and_drive_bodies(
 	GodotPhysXServer3D::run_on_physics_thread([&]() {
 		if (body_rids && out_states && body_count > 0) {
 			for (int32_t i = 0; i < body_count; i++) {
-				ArchBodyStateSnapshot snap{};
+				AstraBodyStateSnapshot snap{};
 				snap.body = body_handles ? body_handles[i] : 0;
 				const GodotPhysXBody3D *body = server->get_body(RID::from_uint64(body_rids[i]));
 				if (body) {
@@ -470,7 +470,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_sync_and_drive_bodies(
 				if (!joint || joint->get_type() == PS3DE::JOINT_TYPE_SLIDER) {
 					continue;
 				}
-				const ArchJointDriveCmd &cmd = cmds[i];
+				const AstraJointDriveCmd &cmd = cmds[i];
 				joint->set_drive_acceleration(false);
 				joint->set_slerp_drive(cmd.enabled != 0, std::max(0.0f, cmd.stiffness), std::max(0.0f, cmd.damping), clamp_TorqueLimit(cmd.torque_limit));
 				if (cmd.enabled != 0) {
@@ -490,7 +490,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_sync_and_drive_bodies(
 	return synced;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_create(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_create(
 		uint64_t space_rid_u64,
 		int32_t max_links,
 		uint32_t disable_self_collision) {
@@ -526,10 +526,10 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_create(
 	return out_handle;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_capsule_link(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_capsule_link(
 		int32_t art_handle,
 		int32_t parent_link_handle,
-		const ArchArticulationLinkDesc *desc) {
+		const AstraArticulationLinkDesc *desc) {
 	if (!desc || art_handle <= 0) {
 		return 0;
 	}
@@ -663,7 +663,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_capsule_link(
 	return out_link_handle;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_to_scene(int32_t art_handle, uint64_t space_rid_u64) {
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_to_scene(int32_t art_handle, uint64_t space_rid_u64) {
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
 	if (!server || server->is_finishing()) {
 		return -1;
@@ -691,7 +691,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_to_scene(int32_t art_handle,
 	return rc;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_destroy(int32_t art_handle) {
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_destroy(int32_t art_handle) {
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
 	if (!server || server->is_finishing()) {
 		return -1;
@@ -730,12 +730,12 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_destroy(int32_t art_handle) {
 	return rc;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_sync_and_drive(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_sync_and_drive(
 		int32_t art_handle,
 		const int32_t *link_handles,
-		ArchBodyStateSnapshot *out_states,
+		AstraBodyStateSnapshot *out_states,
 		int32_t link_count,
-		const ArchJointDriveCmd *cmds,
+		const AstraJointDriveCmd *cmds,
 		int32_t joint_count) {
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
 	if (!server || server->is_finishing()) {
@@ -761,7 +761,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_sync_and_drive(
 			const bool awake = !art->isSleeping();
 			MutexLock lock(g_arch_abi_mutex);
 			for (int32_t i = 0; i < link_count; i++) {
-				ArchBodyStateSnapshot snap{};
+				AstraBodyStateSnapshot snap{};
 				snap.body = link_handles[i];
 				auto it = g_links.find(link_handles[i]);
 				if (it != g_links.end() && it->second.link) {
@@ -783,13 +783,13 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_sync_and_drive(
 		if (cmds && joint_count > 0) {
 			MutexLock lock(g_arch_abi_mutex);
 			for (int32_t i = 0; i < joint_count; i++) {
-				const ArchJointDriveCmd &cmd = cmds[i];
+				const AstraJointDriveCmd &cmd = cmds[i];
 				auto it = g_links.find(cmd.joint);
 				if (it == g_links.end() || !it->second.inbound_joint) {
 					continue;
 				}
 				if (it->second.severed) {
-					ArchJointDriveCmd off_cmd = cmd;
+					AstraJointDriveCmd off_cmd = cmd;
 					off_cmd.enabled = 0;
 					apply_articulation_drive_cmd(it->second.inbound_joint, off_cmd, false);
 					continue;
@@ -803,7 +803,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_sync_and_drive(
 	return synced;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_apply_force_or_impulse(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_apply_force_or_impulse(
 		int32_t link_handle,
 		int32_t op_kind,
 		float x,
@@ -845,7 +845,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_apply_force_or_impulse(
 	return rc;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_teleport_root(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_teleport_root(
 		int32_t art_handle,
 		ArchVec3 pos,
 		ArchQuat rot,
@@ -908,7 +908,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_teleport_root(
 	return rc;
 }
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_set_link_severed(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(
 		int32_t link_handle,
 		int32_t severed) {
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
@@ -929,7 +929,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_set_link_severed(
 			joint = it->second.inbound_joint;
 		}
 		if (joint && severed != 0) {
-			ArchJointDriveCmd off{};
+			AstraJointDriveCmd off{};
 			off.enabled = 0;
 			apply_articulation_drive_cmd(joint, off, false);
 		}
@@ -940,7 +940,7 @@ ARCH_ABI_EXPORT int32_t arch_physx_articulation_set_link_severed(
 	return rc;
 }
 
-void arch_physx_abi_shutdown() {
+void astra_physx_abi_shutdown() {
 	MutexLock lock(g_arch_abi_mutex);
 	g_links.clear();
 	g_articulations.clear();

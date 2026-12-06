@@ -2,7 +2,7 @@
 
 This is **Ad Astra Engine** (`astra-engine-0.3.0-physx`), a private custom Godot 4.8
 `.NET`/Mono engine fork combining `Diginaat/godot` (OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS)
-and `uno1982/godot`'s `modules/godot_physx/` (PhysX 5), plus `arch_physx_abi`,
+and `uno1982/godot`'s `modules/godot_physx/` (PhysX 5), plus `astra_physx_abi`,
 Ad Astra branding, and the built-in PS3 XMB overlay.
 
 Before updating, merging, building, or debugging it, read
@@ -25,9 +25,7 @@ upstream Diginaat context).
 - **Built-in branding & PS3 overlay:** Keep `EditorPs3Overlay` (`editor/themes/editor_ps3_overlay.{h,cpp}`)
   non-blocking (`call_deferred("move_child", ...)`), pure-black splash (`main/main_builders.py`),
   and Ad Astra icons/name (`methods.py`, `TitleBarLogo.svg`, `main/app_icon.png`, `platform/windows/godot*.ico`).
-- **Centralized project docs archive:** `Frutiger World` documentation snapshots are
-  archived under [docs/frutiger-world-archive/](docs/frutiger-world-archive/) to keep
-  upstream `docs/` conflict-free.
+- **Game project separation:** Keep the the game project project in its own game workspace; do not copy game assets into this engine fork.
 
 After every sync, update the "Sync state log" table in `CUSTOM_BUILD.md`.
 

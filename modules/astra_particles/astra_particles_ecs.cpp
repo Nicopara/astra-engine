@@ -6,8 +6,8 @@
 #include "modules/modules_enabled.gen.h"
 #include "modules/astra_core/astra_gravity_server.h"
 #include "modules/weather/wind/wind_server.h"
-#ifdef MODULE_ARCH_PHYSX_ABI_ENABLED
-#include "modules/arch_physx_abi/arch_physx_abi.h"
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+#include "modules/astra_physx_abi/astra_physx_abi.h"
 #endif
 #include "servers/rendering/rendering_server.h"
 
@@ -456,19 +456,19 @@ void AstraParticlesEcsWorld::_stage_integrate_collide(AstraParticleEmitter *p_em
 		soa.prev_pos[i] = soa.pos[i];
 		soa.pos[i] += soa.vel[i] * dt;
 
-#ifdef MODULE_ARCH_PHYSX_ABI_ENABLED
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
 		if (use_physx_collide) {
 			Vector3 seg = soa.pos[i] - soa.prev_pos[i];
 			float seg_len = seg.length();
 			if (seg_len > 1e-4f) {
-				ArchRayQuery q = {};
+				AstraRayQuery q = {};
 				q.origin = { soa.prev_pos[i].x, soa.prev_pos[i].y, soa.prev_pos[i].z };
 				Vector3 dir = seg / seg_len;
 				q.direction = { dir.x, dir.y, dir.z };
 				q.max_distance = seg_len;
 				q.collision_mask = 0xFFFFFFFFu;
-				ArchRayHitResult hit = {};
-				if (arch_physx_raycast_batch(physics_space_rid_u64, &q, &hit, 1) > 0 && hit.flags != 0) {
+				AstraRayHitResult hit = {};
+				if (astra_physx_raycast_batch(physics_space_rid_u64, &q, &hit, 1) > 0 && hit.flags != 0) {
 					Vector3 nrm(hit.normal.x, hit.normal.y, hit.normal.z);
 					soa.pos[i] = Vector3(hit.position.x, hit.position.y, hit.position.z) + nrm * 0.01f;
 					if (sub_on_collide) {

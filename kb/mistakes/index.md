@@ -2,6 +2,8 @@
 
 * [Ground snap sent an idle capsule downhill](/mistakes/ground-snap-velocity.md) - use the first downward contact and exclude placement corrections from movement velocity
 
+* [A Worker rejected a Fetch redirect mode at runtime](/mistakes/worker-fetch-redirect-mode.md) - test the pinned Worker runtime and use manual redirects for credentialed loopback calls
+
 * [Two references ran the Astra Razor generator twice](/mistakes/duplicate-razor-generator.md) - use one analyzer input and verify the restored package
 
 * [Decomposing a zero-scale bone emitted an error](/mistakes/singular-bone-pose-decomposition.md) - explicitly collapse or reject degenerate transforms

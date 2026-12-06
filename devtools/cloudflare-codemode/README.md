@@ -9,7 +9,7 @@ The optional argument is a scene-relative Godot node path.
 1. Start a game or editor with an authenticated Astra MCP host and the
    [PoseWarping provider registered](../../modules/astra_mcp/README.md#pose-warping-in-code-mode).
 2. In this directory, create an ignored `.dev.vars` file with the same MCP
-   bearer token. Use port `8766` for Frutiger World's editor host.
+   bearer token. Use port `8766` for the game project's editor host.
 
    ```dotenv
    ASTRA_MCP_TOKEN=<development MCP bearer token>

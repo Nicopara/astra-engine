@@ -25,7 +25,7 @@ ASSETS_DIR = DOCS_DIR / "assets"
 TAB_MODULE_MAP = {
     "astra-mcp": ["astra_mcp"],
     "astra-audio": ["astra_audio", "astra_dsp"],
-    "animation-and-physx": ["astra_animation", "astra_euphoria", "arch_physx_abi", "godot_physx"],
+    "animation-and-physx": ["astra_animation", "astra_euphoria", "astra_physx_abi", "godot_physx"],
     "rendering-and-world": ["osc_gi", "weather", "level_streaming", "texture_streaming"],
     "core-performance": ["objectdb_profiler"],
     "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
@@ -586,7 +586,7 @@ PAGE_EXAMS: dict[str, list[dict]] = {
                 "astra_audio, astra_core, and astra_world",
                 "astra_mcp, astra_dsp, and astra_ui",
                 "osc_gi, weather, and texture_streaming",
-                "arch_physx_abi, astra_animation, and astra_horde_nav",
+                "astra_physx_abi, astra_animation, and astra_horde_nav",
             ],
             "answer": 0,
             "explain": "astra_audio, astra_core, and astra_world register native ClassDB types directly into GodotSharp.",
@@ -603,7 +603,7 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "explain": "modules/astra_mcp/ implements the stateless MCP 2.0 (2026-07-28) specification.",
         },
         {
-            "q": "How are modules like `astra_animation`, `astra_euphoria`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `arch_physx_abi` exposed to C#?",
+            "q": "How are modules like `astra_animation`, `astra_euphoria`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `astra_physx_abi` exposed to C#?",
             "options": [
                 "Over local HTTP REST endpoints",
                 "Through GDScript wrapper autoloads",

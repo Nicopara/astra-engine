@@ -40,6 +40,18 @@ takeoff. The Windows exporter staged the Slang runtime and its notices next
 to the executable, including the loader and compiler DLLs required by these
 templates.
 
+For live diagnostics, the editor and debug runtime register
+`animation_get_pose_warping` with Astra MCP `2026-07-28`. It reads the
+modifier's settings and per-leg lock state on the main thread. The same
+operation works inside `arch_execute` and through the optional local
+Cloudflare Code Mode bridge. The bridge gives the Dynamic Worker a single
+read-only diagnostic callback and disables outbound network access.
+
+On Windows, a headless UE4 player running PhysX reported a planted foot
+through both `arch_execute` and the local Dynamic Worker. The smoke test
+also verified bearer authentication, scene-relative paths, call limits, and
+that a direct sandbox fetch to the game endpoint was blocked.
+
 An idle modifier may leave the pose untouched, so `skeleton_updated` may not
 fire. For tests that need to read both changed and unchanged poses, a following
 modifier can observe the blended pose through `modification_processed`.

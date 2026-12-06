@@ -1,6 +1,6 @@
 # Ad Astra Engine (`astra-engine`) — Fork & Build Runbook
 
-`E:\godot-dev\astra-engine` is the custom **Ad Astra Engine** fork (Godot 4.8 `.NET`/Mono + NVIDIA PhysX 5 + `arch_physx_abi` + `osc_gi` + XeSS 3.0.2 + FSR 3 + Ad Astra branding + built-in PS3 XMB particle overlay).
+`E:\godot-dev\astra-engine` is the custom **Ad Astra Engine** fork (Godot 4.8 `.NET`/Mono + NVIDIA PhysX 5 + `astra_physx_abi` + `osc_gi` + XeSS 3.0.2 + FSR 3 + Ad Astra branding + built-in PS3 XMB particle overlay).
 
 > See [docs/index.html](docs/index.html) (or [docs/txt/02-build-and-sync.txt](docs/txt/02-build-and-sync.txt)) for the full offline documentation stack.
 

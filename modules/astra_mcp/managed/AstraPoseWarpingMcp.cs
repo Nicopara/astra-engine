@@ -10,7 +10,6 @@ public static class AstraPoseWarpingMcp
     private const int MaxModifiers = 32;
     private const int MaxBones = 32;
     private const int MaxPathLength = 1024;
-    private static readonly StringName ModifierClass = "AstraPoseWarping3D";
 
     public static void Register(AstraMcpToolRegistry registry, Func<Node?> sceneRoot)
     {
@@ -19,7 +18,7 @@ public static class AstraPoseWarpingMcp
 
         registry.RegisterTool(new AstraMcpToolDefinition(
             "animation_get_pose_warping",
-            "Inspect AstraPoseWarping3D settings and planted-foot locks in the active scene. "
+            "Inspect pose warping settings and planted-foot locks on AstraPoseWarping3D modifiers in the active scene. "
                 + "Omit nodePath to list modifiers, or pass a scene-relative path to inspect one modifier.",
             new JsonObject
             {
@@ -62,7 +61,7 @@ public static class AstraPoseWarpingMcp
             if (root is AstraPoseWarping3D rootModifier)
                 modifiers.Add(Snapshot(root, rootModifier));
 
-            foreach (Node child in root.FindChildren("*", ModifierClass, recursive: true, owned: false))
+            foreach (Node child in root.FindChildren("*", nameof(AstraPoseWarping3D), recursive: true, owned: false))
             {
                 if (modifiers.Count == MaxModifiers)
                 {

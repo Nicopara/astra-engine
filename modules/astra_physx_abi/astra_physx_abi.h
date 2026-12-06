@@ -23,7 +23,7 @@ struct ArchQuat {
 	float w;
 };
 
-struct ArchRayQuery {
+struct AstraRayQuery {
 	ArchVec3 origin;
 	ArchVec3 direction;
 	float max_distance;
@@ -32,7 +32,7 @@ struct ArchRayQuery {
 	uint32_t flags;
 };
 
-struct ArchRayHitResult {
+struct AstraRayHitResult {
 	uint32_t flags;
 	int32_t body;
 	float distance;
@@ -40,7 +40,7 @@ struct ArchRayHitResult {
 	ArchVec3 normal;
 };
 
-struct ArchGodotRayHit {
+struct AstraGodotRayHit {
 	uint32_t flags;
 	int32_t body;
 	float distance;
@@ -52,7 +52,7 @@ struct ArchGodotRayHit {
 	int32_t face_index;
 };
 
-struct ArchJointDriveCmd {
+struct AstraJointDriveCmd {
 	int32_t joint;
 	uint32_t enabled;
 	ArchQuat target_relative_rotation;
@@ -61,7 +61,7 @@ struct ArchJointDriveCmd {
 	float torque_limit;
 };
 
-struct ArchBodyStateSnapshot {
+struct AstraBodyStateSnapshot {
 	int32_t body;
 	uint32_t flags;
 	ArchVec3 position;
@@ -70,7 +70,7 @@ struct ArchBodyStateSnapshot {
 	ArchVec3 angular_velocity;
 };
 
-struct ArchArticulationLinkDesc {
+struct AstraArticulationLinkDesc {
 	uint32_t mode;
 	uint32_t collision_layer;
 	uint32_t collision_mask;
@@ -101,88 +101,88 @@ struct ArchArticulationLinkDesc {
 
 static_assert(sizeof(ArchVec3) == 12, "ArchVec3 size mismatch");
 static_assert(sizeof(ArchQuat) == 16, "ArchQuat size mismatch");
-static_assert(sizeof(ArchRayQuery) == 40, "ArchRayQuery size mismatch");
-static_assert(sizeof(ArchRayHitResult) == 36, "ArchRayHitResult size mismatch");
-static_assert(sizeof(ArchGodotRayHit) == 60, "ArchGodotRayHit size mismatch");
-static_assert(sizeof(ArchJointDriveCmd) == 36, "ArchJointDriveCmd size mismatch");
-static_assert(sizeof(ArchBodyStateSnapshot) == 60, "ArchBodyStateSnapshot size mismatch");
-static_assert(sizeof(ArchArticulationLinkDesc) == 192, "ArchArticulationLinkDesc size mismatch");
+static_assert(sizeof(AstraRayQuery) == 40, "AstraRayQuery size mismatch");
+static_assert(sizeof(AstraRayHitResult) == 36, "AstraRayHitResult size mismatch");
+static_assert(sizeof(AstraGodotRayHit) == 60, "AstraGodotRayHit size mismatch");
+static_assert(sizeof(AstraJointDriveCmd) == 36, "AstraJointDriveCmd size mismatch");
+static_assert(sizeof(AstraBodyStateSnapshot) == 60, "AstraBodyStateSnapshot size mismatch");
+static_assert(sizeof(AstraArticulationLinkDesc) == 192, "AstraArticulationLinkDesc size mismatch");
 
 // Exported C ABI functions consumed by C# HAL via NativeLibrary.GetMainProgramHandle().
-ARCH_ABI_EXPORT uint32_t arch_physx_abi_version();
+ARCH_ABI_EXPORT uint32_t astra_physx_abi_version();
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
-		ArchRayHitResult *results,
+		const AstraRayQuery *queries,
+		AstraRayHitResult *results,
 		int32_t count);
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch_ex(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch_ex(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
+		const AstraRayQuery *queries,
 		const uint64_t *exclude_rids,
-		ArchRayHitResult *results,
+		AstraRayHitResult *results,
 		uint64_t *out_hit_rids,
 		int32_t count);
 
-ARCH_ABI_EXPORT int32_t arch_physx_raycast_batch_godot(
+ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch_godot(
 		uint64_t space_rid_u64,
-		const ArchRayQuery *queries,
+		const AstraRayQuery *queries,
 		const uint64_t *per_ray_exclude_rids,
 		const uint64_t *shared_exclude_rids,
 		int32_t shared_exclude_count,
-		ArchGodotRayHit *results,
+		AstraGodotRayHit *results,
 		int32_t count);
 
-ARCH_ABI_EXPORT int32_t arch_physx_sync_and_drive_bodies(
+ARCH_ABI_EXPORT int32_t astra_physx_sync_and_drive_bodies(
 		const uint64_t *body_rids,
 		const int32_t *body_handles,
-		ArchBodyStateSnapshot *out_states,
+		AstraBodyStateSnapshot *out_states,
 		int32_t body_count,
 		const uint64_t *joint_rids,
-		const ArchJointDriveCmd *cmds,
+		const AstraJointDriveCmd *cmds,
 		int32_t joint_count,
 		float delta_seconds);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_create(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_create(
 		uint64_t space_rid_u64,
 		int32_t max_links,
 		uint32_t disable_self_collision);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_capsule_link(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_capsule_link(
 		int32_t art_handle,
 		int32_t parent_link_handle,
-		const ArchArticulationLinkDesc *desc);
+		const AstraArticulationLinkDesc *desc);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_add_to_scene(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_to_scene(
 		int32_t art_handle,
 		uint64_t space_rid_u64);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_destroy(int32_t art_handle);
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_destroy(int32_t art_handle);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_sync_and_drive(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_sync_and_drive(
 		int32_t art_handle,
 		const int32_t *link_handles,
-		ArchBodyStateSnapshot *out_states,
+		AstraBodyStateSnapshot *out_states,
 		int32_t link_count,
-		const ArchJointDriveCmd *cmds,
+		const AstraJointDriveCmd *cmds,
 		int32_t joint_count);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_apply_force_or_impulse(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_apply_force_or_impulse(
 		int32_t link_handle,
 		int32_t op_kind,
 		float x,
 		float y,
 		float z);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_teleport_root(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_teleport_root(
 		int32_t art_handle,
 		ArchVec3 pos,
 		ArchQuat rot,
 		int32_t reset_velocities);
 
-ARCH_ABI_EXPORT int32_t arch_physx_articulation_set_link_severed(
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(
 		int32_t link_handle,
 		int32_t severed);
 
-void arch_physx_abi_shutdown();
+void astra_physx_abi_shutdown();

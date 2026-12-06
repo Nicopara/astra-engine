@@ -2,7 +2,7 @@ TITLE: Animation & PhysX 5 ABIs
 SLUG: animation-and-physx
 CATEGORY: Native ABIs
 ORDER: 5
-SUMMARY: Batched Skeleton3D pose/transform ABI (astra_animation), batched PhysX raycasts/articulations (arch_physx_abi), and Godot 4.8 PhysX 5 integration.
+SUMMARY: Batched Skeleton3D pose/transform ABI (astra_animation), batched PhysX raycasts/articulations (astra_physx_abi), and Godot 4.8 PhysX 5 integration.
 
 === Animation & PhysX 5 ABIs ===
 
@@ -19,13 +19,13 @@ SUMMARY: Batched Skeleton3D pose/transform ABI (astra_animation), batched PhysX 
 
 Validation result enum (`AstraAnimationResult`): `OK (0)`, `WRONG_THREAD (1)`, `INVALID_ARGUMENT (2)`, `INVALID_SKELETON (3)`, `BONE_COUNT_MISMATCH (4)`, `NON_FINITE_POSE (5)`, `DEGENERATE_BASIS (6)`. Set `ASTRA_DISABLE_ANIMATION_ABI=1` on the game side to test the managed fallback.
 
---- 2. Arch PhysX ABI (`modules/arch_physx_abi/`) ---
+--- 2. Arch PhysX ABI (`modules/astra_physx_abi/`) ---
 
-`arch_physx_abi.h` exposes `#pragma pack(push, 4)` POD batch operations directly against PhysX / Godot physics spaces via `NativeLibrary.GetMainProgramHandle()`:
+`astra_physx_abi.h` exposes `#pragma pack(push, 4)` POD batch operations directly against PhysX / Godot physics spaces via `NativeLibrary.GetMainProgramHandle()`:
 
-- Batched Raycasts: `arch_physx_raycast_batch`, `arch_physx_raycast_batch_ex`, and `arch_physx_raycast_batch_godot` (`ArchRayQuery` 40B, `ArchRayHitResult` 36B, `ArchGodotRayHit` 60B with RID/collider/shape/face index).
-- Batched Body Sync & Joint Drives: `arch_physx_sync_and_drive_bodies` reads `ArchBodyStateSnapshot` (60B) and submits `ArchJointDriveCmd` (36B) in one call.
-- Articulation Ragdolls: `arch_physx_articulation_create`, `arch_physx_articulation_add_capsule_link` (`ArchArticulationLinkDesc` 192B), `arch_physx_articulation_add_to_scene`, `arch_physx_articulation_sync_and_drive`, `arch_physx_articulation_apply_force_or_impulse`, `arch_physx_articulation_teleport_root`, `arch_physx_articulation_set_link_severed`, and `arch_physx_articulation_destroy`.
+- Batched Raycasts: `astra_physx_raycast_batch`, `astra_physx_raycast_batch_ex`, and `astra_physx_raycast_batch_godot` (`AstraRayQuery` 40B, `AstraRayHitResult` 36B, `AstraGodotRayHit` 60B with RID/collider/shape/face index).
+- Batched Body Sync & Joint Drives: `astra_physx_sync_and_drive_bodies` reads `AstraBodyStateSnapshot` (60B) and submits `AstraJointDriveCmd` (36B) in one call.
+- Articulation Ragdolls: `astra_physx_articulation_create`, `astra_physx_articulation_add_capsule_link` (`AstraArticulationLinkDesc` 192B), `astra_physx_articulation_add_to_scene`, `astra_physx_articulation_sync_and_drive`, `astra_physx_articulation_apply_force_or_impulse`, `astra_physx_articulation_teleport_root`, `astra_physx_articulation_set_link_severed`, and `astra_physx_articulation_destroy`.
 
 --- 3. Godot PhysX 5 (`modules/godot_physx/`) ---
 
