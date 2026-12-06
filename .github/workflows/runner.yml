@@ -1,56 +1,46 @@
-name: 🔗 GHA
-on: [push, pull_request, merge_group, workflow_dispatch]
+name: Astra Engine CI
+on: [push, pull_request, workflow_dispatch]
 
 concurrency:
   group: ${{ github.workflow }}|${{ github.ref_name }}
   cancel-in-progress: true
 
 jobs:
-  # First stage: Only static checks, fast and prevent expensive builds from running.
+  astra-sdk-and-docs:
+    name: Astra .NET SDK Tests & Docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-  static-checks:
-    if: ${{ !vars.DISABLE_GODOT_CI || github.run_attempt > 1 || github.event_name == 'workflow_dispatch' }}
-    name: 📊 Static checks
-    uses: ./.github/workflows/static_checks.yml
+      - name: Setup .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
 
-  # Second stage: Run all the builds and some of the tests.
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
-  android-build:
-    name: 🤖 Android
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/android_builds.yml
-    secrets:
-      SERVICE_ACCOUNT_KEY: ${{ secrets.SERVICE_ACCOUNT_KEY }}
+      - name: Run Astra.Atmosphere Tests
+        run: dotnet run --project modules/astra_atmosphere/tests/AstraAtmosphereTests.csproj
 
-  ios-build:
-    name: 🍏 iOS
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/ios_builds.yml
+      - name: Run Astra.Voxel Tests
+        run: dotnet run --project modules/astra_voxel/tests/AstraVoxelTests.csproj
 
-  linux-build:
-    name: 🐧 Linux
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/linux_builds.yml
-    with:
-      changed-files: ${{ needs.static-checks.outputs.changed-files }}
+      - name: Run Astra.Ai Tests
+        run: dotnet run --project modules/astra_ai/tests/AstraAiTests.csproj
 
-  macos-build:
-    name: 🍎 macOS
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/macos_builds.yml
+      - name: Run Astra.World Tests
+        run: dotnet run --project modules/astra_world/tests/AstraWorldTests.csproj
 
-  windows-build:
-    name: 🏁 Windows
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/windows_builds.yml
+      - name: Run Astra.Feel Tests
+        run: dotnet run --project modules/astra_feel/tests/AstraFeelTests.csproj
 
-  web-build:
-    name: 🌐 Web
-    needs: static-checks
-    if: needs.static-checks.outputs.sources-changed == 'true' || github.event_name != 'pull_request'
-    uses: ./.github/workflows/web_builds.yml
+      - name: Run Astra.UI Tests
+        run: dotnet run --project modules/astra_ui/tests/AstraUITests.csproj
+
+      - name: Verify Docs Generator
+        run: python docs/build_docs.py
