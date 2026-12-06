@@ -104,10 +104,6 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 			clip_rect.size.y -= (bw_t + bw_b);
 		}
 	}
-	rs->canvas_item_set_clip(draw_ci, clips);
-	if (clips) {
-		rs->canvas_item_set_custom_rect(draw_ci, true, clip_rect);
-	}
 
 	bool use_content_warp = (p_root->content_warp_material_rid != 0 && p_panel->backdrop_blur > 0.5f && !p_inside_content_group && rect.size.x > 0.0f && rect.size.y > 0.0f);
 	RID paint_ci = draw_ci;
@@ -134,6 +130,10 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		rs->canvas_item_clear(draw_ci);
 		if (use_content_warp) {
 			rs->canvas_item_clear(paint_ci);
+		}
+		rs->canvas_item_set_clip(draw_ci, clips);
+		if (clips) {
+			rs->canvas_item_set_custom_rect(draw_ci, true, clip_rect);
 		}
 		RID mat_rid = p_panel->material_rid_id != 0 ? RID::from_uint64(p_panel->material_rid_id) : RID();
 		rs->canvas_item_set_material(draw_ci, mat_rid.is_valid() ? mat_rid : RID());
