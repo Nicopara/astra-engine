@@ -88,6 +88,16 @@ public struct AstraVoxelVertex
     public float U, V;
 }
 
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelGrassInstance
+{
+    public float Px, Py, Pz;
+    public float Nx, Ny, Nz;
+    public float Scale;
+    public float Tint;
+    public uint Seed;
+}
+
 public static unsafe class AstraVoxelAbi
 {
     public static bool IsAvailable { get; }
@@ -99,6 +109,7 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetExDesc*, long> CreatePlanetExFn;
     public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetExDesc*, void> UpdatePlanetExFn;
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float*, float*, float*, int> SampleBiomeFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, int, long, long, long, float, AstraVoxelGrassInstance*, int, int> ScatterChunkGrassFn;
     public static readonly delegate* unmanaged[Cdecl]<long, void> DestroyPlanetFn;
     public static readonly delegate* unmanaged[Cdecl]<void> ClearPlanetsFn;
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, int*, float> EvaluateSdfFn;
@@ -162,6 +173,10 @@ public static unsafe class AstraVoxelAbi
             UpdatePlanetExFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelPlanetExDesc*, void>)updateExFn;
             SampleBiomeFn = (delegate* unmanaged[Cdecl]<long, double, double, double, float*, float*, float*, int>)biomeFn;
             HasBiomeDna = true;
+        }
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_scatter_chunk_grass", out nint grassFn))
+        {
+            ScatterChunkGrassFn = (delegate* unmanaged[Cdecl]<long, int, long, long, long, float, AstraVoxelGrassInstance*, int, int>)grassFn;
         }
     }
 }

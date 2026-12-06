@@ -106,6 +106,12 @@ try
         Assert(temp >= 0f && temp <= 1f && hum >= 0f && hum <= 1f && cont >= 0f && cont <= 1f && b >= 0 && b <= 4,
             $"Invalid biome sample: b={b}, t={temp}, h={hum}, c={cont}");
         Assert(exPlanet.SaveRegion(tempDir) == 0, "Untouched Ex planet must write 0 bytes");
+
+        Span<AstraVoxelGrassInstance> grass = stackalloc AstraVoxelGrassInstance[512];
+        int gCount = 0;
+        for (int cy = -10; cy <= 10 && gCount == 0; cy++)
+            gCount += exPlanet.ScatterChunkGrass(0, 0, cy, 0, 1.0f, grass);
+        Assert(gCount > 0, $"Expected surface grass instances > 0 on Temperate planet surface column, got {gCount}");
     }
 
     Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload, Ex Biome/Delta)");

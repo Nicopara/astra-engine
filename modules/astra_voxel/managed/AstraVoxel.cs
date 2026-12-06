@@ -49,6 +49,9 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     public int SampleBiome(double wx, double wy, double wz, out float temperature, out float humidity, out float continentalness)
         => AstraVoxelSystem.SampleBiome(_planetId, wx, wy, wz, out temperature, out humidity, out continentalness);
 
+    public int ScatterChunkGrass(int lod, long cx, long cy, long cz, float densityScale, Span<AstraVoxelGrassInstance> outInstances)
+        => AstraVoxelSystem.ScatterChunkGrass(_planetId, lod, cx, cy, cz, densityScale, outInstances);
+
     public float EvaluateSdf(double wx, double wy, double wz, out int materialId)
         => AstraVoxelSystem.EvaluateSdf(_planetId, wx, wy, wz, out materialId);
 
@@ -176,6 +179,50 @@ public static unsafe class AstraVoxelSystem
         {
             return AstraVoxelAbi.SampleBiomeFn(id, wx, wy, wz, pt, ph, pc);
         }
+    }
+
+    internal static int ScatterChunkGrass(long id, int lod, long cx, long cy, long cz, float densityScale, Span<AstraVoxelGrassInstance> outInstances)
+    {
+        if (id <= 0 || outInstances.IsEmpty) return 0;
+        if (AstraVoxelAbi.ScatterChunkGrassFn != null)
+        {
+            fixed (AstraVoxelGrassInstance* p = outInstances)
+            {
+                return AstraVoxelAbi.ScatterChunkGrassFn(id, lod, cx, cy, cz, densityScale, p, outInstances.Length);
+            }
+        }
+
+        // Managed fallback when running outside native Godot/Astra host
+        ManagedPlanet? mp;
+        lock (LockObj) { ManagedPlanets.TryGetValue(id, out mp); }
+        if (mp == null) return 0;
+        int span = Math.Clamp(mp.Desc.ChunkSpan, 4, 32);
+        float vox = MathF.Max(0.25f, mp.Desc.BaseVoxelSizeM) * (1 << Math.Clamp(lod, 0, 5));
+        double ox = cx * (double)span * vox, oy = cy * (double)span * vox, oz = cz * (double)span * vox;
+        int count = 0;
+        for (int z = 0; z < span && count < outInstances.Length; z++)
+        {
+            for (int y = 0; y < span && count < outInstances.Length; y++)
+            {
+                for (int x = 0; x < span && count < outInstances.Length; x++)
+                {
+                    float s0 = EvaluateSdf(id, ox + x * vox, oy + y * vox, oz + z * vox, out int mat);
+                    float sy = EvaluateSdf(id, ox + x * vox, oy + (y + 1) * vox, oz + z * vox, out _);
+                    if ((s0 < 0f) != (sy < 0f) && mat == 1)
+                    {
+                        outInstances[count++] = new AstraVoxelGrassInstance
+                        {
+                            Px = (x + 0.5f) * vox,
+                            Py = (y + 0.5f) * vox,
+                            Pz = (z + 0.5f) * vox,
+                            Nx = 0f, Ny = 1f, Nz = 0f,
+                            Scale = 1.0f, Tint = 0.5f, Seed = (uint)(x * 73856093 ^ y * 19349663 ^ z * 83492791),
+                        };
+                    }
+                }
+            }
+        }
+        return count;
     }
 
     internal static void UpdatePlanet(long id, ref AstraVoxelPlanetDesc desc)

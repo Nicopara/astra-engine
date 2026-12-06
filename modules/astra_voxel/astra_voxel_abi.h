@@ -86,6 +86,14 @@ typedef struct AstraVoxelVertex {
 	float u, v;
 } AstraVoxelVertex;
 
+typedef struct AstraVoxelGrassInstance {
+	float px, py, pz;
+	float nx, ny, nz;
+	float scale;
+	float tint;
+	uint32_t seed;
+} AstraVoxelGrassInstance;
+
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void);
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
@@ -138,6 +146,16 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		const char *directory_utf8);
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t planet_id);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
+		int64_t planet_id,
+		int32_t lod,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		float density_scale,
+		AstraVoxelGrassInstance *out_instances,
+		int32_t max_instances);
 
 #ifdef __cplusplus
 }

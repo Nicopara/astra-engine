@@ -722,4 +722,134 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t plan
 	return (int32_t)it->second.edits.size();
 }
 
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
+		int64_t planet_id,
+		int32_t lod,
+		int64_t cx,
+		int64_t cy,
+		int64_t cz,
+		float density_scale,
+		AstraVoxelGrassInstance *out_instances,
+		int32_t max_instances) {
+	if (!out_instances || max_instances <= 0 || planet_id <= 0) return 0;
+
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+
+	const PlanetState &st = it->second;
+	float archetype_prob = 0.92f;
+	if (st.has_ex) {
+		switch (st.ex.archetype) {
+			case 2: // Ice
+			case 3: // Volcanic
+			case 6: // BarrenMoon
+				return 0;
+			case 1: // Desert
+			case 4: // Toxic
+				archetype_prob = 0.28f;
+				break;
+			default:
+				archetype_prob = 0.92f;
+				break;
+		}
+	}
+
+	float prob = std::clamp(archetype_prob * std::max(0.05f, density_scale), 0.0f, 1.0f);
+	if (prob <= 0.001f) return 0;
+
+	int span = std::clamp(st.desc.chunk_span, 4, 32);
+	float vox = std::max(0.25f, st.desc.base_voxel_size_m) * (float)(1 << std::clamp(lod, 0, 5));
+	double chunk_m = (double)span * (double)vox;
+	double origin_x = (double)cx * chunk_m;
+	double origin_y = (double)cy * chunk_m;
+	double origin_z = (double)cz * chunk_m;
+
+	int gs = span + 2;
+	std::vector<float> sdf(gs * gs * gs);
+	std::vector<int32_t> mat(gs * gs * gs);
+	auto gidx = [gs](int x, int y, int z) -> size_t {
+		return (size_t)((z * gs + y) * gs + x);
+	};
+
+	for (int z = 0; z < gs; ++z) {
+		for (int y = 0; y < gs; ++y) {
+			for (int x = 0; x < gs; ++x) {
+				int32_t m = 1;
+				float s = eval_planet_sdf_unlocked(st, origin_x + x * vox, origin_y + y * vox, origin_z + z * vox, &m);
+				sdf[gidx(x, y, z)] = s;
+				mat[gidx(x, y, z)] = m;
+			}
+		}
+	}
+
+	double sea_r = st.has_ex ? (st.desc.radius_m + (double)st.ex.sea_level_offset_m) : (st.desc.radius_m - 10.0);
+	uint32_t gseed = st.desc.seed ^ 0x47524153U;
+	int32_t count = 0;
+
+	for (int z = 0; z < span && count < max_instances; ++z) {
+		for (int y = 0; y < span && count < max_instances; ++y) {
+			for (int x = 0; x < span && count < max_instances; ++x) {
+				float s0 = sdf[gidx(x, y, z)];
+				// Check surface crossing along +X, +Y, or +Z
+				float sx = sdf[gidx(x + 1, y, z)];
+				float sy = sdf[gidx(x, y + 1, z)];
+				float sz = sdf[gidx(x, y, z + 1)];
+				bool cx_hit = (s0 < 0.0f) != (sx < 0.0f);
+				bool cy_hit = (s0 < 0.0f) != (sy < 0.0f);
+				bool cz_hit = (s0 < 0.0f) != (sz < 0.0f);
+				if (!cx_hit && !cy_hit && !cz_hit) continue;
+
+				int32_t cell_mat = mat[gidx(x, y, z)];
+				if (cell_mat != 1) continue; // SurfaceTopsoil only
+
+				float h0 = hash31((int64_t)cx * span + x, (int64_t)cy * span + y, (int64_t)cz * span + z, gseed);
+				if (h0 > prob) continue;
+
+				float jx = hash31(x + 17, y + 31, z + 47, gseed ^ 0x1111U);
+				float jy = hash31(x + 53, y + 71, z + 89, gseed ^ 0x2222U);
+				float jz = hash31(x + 97, y + 11, z + 13, gseed ^ 0x3333U);
+				float lx = ((float)x + 0.15f + jx * 0.70f) * vox;
+				float ly = ((float)y + 0.15f + jy * 0.70f) * vox;
+				float lz = ((float)z + 0.15f + jz * 0.70f) * vox;
+
+				double wx = origin_x + lx;
+				double wy = origin_y + ly;
+				double wz = origin_z + lz;
+
+				// Project onto exact SDF zero-surface along gradient
+				int32_t surf_mat = 1;
+				float s_pt = eval_planet_sdf_unlocked(st, wx, wy, wz, &surf_mat);
+				if (surf_mat != 1) continue;
+				Vec3f n = eval_gradient_unlocked(st, wx, wy, wz, vox * 0.35f);
+				lx -= n.x * s_pt;
+				ly -= n.y * s_pt;
+				lz -= n.z * s_pt;
+				wx = origin_x + lx;
+				wy = origin_y + ly;
+				wz = origin_z + lz;
+
+				double rx = wx - st.desc.center_x, ry = wy - st.desc.center_y, rz = wz - st.desc.center_z;
+				double r = std::sqrt(rx * rx + ry * ry + rz * rz);
+				if (r < sea_r) continue;
+				double inv_r = r > 1e-6 ? 1.0 / r : 1.0;
+				float up_dot = (float)((rx * n.x + ry * n.y + rz * n.z) * inv_r);
+				if (up_dot < 0.70f) continue;
+
+				AstraVoxelGrassInstance &inst = out_instances[count++];
+				inst.px = lx;
+				inst.py = ly;
+				inst.pz = lz;
+				inst.nx = n.x;
+				inst.ny = n.y;
+				inst.nz = n.z;
+				inst.scale = 0.85f + hash31(x, y, z, gseed ^ 0x4444U) * 0.65f;
+				inst.tint = hash31(x + 3, y + 5, z + 7, gseed ^ 0x5555U);
+				inst.seed = (uint32_t)(h0 * 4294967295.0f);
+			}
+		}
+	}
+	return count;
+}
+
 } // extern "C"
