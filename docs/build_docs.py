@@ -39,6 +39,7 @@ TAB_MODULE_MAP = {
     "astra-ai": ["astra_ai"],
     "astra-abp": ["astra_animation"],
     "astra-feel": ["astra_feel"],
+    "astra-pcg": ["astra_pcg"],
 }
 
 MCP_FILE_SLUG_OVERRIDE = {

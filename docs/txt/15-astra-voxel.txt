@@ -7,15 +7,16 @@ ASTRA VOXEL MODULE (modules/astra_voxel)
 
 2. 3D SPHERICAL PLANET SDF & OCTREE/LOD MESHING
 -----------------------------------------------
-- `astra_voxel_create_planet`: Registers a 3D spherical planet with `center`, `radius_m`, `terrain_amplitude_m`, `macro_frequency`, `cave_strength`, `base_voxel_size_m`, `chunk_span`, and `seed`.
-- `astra_voxel_evaluate_sdf`: Evaluates 3D spherical FBM terrain + 3D subterranean caves + active CSG edits, returning signed distance and material ID.
+- `astra_voxel_create_planet` / `astra_voxel_create_planet_ex`: Registers a 3D spherical planet with `center`, `radius_m`, `terrain_amplitude_m`, `macro_frequency`, `cave_strength`, `base_voxel_size_m`, `chunk_span`, and `seed` (or full `AstraVoxelPlanetExDesc` with `PlanetAddress` + `biome_seed`, `cave_seed`, `overhang_strength`, `sea_level_offset_m`, `archetype`).
+- `astra_voxel_evaluate_sdf` & `astra_voxel_sample_biome`: Evaluates spherical biome climate (`continentalness`, `temperature`, `humidity`), ridged mountains, `overhang_strength` 3D density warping, multi-layer caves + deep caverns, and biome voxel strata (`1=Topsoil`, `2=Bedrock`, `3=Sand`, `4=Snow/Ice`, `5=DeepOre`).
+- `astra_voxel_scatter_chunk_grass`: Samples chunk-coupled surface points with radial planet normals (`SurfaceTopsoil`, `up_dot >= 0.70`, above sea level) so crater edits auto-update grass/scatter.
 - `astra_voxel_mesh_chunk`: Supports LOD levels 0..6 (`voxel_size = base * 2^lod`) and both `SurfaceNets` (smooth organic) and `DualContouringQef` (sharp craters/fractures), outputting vertex normals, material ID (`r`), slope/biome weight (`g`), and 4-tap SDF cavity AO (`b`).
 
 3. PERMANENCE (.avox REGION FILES)
 ----------------------------------
-- `astra_voxel_save_region` / `astra_voxel_load_region`: Persists sparse CSG edit-op journals into `planet_<seed>.avox` binary files. Unmodified procedural terrain uses 0 bytes on disk.
+- `astra_voxel_save_region` / `astra_voxel_load_region`: Persists sparse CSG edit-op deltas into `planet_<universe_seed>_g<galaxy>_s<x>_<y>_<z>_p<idx>.avox` (or legacy `planet_<seed>.avox`). Unmodified procedural terrain uses 0 bytes on disk.
 
 4. MCP 2.0 & CLOUDFLARE CODE MODE
 ---------------------------------
 - MCP Tools (`AstraVoxelMcp`): `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`.
-- Cloudflare Code Mode (`voxel.*`): `voxel.telemetry()`, `voxel.carveSphere(x, y, z, radiusM)`, `voxel.saveRegion(dir)`, `voxel.loadRegion(dir)`.
+- Cloudflare Code Mode (`voxel_biome_grass_probe`): pre-seeded telemetry & surface verification snippet.

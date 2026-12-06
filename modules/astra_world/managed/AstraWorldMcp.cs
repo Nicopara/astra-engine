@@ -85,5 +85,72 @@ public static class AstraWorldMcp
             category: "world",
             tags: new[] { "world", "pcg", "scatter" }
         ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "world_parse_seed",
+            "Parse a Minecraft-style numeric or text seed string into a canonical 64-bit universe seed.",
+            Schema(new JsonObject { ["seedText"] = new JsonObject { ["type"] = "string" } }, "seedText"),
+            args =>
+            {
+                string txt = args?["seedText"]?.GetValue<string>() ?? "";
+                ulong seed = AstraWorldSystem.ParseSeed(txt);
+                return AstraMcpToolResult.Complete(new JsonObject { ["ok"] = true, ["seedText"] = txt, ["universeSeed"] = seed.ToString() });
+            },
+            category: "world",
+            tags: new[] { "world", "seed", "minecraft" }
+        ));
+
+        registry.RegisterTool(new AstraMcpToolDefinition(
+            "world_generate_planet_dna",
+            "Generate deterministic NMS-style PlanetDNA & portal code from (universeSeedText, galaxyId, sysX, sysY, sysZ, planetIndex).",
+            Schema(new JsonObject
+            {
+                ["universeSeedText"] = new JsonObject { ["type"] = "string" },
+                ["galaxyId"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0 },
+                ["sysX"] = new JsonObject { ["type"] = "integer" },
+                ["sysY"] = new JsonObject { ["type"] = "integer" },
+                ["sysZ"] = new JsonObject { ["type"] = "integer" },
+                ["planetIndex"] = new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = 255 },
+            }, "universeSeedText"),
+            args =>
+            {
+                ulong useed = AstraWorldSystem.ParseSeed(args?["universeSeedText"]?.GetValue<string>() ?? "133742");
+                var addr = new AstraWorldPlanetAddress
+                {
+                    UniverseSeed = useed,
+                    GalaxyId = (uint)(args?["galaxyId"]?.GetValue<int>() ?? 0),
+                    SysX = args?["sysX"]?.GetValue<int>() ?? 0,
+                    SysY = args?["sysY"]?.GetValue<int>() ?? 0,
+                    SysZ = args?["sysZ"]?.GetValue<int>() ?? 0,
+                    PlanetIndex = (uint)(args?["planetIndex"]?.GetValue<int>() ?? 0),
+                };
+                var dna = AstraWorldSystem.GeneratePlanetDna(addr);
+                string portal = AstraWorldSystem.FormatPortalCode(addr);
+                return AstraMcpToolResult.Complete(new JsonObject
+                {
+                    ["ok"] = true,
+                    ["portalCode"] = portal,
+                    ["planetSeed"] = dna.PlanetSeed.ToString(),
+                    ["archetype"] = dna.Archetype,
+                    ["radiusM"] = dna.RadiusM,
+                    ["gravityMps2"] = dna.GravityMps2,
+                    ["atmosphereDensity"] = dna.AtmosphereDensity,
+                    ["terrainSeed"] = dna.TerrainSeed,
+                    ["biomeSeed"] = dna.BiomeSeed,
+                    ["caveSeed"] = dna.CaveSeed,
+                });
+            },
+            category: "world",
+            tags: new[] { "world", "planet", "dna", "nms", "seed" }
+        ));
+
+        registry.SaveSnippet(new AstraMcpSavedSnippet
+        {
+            Name = "world_inspect_planet_dna",
+            Description = "Code Mode pipeline: parse a text seed and generate deterministic PlanetDNA + NMS portal code.",
+            Tags = new[] { "world", "seed", "planet", "dna" },
+            Steps = JsonNode.Parse("[{\"tool\":\"world_parse_seed\",\"args\":{\"seedText\":\"astra-world\"},\"saveAs\":\"seed\"},{\"tool\":\"world_generate_planet_dna\",\"args\":{\"universeSeedText\":\"astra-world\",\"galaxyId\":0,\"sysX\":1,\"sysY\":0,\"sysZ\":-2,\"planetIndex\":1},\"saveAs\":\"dna\"}]")!.AsArray(),
+            ReturnVars = new[] { "seed", "dna" },
+        });
     }
 }

@@ -466,7 +466,7 @@ SUMMARY: Native C++ core simulation, planetary gravity, 3D chunk streaming, VFX 
 | `AstraVirtualSimServer` (Singleton) | Layer 1 O(1) timestamp catch-up (`EvaluateCropCatchup`, `EvaluateProcessorCatchup`, `EvaluatePowerCatchup`) + Layer 2 headless 5 Hz virtual graph (`RegisterVirtualNode`, `LinkVirtualNodes`, `StepVirtual`) and capped chunk anchors (`RegisterChunkAnchor`, `GetAnchoredChunks`) |
 | `AstraVfxPool3D` (`Node3D`) | Pre-allocated ring-buffer pools for bullet decals, blood decals, and impact VFX |
 | `AstraShaderPrewarmer3D` (`Node3D`) | Off-camera PSO warmup quad node |
-| `Astra.World` (`astra_world_abi.h`) | Discrete sector Floating-Origin rebasing (`astra_world_check_rebase`), deterministic PCG sector scatter (`astra_world_scatter_sector`), underground Anti-Xray point generation (`astra_world_generate_underground_points`), MCP 2.0 (`world_get_telemetry`, `world_scatter_sector`), and Code Mode (`world.*`) |
+| `Astra.World` (`astra_world_abi.h`) | Discrete sector Floating-Origin rebasing (`astra_world_check_rebase`), deterministic PCG sector scatter (`astra_world_scatter_sector`), underground Anti-Xray point generation (`astra_world_generate_underground_points`), Minecraft + NMS Seed Hierarchy (`astra_world_parse_seed`, `astra_world_derive_seed`, `astra_world_planet_address_hash`, `astra_world_format_portal_code`, `astra_world_parse_portal_code`, `astra_world_generate_planet_dna`), MCP 2.0 (`world_get_telemetry`, `world_scatter_sector`, `world_parse_seed`, `world_generate_planet_dna`), and Cloudflare Code Mode (`world_inspect_planet_dna`) |
 
 === Core & World Integrations (`AstraParticles` + `AstraFire`) ===
 
@@ -752,6 +752,34 @@ Intentionally excluded from `GameHud.razor` for now:
 - Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
 - Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
 
+--- [19] Astra.Pcg (Environment Assembly & Scatter) (19-astra-pcg.txt) ---
+TITLE: Astra.Pcg (Environment Assembly & Scatter)
+SLUG: astra-pcg
+CATEGORY: World & Rendering
+ORDER: 19
+SUMMARY: Native C++ Houdini/UE5-style PCG point-graph pipeline (filtering, spatial-hash self-pruning, parent exclusion, and sub-scatter) with 3-tier MultiMesh + Far Impostor assembly.
+
+=== Architecture (`modules/astra_pcg/`) ===
+
+`modules/astra_pcg/` provides deterministic C++ environment assembly and set-dressing point evaluation, exposed to `.NET 10` via `Astra.Pcg` (`AstraPcgSystem`) and consumed by `Game.Scatter` (`ScatterAssemblyAsset` + `ScatterAssemblySpawner`).
+
+| Symbol / API | Role |
+| --- | --- |
+| `astra_pcg_execute_layer` | Evaluates `AstraPcgSurfaceSample[]` through material mask, altitude, 3D noise density mask, parent exclusion radius, spatial-hash `self_prune_radius_m`, and normal-aligned transform randomization |
+| `astra_pcg_subscatter` | Generates tangent-frame annular child points (`[min_radius_m, max_radius_m]`) around parent Hero/Prop points (e.g., pebbles/moss around boulders, mushrooms around trees) |
+| `ScatterAssemblyAsset` / `ScatterLayerRule` | 4-layer Godot Resource assembly (`Hero`, `Prop`, `GroundCover`, `SubScatter`) with `Near` / `Mid` / `Far Impostor` LOD tiers scaled by `WorldLod` `LodBiasScale` and tinted by `PlanetDNA` |
+
+=== MCP 2.0 & Cloudflare Code Mode ===
+
+- **MCP Tools (`AstraPcgMcp`)**: `pcg_get_telemetry`, `pcg_execute_layer`, `pcg_subscatter_preview`
+- **Cloudflare Code Mode (`pcg_assemble_chunk`)**: Pre-seeded composite pipeline that inspects PCG telemetry, runs a pruned Hero prop layer, and previews annular child sub-scatter.
+
+=== Verification ===
+
+```powershell
+dotnet run --project modules\astra_pcg\tests\AstraPcgTests.csproj
+```
+
 --- [99] Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage (13-astra-lod.txt) ---
 TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
 SLUG: astra-lod
@@ -855,18 +883,19 @@ ASTRA VOXEL MODULE (modules/astra_voxel)
 
 2. 3D SPHERICAL PLANET SDF & OCTREE/LOD MESHING
 -----------------------------------------------
-- `astra_voxel_create_planet`: Registers a 3D spherical planet with `center`, `radius_m`, `terrain_amplitude_m`, `macro_frequency`, `cave_strength`, `base_voxel_size_m`, `chunk_span`, and `seed`.
-- `astra_voxel_evaluate_sdf`: Evaluates 3D spherical FBM terrain + 3D subterranean caves + active CSG edits, returning signed distance and material ID.
+- `astra_voxel_create_planet` / `astra_voxel_create_planet_ex`: Registers a 3D spherical planet with `center`, `radius_m`, `terrain_amplitude_m`, `macro_frequency`, `cave_strength`, `base_voxel_size_m`, `chunk_span`, and `seed` (or full `AstraVoxelPlanetExDesc` with `PlanetAddress` + `biome_seed`, `cave_seed`, `overhang_strength`, `sea_level_offset_m`, `archetype`).
+- `astra_voxel_evaluate_sdf` & `astra_voxel_sample_biome`: Evaluates spherical biome climate (`continentalness`, `temperature`, `humidity`), ridged mountains, `overhang_strength` 3D density warping, multi-layer caves + deep caverns, and biome voxel strata (`1=Topsoil`, `2=Bedrock`, `3=Sand`, `4=Snow/Ice`, `5=DeepOre`).
+- `astra_voxel_scatter_chunk_grass`: Samples chunk-coupled surface points with radial planet normals (`SurfaceTopsoil`, `up_dot >= 0.70`, above sea level) so crater edits auto-update grass/scatter.
 - `astra_voxel_mesh_chunk`: Supports LOD levels 0..6 (`voxel_size = base * 2^lod`) and both `SurfaceNets` (smooth organic) and `DualContouringQef` (sharp craters/fractures), outputting vertex normals, material ID (`r`), slope/biome weight (`g`), and 4-tap SDF cavity AO (`b`).
 
 3. PERMANENCE (.avox REGION FILES)
 ----------------------------------
-- `astra_voxel_save_region` / `astra_voxel_load_region`: Persists sparse CSG edit-op journals into `planet_<seed>.avox` binary files. Unmodified procedural terrain uses 0 bytes on disk.
+- `astra_voxel_save_region` / `astra_voxel_load_region`: Persists sparse CSG edit-op deltas into `planet_<universe_seed>_g<galaxy>_s<x>_<y>_<z>_p<idx>.avox` (or legacy `planet_<seed>.avox`). Unmodified procedural terrain uses 0 bytes on disk.
 
 4. MCP 2.0 & CLOUDFLARE CODE MODE
 ---------------------------------
 - MCP Tools (`AstraVoxelMcp`): `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`.
-- Cloudflare Code Mode (`voxel.*`): `voxel.telemetry()`, `voxel.carveSphere(x, y, z, radiusM)`, `voxel.saveRegion(dir)`, `voxel.loadRegion(dir)`.
+- Cloudflare Code Mode (`voxel_biome_grass_probe`): pre-seeded telemetry & surface verification snippet.
 
 --- [99] 16-astra-ai (16-astra-ai.txt) ---
 ASTRA AI FRAMEWORK MODULE (modules/astra_ai)

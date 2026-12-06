@@ -121,5 +121,13 @@ public static class AstraVoxelMcp
             category: "voxel",
             tags: new[] { "voxel", "load", "persistence", "avox" }
         ));
+        registry.SaveSnippet(new AstraMcpSavedSnippet
+        {
+            Name = "voxel_biome_grass_probe",
+            Description = "Code Mode pipeline: inspect voxel telemetry and verify native/managed SDF status.",
+            Tags = new[] { "voxel", "biome", "grass" },
+            Steps = JsonNode.Parse("[{\"tool\":\"voxel_get_telemetry\",\"args\":{},\"saveAs\":\"vox\"}]")!.AsArray(),
+            ReturnVars = new[] { "vox" },
+        });
     }
 }

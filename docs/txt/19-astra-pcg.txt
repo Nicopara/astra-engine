@@ -1,0 +1,26 @@
+TITLE: Astra.Pcg (Environment Assembly & Scatter)
+SLUG: astra-pcg
+CATEGORY: World & Rendering
+ORDER: 19
+SUMMARY: Native C++ Houdini/UE5-style PCG point-graph pipeline (filtering, spatial-hash self-pruning, parent exclusion, and sub-scatter) with 3-tier MultiMesh + Far Impostor assembly.
+
+=== Architecture (`modules/astra_pcg/`) ===
+
+`modules/astra_pcg/` provides deterministic C++ environment assembly and set-dressing point evaluation, exposed to `.NET 10` via `Astra.Pcg` (`AstraPcgSystem`) and consumed by `Game.Scatter` (`ScatterAssemblyAsset` + `ScatterAssemblySpawner`).
+
+| Symbol / API | Role |
+| --- | --- |
+| `astra_pcg_execute_layer` | Evaluates `AstraPcgSurfaceSample[]` through material mask, altitude, 3D noise density mask, parent exclusion radius, spatial-hash `self_prune_radius_m`, and normal-aligned transform randomization |
+| `astra_pcg_subscatter` | Generates tangent-frame annular child points (`[min_radius_m, max_radius_m]`) around parent Hero/Prop points (e.g., pebbles/moss around boulders, mushrooms around trees) |
+| `ScatterAssemblyAsset` / `ScatterLayerRule` | 4-layer Godot Resource assembly (`Hero`, `Prop`, `GroundCover`, `SubScatter`) with `Near` / `Mid` / `Far Impostor` LOD tiers scaled by `WorldLod` `LodBiasScale` and tinted by `PlanetDNA` |
+
+=== MCP 2.0 & Cloudflare Code Mode ===
+
+- **MCP Tools (`AstraPcgMcp`)**: `pcg_get_telemetry`, `pcg_execute_layer`, `pcg_subscatter_preview`
+- **Cloudflare Code Mode (`pcg_assemble_chunk`)**: Pre-seeded composite pipeline that inspects PCG telemetry, runs a pruned Hero prop layer, and previews annular child sub-scatter.
+
+=== Verification ===
+
+```powershell
+dotnet run --project modules\astra_pcg\tests\AstraPcgTests.csproj
+```

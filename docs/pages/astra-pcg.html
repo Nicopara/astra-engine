@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra.Pcg (Environment Assembly &amp; Scatter) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+</head>
+<body data-base="../">
+  <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>
+  <div class="galaxy-aurora" aria-hidden="true"></div>
+  <canvas id="astra-galaxy-canvas" aria-hidden="true"></canvas>
+  <canvas id="astra-confetti-canvas" aria-hidden="true"></canvas>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div>
+          <div class="brand-title">AD ASTRA ENGINE</div>
+          <div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div>
+        </div>
+      </div>
+
+      <div class="search-box">
+        <input id="astra-search-input" class="search-input" type="search" placeholder="Search docs offline..." autocomplete="off" />
+        <div id="astra-search-results" class="search-results"></div>
+      </div>
+
+      <div class="zoom-bar">
+        <button type="button" id="astra-cmdk-btn" class="cmdk-trigger">Ctrl+K Jump</button>
+        <button type="button" id="astra-zoom-out" class="zoom-btn" title="Zoom Out">A-</button>
+        <span id="astra-zoom-val" class="zoom-val">100%</span>
+        <button type="button" id="astra-zoom-in" class="zoom-btn" title="Zoom In">A+</button>
+        <button type="button" id="astra-wide-btn" class="zoom-btn" title="Wide Reading Mode">Wide</button>
+      </div>
+
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-core-and-world" href="astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-ui" href="astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-particles-and-slang" href="astra-particles-and-slang.html"><span>AstraParticles &amp; AstraSlang (ECS VFX + SPIR-V)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-net" href="astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link active" data-slug="astra-pcg" href="astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li><li><a class="nav-link" data-slug="14-astra-atmosphere" href="14-astra-atmosphere.html"><span>14-astra-atmosphere</span></a></li><li><a class="nav-link" data-slug="15-astra-voxel" href="15-astra-voxel.html"><span>15-astra-voxel</span></a></li><li><a class="nav-link" data-slug="16-astra-ai" href="16-astra-ai.html"><span>16-astra-ai</span></a></li><li><a class="nav-link" data-slug="17-astra-abp" href="17-astra-abp.html"><span>17-astra-abp</span></a></li><li><a class="nav-link" data-slug="18-astra-feel" href="18-astra-feel.html"><span>18-astra-feel</span></a></li></ul>
+      </nav>
+
+      <div class="mastery-box" id="astra-mastery-box">
+        <div class="mastery-head">
+          <span>Docs Mastery</span>
+          <span id="astra-mastery-text">0/20 exams</span>
+        </div>
+        <div class="mastery-track">
+          <div class="mastery-fill" id="astra-mastery-fill"></div>
+        </div>
+      </div>
+
+      <div class="sidebar-footer">
+        <a class="pill-link" href="../txt/19-astra-pcg.txt">Plain Text: 19-astra-pcg.txt</a>
+        <a class="pill-link" href="../astra-engine-all.txt">All-in-One: astra-engine-all.txt</a>
+      </div>
+    </aside>
+
+    <div class="main-shell">
+      <main class="main">
+        <div class="topbar">
+          <span class="badge">World &amp; Rendering</span>
+          <div class="topbar-actions">
+            <span>Offline HTML + TXT Stack &bull; <a href="../txt/19-astra-pcg.txt">View .txt source</a></span>
+            <button type="button" class="print-btn">Print / PDF</button>
+          </div>
+        </div>
+        <h1>Astra.Pcg (Environment Assembly &amp; Scatter)</h1>
+        <p class="lead">Native C++ Houdini/UE5-style PCG point-graph pipeline (filtering, spatial-hash self-pruning, parent exclusion, and sub-scatter) with 3-tier MultiMesh + Far Impostor assembly.</p>
+        <div class="health-strip"><span class="health-pill">ClassDB: <strong>0</strong></span><span class="health-pill">C ABI: <strong>3</strong></span><span class="health-pill">C# SDK: <strong>3</strong></span><span class="health-pill is-mcp">MCP Commands: <strong>3</strong></span></div>
+
+        <p><code>modules/astra_pcg/</code> provides deterministic C++ environment assembly and set-dressing point evaluation, exposed to <code>.NET 10</code> via <code>Astra.Pcg</code> (<code>AstraPcgSystem</code>) and consumed by <code>Game.Scatter</code> (<code>ScatterAssemblyAsset</code> + <code>ScatterAssemblySpawner</code>).</p>
+<table><thead><tr><th>Symbol / API</th><th>Role</th></tr></thead><tbody><tr><td><code>astra_pcg_execute_layer</code></td><td>Evaluates <code>AstraPcgSurfaceSample[]</code> through material mask, altitude, 3D noise density mask, parent exclusion radius, spatial-hash <code>self_prune_radius_m</code>, and normal-aligned transform randomization</td></tr><tr><td><code>astra_pcg_subscatter</code></td><td>Generates tangent-frame annular child points (<code>[min_radius_m, max_radius_m]</code>) around parent Hero/Prop points (e.g., pebbles/moss around boulders, mushrooms around trees)</td></tr><tr><td><code>ScatterAssemblyAsset</code> / <code>ScatterLayerRule</code></td><td>4-layer Godot Resource assembly (<code>Hero</code>, <code>Prop</code>, <code>GroundCover</code>, <code>SubScatter</code>) with <code>Near</code> / <code>Mid</code> / <code>Far Impostor</code> LOD tiers scaled by <code>WorldLod</code> <code>LodBiasScale</code> and tinted by <code>PlanetDNA</code></td></tr></tbody></table>
+<ul><li><strong>MCP Tools (<code>AstraPcgMcp</code>)</strong>: <code>pcg_get_telemetry</code>, <code>pcg_execute_layer</code>, <code>pcg_subscatter_preview</code></li><li><strong>Cloudflare Code Mode (<code>pcg_assemble_chunk</code>)</strong>: Pre-seeded composite pipeline that inspects PCG telemetry, runs a pruned Hero prop layer, and previews annular child sub-scatter.</li></ul>
+<div class="code-wrap"><button class="copy-btn" type="button">Copy</button><pre><code class="language-powershell">dotnet run --project modules\astra_pcg\tests\AstraPcgTests.csproj</code></pre></div>
+
+        <h2 id="api-mcp-reference">Supported Methods &amp; MCP Commands</h2>
+<div class="api-toolbar">
+  <input class="api-filter-input" type="search" placeholder="Filter methods, classes, or MCP commands..." autocomplete="off" />
+  <div class="api-pills">
+    <button type="button" class="api-pill active" data-kind="all">All (9)</button>
+    <button type="button" class="api-pill" data-kind="mcp">MCP (3)</button>
+    <button type="button" class="api-pill" data-kind="classdb">ClassDB (0)</button>
+    <button type="button" class="api-pill" data-kind="csharp">C# SDK (3)</button>
+    <button type="button" class="api-pill" data-kind="abi">C ABI (3)</button>
+  </div>
+</div>
+<details class="api-group" data-group="MCP Commands" open>
+<summary>MCP Commands <span class="api-count">3</span></summary>
+<div class="api-rows">
+<div class="api-row" data-kind="mcp" data-search="mcp commands pcg_get_telemetry pcg_get_telemetry read astra.pcg native abi availability and active scatter assembly telemetry." id="api-astra-pcg-pcg_get_telemetry">  <div class="api-row-head">    <span class="api-kind kind-mcp">MCP</span>    <code class="api-sig">pcg_get_telemetry</code>    <button type="button" class="api-copy-btn" data-copy="{&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;pcg_get_telemetry&quot;, &quot;arguments&quot;: {}}}">Copy</button>  </div>  <div class="api-desc">Read Astra.Pcg native ABI availability and active scatter assembly telemetry.</div></div>
+<div class="api-row" data-kind="mcp" data-search="mcp commands pcg_execute_layer pcg_execute_layer execute an astra.pcg assembly layer over a grid of surface samples with slope, material, noise, and spatial-hash self-pruning." id="api-astra-pcg-pcg_execute_layer">  <div class="api-row-head">    <span class="api-kind kind-mcp">MCP</span>    <code class="api-sig">pcg_execute_layer</code>    <button type="button" class="api-copy-btn" data-copy="{&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;pcg_execute_layer&quot;, &quot;arguments&quot;: {}}}">Copy</button>  </div>  <div class="api-desc">Execute an Astra.Pcg assembly layer over a grid of surface samples with slope, material, noise, and spatial-hash self-pruning.</div></div>
+<div class="api-row" data-kind="mcp" data-search="mcp commands pcg_subscatter_preview pcg_subscatter_preview preview parent-child annular sub-scatter around generated hero points using astra.pcg." id="api-astra-pcg-pcg_subscatter_preview">  <div class="api-row-head">    <span class="api-kind kind-mcp">MCP</span>    <code class="api-sig">pcg_subscatter_preview</code>    <button type="button" class="api-copy-btn" data-copy="{&quot;jsonrpc&quot;: &quot;2.0&quot;, &quot;id&quot;: 1, &quot;method&quot;: &quot;tools/call&quot;, &quot;params&quot;: {&quot;name&quot;: &quot;pcg_subscatter_preview&quot;, &quot;arguments&quot;: {}}}">Copy</button>  </div>  <div class="api-desc">Preview parent-child annular sub-scatter around generated hero points using Astra.Pcg.</div></div>
+</div></details>
+<details class="api-group" data-group="AstraPcg">
+<summary>AstraPcg <span class="api-count">2</span></summary>
+<div class="api-rows">
+<div class="api-row" data-kind="csharp" data-search="astrapcg executelayer int astrapcg.executelayer(readonlyspan&lt;astrapcgsurfacesample&gt; samples, in astrapcglayerrule rule, ulong planetseed, readonlyspan&lt;astrapcgoutputpoint&gt; exclusionpoints, float exclusionradiusm, span&lt;astrapcgoutputpoint&gt; outpoints) managed c# sdk method on astrapcg: execute layer." id="api-astra-pcg-ExecuteLayer">  <div class="api-row-head">    <span class="api-kind kind-csharp">CSHARP</span>    <code class="api-sig">int AstraPcg.ExecuteLayer(ReadOnlySpan&lt;AstraPcgSurfaceSample&gt; samples, in AstraPcgLayerRule rule, ulong planetSeed, ReadOnlySpan&lt;AstraPcgOutputPoint&gt; exclusionPoints, float exclusionRadiusM, Span&lt;AstraPcgOutputPoint&gt; outPoints)</code>    <button type="button" class="api-copy-btn" data-copy="AstraPcg.ExecuteLayer(ReadOnlySpan&lt;AstraPcgSurfaceSample&gt; samples, in AstraPcgLayerRule rule, ulong planetSeed, ReadOnlySpan&lt;AstraPcgOutputPoint&gt; exclusionPoints, float exclusionRadiusM, Span&lt;AstraPcgOutputPoint&gt; outPoints)">Copy</button>  </div>  <div class="api-desc">Managed C# SDK method on AstraPcg: Execute Layer.</div></div>
+<div class="api-row" data-kind="csharp" data-search="astrapcg subscatter int astrapcg.subscatter(readonlyspan&lt;astrapcgoutputpoint&gt; parentpoints, float minradiusm, float maxradiusm, int childrenperparent, in astrapcglayerrule childrule, ulong planetseed, span&lt;astrapcgoutputpoint&gt; outchildren) managed c# sdk method on astrapcg: sub scatter." id="api-astra-pcg-SubScatter">  <div class="api-row-head">    <span class="api-kind kind-csharp">CSHARP</span>    <code class="api-sig">int AstraPcg.SubScatter(ReadOnlySpan&lt;AstraPcgOutputPoint&gt; parentPoints, float minRadiusM, float maxRadiusM, int childrenPerParent, in AstraPcgLayerRule childRule, ulong planetSeed, Span&lt;AstraPcgOutputPoint&gt; outChildren)</code>    <button type="button" class="api-copy-btn" data-copy="AstraPcg.SubScatter(ReadOnlySpan&lt;AstraPcgOutputPoint&gt; parentPoints, float minRadiusM, float maxRadiusM, int childrenPerParent, in AstraPcgLayerRule childRule, ulong planetSeed, Span&lt;AstraPcgOutputPoint&gt; outChildren)">Copy</button>  </div>  <div class="api-desc">Managed C# SDK method on AstraPcg: Sub Scatter.</div></div>
+</div></details>
+<details class="api-group" data-group="IAstraPcgTelemetrySource">
+<summary>IAstraPcgTelemetrySource <span class="api-count">1</span></summary>
+<div class="api-rows">
+<div class="api-row" data-kind="csharp" data-search="iastrapcgtelemetrysource register void iastrapcgtelemetrysource.register(astramcptoolregistry registry) managed c# sdk method on iastrapcgtelemetrysource: register." id="api-astra-pcg-Register">  <div class="api-row-head">    <span class="api-kind kind-csharp">CSHARP</span>    <code class="api-sig">void IAstraPcgTelemetrySource.Register(AstraMcpToolRegistry registry)</code>    <button type="button" class="api-copy-btn" data-copy="IAstraPcgTelemetrySource.Register(AstraMcpToolRegistry registry)">Copy</button>  </div>  <div class="api-desc">Managed C# SDK method on IAstraPcgTelemetrySource: Register.</div></div>
+</div></details>
+<details class="api-group" data-group="astra_pcg_abi">
+<summary>astra_pcg_abi <span class="api-count">3</span></summary>
+<div class="api-rows">
+<div class="api-row" data-kind="abi" data-search="astra_pcg_abi astra_pcg_abi_version int32_t astra_pcg_call astra_pcg_abi_version(void) in-process c abi entry point (astra_pcg_abi.h): pcg abi version." id="api-astra-pcg-astra_pcg_abi_version">  <div class="api-row-head">    <span class="api-kind kind-abi">ABI</span>    <code class="api-sig">int32_t ASTRA_PCG_CALL astra_pcg_abi_version(void)</code>    <button type="button" class="api-copy-btn" data-copy="astra_pcg_abi_version(void)">Copy</button>  </div>  <div class="api-desc">In-process C ABI entry point (astra_pcg_abi.h): Pcg abi version.</div></div>
+<div class="api-row" data-kind="abi" data-search="astra_pcg_abi astra_pcg_execute_layer int32_t astra_pcg_call astra_pcg_execute_layer(const astrapcgsurfacesample *samples, int32_t sample_count, const astrapcglayerrule *rule, uint64_t planet_seed, const astrapcgoutputpoint *exclusion_points, int32_t exclusion_count, float exclusion_radius_m, astrapcgoutputpoint *out_points, int32_t max_out) in-process c abi entry point (astra_pcg_abi.h): pcg execute layer." id="api-astra-pcg-astra_pcg_execute_layer">  <div class="api-row-head">    <span class="api-kind kind-abi">ABI</span>    <code class="api-sig">int32_t ASTRA_PCG_CALL astra_pcg_execute_layer(const AstraPcgSurfaceSample *samples, int32_t sample_count, const AstraPcgLayerRule *rule, uint64_t planet_seed, const AstraPcgOutputPoint *exclusion_points, int32_t exclusion_count, float exclusion_radius_m, AstraPcgOutputPoint *out_points, int32_t max_out)</code>    <button type="button" class="api-copy-btn" data-copy="astra_pcg_execute_layer(const AstraPcgSurfaceSample *samples, int32_t sample_count, const AstraPcgLayerRule *rule, uint64_t planet_seed, const AstraPcgOutputPoint *exclusion_points, int32_t exclusion_count, float exclusion_radius_m, AstraPcgOutputPoint *out_points, int32_t max_out)">Copy</button>  </div>  <div class="api-desc">In-process C ABI entry point (astra_pcg_abi.h): Pcg execute layer.</div></div>
+<div class="api-row" data-kind="abi" data-search="astra_pcg_abi astra_pcg_subscatter int32_t astra_pcg_call astra_pcg_subscatter(const astrapcgoutputpoint *parent_points, int32_t parent_count, float min_radius_m, float max_radius_m, int32_t children_per_parent, const astrapcglayerrule *child_rule, uint64_t planet_seed, astrapcgoutputpoint *out_children, int32_t max_children) in-process c abi entry point (astra_pcg_abi.h): pcg subscatter." id="api-astra-pcg-astra_pcg_subscatter">  <div class="api-row-head">    <span class="api-kind kind-abi">ABI</span>    <code class="api-sig">int32_t ASTRA_PCG_CALL astra_pcg_subscatter(const AstraPcgOutputPoint *parent_points, int32_t parent_count, float min_radius_m, float max_radius_m, int32_t children_per_parent, const AstraPcgLayerRule *child_rule, uint64_t planet_seed, AstraPcgOutputPoint *out_children, int32_t max_children)</code>    <button type="button" class="api-copy-btn" data-copy="astra_pcg_subscatter(const AstraPcgOutputPoint *parent_points, int32_t parent_count, float min_radius_m, float max_radius_m, int32_t children_per_parent, const AstraPcgLayerRule *child_rule, uint64_t planet_seed, AstraPcgOutputPoint *out_children, int32_t max_children)">Copy</button>  </div>  <div class="api-desc">In-process C ABI entry point (astra_pcg_abi.h): Pcg subscatter.</div></div>
+</div></details>
+
+
+
+        <div class="pager">
+          <div><a data-slug="todo-hypothetical" href="todo-hypothetical.html">&larr; To Do — Hypothetical</a></div>
+          <div><a data-slug="astra-lod" href="astra-lod.html">Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage &rarr;</a></div>
+        </div>
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#api-mcp-reference">Supported Methods &amp; MCP</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/api-index.js"></script>
+  <script src="../assets/pages-bundle.js"></script>
+  <script src="../assets/app.js"></script>
+</body>
+</html>
