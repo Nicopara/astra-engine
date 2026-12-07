@@ -11,6 +11,9 @@ void main() {
 	if (id >= uint(PCOUNT)) {
 		return;
 	}
+	if (particles[id].f0.w <= 0.5) {
+		return; // absorbed / inactive
+	}
 	vec3 x = particles[id].x_d.xyz;
 	ivec3 base;
 	vec3 fx;

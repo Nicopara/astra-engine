@@ -1,6 +1,8 @@
 using System;
 using System.Numerics;
+using System.Text.Json.Nodes;
 using Astra.Lod;
+using Astra.Mcp;
 
 // 1. Screen-size LOD evaluation & hysteresis
 var inputs = new AstraLodEvalInput[]
@@ -54,4 +56,77 @@ int forcedLod = lodGroup.Evaluate(Vector3.Zero, new Vector3(0f, 0f, 5f), 0.7f);
 if (nearLod != 0 || farLod < 1 || forcedLod != 2)
     throw new Exception($"AstraLodGroup mismatch: near={nearLod}, far={farLod}, forced={forcedLod}");
 
+// 5. Structured Voxel LOD telemetry snapshot round-trip & MCP payload
+var snapshot = new VoxelLodTelemetrySnapshot
+{
+    Active = true,
+    Rings = 5,
+    SimulatedChunks = 12,
+    Lod0PhysicsBodies = 3,
+    Lod1HeightfieldBodies = 4,
+    ActiveMeshingWorkers = 2,
+    ArchArchetypes = 9,
+};
+var roundTrip = VoxelLodTelemetrySnapshot.FromJson(snapshot.ToJsonObject());
+if (!roundTrip.Active || roundTrip.Rings != 5 ||
+    roundTrip.SimulatedChunks != 12 ||
+    roundTrip.Lod0PhysicsBodies != 3 ||
+    roundTrip.Lod1HeightfieldBodies != 4 ||
+    roundTrip.ActiveMeshingWorkers != 2 ||
+    roundTrip.ArchArchetypes != 9)
+{
+    throw new Exception(
+        $"Voxel LOD telemetry round-trip mismatch: active={roundTrip.Active}, rings={roundTrip.Rings}, " +
+        $"simulated={roundTrip.SimulatedChunks}, lod0={roundTrip.Lod0PhysicsBodies}, " +
+        $"lod1={roundTrip.Lod1HeightfieldBodies}, workers={roundTrip.ActiveMeshingWorkers}, " +
+        $"archetypes={roundTrip.ArchArchetypes}");
+}
+
+var registry = new AstraMcpToolRegistry();
+AstraLodMcp.Register(registry);
+AstraLodMcp.VoxelLodSource = new FakeVoxelLodTelemetrySource();
+try
+{
+    if (!registry.TryGetOperation("lod_voxel_get_telemetry", out var telemetryOp) || telemetryOp.RichHandler == null)
+        throw new Exception("lod_voxel_get_telemetry was not registered");
+
+    AstraMcpToolResult result = telemetryOp.RichHandler(new JsonObject());
+    JsonObject payload = result.Payload?.AsObject() ?? throw new Exception("lod_voxel_get_telemetry returned no payload");
+    if (payload["simulatedChunks"]?.GetValue<int>() != 12 ||
+        payload["lod0PhysicsBodies"]?.GetValue<int>() != 3 ||
+        payload["lod1HeightfieldBodies"]?.GetValue<int>() != 4 ||
+        payload["activeMeshingWorkers"]?.GetValue<int>() != 2 ||
+        payload["archArchetypes"]?.GetValue<int>() != 9)
+    {
+        throw new Exception(
+            $"lod_voxel_get_telemetry payload mismatch: simulated={payload["simulatedChunks"]}, " +
+            $"lod0={payload["lod0PhysicsBodies"]}, lod1={payload["lod1HeightfieldBodies"]}, " +
+            $"workers={payload["activeMeshingWorkers"]}, archetypes={payload["archArchetypes"]}");
+    }
+}
+finally
+{
+    AstraLodMcp.VoxelLodSource = null;
+}
+
 Console.WriteLine("AstraLodTests: ALL PASSED");
+
+sealed class FakeVoxelLodTelemetrySource : IVoxelLodTelemetrySource
+{
+    public JsonObject GetVoxelLodTelemetryJson() => new()
+    {
+        ["ok"] = true,
+        ["active"] = true,
+        ["rings"] = 5,
+        ["simulatedChunks"] = 12,
+        ["lod0PhysicsBodies"] = 3,
+        ["lod1HeightfieldBodies"] = 4,
+        ["activeMeshingWorkers"] = 2,
+        ["archArchetypes"] = 9,
+    };
+
+    public JsonObject SetVoxelLodDebug(bool? debugColors, bool? voxyMicroDetail, bool flushCache) => new()
+    {
+        ["ok"] = true,
+    };
+}

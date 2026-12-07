@@ -826,24 +826,33 @@ TITLE: Astra.Voxel (Spherical SDF Planets, Meshing & Biomes)
 SLUG: astra-voxel
 CATEGORY: World & Rendering
 ORDER: 15
-SUMMARY: Native C++ & C# deformable 3D voxel planet engine with Surface Nets & Dual Contouring QEF meshers, geological fracture/crater brushes, .avox region persistence, biome sampling, and grass scatter.
+SUMMARY: Native C++ & C# deformable 3D voxel planet engine with Surface Nets & Dual Contouring QEF meshers, native heightfield chunk meshing, capsule CSG edits, SDF grid sampling, .avox/.acaps region persistence, biome sampling, and grass scatter.
 
 === Architecture Overview ===
 
-`Astra.Voxel` (`modules/astra_voxel/`) provides native C++ 3D SDF evaluation, multi-LOD chunk meshing, and deformable terrain persistence behind a pure C ABI (`v2`):
+`Astra.Voxel` (`modules/astra_voxel/`) provides native C++ 3D SDF evaluation, multi-LOD chunk meshing, and deformable terrain persistence behind a pure C ABI (`v3`):
 
 | Layer | Location | Responsibility |
 | --- | --- | --- |
-| Native C ABI (`v2`) | `modules/astra_voxel/astra_voxel_abi.{h,cpp}` | Planet registry (`create_planet` / `create_planet_ex`), 3D SDF evaluation (`evaluate_sdf`), geological CSG edits (`apply_edit`), Surface Nets / Dual Contouring QEF meshing (`mesh_chunk`), water chunk storage & clipped meshing (`set_water_chunk` / `get_water_chunk` / `mesh_water_chunk`), `.avox` + `.awtr` persistence (`save_region` / `load_region`), `sample_biome`, and `scatter_chunk_grass` |
-| C# SDK (`net10.0`) | `modules/astra_voxel/managed/Astra.Voxel.csproj` | `AstraVoxelAbi`, `AstraVoxelPlanet` (`IDisposable`), and `AstraVoxelSystem` with managed fallbacks for SDF, edits, water chunks, `.avox`/`.awtr` I/O, and grass scatter |
+| Native C ABI (`v3`) | `modules/astra_voxel/astra_voxel_abi.{h,cpp}` | Planet registry (`create_planet` / `create_planet_ex`), 3D SDF evaluation (`evaluate_sdf`), geological CSG edits (`apply_edit` / `apply_capsule_edit`), Surface Nets / Dual Contouring QEF meshing (`mesh_chunk`), heightfield fast-path meshing (`mesh_heightfield_chunk`), SDF grid sampling (`sample_sdf_grid`), water chunk storage & clipped meshing (`set_water_chunk` / `get_water_chunk` / `mesh_water_chunk`), `.avox` + `.acaps` + `.awtr` persistence (`save_region` / `load_region`), `sample_biome`, and `scatter_chunk_grass` |
+| C# SDK (`net10.0`) | `modules/astra_voxel/managed/Astra.Voxel.csproj` | `AstraVoxelAbi`, `AstraVoxelPlanet` (`IDisposable`), and `AstraVoxelSystem` with managed fallbacks for SDF, edits, heightfield meshing (`MeshHeightfieldChunk`), capsule edits (`ApplyCapsuleEdit`), SDF grid sampling (`SampleSdfGrid`), water chunks, `.avox`/`.acaps`/`.awtr` I/O, and grass scatter |
 | MCP 2.0 & CodeMode | `modules/astra_voxel/managed/AstraVoxelMcp.cs` | `[ModuleInitializer]` auto-registration of `voxel_get_telemetry`, `voxel_carve_sphere`, `voxel_save_region`, `voxel_load_region`, and CodeMode snippet `voxel_biome_grass_probe` |
 
 --- Meshing, Brushes & Biomes ---
 
 - **Mesher Modes (`AstraVoxelMesherMode`):** `SurfaceNets` (`0`) for smooth organic terrain surfaces with cavity AO and vertex attributes (`nx/ny/nz`, `r = dom_mat * 0.25`, `g = up_dot`, `b = cavity AO`), and `DualContouringQef` (`1`) for sharp-feature preservation via Quadric Error Function (QEF) solving.
-- **Deformable Brushes (`AstraVoxelEditKind` & `AstraVoxelBrushProfile`):** `CarveSphere` / `AddSphere` with `Smooth` (`0`), `VoronoiFracture` (`1`), `CraterEjectaRim` (`2`), and `GeologicalFull` (`3`); `astra_voxel_apply_edit` returns the exact list of touched `AstraVoxelChunkKey` coordinates for incremental remeshing.
+- **Deformable Brushes (`AstraVoxelEditKind` & `AstraVoxelBrushProfile`):** `CarveSphere` (`0`), `AddSphere` (`1`), and `RestoreSphere` (`ASTRA_VOXEL_RESTORE_SPHERE = 2`, losslessly blending edited terrain back to untouched natural SDF/heightfield values) with `Smooth` (`0`), `VoronoiFracture` (`1`), `CraterEjectaRim` (`2`), and `GeologicalFull` (`3`); `astra_voxel_apply_edit` returns the exact list of touched `AstraVoxelChunkKey` coordinates for incremental remeshing.
 - **Planet Archetypes & Biome DNA (`AstraVoxelPlanetExDesc`):** Archetype presets (`0` Temperate, `1` Desert, `2` Ice, `3` Volcanic, `4` Toxic, `6` BarrenMoon), `astra_voxel_sample_biome` (temperature, humidity, continentalness), and `astra_voxel_scatter_chunk_grass` (`AstraVoxelGrassInstance`).
-- **Sparse `.avox` & `.awtr` Persistence:** Untouched terrain/dry basins produce zero bytes on disk; edited terrain writes `.avox` and non-empty water chunks write `planet_*.awtr` atomically in `SaveRegion` / `LoadRegion`.
+- **Sparse `.avox`, `.acaps` & `.awtr` Persistence:** Untouched terrain/dry basins produce zero bytes on disk; edited sphere terrain writes `planet_*.avox` (`AVOX` v1), capsule edits write `planet_*.acaps` (`ACAP` v1: 4-byte magic, `uint32` version, `uint32` count, then packed `AstraVoxelCapsuleEditOp[]`), and non-empty water chunks write `planet_*.awtr` atomically in `SaveRegion` / `LoadRegion`.
+
+--- Heightfield Meshing, Capsule Edits & SDF Grid Sampling ---
+
+The native heightfield fast path meshes streamed surface chunks directly from their `18×18` padded heightfields instead of uploading a full 3D SDF volume:
+
+- **`astra_voxel_mesh_heightfield_chunk` (`AstraVoxelHeightfieldChunkDesc`):** Takes `planet_id`, `lod`, chunk `cx/cz`, `voxel_size_m`, `seed`, `padded_side = 18`, and `18×18` `heights` / `material_ids` / `packed_rgb8` arrays. It builds an internal SDF grid, composites only the nearby recorded `.avox` sphere edits and `.acaps` capsule edits (with slope-driven overhang noise from `seed`), and emits indexed `AstraVoxelVertex` triangles with interpolated terrain colors, gradient normals, and material IDs. Optional `extract_collider_faces` writes a flat LOD `0` triangle stream (`9` floats per triangle, suitable for `ConcavePolygonShape`), while optional `extract_heightmap` writes the `17×17` per-cell averaged, carve-adjusted heightmap used by LOD `1` heightfield bodies. LOD `1..6` meshes also receive downward boundary skirts (`min(4.5 m, 0.9 × voxel_size_m)` drop, material `0` edges skipped) that hide T-junction cracks.
+- **`astra_voxel_apply_capsule_edit` (`AstraVoxelCapsuleEditOp`):** Records a capsule CSG brush defined by world-space endpoints `(x1,y1,z1)`–`(x2,y2,z2)`, `radius_m`, `smoothness_m`, `brush_profile`, `material_id`, and `seed`. Like `astra_voxel_apply_edit`, it returns the exact `AstraVoxelChunkKey` list (padded capsule bounds, `lod = 0`) for incremental remeshing.
+- **`astra_voxel_sample_sdf_grid`:** Fills `nx × ny × nz` SDF samples over a world-space box (`box_min_*`, per-axis `step_*`) in `x`-fastest order (`(iz * ny + iy) * nx + ix`) and returns `nx × ny × nz`. Passing `terrain_heights_xz` + `heights_stride_x` uses heightfield mode (`wy - height`, then composites recorded edits/capsules); an empty span evaluates the full spherical planet SDF.
+- **C# SDK & managed fallbacks:** `AstraVoxelPlanet` / `AstraVoxelSystem` expose `MeshHeightfieldChunk(...)`, `ApplyCapsuleEdit(in AstraVoxelCapsuleEditOp, Span<AstraVoxelChunkKey>)`, and `SampleSdfGrid(...)`. The `v3` ABI is feature-detected via `AstraVoxelAbi.HasHeightfieldMesher`; when the native exports are absent, `MeshHeightfieldChunkManaged` performs the same meshing/skirt/heightmap logic in C#, capsule ops are recorded in managed state, and `EvalManagedSdfValues` supplies planet SDF samples.
 
 --- Chunked Water Chunks & 3-Tier Ocean/Lake Simulation ---
 
@@ -1023,7 +1032,7 @@ dotnet run --project modules\astra_pcg\tests\AstraPcgTests.csproj
 TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
 SLUG: astra-lod
 TAG: ENGINE MODULE
-SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# SDK, MCP 2.0 telemetry/control (`AstraLodMcp`), and Cloudflare Code Mode `lod.*` bindings unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
+SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# SDK, MCP 2.0 telemetry/control (`AstraLodMcp`), and Cloudflare Code Mode `lod.*` bindings unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, octahedral foliage concealment grids, and typed voxel LOD telemetry snapshots.
 
 --- Overview ---
 
@@ -1055,8 +1064,24 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 | `lod_set_bias` | `lod.setBias(bias)` / `lod.clearBias()` | Pin manual LOD bias (`0.35..2.0`) or pass `auto: true` to resume dynamic budget scaling |
 | `lod_sample_terrain` | `lod.sampleTerrain(x, z)` | Sample cached 128m heightfield (`groundY`, `normal`, `slopeDegrees`) with zero raycasts |
 | `lod_sample_foliage_concealment` | `lod.sampleConcealment(x, z, maxConcealment?)` | Sample octahedral foliage stealth concealment `[0..1]` at world `(x, z)` |
-| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats & SQLite cache hits/misses |
+| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats, SQLite cache hits/misses, and normalized `simulatedChunks`, `lod0PhysicsBodies`, `lod1HeightfieldBodies`, `activeMeshingWorkers`, and `archArchetypes` counters |
 | `lod_voxel_set_debug` | `lod_voxel_inspect_and_tune` (Code Mode) | Toggle F3 LOD ring debug tint, F4 Voxy micro-detail, or flush SQLite WAL cache |
+
+--- Structured Voxel LOD Telemetry (`VoxelLodTelemetrySnapshot`) ---
+
+`VoxelLodTelemetrySnapshot` (`modules/astra_lod/managed/AstraLodMcp.cs`) is a `readonly record struct` mirror of the `lod_voxel_get_telemetry` payload with typed properties, `ToJsonObject()`, and `FromJson(JsonObject?)` (missing JSON members default to `0` / `false`).
+
+- `IVoxelLodTelemetrySource.GetVoxelLodTelemetrySnapshot()` — default interface method that returns `VoxelLodTelemetrySnapshot.FromJson(GetVoxelLodTelemetryJson())`, so existing telemetry sources need no changes; override it to skip the JSON round-trip.
+- `AstraLodMcp.GetVoxelLodTelemetrySnapshot()` — in-process accessor returning `VoxelLodSource?.GetVoxelLodTelemetrySnapshot() ?? default`, for polling without an MCP request.
+- `lod_voxel_get_telemetry` normalizes the streaming counters on the returned payload, so hosts that do not emit them still produce a stable schema with `0` defaults.
+
+| Normalized Field | Meaning |
+| --- | --- |
+| `simulatedChunks` | Voxel chunks currently simulated by the host |
+| `lod0PhysicsBodies` | Live near-field LOD `0` collider bodies |
+| `lod1HeightfieldBodies` | Live LOD `1` heightfield collider bodies |
+| `activeMeshingWorkers` | Off-thread meshing workers currently busy |
+| `archArchetypes` | Arch ECS archetype count backing the voxel LOD world |
 
 === 5-Ring Arch ECS Voxel LOD & SQLite Cache (`Game.WorldLod.VoxelLod`) ===
 

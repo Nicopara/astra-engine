@@ -23,6 +23,7 @@ enum AstraVoxelMesherMode {
 enum AstraVoxelEditKind {
 	ASTRA_VOXEL_CARVE_SPHERE = 0,
 	ASTRA_VOXEL_ADD_SPHERE = 1,
+	ASTRA_VOXEL_RESTORE_SPHERE = 2,
 };
 
 enum AstraVoxelBrushProfile {
@@ -79,6 +80,31 @@ typedef struct AstraVoxelChunkKey {
 	int64_t cz;
 } AstraVoxelChunkKey;
 
+typedef struct AstraVoxelCapsuleEditOp {
+	double x1, y1, z1;
+	double x2, y2, z2;
+	float radius_m;
+	float smoothness_m;
+	int32_t brush_profile;
+	int32_t material_id;
+	uint32_t seed;
+} AstraVoxelCapsuleEditOp;
+
+typedef struct AstraVoxelHeightfieldChunkDesc {
+	int64_t planet_id;
+	int32_t lod;
+	int64_t cx;
+	int64_t cz;
+	float voxel_size_m;
+	uint32_t seed;
+	int32_t padded_side;
+	const float *heights;
+	const uint8_t *material_ids;
+	const uint32_t *packed_rgb8;
+	int32_t extract_collider_faces;
+	int32_t extract_heightmap;
+} AstraVoxelHeightfieldChunkDesc;
+
 typedef struct AstraVoxelVertex {
 	float px, py, pz;
 	float nx, ny, nz;
@@ -129,6 +155,35 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_edit(
 		const AstraVoxelEditOp *op,
 		AstraVoxelChunkKey *out_touched_chunks,
 		int32_t max_touched);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_capsule_edit(
+		int64_t planet_id,
+		const AstraVoxelCapsuleEditOp *op,
+		AstraVoxelChunkKey *out_touched_chunks,
+		int32_t max_touched);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
+		const AstraVoxelHeightfieldChunkDesc *desc,
+		AstraVoxelVertex *out_verts,
+		int32_t max_verts,
+		int32_t *out_vert_count,
+		int32_t *out_indices,
+		int32_t max_indices,
+		int32_t *out_index_count,
+		float *out_collider_xyz,
+		int32_t max_collider_floats,
+		int32_t *out_collider_float_count,
+		float *out_heightmap,
+		int32_t max_heightmap_samples);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_sdf_grid(
+		int64_t planet_id,
+		double box_min_x, double box_min_y, double box_min_z,
+		float step_x, float step_y, float step_z,
+		int32_t nx, int32_t ny, int32_t nz,
+		const float *terrain_heights_xz,
+		int32_t heights_stride_x,
+		float *out_sdf);
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_chunk(
 		int64_t planet_id,

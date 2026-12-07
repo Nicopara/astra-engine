@@ -18,6 +18,83 @@ public interface IVoxelLodTelemetrySource
 {
     JsonObject GetVoxelLodTelemetryJson();
     JsonObject SetVoxelLodDebug(bool? debugColors, bool? voxyMicroDetail, bool flushCache);
+
+    VoxelLodTelemetrySnapshot GetVoxelLodTelemetrySnapshot() =>
+        VoxelLodTelemetrySnapshot.FromJson(GetVoxelLodTelemetryJson());
+}
+
+public readonly record struct VoxelLodTelemetrySnapshot
+{
+    public bool Active { get; init; }
+    public int Rings { get; init; }
+    public int ActiveChunks { get; init; }
+    public int UploadedChunks { get; init; }
+    public long UploadedTriangles { get; init; }
+    public int SimulatedChunks { get; init; }
+    public int Lod0PhysicsBodies { get; init; }
+    public int Lod1HeightfieldBodies { get; init; }
+    public int ActiveMeshingWorkers { get; init; }
+    public int ArchArchetypes { get; init; }
+    public int CacheHits { get; init; }
+    public int CacheMisses { get; init; }
+    public int PendingWrites { get; init; }
+    public bool DebugLodColors { get; init; }
+    public bool VoxyMicroDetail { get; init; }
+    public int WaterAwakeChunks { get; init; }
+    public int WaterSleepingChunks { get; init; }
+    public int WaterPoolSlots { get; init; }
+    public int WaterDispatched { get; init; }
+
+    public JsonObject ToJsonObject() => new()
+    {
+        ["ok"] = true,
+        ["active"] = Active,
+        ["rings"] = Rings,
+        ["activeChunks"] = ActiveChunks,
+        ["uploadedChunks"] = UploadedChunks,
+        ["uploadedTriangles"] = UploadedTriangles,
+        ["simulatedChunks"] = SimulatedChunks,
+        ["lod0PhysicsBodies"] = Lod0PhysicsBodies,
+        ["lod1HeightfieldBodies"] = Lod1HeightfieldBodies,
+        ["activeMeshingWorkers"] = ActiveMeshingWorkers,
+        ["archArchetypes"] = ArchArchetypes,
+        ["cacheHits"] = CacheHits,
+        ["cacheMisses"] = CacheMisses,
+        ["pendingWrites"] = PendingWrites,
+        ["debugLodColors"] = DebugLodColors,
+        ["voxyMicroDetail"] = VoxyMicroDetail,
+        ["waterAwakeChunks"] = WaterAwakeChunks,
+        ["waterSleepingChunks"] = WaterSleepingChunks,
+        ["waterPoolSlots"] = WaterPoolSlots,
+        ["waterDispatched"] = WaterDispatched,
+    };
+
+    public static VoxelLodTelemetrySnapshot FromJson(JsonObject? json)
+    {
+        if (json == null) return default;
+        return new VoxelLodTelemetrySnapshot
+        {
+            Active = json["active"]?.GetValue<bool>() ?? false,
+            Rings = json["rings"]?.GetValue<int>() ?? 0,
+            ActiveChunks = json["activeChunks"]?.GetValue<int>() ?? 0,
+            UploadedChunks = json["uploadedChunks"]?.GetValue<int>() ?? 0,
+            UploadedTriangles = json["uploadedTriangles"]?.GetValue<long>() ?? 0L,
+            SimulatedChunks = json["simulatedChunks"]?.GetValue<int>() ?? 0,
+            Lod0PhysicsBodies = json["lod0PhysicsBodies"]?.GetValue<int>() ?? 0,
+            Lod1HeightfieldBodies = json["lod1HeightfieldBodies"]?.GetValue<int>() ?? 0,
+            ActiveMeshingWorkers = json["activeMeshingWorkers"]?.GetValue<int>() ?? 0,
+            ArchArchetypes = json["archArchetypes"]?.GetValue<int>() ?? 0,
+            CacheHits = json["cacheHits"]?.GetValue<int>() ?? 0,
+            CacheMisses = json["cacheMisses"]?.GetValue<int>() ?? 0,
+            PendingWrites = json["pendingWrites"]?.GetValue<int>() ?? 0,
+            DebugLodColors = json["debugLodColors"]?.GetValue<bool>() ?? false,
+            VoxyMicroDetail = json["voxyMicroDetail"]?.GetValue<bool>() ?? false,
+            WaterAwakeChunks = json["waterAwakeChunks"]?.GetValue<int>() ?? 0,
+            WaterSleepingChunks = json["waterSleepingChunks"]?.GetValue<int>() ?? 0,
+            WaterPoolSlots = json["waterPoolSlots"]?.GetValue<int>() ?? 0,
+            WaterDispatched = json["waterDispatched"]?.GetValue<int>() ?? 0,
+        };
+    }
 }
 
 public static class AstraLodMcp
@@ -25,6 +102,9 @@ public static class AstraLodMcp
     private static bool _hooked;
     public static IAstraLodTelemetrySource? TelemetrySource { get; set; }
     public static IVoxelLodTelemetrySource? VoxelLodSource { get; set; }
+
+    public static VoxelLodTelemetrySnapshot GetVoxelLodTelemetrySnapshot() =>
+        VoxelLodSource?.GetVoxelLodTelemetrySnapshot() ?? default;
 
     [ModuleInitializer]
     internal static void AutoHook()
@@ -161,12 +241,18 @@ public static class AstraLodMcp
             Schema(new JsonObject()),
             _ =>
             {
-                JsonObject payload = VoxelLodSource?.GetVoxelLodTelemetryJson() ?? new JsonObject
+                if (VoxelLodSource == null)
                 {
-                    ["ok"] = true,
-                    ["active"] = false,
-                    ["rings"] = 5,
-                };
+                    return AstraMcpToolResult.Complete(
+                        (new VoxelLodTelemetrySnapshot { Active = false, Rings = 7 }).ToJsonObject());
+                }
+
+                JsonObject payload = VoxelLodSource.GetVoxelLodTelemetryJson();
+                payload["simulatedChunks"] ??= 0;
+                payload["lod0PhysicsBodies"] ??= 0;
+                payload["lod1HeightfieldBodies"] ??= 0;
+                payload["activeMeshingWorkers"] ??= 0;
+                payload["archArchetypes"] ??= 0;
                 return AstraMcpToolResult.Complete(payload);
             },
             category: "lod",

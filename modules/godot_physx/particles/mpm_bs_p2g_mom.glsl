@@ -12,6 +12,9 @@ void main() {
 	if (id >= uint(PCOUNT)) {
 		return;
 	}
+	if (particles[id].f0.w <= 0.5) {
+		return; // absorbed / inactive
+	}
 
 	Particle p = particles[id];
 	vec3 x = p.x_d.xyz;
@@ -42,9 +45,10 @@ void main() {
 		}
 	}
 	float density = mass_here / (DX * DX * DX);
-	float ratio = clamp(density / RHO0, 0.6, 2.0);
+	float ratio = clamp(density / RHO0, 0.35, 2.0);
 	float pressure = STIFF * (pow(ratio, GAMMA) - 1.0);
-	pressure = max(pressure, -0.01 * STIFF);
+	float coh_floor = -0.045 * STIFF * smoothstep(0.30, 0.72, ratio);
+	pressure = max(pressure, coh_floor);
 
 	mat3 stress = mat3(-pressure);
 	stress += VISC * (C + transpose(C));

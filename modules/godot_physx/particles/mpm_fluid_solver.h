@@ -128,6 +128,11 @@ public:
 	// lose their indirect-read barrier and the dispatch reads stale counts.
 	RID buf_bargs;
 	RID buf_sdf; // every baked collider's grid
+	// Terrain + water height field (block-sparse fluid only): a header + the
+	// per-cell vec2(groundY, waterY) grid, and the absorbed-droplet bucket
+	// buffer the G2P pass appends to (cleared every step, read back after).
+	RID buf_absorb_field;
+	RID buf_absorb_out;
 
 	bool block_sparse = false; // this build uses the mpm_bs_* passes (fluid, boundless-capable)
 	int capacity = 0;
@@ -144,8 +149,23 @@ public:
 	PackedVector3Array surf_norms_cache;
 	int surf_tris_cache = 0;
 	PackedVector3Array pos_cache;
+	// Absorbed-droplet events (7 floats per bucket: worldX, worldY, worldZ,
+	// nativeVolumeM3, avgVelX, avgVelZ, flags). Appended, never overwritten.
+	PackedFloat32Array absorb_cache;
 	SafeFlag pos_ready;
 	uint64_t last_step_usec = 0;
+
+	// Absorption field state, written only on the render thread (rt_set_absorb)
+	// and snapshotted into the readback callable so a later recenter can't
+	// re-interpret the bucket cells against a different grid frame.
+	bool absorb_enabled = false;
+	float absorb_origin_x = 0.0f;
+	float absorb_origin_z = 0.0f;
+	float absorb_cell = 0.05f;
+	int absorb_grid_w = 0;
+	int absorb_grid_h = 0;
+	float absorb_particle_volume = 0.0f;
+	int absorb_buf_bytes = 0;
 
 	// All posted to the render thread via RenderingServer::call_on_render_thread.
 	// Every call binds a Ref to this object (p_self) so it outlives work in
@@ -156,6 +176,7 @@ public:
 	void rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, int p_head_bytes, int p_first_bytes);
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
 	void rt_set_sdf(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_sdf);
+	void rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, int p_grid_h, float p_particle_volume);
 	void rt_free(Ref<MPMFluidSolverGPU> p_self);
 
 	// Async readback callbacks: RenderingDevice invokes them with the data as the
@@ -165,6 +186,7 @@ public:
 	void rt_on_surf_count(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
 	void rt_on_surf_verts(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
 	void rt_on_surf_norms(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
+	void rt_on_absorb(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, float p_particle_volume);
 
 	~MPMFluidSolverGPU();
 
@@ -173,9 +195,20 @@ private:
 	bool _submitted = false; // local path: work in flight since the last sync
 	int _submitted_ncol = 0;
 	bool _submitted_surface = false;
+	bool _submitted_absorb = false;
+	// Local path: the absorb grid frame snapshotted at submit time, so a
+	// rt_set_absorb() landing before _local_reap() can't re-key this readback's
+	// buckets against a different field.
+	float _submitted_absorb_origin_x = 0.0f;
+	float _submitted_absorb_origin_z = 0.0f;
+	float _submitted_absorb_cell = 0.05f;
+	int _submitted_absorb_grid_w = 0;
+	float _submitted_absorb_particle_volume = 0.0f;
 	int _last_surf_tris = 0; // running estimate used to size the async vert/normal reads
 	void _rt_free_buffers();
 	void _rt_rebuild_uniform_sets();
+	// Parses an AbsorbOut readback into absorb_cache. cache_mtx must be held.
+	void _ingest_absorb(const uint8_t *p_data, int p_size, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, float p_particle_volume);
 	// Compiles PASS_BS_MARCH's shader/pipeline on first real use; see the note in
 	// rt_compile() for why it isn't compiled up front with everything else.
 	bool _ensure_bs_march_pipeline();
@@ -254,6 +287,20 @@ public:
 	Collider get_custom_sdf_collider() const { return custom_sdf_collider; }
 	float get_cell_size() const { return dx; }
 
+	// Terrain + pool height field (block-sparse fluid only). p_origin_xz is the
+	// world position of cell (0, 0) -- the field is vertex-aligned, so cell
+	// (gx, gz) sits at origin + (gx, gz) * p_cell_size. p_ground_water_xy is
+	// row-major [gz * gridW + gx], two floats per cell: groundY, then waterY
+	// (<= -1e9 marks a dry cell). Droplets touching a wet surface, or resting
+	// slow on dry ground, are removed and reported once via
+	// consume_absorbed_water_events().
+	void set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin, float p_settle_speed, float p_settle_time, float p_dry_height);
+	void clear_water_absorption_field();
+	// 7 floats per bucket: worldX, worldY, worldZ, nativeVolumeM3, avgVelX,
+	// avgVelZ, flags (bit 0 = pool contact, bit 1 = dry settle). Consumes the
+	// pending events (a later call returns only new ones).
+	PackedFloat32Array consume_absorbed_water_events();
+
 	// Move the domain center without reseeding.
 	void set_domain_transform(const Transform3D &p_xform);
 
@@ -329,6 +376,15 @@ private:
 	bool has_custom_sdf = false;
 	Collider custom_sdf_collider;
 	PackedByteArray custom_sdf_voxels; // optional dynamic voxel SDF block appended after baked_voxels
+
+	// Last uploaded absorption field, re-applied after a configure() rebuild.
+	bool has_absorb_field = false;
+	PackedByteArray absorb_field_blob;
+	float absorb_field_origin_x = 0.0f;
+	float absorb_field_origin_z = 0.0f;
+	float absorb_field_cell = 0.05f;
+	int absorb_field_grid_w = 0;
+	int absorb_field_grid_h = 0;
 
 	PackedByteArray _build_combined_sdf();
 	void _upload_combined_sdf();

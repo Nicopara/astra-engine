@@ -34,7 +34,16 @@ void main() {
 	ivec3 c = bc * BLK + lc;
 
 	if (c.y < 2 && vel.y < 0.0) {
-		vel.y = 0.0; // implicit floor at the anchor
+		// The anchor floor only applies outside a terrain height field: inside
+		// one, the real ground may sit below ORIGIN (basins), and blocking the
+		// fluid there would fill the basin from its rim up.
+		float groundY;
+		float waterY;
+		vec2 slopeXZ;
+		vec3 wp = ORIGIN + vec3(c) * DX;
+		if (!sample_absorb_field(wp.xz, groundY, waterY, slopeXZ)) {
+			vel.y = 0.0; // implicit floor at the anchor
+		}
 	}
 
 	grid_v[idx] = vec4(vel, m);

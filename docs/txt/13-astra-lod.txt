@@ -1,7 +1,7 @@
 TITLE: Astra.Lod — Adaptive LOD, 8-Band Impostors & Terrain Height/Foliage
 SLUG: astra-lod
 TAG: ENGINE MODULE
-SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# SDK, MCP 2.0 telemetry/control (`AstraLodMcp`), and Cloudflare Code Mode `lod.*` bindings unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, and octahedral foliage concealment grids.
+SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# SDK, MCP 2.0 telemetry/control (`AstraLodMcp`), and Cloudflare Code Mode `lod.*` bindings unifying screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band MultiMesh impostor packing, 128m terrain heightfield sampling + batched ground-snap, octahedral foliage concealment grids, and typed voxel LOD telemetry snapshots.
 
 --- Overview ---
 
@@ -33,8 +33,24 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 | `lod_set_bias` | `lod.setBias(bias)` / `lod.clearBias()` | Pin manual LOD bias (`0.35..2.0`) or pass `auto: true` to resume dynamic budget scaling |
 | `lod_sample_terrain` | `lod.sampleTerrain(x, z)` | Sample cached 128m heightfield (`groundY`, `normal`, `slopeDegrees`) with zero raycasts |
 | `lod_sample_foliage_concealment` | `lod.sampleConcealment(x, z, maxConcealment?)` | Sample octahedral foliage stealth concealment `[0..1]` at world `(x, z)` |
-| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats & SQLite cache hits/misses |
+| `lod_voxel_get_telemetry` | `lod_voxel_inspect_and_tune` (Code Mode) | Read 5-ring Arch ECS Voxel LOD chunk/triangle stats, SQLite cache hits/misses, and normalized `simulatedChunks`, `lod0PhysicsBodies`, `lod1HeightfieldBodies`, `activeMeshingWorkers`, and `archArchetypes` counters |
 | `lod_voxel_set_debug` | `lod_voxel_inspect_and_tune` (Code Mode) | Toggle F3 LOD ring debug tint, F4 Voxy micro-detail, or flush SQLite WAL cache |
+
+--- Structured Voxel LOD Telemetry (`VoxelLodTelemetrySnapshot`) ---
+
+`VoxelLodTelemetrySnapshot` (`modules/astra_lod/managed/AstraLodMcp.cs`) is a `readonly record struct` mirror of the `lod_voxel_get_telemetry` payload with typed properties, `ToJsonObject()`, and `FromJson(JsonObject?)` (missing JSON members default to `0` / `false`).
+
+- `IVoxelLodTelemetrySource.GetVoxelLodTelemetrySnapshot()` — default interface method that returns `VoxelLodTelemetrySnapshot.FromJson(GetVoxelLodTelemetryJson())`, so existing telemetry sources need no changes; override it to skip the JSON round-trip.
+- `AstraLodMcp.GetVoxelLodTelemetrySnapshot()` — in-process accessor returning `VoxelLodSource?.GetVoxelLodTelemetrySnapshot() ?? default`, for polling without an MCP request.
+- `lod_voxel_get_telemetry` normalizes the streaming counters on the returned payload, so hosts that do not emit them still produce a stable schema with `0` defaults.
+
+| Normalized Field | Meaning |
+| --- | --- |
+| `simulatedChunks` | Voxel chunks currently simulated by the host |
+| `lod0PhysicsBodies` | Live near-field LOD `0` collider bodies |
+| `lod1HeightfieldBodies` | Live LOD `1` heightfield collider bodies |
+| `activeMeshingWorkers` | Off-thread meshing workers currently busy |
+| `archArchetypes` | Arch ECS archetype count backing the voxel LOD world |
 
 === 5-Ring Arch ECS Voxel LOD & SQLite Cache (`Game.WorldLod.VoxelLod`) ===
 

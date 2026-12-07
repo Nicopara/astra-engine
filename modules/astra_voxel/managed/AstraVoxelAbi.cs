@@ -14,6 +14,7 @@ public enum AstraVoxelEditKind
 {
     CarveSphere = 0,
     AddSphere = 1,
+    RestoreSphere = 2,
 }
 
 public enum AstraVoxelBrushProfile
@@ -80,6 +81,35 @@ public struct AstraVoxelChunkKey
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelCapsuleEditOp
+{
+    public double X1, Y1, Z1;
+    public double X2, Y2, Z2;
+    public float RadiusM;
+    public float SmoothnessM;
+    public int BrushProfile;
+    public int MaterialId;
+    public uint Seed;
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelHeightfieldChunkDesc
+{
+    public long PlanetId;
+    public int Lod;
+    public long Cx;
+    public long Cz;
+    public float VoxelSizeM;
+    public uint Seed;
+    public int PaddedSide;
+    public IntPtr Heights;
+    public IntPtr MaterialIds;
+    public IntPtr PackedRgb8;
+    public int ExtractColliderFaces;
+    public int ExtractHeightmap;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct AstraVoxelVertex
 {
     public float Px, Py, Pz;
@@ -112,6 +142,7 @@ public static unsafe class AstraVoxelAbi
     public static bool IsAvailable { get; }
     public static bool HasBiomeDna { get; }
     public static bool HasWaterChunks { get; }
+    public static bool HasHeightfieldMesher { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelPlanetDesc*, long> CreatePlanetFn;
@@ -132,6 +163,9 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<long, long, long, long, AstraVoxelWaterCell*, int, int> GetWaterChunkFn;
     public static readonly delegate* unmanaged[Cdecl]<long, int> GetWaterChunkCountFn;
     public static readonly delegate* unmanaged[Cdecl]<long, int, long, long, long, AstraVoxelVertex*, int, int*, int, int*, int*, int> MeshWaterChunkFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraVoxelHeightfieldChunkDesc*, AstraVoxelVertex*, int, int*, int*, int, int*, float*, int, int*, float*, int, int> MeshHeightfieldChunkFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelCapsuleEditOp*, AstraVoxelChunkKey*, int, int> ApplyCapsuleEditFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int> SampleSdfGridFn;
 
     static AstraVoxelAbi()
     {
@@ -202,6 +236,15 @@ public static unsafe class AstraVoxelAbi
             GetWaterChunkCountFn = (delegate* unmanaged[Cdecl]<long, int>)cntWFn;
             MeshWaterChunkFn = (delegate* unmanaged[Cdecl]<long, int, long, long, long, AstraVoxelVertex*, int, int*, int, int*, int*, int>)meshWFn;
             HasWaterChunks = true;
+        }
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_mesh_heightfield_chunk", out nint meshHeightfieldFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_apply_capsule_edit", out nint applyCapsuleFn) &&
+            NativeLibrary.TryGetExport(lib, "astra_voxel_sample_sdf_grid", out nint sampleGridFn))
+        {
+            MeshHeightfieldChunkFn = (delegate* unmanaged[Cdecl]<AstraVoxelHeightfieldChunkDesc*, AstraVoxelVertex*, int, int*, int*, int, int*, float*, int, int*, float*, int, int>)meshHeightfieldFn;
+            ApplyCapsuleEditFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelCapsuleEditOp*, AstraVoxelChunkKey*, int, int>)applyCapsuleFn;
+            SampleSdfGridFn = (delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int>)sampleGridFn;
+            HasHeightfieldMesher = true;
         }
     }
 }

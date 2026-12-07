@@ -12,8 +12,17 @@ void main() {
 	if (id >= uint(PCOUNT)) {
 		return;
 	}
-	vec3 x = particles[id].x_d.xyz;
 	uint o = id * 12u;
+	if (particles[id].f0.w <= 0.5) {
+		// Absorbed / inactive: zero basis and park the instance far below the
+		// world so it draws nothing (the MultiMesh count stays unchanged).
+		for (int i = 0; i < 12; i++) {
+			mm[o + uint(i)] = 0.0;
+		}
+		mm[o + 7] = -99999.0;
+		return;
+	}
+	vec3 x = particles[id].x_d.xyz;
 	mm[o + 0] = 1.0;
 	mm[o + 1] = 0.0;
 	mm[o + 2] = 0.0;

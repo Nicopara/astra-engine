@@ -96,11 +96,32 @@ static inline float smooth_max(float a, float b, float k) {
 	return -smooth_min(-a, -b, k);
 }
 
-static float apply_edit_op(const AstraVoxelEditOp &op, float base_sdf, double wx, double wy, double wz, int32_t &mat_id) {
+static inline float smoothstep01(float edge0, float edge1, float x) {
+	if (std::abs(edge1 - edge0) <= 1e-6f) {
+		return x >= edge0 ? 1.0f : 0.0f;
+	}
+	float t = std::clamp((x - edge0) / (edge1 - edge0), 0.0f, 1.0f);
+	return t * t * (3.0f - 2.0f * t);
+}
+
+static float apply_edit_op(const AstraVoxelEditOp &op, float base_sdf, float natural_sdf, double wx, double wy, double wz, int32_t &mat_id) {
 	float dx = (float)(wx - op.center_x);
 	float dy = (float)(wy - op.center_y);
 	float dz = (float)(wz - op.center_z);
 	float dist = std::sqrt(dx * dx + dy * dy + dz * dz);
+
+	if (op.kind == ASTRA_VOXEL_RESTORE_SPHERE) {
+		if (dist < op.radius_m) {
+			float inner_r = std::max(0.0f, op.radius_m - std::max(0.25f, op.smoothness_m));
+			float blend = (op.radius_m > inner_r + 1e-4f) ? smoothstep01(op.radius_m, inner_r, dist) : 1.0f;
+			float out_sdf = base_sdf + (natural_sdf - base_sdf) * blend;
+			if (blend > 0.35f) {
+				mat_id = 0;
+			}
+			return out_sdf;
+		}
+		return base_sdf;
+	}
 
 	float fracture = 0.0f;
 	if (op.brush_profile == ASTRA_VOXEL_BRUSH_VORONOI_FRACTURE ||
@@ -129,11 +150,51 @@ static float apply_edit_op(const AstraVoxelEditOp &op, float base_sdf, double wx
 	}
 }
 
+static inline double capsule_segment_distance(
+		double px, double py, double pz,
+		double x1, double y1, double z1,
+		double x2, double y2, double z2) {
+	double abx = x2 - x1;
+	double aby = y2 - y1;
+	double abz = z2 - z1;
+	double apx = px - x1;
+	double apy = py - y1;
+	double apz = pz - z1;
+	double ab2 = abx * abx + aby * aby + abz * abz;
+	double t = ab2 > 1e-12 ? (apx * abx + apy * aby + apz * abz) / ab2 : 0.0;
+	t = std::clamp(t, 0.0, 1.0);
+	double qx = x1 + abx * t;
+	double qy = y1 + aby * t;
+	double qz = z1 + abz * t;
+	double dx = px - qx;
+	double dy = py - qy;
+	double dz = pz - qz;
+	return std::sqrt(dx * dx + dy * dy + dz * dz);
+}
+
+static float apply_capsule_edit_op(const AstraVoxelCapsuleEditOp &op, float base_sdf, double wx, double wy, double wz, int32_t &mat_id) {
+	double dist = capsule_segment_distance(wx, wy, wz, op.x1, op.y1, op.z1, op.x2, op.y2, op.z2);
+
+	float fracture = 0.0f;
+	if (op.brush_profile == ASTRA_VOXEL_BRUSH_VORONOI_FRACTURE ||
+		op.brush_profile == ASTRA_VOXEL_BRUSH_GEOLOGICAL_FULL) {
+		fracture = value_noise_3d(wx * 0.35, wy * 0.35, wz * 0.35, op.seed) * (op.radius_m * 0.14f);
+	}
+
+	float d_cap = (float)dist - (op.radius_m + fracture);
+	float out_sdf = smooth_max(base_sdf, -d_cap, op.smoothness_m);
+	if (d_cap < op.smoothness_m && op.material_id > 0) {
+		mat_id = op.material_id;
+	}
+	return out_sdf;
+}
+
 struct PlanetState {
 	AstraVoxelPlanetDesc desc;
 	bool has_ex = false;
 	AstraVoxelPlanetExDesc ex{};
 	std::vector<AstraVoxelEditOp> edits;
+	std::vector<AstraVoxelCapsuleEditOp> capsule_edits;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_edit_indices;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<AstraVoxelWaterCell>, ChunkKeyHash, ChunkKeyEq> water_chunks;
 };
@@ -156,6 +217,12 @@ static std::string planet_avox_filename(const PlanetState &st) {
 			+ "_p" + std::to_string(st.ex.planet_index) + ".avox";
 	}
 	return "planet_" + std::to_string(st.desc.seed) + ".avox";
+}
+
+static std::string planet_acaps_filename(const PlanetState &st) {
+	std::string name = planet_avox_filename(st);
+	name.resize(name.size() - 5);
+	return name + ".acaps";
 }
 
 static void eval_biome_climate_dir(
@@ -256,11 +323,20 @@ static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double w
 		(int64_t)std::floor(wy / cs0),
 		(int64_t)std::floor(wz / cs0),
 	};
+	const float natural_sdf = sdf;
+	const int32_t natural_mat = mat;
 	auto it = st.chunk_edit_indices.find(key0);
 	if (it != st.chunk_edit_indices.end()) {
 		for (size_t idx : it->second) {
-			sdf = apply_edit_op(st.edits[idx], sdf, wx, wy, wz, mat);
+			sdf = apply_edit_op(st.edits[idx], sdf, natural_sdf, wx, wy, wz, mat);
+			if (mat == 0) {
+				mat = natural_mat;
+			}
 		}
+	}
+
+	for (const AstraVoxelCapsuleEditOp &cap : st.capsule_edits) {
+		sdf = apply_capsule_edit_op(cap, sdf, wx, wy, wz, mat);
 	}
 
 	if (out_mat) {
@@ -318,7 +394,7 @@ static void index_edit_to_chunks(PlanetState &st, size_t edit_idx) {
 extern "C" {
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void) {
-	return 2;
+	return 3;
 }
 
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc) {
@@ -460,6 +536,599 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_edit(
 		}
 	}
 	return written;
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_capsule_edit(
+		int64_t planet_id,
+		const AstraVoxelCapsuleEditOp *op,
+		AstraVoxelChunkKey *out_touched_chunks,
+		int32_t max_touched) {
+	if (!op || planet_id <= 0) return 0;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+
+	PlanetState &st = it->second;
+	st.capsule_edits.push_back(*op);
+
+	double cs0 = (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
+	double pad = (double)op->radius_m + (double)op->smoothness_m + cs0 * 0.25;
+	double min_x = std::min(op->x1, op->x2) - pad;
+	double max_x = std::max(op->x1, op->x2) + pad;
+	double min_y = std::min(op->y1, op->y2) - pad;
+	double max_y = std::max(op->y1, op->y2) + pad;
+	double min_z = std::min(op->z1, op->z2) - pad;
+	double max_z = std::max(op->z1, op->z2) + pad;
+
+	int64_t x0 = (int64_t)std::floor(min_x / cs0);
+	int64_t x1 = (int64_t)std::floor(max_x / cs0);
+	int64_t y0 = (int64_t)std::floor(min_y / cs0);
+	int64_t y1 = (int64_t)std::floor(max_y / cs0);
+	int64_t z0 = (int64_t)std::floor(min_z / cs0);
+	int64_t z1 = (int64_t)std::floor(max_z / cs0);
+
+	int32_t written = 0;
+	for (int64_t cz = z0; cz <= z1; ++cz) {
+		for (int64_t cy = y0; cy <= y1; ++cy) {
+			for (int64_t cx = x0; cx <= x1; ++cx) {
+				if (out_touched_chunks && written < max_touched) {
+					out_touched_chunks[written] = AstraVoxelChunkKey{ 0, cx, cy, cz };
+				}
+				written++;
+			}
+		}
+	}
+	return written;
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
+		const AstraVoxelHeightfieldChunkDesc *desc,
+		AstraVoxelVertex *out_verts,
+		int32_t max_verts,
+		int32_t *out_vert_count,
+		int32_t *out_indices,
+		int32_t max_indices,
+		int32_t *out_index_count,
+		float *out_collider_xyz,
+		int32_t max_collider_floats,
+		int32_t *out_collider_float_count,
+		float *out_heightmap,
+		int32_t max_heightmap_samples) {
+	if (out_vert_count) *out_vert_count = 0;
+	if (out_index_count) *out_index_count = 0;
+	if (out_collider_float_count) *out_collider_float_count = 0;
+
+	if (!desc || desc->padded_side != 18 || !desc->heights || !desc->material_ids || !desc->packed_rgb8 ||
+		!out_verts || !out_indices || max_verts <= 0 || max_indices <= 0 || desc->voxel_size_m <= 0.0f) {
+		return 0;
+	}
+
+	const int32_t side = 18;
+	const int32_t cells_xz = 17;
+	const float step = desc->voxel_size_m;
+	const int32_t lod = std::clamp(desc->lod, 0, 6);
+	const double origin_x = (double)desc->cx * 16.0 * (double)step;
+	const double origin_z = (double)desc->cz * 16.0 * (double)step;
+	const double bounds_min_x = origin_x - (double)step;
+	const double bounds_max_x = origin_x + 17.0 * (double)step;
+	const double bounds_min_z = origin_z - (double)step;
+	const double bounds_max_z = origin_z + 17.0 * (double)step;
+
+	std::vector<AstraVoxelEditOp> edits;
+	std::vector<AstraVoxelCapsuleEditOp> capsules;
+	if (desc->planet_id > 0) {
+		std::lock_guard<std::mutex> lock(g_voxel_mutex);
+		auto it = g_planets.find(desc->planet_id);
+		if (it != g_planets.end()) {
+			const PlanetState &st = it->second;
+			for (const AstraVoxelEditOp &op : st.edits) {
+				double pad = (double)op.radius_m + (double)op.smoothness_m + 2.0;
+				if ((double)op.center_x + pad < bounds_min_x || (double)op.center_x - pad > bounds_max_x) continue;
+				if ((double)op.center_z + pad < bounds_min_z || (double)op.center_z - pad > bounds_max_z) continue;
+				edits.push_back(op);
+			}
+			for (const AstraVoxelCapsuleEditOp &cap : st.capsule_edits) {
+				double pad = (double)cap.radius_m + (double)cap.smoothness_m + 2.0;
+				double cap_min_x = std::min(cap.x1, cap.x2) - pad;
+				double cap_max_x = std::max(cap.x1, cap.x2) + pad;
+				double cap_min_z = std::min(cap.z1, cap.z2) - pad;
+				double cap_max_z = std::max(cap.z1, cap.z2) + pad;
+				if (cap_max_x < bounds_min_x || cap_min_x > bounds_max_x) continue;
+				if (cap_max_z < bounds_min_z || cap_min_z > bounds_max_z) continue;
+				capsules.push_back(cap);
+			}
+		}
+	}
+
+	float min_h = desc->heights[0];
+	float max_h = desc->heights[0];
+	for (int32_t i = 1; i < side * side; ++i) {
+		min_h = std::min(min_h, desc->heights[i]);
+		max_h = std::max(max_h, desc->heights[i]);
+	}
+	for (const AstraVoxelEditOp &op : edits) {
+		float pad = op.radius_m + op.smoothness_m + 2.0f;
+		min_h = std::min(min_h, (float)op.center_y - pad);
+		max_h = std::max(max_h, (float)op.center_y + pad);
+	}
+	for (const AstraVoxelCapsuleEditOp &cap : capsules) {
+		float pad = cap.radius_m + cap.smoothness_m + 2.0f;
+		min_h = std::min(min_h, (float)std::min(cap.y1, cap.y2) - pad);
+		max_h = std::max(max_h, (float)std::max(cap.y1, cap.y2) + pad);
+	}
+
+	float v_step = std::max(1.0f, step * 0.75f);
+	float pad_meters = std::max(5.0f, v_step * 3.0f);
+	float y_base = std::floor((min_h - pad_meters) / v_step) * v_step;
+	float y_top = std::ceil((max_h + pad_meters) / v_step) * v_step;
+	int64_t y_corners = std::clamp<int64_t>((int64_t)std::ceil((y_top - y_base) / v_step) + 1, 4, 96);
+	if (y_corners == 96) {
+		v_step = std::max(v_step, (y_top - y_base) / 95.0f);
+	}
+
+	std::vector<float> sdf_grid((size_t)(y_corners * side * side));
+	std::vector<int32_t> mat_grid((size_t)(y_corners * side * side));
+	std::vector<uint8_t> edit_grid((size_t)(y_corners * side * side));
+	auto gidx = [side](int32_t gx, int32_t gy, int32_t gz) -> size_t {
+		return (size_t)((gy * side + gz) * side + gx);
+	};
+	auto height_node = [&](int32_t ix, int32_t iz) -> float {
+		ix = std::clamp(ix, 0, side - 1);
+		iz = std::clamp(iz, 0, side - 1);
+		return desc->heights[(size_t)(iz * side + ix)];
+	};
+
+	for (int32_t gy = 0; gy < y_corners; ++gy) {
+		double wy = (double)y_base + (double)gy * (double)v_step;
+		for (int32_t gz = 0; gz < side; ++gz) {
+			double wz = origin_z + ((double)gz - 0.5) * (double)step;
+			for (int32_t gx = 0; gx < side; ++gx) {
+				double wx = origin_x + ((double)gx - 0.5) * (double)step;
+				float base_sdf = (float)(wy - (double)desc->heights[(size_t)(gz * side + gx)]);
+
+				if (lod <= 2 && std::abs(base_sdf) < 7.0f) {
+					float dhx = height_node(gx + 1, gz) - height_node(gx - 1, gz);
+					float dhz = height_node(gx, gz + 1) - height_node(gx, gz - 1);
+					float slope_mag = std::sqrt(dhx * dhx + dhz * dhz) / (2.0f * step);
+					float overhang_mask = std::clamp((slope_mag - 0.35f) * 1.4f, 0.0f, 1.0f) *
+							std::max(0.0f, 1.0f - std::abs(base_sdf) / 7.0f);
+					if (overhang_mask > 0.001f) {
+						float noise_01 = 0.5f * (value_noise_3d(wx * 0.045, wy * 0.055, wz * 0.045, desc->seed) + 1.0f);
+						base_sdf += (noise_01 - 0.5f) * 3.6f * overhang_mask;
+					}
+				}
+
+				const float natural_sdf = base_sdf;
+				int32_t edited_mat = 0;
+				for (const AstraVoxelEditOp &op : edits) {
+					base_sdf = apply_edit_op(op, base_sdf, natural_sdf, wx, wy, wz, edited_mat);
+				}
+				for (const AstraVoxelCapsuleEditOp &cap : capsules) {
+					base_sdf = apply_capsule_edit_op(cap, base_sdf, wx, wy, wz, edited_mat);
+				}
+
+				size_t gi = gidx(gx, gy, gz);
+				sdf_grid[gi] = base_sdf;
+				mat_grid[gi] = edited_mat > 0 ? edited_mat : (int32_t)desc->material_ids[(size_t)(gz * side + gx)];
+				edit_grid[gi] = (edited_mat > 0 || std::abs(base_sdf - natural_sdf) > 0.01f) ? 1 : 0;
+			}
+		}
+	}
+
+	const int64_t cells_y = y_corners - 1;
+	std::vector<int32_t> cell_vert((size_t)(cells_xz * cells_xz * cells_y), -1);
+	auto cidx = [](int32_t cx, int32_t cy, int32_t cz) -> size_t {
+		return (size_t)((cy * 17 + cz) * 17 + cx);
+	};
+
+	static const int32_t edges[12][2][3] = {
+		{ { 0, 0, 0 }, { 1, 0, 0 } }, { { 0, 1, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 1, 0, 1 } }, { { 0, 1, 1 }, { 1, 1, 1 } },
+		{ { 0, 0, 0 }, { 0, 1, 0 } }, { { 1, 0, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 0, 1, 1 } }, { { 1, 0, 1 }, { 1, 1, 1 } },
+		{ { 0, 0, 0 }, { 0, 0, 1 } }, { { 1, 0, 0 }, { 1, 0, 1 } }, { { 0, 1, 0 }, { 0, 1, 1 } }, { { 1, 1, 0 }, { 1, 1, 1 } }
+	};
+
+	auto color_at = [&](int32_t ix, int32_t iz) -> uint32_t {
+		ix = std::clamp(ix, 0, side - 1);
+		iz = std::clamp(iz, 0, side - 1);
+		return desc->packed_rgb8[(size_t)(iz * side + ix)];
+	};
+
+	int32_t v_count = 0;
+	bool verts_full = false;
+	for (int64_t cy = 0; cy < cells_y && !verts_full; ++cy) {
+		for (int32_t cz = 0; cz < cells_xz && !verts_full; ++cz) {
+			for (int32_t cx = 0; cx < cells_xz; ++cx) {
+				Vec3f accum{ 0.0f, 0.0f, 0.0f };
+				int32_t cross_count = 0;
+				for (int32_t e = 0; e < 12; ++e) {
+					int32_t x0 = cx + edges[e][0][0], y0 = (int32_t)cy + edges[e][0][1], z0 = cz + edges[e][0][2];
+					int32_t x1 = cx + edges[e][1][0], y1 = (int32_t)cy + edges[e][1][1], z1 = cz + edges[e][1][2];
+					float s0 = sdf_grid[gidx(x0, y0, z0)];
+					float s1 = sdf_grid[gidx(x1, y1, z1)];
+					if ((s0 < 0.0f) == (s1 < 0.0f)) continue;
+					float t = std::clamp(s0 / (s0 - s1), 0.02f, 0.98f);
+					accum.x += (float)x0 + ((float)x1 - (float)x0) * t;
+					accum.y += (float)y0 + ((float)y1 - (float)y0) * t;
+					accum.z += (float)z0 + ((float)z1 - (float)z0) * t;
+					cross_count++;
+				}
+				if (cross_count == 0) continue;
+				if (v_count >= max_verts) {
+					verts_full = true;
+					break;
+				}
+
+				float fnx = accum.x / (float)cross_count;
+				float fny = accum.y / (float)cross_count;
+				float fnz = accum.z / (float)cross_count;
+				float px = (fnx - 0.5f) * step;
+				float py = y_base + fny * v_step;
+				float pz = (fnz - 0.5f) * step;
+
+				int32_t xm = std::max(0, cx - 1), xp = std::min(side - 1, cx + 1);
+				int32_t ym = std::max(0, (int32_t)cy - 1), yp = std::min((int32_t)y_corners - 1, (int32_t)cy + 1);
+				int32_t zm = std::max(0, cz - 1), zp = std::min(side - 1, cz + 1);
+				float gx = sdf_grid[gidx(xp, (int32_t)cy, cz)] - sdf_grid[gidx(xm, (int32_t)cy, cz)];
+				float gy = sdf_grid[gidx(cx, yp, cz)] - sdf_grid[gidx(cx, ym, cz)];
+				float gz = sdf_grid[gidx(cx, (int32_t)cy, zp)] - sdf_grid[gidx(cx, (int32_t)cy, zm)];
+				float glen = std::sqrt(gx * gx + gy * gy + gz * gz);
+				if (glen < 1e-6f) {
+					gx = 0.0f;
+					gy = 1.0f;
+					gz = 0.0f;
+				} else {
+					gx /= glen;
+					gy /= glen;
+					gz /= glen;
+				}
+
+				float fx = std::clamp(fnx - (float)cx, 0.0f, 1.0f);
+				float fz = std::clamp(fnz - (float)cz, 0.0f, 1.0f);
+				uint32_t c00 = color_at(cx, cz);
+				uint32_t c10 = color_at(cx + 1, cz);
+				uint32_t c01 = color_at(cx, cz + 1);
+				uint32_t c11 = color_at(cx + 1, cz + 1);
+				float r00 = (float)((c00 >> 16) & 0xFFu) / 255.0f;
+				float g00 = (float)((c00 >> 8) & 0xFFu) / 255.0f;
+				float b00 = (float)(c00 & 0xFFu) / 255.0f;
+				float r10 = (float)((c10 >> 16) & 0xFFu) / 255.0f;
+				float g10 = (float)((c10 >> 8) & 0xFFu) / 255.0f;
+				float b10 = (float)(c10 & 0xFFu) / 255.0f;
+				float r01 = (float)((c01 >> 16) & 0xFFu) / 255.0f;
+				float g01 = (float)((c01 >> 8) & 0xFFu) / 255.0f;
+				float b01 = (float)(c01 & 0xFFu) / 255.0f;
+				float r11 = (float)((c11 >> 16) & 0xFFu) / 255.0f;
+				float g11 = (float)((c11 >> 8) & 0xFFu) / 255.0f;
+				float b11 = (float)(c11 & 0xFFu) / 255.0f;
+				float r0 = r00 + (r10 - r00) * fx;
+				float g0 = g00 + (g10 - g00) * fx;
+				float b0 = b00 + (b10 - b00) * fx;
+				float r1 = r01 + (r11 - r01) * fx;
+				float g1 = g01 + (g11 - g01) * fx;
+				float b1 = b01 + (b11 - b01) * fx;
+				float cr = r0 + (r1 - r0) * fz;
+				float cg = g0 + (g1 - g0) * fz;
+				float cb = b0 + (b1 - b0) * fz;
+
+				float h00 = height_node(cx, cz);
+				float h10 = height_node(cx + 1, cz);
+				float h01 = height_node(cx, cz + 1);
+				float h11 = height_node(cx + 1, cz + 1);
+				float exact_h = h00 * (1.0f - fx) * (1.0f - fz) + h10 * fx * (1.0f - fz) +
+						h01 * (1.0f - fx) * fz + h11 * fx * fz;
+				bool cell_has_edit = false;
+				for (int32_t dz = 0; dz <= 1 && !cell_has_edit; ++dz) {
+					for (int32_t dy = 0; dy <= 1 && !cell_has_edit; ++dy) {
+						for (int32_t dx = 0; dx <= 1; ++dx) {
+							if (edit_grid[gidx(cx + dx, (int32_t)cy + dy, cz + dz)]) {
+								cell_has_edit = true;
+								break;
+							}
+						}
+					}
+				}
+				if (!cell_has_edit && (lod >= 1 || std::abs(py - exact_h) <= 1.25f)) {
+					py = exact_h;
+				}
+
+				int32_t mat_id = mat_grid[gidx(cx, (int32_t)cy, cz)];
+				if (mat_id <= 0) {
+					for (int32_t dz = 0; dz <= 1 && mat_id <= 0; ++dz) {
+						for (int32_t dy = 0; dy <= 1 && mat_id <= 0; ++dy) {
+							for (int32_t dx = 0; dx <= 1; ++dx) {
+								int32_t m = mat_grid[gidx(cx + dx, (int32_t)cy + dy, cz + dz)];
+								if (m > 0) {
+									mat_id = m;
+									break;
+								}
+							}
+						}
+					}
+				}
+
+				AstraVoxelVertex &v = out_verts[v_count];
+				v.px = px;
+				v.py = py;
+				v.pz = pz;
+				v.nx = gx;
+				v.ny = gy;
+				v.nz = gz;
+				v.r = cr;
+				v.g = cg;
+				v.b = cb;
+				v.a = 1.0f;
+				v.u = (float)lod;
+				v.v = (float)mat_id;
+				cell_vert[cidx(cx, (int32_t)cy, cz)] = v_count++;
+			}
+		}
+	}
+
+	int32_t i_count = 0;
+	int32_t collider_floats = 0;
+	bool collect_collider = desc->extract_collider_faces != 0 && out_collider_xyz != nullptr && max_collider_floats >= 9;
+
+	auto push_collider_tri = [&](const AstraVoxelVertex &a, const AstraVoxelVertex &b, const AstraVoxelVertex &c) {
+		if (!collect_collider || collider_floats + 9 > max_collider_floats) return;
+		float *dst = out_collider_xyz + collider_floats;
+		dst[0] = a.px; dst[1] = a.py; dst[2] = a.pz;
+		dst[3] = b.px; dst[4] = b.py; dst[5] = b.pz;
+		dst[6] = c.px; dst[7] = c.py; dst[8] = c.pz;
+		collider_floats += 9;
+	};
+	auto emit_tri = [&](int32_t a, int32_t b, int32_t c, bool add_collider) {
+		if (a < 0 || b < 0 || c < 0) return;
+		if (i_count + 3 > max_indices) return;
+		out_indices[i_count++] = a;
+		out_indices[i_count++] = b;
+		out_indices[i_count++] = c;
+		if (add_collider) {
+			push_collider_tri(out_verts[a], out_verts[b], out_verts[c]);
+		}
+	};
+	auto emit_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d, float nrm_x, float nrm_y, float nrm_z, bool add_collider) {
+		if (a < 0 || b < 0 || c < 0 || d < 0) return;
+		if (i_count + 6 > max_indices) return;
+		const AstraVoxelVertex &p0 = out_verts[a];
+		const AstraVoxelVertex &p1 = out_verts[b];
+		const AstraVoxelVertex &p2 = out_verts[c];
+		float e1x = p2.px - p0.px, e1y = p2.py - p0.py, e1z = p2.pz - p0.pz;
+		float e2x = p1.px - p0.px, e2y = p1.py - p0.py, e2z = p1.pz - p0.pz;
+		float cx_ = e1y * e2z - e1z * e2y;
+		float cy_ = e1z * e2x - e1x * e2z;
+		float cz_ = e1x * e2y - e1y * e2x;
+		bool flip = (cx_ * nrm_x + cy_ * nrm_y + cz_ * nrm_z) < 0.0f;
+		if (!flip) {
+			emit_tri(a, b, c, add_collider);
+			emit_tri(a, c, d, add_collider);
+		} else {
+			emit_tri(a, c, b, add_collider);
+			emit_tri(a, d, c, add_collider);
+		}
+	};
+	auto emit_surface_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d) {
+		float nx = 0.0f, ny = 0.0f, nz = 0.0f;
+		const int32_t ids[4] = { a, b, c, d };
+		for (int32_t idx : ids) {
+			if (idx < 0) continue;
+			nx += out_verts[idx].nx;
+			ny += out_verts[idx].ny;
+			nz += out_verts[idx].nz;
+		}
+		float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+		if (nl > 1e-6f) {
+			nx /= nl;
+			ny /= nl;
+			nz /= nl;
+		} else {
+			nx = 0.0f;
+			ny = 1.0f;
+			nz = 0.0f;
+		}
+		emit_quad(a, b, c, d, nx, ny, nz, true);
+	};
+
+	for (int32_t gy = 1; gy < (int32_t)y_corners - 1; ++gy) {
+		for (int32_t gz = 1; gz < side - 1; ++gz) {
+			for (int32_t gx = 0; gx < side - 1; ++gx) {
+				float s0 = sdf_grid[gidx(gx, gy, gz)];
+				float s1 = sdf_grid[gidx(gx + 1, gy, gz)];
+				if ((s0 < 0.0f) == (s1 < 0.0f)) continue;
+				emit_surface_quad(
+						cell_vert[cidx(gx, gy - 1, gz - 1)],
+						cell_vert[cidx(gx, gy, gz - 1)],
+						cell_vert[cidx(gx, gy, gz)],
+						cell_vert[cidx(gx, gy - 1, gz)]);
+			}
+		}
+	}
+
+	for (int32_t gy = 0; gy < (int32_t)y_corners - 1; ++gy) {
+		for (int32_t gz = 1; gz < side - 1; ++gz) {
+			for (int32_t gx = 1; gx < side - 1; ++gx) {
+				float s0 = sdf_grid[gidx(gx, gy, gz)];
+				float s1 = sdf_grid[gidx(gx, gy + 1, gz)];
+				if ((s0 < 0.0f) == (s1 < 0.0f)) continue;
+				emit_surface_quad(
+						cell_vert[cidx(gx - 1, gy, gz - 1)],
+						cell_vert[cidx(gx, gy, gz - 1)],
+						cell_vert[cidx(gx, gy, gz)],
+						cell_vert[cidx(gx - 1, gy, gz)]);
+			}
+		}
+	}
+
+	for (int32_t gy = 1; gy < (int32_t)y_corners - 1; ++gy) {
+		for (int32_t gz = 0; gz < side - 1; ++gz) {
+			for (int32_t gx = 1; gx < side - 1; ++gx) {
+				float s0 = sdf_grid[gidx(gx, gy, gz)];
+				float s1 = sdf_grid[gidx(gx, gy, gz + 1)];
+				if ((s0 < 0.0f) == (s1 < 0.0f)) continue;
+				emit_surface_quad(
+						cell_vert[cidx(gx - 1, gy - 1, gz)],
+						cell_vert[cidx(gx, gy - 1, gz)],
+						cell_vert[cidx(gx, gy, gz)],
+						cell_vert[cidx(gx - 1, gy, gz)]);
+			}
+		}
+	}
+
+	if (lod > 0) {
+		float skirt_drop = std::min(4.5f, step * 0.9f);
+		auto skirt_normal = [&](int32_t bx, int32_t bz, float &out_x, float &out_y, float &out_z) {
+			float dhx = (height_node(bx + 1, bz) - height_node(bx - 1, bz)) / (2.0f * step);
+			float dhz = (height_node(bx, bz + 1) - height_node(bx, bz - 1)) / (2.0f * step);
+			float nx = -dhx, ny = 1.0f, nz = -dhz;
+			float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+			if (nl < 1e-6f) {
+				nx = 0.0f; ny = 1.0f; nz = 0.0f;
+			} else {
+				nx /= nl; ny /= nl; nz /= nl;
+			}
+			float bx2 = nx * 0.12f, by2 = (ny * 0.12f) + 1.0f, bz2 = nz * 0.12f;
+			float bl = std::sqrt(bx2 * bx2 + by2 * by2 + bz2 * bz2);
+			out_x = bx2 / bl;
+			out_y = by2 / bl;
+			out_z = bz2 / bl;
+		};
+
+		for (int32_t edge = 0; edge < 4; ++edge) {
+			int32_t top_ids[17];
+			int32_t bot_ids[17];
+			int32_t edge_mats[17];
+			for (int32_t i = 0; i < 17; ++i) {
+				top_ids[i] = -1;
+				bot_ids[i] = -1;
+				int32_t cx_c = 0, cz_c = 0;
+				if (edge == 0) {
+					cx_c = 0; cz_c = i;
+				} else if (edge == 1) {
+					cx_c = 16; cz_c = i;
+				} else if (edge == 2) {
+					cx_c = i; cz_c = 0;
+				} else {
+					cx_c = i; cz_c = 16;
+				}
+				float corner_h = 0.25f * (height_node(cx_c, cz_c) + height_node(cx_c + 1, cz_c) +
+						height_node(cx_c, cz_c + 1) + height_node(cx_c + 1, cz_c + 1));
+				float px = (float)cx_c * step;
+				float pz = (float)cz_c * step;
+				float nrm_x, nrm_y, nrm_z;
+				skirt_normal(cx_c, cz_c, nrm_x, nrm_y, nrm_z);
+				int32_t mat_id = (int32_t)desc->material_ids[(size_t)(cz_c * side + cx_c)];
+				edge_mats[i] = mat_id;
+				uint32_t rgb = color_at(cx_c, cz_c);
+				float cr = (float)((rgb >> 16) & 0xFFu) / 255.0f;
+				float cg = (float)((rgb >> 8) & 0xFFu) / 255.0f;
+				float cb = (float)(rgb & 0xFFu) / 255.0f;
+
+				if (v_count + 2 > max_verts) continue;
+				AstraVoxelVertex &vt = out_verts[v_count];
+				vt.px = px;
+				vt.py = corner_h;
+				vt.pz = pz;
+				vt.nx = nrm_x;
+				vt.ny = nrm_y;
+				vt.nz = nrm_z;
+				vt.r = cr;
+				vt.g = cg;
+				vt.b = cb;
+				vt.a = 1.0f;
+				vt.u = (float)lod;
+				vt.v = (float)mat_id;
+				top_ids[i] = v_count++;
+
+				AstraVoxelVertex &vb = out_verts[v_count];
+				vb.px = px;
+				vb.py = corner_h - skirt_drop;
+				vb.pz = pz;
+				vb.nx = nrm_x;
+				vb.ny = nrm_y;
+				vb.nz = nrm_z;
+				vb.r = cr;
+				vb.g = cg;
+				vb.b = cb;
+				vb.a = 1.0f;
+				vb.u = (float)lod;
+				vb.v = (float)mat_id;
+				bot_ids[i] = v_count++;
+			}
+
+			float out_x = 0.0f, out_z = 0.0f;
+			if (edge == 0) out_x = -1.0f;
+			else if (edge == 1) out_x = 1.0f;
+			else if (edge == 2) out_z = -1.0f;
+			else out_z = 1.0f;
+
+			for (int32_t i = 0; i + 1 < 17; ++i) {
+				if (top_ids[i] < 0 || top_ids[i + 1] < 0 || bot_ids[i] < 0 || bot_ids[i + 1] < 0) continue;
+				if (edge_mats[i] == 0 && edge_mats[i + 1] == 0) continue;
+				emit_quad(top_ids[i], top_ids[i + 1], bot_ids[i + 1], bot_ids[i], out_x, 0.0f, out_z, false);
+			}
+		}
+	}
+
+	if (desc->extract_heightmap != 0 && out_heightmap != nullptr && max_heightmap_samples >= 17 * 17) {
+		for (int32_t gz = 0; gz < 17; ++gz) {
+			for (int32_t gx = 0; gx < 17; ++gx) {
+				float hgt = 0.25f * (desc->heights[(size_t)(gz * side + gx)] +
+						desc->heights[(size_t)(gz * side + gx + 1)] +
+						desc->heights[(size_t)((gz + 1) * side + gx)] +
+						desc->heights[(size_t)((gz + 1) * side + gx + 1)]);
+				double wx = origin_x + (double)gx * (double)step;
+				double wz = origin_z + (double)gz * (double)step;
+				const float natural_hgt = hgt;
+				for (const AstraVoxelEditOp &op : edits) {
+					if (op.kind == ASTRA_VOXEL_RESTORE_SPHERE) {
+						double dx = wx - op.center_x;
+						double dz = wz - op.center_z;
+						double horiz2 = dx * dx + dz * dz;
+						double r2 = (double)op.radius_m * (double)op.radius_m;
+						if (horiz2 >= r2) continue;
+						hgt = hgt + (natural_hgt - hgt) * smoothstep01(op.radius_m,
+								std::max(0.0f, op.radius_m - std::max(0.25f, op.smoothness_m)),
+								(float)std::sqrt(horiz2));
+						continue;
+					}
+					if (op.kind != ASTRA_VOXEL_CARVE_SPHERE) continue;
+					double dx = wx - op.center_x;
+					double dz = wz - op.center_z;
+					double horiz2 = dx * dx + dz * dz;
+					double r2 = (double)op.radius_m * (double)op.radius_m;
+					if (horiz2 >= r2) continue;
+					double bottom = op.center_y - std::sqrt(r2 - horiz2);
+					if ((float)bottom < hgt && (float)(op.center_y + op.radius_m) > hgt) {
+						hgt = (float)bottom;
+					}
+				}
+				for (const AstraVoxelCapsuleEditOp &cap : capsules) {
+					double abx = (double)cap.x2 - (double)cap.x1;
+					double abz = (double)cap.z2 - (double)cap.z1;
+					double ab2 = abx * abx + abz * abz;
+					double t = ab2 > 1e-12 ? ((wx - (double)cap.x1) * abx + (wz - (double)cap.z1) * abz) / ab2 : 0.0;
+					t = std::clamp(t, 0.0, 1.0);
+					double qx = (double)cap.x1 + abx * t;
+					double qz = (double)cap.z1 + abz * t;
+					double dx = wx - qx;
+					double dz = wz - qz;
+					double horiz2 = dx * dx + dz * dz;
+					double r2 = (double)cap.radius_m * (double)cap.radius_m;
+					if (horiz2 >= r2) continue;
+					double qy = (double)cap.y1 + ((double)cap.y2 - (double)cap.y1) * t;
+					double bottom = qy - std::sqrt(r2 - horiz2);
+					if ((float)bottom < hgt && (float)(qy + (double)cap.radius_m) > hgt) {
+						hgt = (float)bottom;
+					}
+				}
+				out_heightmap[(size_t)(gz * 17 + gx)] = hgt;
+			}
+		}
+	}
+
+	if (out_vert_count) *out_vert_count = v_count;
+	if (out_index_count) *out_index_count = i_count;
+	if (out_collider_float_count) *out_collider_float_count = collider_floats;
+	return 1;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_chunk(
@@ -903,7 +1572,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 	if (it == g_planets.end()) return 0;
 
 	const PlanetState &st = it->second;
-	if (st.edits.empty() && st.water_chunks.empty()) {
+	if (st.edits.empty() && st.capsule_edits.empty() && st.water_chunks.empty()) {
 		return 0; // Unmodified terrain and dry basins = 0 bytes on disk!
 	}
 
@@ -924,6 +1593,21 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 			ofs.write(reinterpret_cast<const char *>(&count), sizeof(count));
 			ofs.write(reinterpret_cast<const char *>(st.edits.data()), (std::streamsize)(count * sizeof(AstraVoxelEditOp)));
 			if (ofs.good()) saved_items += (int32_t)count;
+		}
+	}
+
+	if (!st.capsule_edits.empty()) {
+		std::filesystem::path capsule_path = dir / planet_acaps_filename(st);
+		std::ofstream cfs(capsule_path, std::ios::binary | std::ios::trunc);
+		if (cfs.is_open()) {
+			const char magic[4] = { 'A', 'C', 'A', 'P' };
+			uint32_t version = 1;
+			uint32_t ccount = (uint32_t)st.capsule_edits.size();
+			cfs.write(magic, 4);
+			cfs.write(reinterpret_cast<const char *>(&version), sizeof(version));
+			cfs.write(reinterpret_cast<const char *>(&ccount), sizeof(ccount));
+			cfs.write(reinterpret_cast<const char *>(st.capsule_edits.data()), (std::streamsize)(ccount * sizeof(AstraVoxelCapsuleEditOp)));
+			if (cfs.good()) saved_items += (int32_t)ccount;
 		}
 	}
 
@@ -986,6 +1670,26 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		}
 	}
 
+	std::filesystem::path capsule_path = std::filesystem::path(directory_utf8) / planet_acaps_filename(st);
+	std::ifstream cfs(capsule_path, std::ios::binary);
+	if (cfs.is_open()) {
+		char magic[4] = {};
+		uint32_t version = 0;
+		uint32_t ccount = 0;
+		cfs.read(magic, 4);
+		cfs.read(reinterpret_cast<char *>(&version), sizeof(version));
+		cfs.read(reinterpret_cast<char *>(&ccount), sizeof(ccount));
+		if (cfs.good() && std::memcmp(magic, "ACAP", 4) == 0 && version == 1 && ccount <= 1000000U) {
+			st.capsule_edits.resize(ccount);
+			cfs.read(reinterpret_cast<char *>(st.capsule_edits.data()), (std::streamsize)(ccount * sizeof(AstraVoxelCapsuleEditOp)));
+			if (cfs.good()) {
+				loaded_items += (int32_t)ccount;
+			} else {
+				st.capsule_edits.clear();
+			}
+		}
+	}
+
 	std::filesystem::path water_path = std::filesystem::path(directory_utf8) / planet_awtr_filename(st);
 	std::ifstream wfs(water_path, std::ios::binary);
 	if (wfs.is_open()) {
@@ -1026,7 +1730,56 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t plan
 	std::lock_guard<std::mutex> lock(g_voxel_mutex);
 	auto it = g_planets.find(planet_id);
 	if (it == g_planets.end()) return 0;
-	return (int32_t)it->second.edits.size();
+	return (int32_t)(it->second.edits.size() + it->second.capsule_edits.size());
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_sdf_grid(
+		int64_t planet_id,
+		double box_min_x, double box_min_y, double box_min_z,
+		float step_x, float step_y, float step_z,
+		int32_t nx, int32_t ny, int32_t nz,
+		const float *terrain_heights_xz,
+		int32_t heights_stride_x,
+		float *out_sdf) {
+	if (!out_sdf || nx <= 0 || ny <= 0 || nz <= 0) return 0;
+	if (terrain_heights_xz && heights_stride_x <= 0) return 0;
+
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	const PlanetState *st = (it != g_planets.end()) ? &it->second : nullptr;
+
+	for (int32_t iz = 0; iz < nz; ++iz) {
+		double wz = box_min_z + (double)iz * (double)step_z;
+		for (int32_t iy = 0; iy < ny; ++iy) {
+			double wy = box_min_y + (double)iy * (double)step_y;
+			for (int32_t ix = 0; ix < nx; ++ix) {
+				double wx = box_min_x + (double)ix * (double)step_x;
+				float sdf;
+				if (terrain_heights_xz) {
+					float h = terrain_heights_xz[(size_t)iz * (size_t)heights_stride_x + ix];
+					sdf = (float)(wy - (double)h);
+					if (st) {
+						const float natural_sdf = sdf;
+						const int32_t natural_mat = 0;
+						int32_t mat = 0;
+						for (const AstraVoxelEditOp &op : st->edits) {
+							sdf = apply_edit_op(op, sdf, natural_sdf, wx, wy, wz, mat);
+							if (mat == 0) {
+								mat = natural_mat;
+							}
+						}
+						for (const AstraVoxelCapsuleEditOp &cap : st->capsule_edits) {
+							sdf = apply_capsule_edit_op(cap, sdf, wx, wy, wz, mat);
+						}
+					}
+				} else {
+					sdf = st ? eval_planet_sdf_unlocked(*st, wx, wy, wz, nullptr) : 1000.0f;
+				}
+				out_sdf[((size_t)iz * ny + iy) * nx + ix] = sdf;
+			}
+		}
+	}
+	return nx * ny * nz;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(

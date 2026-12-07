@@ -10,6 +10,9 @@ void main() {
 	if (id >= uint(PCOUNT)) {
 		return;
 	}
+	if (particles[id].f0.w <= 0.5) {
+		return; // absorbed / inactive
+	}
 
 	Particle p = particles[id];
 	vec3 x = p.x_d.xyz;
@@ -42,11 +45,11 @@ void main() {
 		}
 	}
 
-	new_v *= 0.996;
+	new_v *= clamp(1.0 - 0.15 * DT, 0.985, 1.0);
 
 	float sp = length(new_v);
-	if (sp > 25.0) {
-		new_v *= 25.0 / sp;
+	if (sp > 35.0) {
+		new_v *= 35.0 / sp;
 	}
 
 	x += DT * new_v;
@@ -63,11 +66,66 @@ void main() {
 		}
 	}
 
-	// Boundless: implicit floor at the anchor (matches the grid BC), no walls.
-	float floor_y = ORIGIN.y + DX * 1.5;
-	if (x.y < floor_y) {
-		x.y = floor_y;
-		new_v.y *= -0.2;
+	float age = p.f1.w + DT;
+	float settled = p.f2.w;
+
+	float groundY;
+	float waterY;
+	vec2 slopeXZ;
+	if (sample_absorb_field(x.xz, groundY, waterY, slopeXZ)) {
+		vec2 gp = (x.xz - absorb_meta0.xy) / max(absorb_meta0.z, 0.05);
+		ivec2 acell = ivec2(clamp(ivec2(round(gp)), ivec2(0), ivec2(absorb_dims.x - 1, absorb_dims.y - 1)));
+
+		// Trigger A: reached a pool surface -> the droplet merges into it.
+		if (waterY > -1e9 && x.y <= waterY + max(absorb_meta1.x, abs(new_v.y) * DT * 1.5)) {
+			record_absorb(acell, uint(absorb_dims.x), uint(absorb_dims.y), waterY, new_v, 1u);
+			particles[id].f0.w = 0.0;
+			particles[id].v = vec4(0.0);
+			particles[id].x_d = vec4(x.x, waterY, x.z, 0.0);
+			particles[id].c0 = vec4(0.0);
+			particles[id].c1 = vec4(0.0);
+			particles[id].c2 = vec4(0.0);
+			return;
+		}
+
+		// Terrain floor: keep the droplet on the surface, removing the incoming
+		// normal velocity with a small restitution-free bounce.
+		if (x.y < groundY + 0.03) {
+			x.y = groundY + 0.03;
+			vec3 nh = normalize(vec3(-slopeXZ.x, 1.0, -slopeXZ.y));
+			float vn = dot(new_v, nh);
+			if (vn < 0.0) {
+				new_v -= vn * 1.15 * nh;
+			}
+		}
+
+		// Trigger B: resting slow on dry ground -> settle out after a delay.
+		if (x.y <= groundY + absorb_meta1.w && age >= 0.35) {
+			if (length(new_v) < absorb_meta1.y) {
+				settled += DT;
+			} else {
+				settled = 0.0;
+			}
+			if (settled >= absorb_meta1.z) {
+				record_absorb(acell, uint(absorb_dims.x), uint(absorb_dims.y), groundY, new_v, 2u);
+				particles[id].f0.w = 0.0;
+				particles[id].v = vec4(0.0);
+				particles[id].x_d = vec4(x.x, groundY, x.z, 0.0);
+				particles[id].c0 = vec4(0.0);
+				particles[id].c1 = vec4(0.0);
+				particles[id].c2 = vec4(0.0);
+				return;
+			}
+		} else {
+			settled = 0.0;
+		}
+	} else {
+		// Boundless: implicit floor at the anchor (matches the grid BC), no walls.
+		float floor_y = ORIGIN.y + DX * 1.5;
+		if (x.y < floor_y) {
+			x.y = floor_y;
+			new_v.y *= -0.2;
+		}
 	}
 
 	// Sanitize a diverged particle and keep it inside the packed-key range
@@ -87,4 +145,7 @@ void main() {
 	particles[id].c0 = vec4(new_C[0], 0.0);
 	particles[id].c1 = vec4(new_C[1], 0.0);
 	particles[id].c2 = vec4(new_C[2], 0.0);
+	particles[id].f0.w = 1.0; // still alive
+	particles[id].f1.w = age;
+	particles[id].f2.w = settled;
 }

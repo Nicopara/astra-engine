@@ -68,9 +68,15 @@ constexpr int FLOATS_PER_COLLIDER = 16; // 4 * vec4 (c0..c3)
 constexpr int MAX_COLLIDERS = 32; // analytic colliders per step (rigid bodies + expanded debris chunks)
 constexpr uint32_t PARAMS_BYTES = 160; // 10 * vec4, std140 (dense uses the first 8; block-sparse adds blockp)
 constexpr float IMP_FIXED = 1024.0f;
+constexpr float ABSORB_Y_FIXED = 64.0f; // mirrors ABSORB_Y_FIXED in mpm_block_inc.glsl -- keep in sync
 constexpr uint32_t GROUP = 64;
 constexpr uint32_t TRI_BUDGET = 200000; // isosurface triangle cap
 constexpr int BCELLS = 64; // block-sparse: cells per 4^3 block
+constexpr uint32_t ABSORB_SLOTS = 256; // mirrors ABSORB_SLOTS in mpm_block_inc.glsl
+constexpr uint32_t ABSORB_OUT_BYTES = ABSORB_SLOTS * 8u * sizeof(uint32_t); // one AbsorbBucket
+static_assert(ABSORB_OUT_BYTES % 4u == 0, "buffer_clear needs a size that is a multiple of 4");
+constexpr int ABSORB_FIELD_HEADER_BYTES = 48; // 3 * vec4 (meta0, meta1, dims)
+constexpr float ABSORB_DRY_SENTINEL = -1e20f;
 constexpr float EOS_GAMMA = 7.0f; // mirrors GAMMA in mpm_block_inc.glsl -- keep in sync
 // Safety factor on the elastic-wave CFL below. Empirically bisected against
 // a real repro (see the stiffness clamp's own note), not derived from
@@ -330,13 +336,16 @@ void MPMFluidSolverGPU::_rt_free_buffers() {
 			uset[i] = RID();
 		}
 	}
-	RID *bufs[] = { &buf_params, &buf_particles, &buf_grid_i, &buf_grid_v, &buf_colliders, &buf_cimp, &buf_mm, &buf_surf, &buf_mverts, &buf_mnorms, &buf_mcount, &buf_bhash, &buf_bhash_val, &buf_bkey, &buf_bcounts, &buf_bargs, &buf_sdf };
+	RID *bufs[] = { &buf_params, &buf_particles, &buf_grid_i, &buf_grid_v, &buf_colliders, &buf_cimp, &buf_mm, &buf_surf, &buf_mverts, &buf_mnorms, &buf_mcount, &buf_bhash, &buf_bhash_val, &buf_bkey, &buf_bcounts, &buf_bargs, &buf_sdf, &buf_absorb_field, &buf_absorb_out };
 	for (RID *b : bufs) {
 		if (b->is_valid()) {
 			rd->free_rid(*b);
 			*b = RID();
 		}
 	}
+	absorb_enabled = false;
+	absorb_buf_bytes = 0;
+	_submitted_absorb = false;
 }
 
 void MPMFluidSolverGPU::_rt_rebuild_uniform_sets() {
@@ -352,8 +361,10 @@ void MPMFluidSolverGPU::_rt_rebuild_uniform_sets() {
 	}
 
 	// Only the passes for this build's path get a uniform set. Dense passes bind
-	// mpm_fluid_inc.glsl's 8 bindings; block-sparse passes bind mpm_block_inc's 12,
-	// and PASS_BS_BDISPATCH also the indirect args (see buf_bargs).
+	// mpm_fluid_inc.glsl's 8 bindings; block-sparse passes bind mpm_block_inc's 12
+	// (PASS_BS_BDISPATCH also the indirect args, see buf_bargs), plus the SDF at
+	// 13 and the terrain/water absorption pair at 14/15. Unused bindings are
+	// ignored by uniform_set_create, so every bs pass can share the layout.
 	const RID by_binding[13] = { buf_params, buf_particles, buf_grid_i, buf_grid_v, buf_colliders, buf_cimp, buf_mm, buf_surf, buf_bhash, buf_bhash_val, buf_bkey, buf_bcounts, buf_bargs };
 	const int lo = block_sparse ? (int)PASS_BS_CLEAR : (int)PASS_CLEAR;
 	const int hi = block_sparse ? (int)PASS_COUNT : (int)PASS_BS_CLEAR;
@@ -376,6 +387,19 @@ void MPMFluidSolverGPU::_rt_rebuild_uniform_sets() {
 			u.binding = block_sparse ? 13 : 8; // after each path's own (see the includes)
 			u.append_id(buf_sdf);
 			uniforms.push_back(u);
+		}
+		if (block_sparse) {
+			// Terrain/water field + absorbed-droplet buckets (mpm_block_inc.glsl
+			// bindings 14/15). Always bound, even when the field is disabled:
+			// the shaders declare them unconditionally.
+			const RID absorb_bufs[2] = { buf_absorb_field, buf_absorb_out };
+			for (int b = 0; b < 2; b++) {
+				RD::Uniform u;
+				u.uniform_type = RD::UNIFORM_TYPE_STORAGE_BUFFER;
+				u.binding = 14 + b;
+				u.append_id(absorb_bufs[b]);
+				uniforms.push_back(u);
+			}
 		}
 		uset[p] = rd->uniform_set_create(uniforms, shader[p], 0);
 		ERR_FAIL_COND(uset[p].is_null());
@@ -432,6 +456,27 @@ void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray 
 	buf_colliders = rd->storage_buffer_create(czero.size(), czero);
 	buf_cimp = rd->storage_buffer_create(MAX_COLLIDERS * 4 * sizeof(int32_t));
 	buf_sdf = _rt_create_sdf_buffer(rd, p_sdf);
+
+	// Absorption field always needs a valid buffer for bindings 14/15: an
+	// all-zero header (disabled) plus one dry dummy cell. The out-bucket buffer
+	// is the fixed ABSORB_SLOTS table the G2P pass appends to.
+	{
+		PackedByteArray absorb_field;
+		absorb_field.resize(ABSORB_FIELD_HEADER_BYTES + 2 * sizeof(float));
+		memset(absorb_field.ptrw(), 0, absorb_field.size());
+		float *af = reinterpret_cast<float *>(absorb_field.ptrw());
+		af[12] = 0.0f; // dummy groundY
+		af[13] = ABSORB_DRY_SENTINEL; // dummy waterY
+		buf_absorb_field = rd->storage_buffer_create(absorb_field.size(), absorb_field);
+		absorb_buf_bytes = absorb_field.size();
+	}
+	{
+		PackedByteArray absorb_zero;
+		absorb_zero.resize(ABSORB_OUT_BYTES);
+		memset(absorb_zero.ptrw(), 0, absorb_zero.size());
+		buf_absorb_out = rd->storage_buffer_create(absorb_zero.size(), absorb_zero);
+	}
+	absorb_enabled = false;
 
 	{
 		PackedByteArray mm_zero;
@@ -508,6 +553,44 @@ void MPMFluidSolverGPU::rt_set_sdf(Ref<MPMFluidSolverGPU> p_self, PackedByteArra
 	_rt_rebuild_uniform_sets();
 }
 
+void MPMFluidSolverGPU::rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, int p_grid_h, float p_particle_volume) {
+	if (rd == nullptr || !built.is_set()) {
+		return; // configure() re-applies the stored field after the rebuild
+	}
+	if (local && _submitted) {
+		_local_reap(); // don't touch the buffer while a step is reading it
+	}
+	if (p_blob.is_empty()) {
+		return;
+	}
+	if (p_blob.size() > absorb_buf_bytes) {
+		// The grid grew past the allocation: free the uniform sets first (RD
+		// auto-frees a set when a buffer it references is freed), then recreate
+		// at the larger size -- a later, smaller field can reuse this buffer.
+		for (int p = 0; p < PASS_COUNT; p++) {
+			if (uset[p].is_valid()) {
+				rd->free_rid(uset[p]);
+				uset[p] = RID();
+			}
+		}
+		if (buf_absorb_field.is_valid()) {
+			rd->free_rid(buf_absorb_field);
+		}
+		buf_absorb_field = rd->storage_buffer_create((uint32_t)p_blob.size(), p_blob);
+		absorb_buf_bytes = (int)p_blob.size();
+		_rt_rebuild_uniform_sets();
+	} else {
+		rd->buffer_update(buf_absorb_field, 0, (uint32_t)p_blob.size(), p_blob.ptr());
+	}
+	absorb_origin_x = p_origin_x;
+	absorb_origin_z = p_origin_z;
+	absorb_cell = MAX(p_cell, 0.05f);
+	absorb_grid_w = p_grid_w;
+	absorb_grid_h = p_grid_h;
+	absorb_particle_volume = MAX(p_particle_volume, 0.0f);
+	absorb_enabled = p_grid_w >= 2 && p_grid_h >= 2 && p_particle_volume > 0.0f;
+}
+
 void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench) {
 	if (rd == nullptr || !built.is_set() || p_pcount == 0) {
 		return;
@@ -536,6 +619,9 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 		rd->buffer_update(buf_colliders, 0, p_colliders.size(), p_colliders.ptr());
 	}
 	rd->buffer_clear(buf_cimp, 0, MAX_COLLIDERS * 4 * sizeof(int32_t));
+	if (block_sparse && absorb_enabled && p_pcount > 0 && buf_absorb_out.is_valid()) {
+		rd->buffer_clear(buf_absorb_out, 0, ABSORB_OUT_BYTES); // this step's absorbed-droplet buckets
+	}
 	if (p_want_surface) {
 		rd->buffer_clear(buf_mcount, 0, sizeof(uint32_t)); // reset tri_count, keep tri_budget
 		const uint32_t surf_bytes = block_sparse ? (uint32_t)(max_blocks * BCELLS * sizeof(int32_t)) : (uint32_t)(node_count * sizeof(int32_t));
@@ -590,6 +676,11 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 			pass(PASS_BS_G2P, pg);
 		}
 		if (p_want_surface && pipeline[PASS_BS_MARCH].is_valid()) {
+			// Re-bin active blocks after G2P so fast-moving water entering fresh blocks is never culled from the isosurface.
+			pass(PASS_BS_CLEAR, hg);
+			pass(PASS_BS_BINSERT, pg);
+			pass(PASS_BS_BDISPATCH, 1);
+			pass_indirect(PASS_BS_CLEARNODES);
 			pass(PASS_BS_SURFACE, pg);
 			rd->compute_list_bind_compute_pipeline(cl, pipeline[PASS_BS_MARCH]);
 			rd->compute_list_bind_uniform_set(cl, uset[PASS_BS_MARCH], 0);
@@ -607,6 +698,16 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 		}
 		_submitted_ncol = p_ncol;
 		_submitted_surface = p_want_surface;
+		_submitted_absorb = absorb_enabled;
+		if (_submitted_absorb) {
+			// Snapshot the grid frame the buckets were keyed in (local reap uses
+			// these; the shared path binds them into the async callable below).
+			_submitted_absorb_origin_x = absorb_origin_x;
+			_submitted_absorb_origin_z = absorb_origin_z;
+			_submitted_absorb_cell = absorb_cell;
+			_submitted_absorb_grid_w = absorb_grid_w;
+			_submitted_absorb_particle_volume = absorb_particle_volume;
+		}
 		if (local) {
 			rd->submit();
 			_submitted = true;
@@ -616,6 +717,11 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 		rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * 12 * sizeof(float));
 		if (p_ncol > 0) {
 			rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol), 0, p_ncol * 4 * sizeof(int32_t));
+		}
+		if (_submitted_absorb) {
+			// Snapshot the grid frame the buckets were keyed in, so a recentered
+			// field between submission and readback can't mis-decode them.
+			rd->buffer_get_data_async(buf_absorb_out, callable_mp(this, &MPMFluidSolverGPU::rt_on_absorb).bind(p_self, absorb_origin_x, absorb_origin_z, absorb_cell, absorb_grid_w, absorb_particle_volume));
 		}
 		if (p_want_surface) {
 			const uint32_t est_tris = MIN((uint32_t)tri_budget, (uint32_t)(_last_surf_tris * 3 / 2) + 8192u);
@@ -683,6 +789,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 
 	_submitted_ncol = p_ncol;
 	_submitted_surface = p_want_surface;
+	_submitted_absorb = false; // absorption is block-sparse only
 
 	if (local) {
 		// We own the device: run it now and pull results straight back.
@@ -756,6 +863,14 @@ void MPMFluidSolverGPU::_local_reap() {
 				surf_verts_cache.write[i] = Vector3(vf[i * 4 + 0], vf[i * 4 + 1], vf[i * 4 + 2]);
 				surf_norms_cache.write[i] = Vector3(nf[i * 4 + 0], nf[i * 4 + 1], nf[i * 4 + 2]);
 			}
+		}
+	}
+
+	if (_submitted_absorb) {
+		_submitted_absorb = false;
+		Vector<uint8_t> raw = rd->buffer_get_data(buf_absorb_out, 0, ABSORB_OUT_BYTES);
+		if (!raw.is_empty()) {
+			_ingest_absorb(raw.ptr(), raw.size(), _submitted_absorb_origin_x, _submitted_absorb_origin_z, _submitted_absorb_cell, _submitted_absorb_grid_w, _submitted_absorb_particle_volume);
 		}
 	}
 }
@@ -848,6 +963,42 @@ void MPMFluidSolverGPU::rt_on_surf_norms(const PackedByteArray &p_data, Ref<MPMF
 	}
 	MutexLock lock(cache_mtx);
 	surf_norms_cache = out;
+}
+
+// One AbsorbBucket is 8 uints; decode the non-empty ones into 7-float events
+// using the grid frame snapshotted at submission time.
+void MPMFluidSolverGPU::_ingest_absorb(const uint8_t *p_data, int p_size, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, float p_particle_volume) {
+	if (p_data == nullptr || p_grid_w <= 0) {
+		return;
+	}
+	const int have = p_size / (int)(8 * sizeof(uint32_t));
+	const int buckets = MIN(have, (int)ABSORB_SLOTS);
+	const uint32_t *words = reinterpret_cast<const uint32_t *>(p_data);
+	for (int i = 0; i < buckets; i++) {
+		const uint32_t *b = words + i * 8;
+		const uint32_t key = b[0];
+		const uint32_t count = b[1];
+		if (key == 0u || count == 0u) {
+			continue;
+		}
+		const uint32_t idx = key - 1u;
+		const int gx = (int)(idx % (uint32_t)p_grid_w);
+		const int gz = (int)(idx / (uint32_t)p_grid_w);
+		const float inv_v = 1.0f / ((float)count * IMP_FIXED);
+		const float inv_y = 1.0f / ((float)count * ABSORB_Y_FIXED);
+		absorb_cache.append(p_origin_x + (float)gx * p_cell);
+		absorb_cache.append((float)(int32_t)b[4] * inv_y);
+		absorb_cache.append(p_origin_z + (float)gz * p_cell);
+		absorb_cache.append((float)count * p_particle_volume);
+		absorb_cache.append((float)(int32_t)b[2] * inv_v);
+		absorb_cache.append((float)(int32_t)b[3] * inv_v);
+		absorb_cache.append((float)b[5]);
+	}
+}
+
+void MPMFluidSolverGPU::rt_on_absorb(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, float p_particle_volume) {
+	MutexLock lock(cache_mtx);
+	_ingest_absorb(p_data.ptr(), p_data.size(), p_origin_x, p_origin_z, p_cell, p_grid_w, p_particle_volume);
 }
 
 // Free the pipelines + buffers on the render thread. MPMFluidSolver's destructor
@@ -1037,6 +1188,9 @@ LocalVector<float> MPMFluidSolver::_seed_block(int &r_count) const {
 				o[2] = p.z;
 				o[3] = settings.rest_density;
 				o[20] = o[25] = o[30] = 1.0f; // deformation gradient F = identity
+				o[23] = 1.0f; // alive (f0.w)
+				o[27] = 0.0f; // age_sec (f1.w)
+				o[31] = 0.0f; // settled_sec (f2.w)
 				idx++;
 			}
 		}
@@ -1212,6 +1366,11 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 	const bool bs = !settings.granular;
 	PackedByteArray sdf_blob = _build_combined_sdf();
 	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_build).bind(gpu, params, job_particles, capacity, node_count, (int)TRI_BUDGET, bs, max_blocks, hash_slots, sdf_blob));
+	if (has_absorb_field) {
+		// rt_build recreated the field as a disabled dummy; restore the last
+		// uploaded field on the same render-thread queue.
+		_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_absorb).bind(gpu, absorb_field_blob, absorb_field_origin_x, absorb_field_origin_z, absorb_field_cell, absorb_field_grid_w, absorb_field_grid_h, get_particle_volume()));
+	}
 }
 
 void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
@@ -1233,6 +1392,9 @@ void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
 		o[5] = p_new[i].velocity.y;
 		o[6] = p_new[i].velocity.z;
 		o[20] = o[25] = o[30] = 1.0f;
+		o[23] = 1.0f; // alive (f0.w)
+		o[27] = 0.0f; // age_sec (f1.w)
+		o[31] = 0.0f; // settled_sec (f2.w)
 	}
 
 	const int stride = FLOATS_PER_PARTICLE * (int)sizeof(float);
@@ -1363,6 +1525,80 @@ void MPMFluidSolver::clear_custom_sdf_field() {
 	has_custom_sdf = false;
 	custom_sdf_voxels.clear();
 	_upload_combined_sdf();
+}
+
+void MPMFluidSolver::set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin, float p_settle_speed, float p_settle_time, float p_dry_height) {
+	const int gw = p_grid_size.x;
+	const int gh = p_grid_size.y;
+	if (gw < 2 || gh < 2) {
+		ERR_PRINT("MPMFluidSolver: the absorption field grid must be at least 2x2 cells.");
+		return;
+	}
+	const int64_t cells = (int64_t)gw * gh;
+	if (p_ground_water_xy.size() < cells * 2) {
+		ERR_PRINT(vformat("MPMFluidSolver: absorption field needs at least %d floats (%dx%d, groundY/waterY), got %d.", cells * 2, gw, gh, p_ground_water_xy.size()));
+		return;
+	}
+	const float cell = MAX(p_cell_size, 0.05f);
+	PackedByteArray blob;
+	blob.resize(ABSORB_FIELD_HEADER_BYTES + cells * 2 * (int64_t)sizeof(float));
+	memset(blob.ptrw(), 0, blob.size());
+	float *b = reinterpret_cast<float *>(blob.ptrw());
+	b[0] = p_origin_xz.x; // originX
+	b[1] = p_origin_xz.y; // originZ
+	b[2] = cell; // cellSize
+	b[3] = 1.0f; // enabled
+	b[4] = MAX(p_contact_margin, 0.0f);
+	b[5] = MAX(p_settle_speed, 0.001f);
+	b[6] = MAX(p_settle_time, 0.01f);
+	b[7] = MAX(p_dry_height, 0.0f);
+	int32_t *dims = reinterpret_cast<int32_t *>(b + 8);
+	dims[0] = gw;
+	dims[1] = gh;
+	memcpy(b + 12, p_ground_water_xy.ptr(), cells * 2 * sizeof(float));
+
+	absorb_field_blob = blob;
+	absorb_field_origin_x = p_origin_xz.x;
+	absorb_field_origin_z = p_origin_xz.y;
+	absorb_field_cell = cell;
+	absorb_field_grid_w = gw;
+	absorb_field_grid_h = gh;
+	has_absorb_field = true;
+
+	if (gpu.is_valid() && has_device()) {
+		_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_absorb).bind(gpu, blob, absorb_field_origin_x, absorb_field_origin_z, cell, gw, gh, get_particle_volume()));
+	}
+}
+
+void MPMFluidSolver::clear_water_absorption_field() {
+	has_absorb_field = false;
+	absorb_field_blob.clear();
+	absorb_field_origin_x = 0.0f;
+	absorb_field_origin_z = 0.0f;
+	absorb_field_cell = 0.05f;
+	absorb_field_grid_w = 0;
+	absorb_field_grid_h = 0;
+	if (!gpu.is_valid() || !has_device()) {
+		return;
+	}
+	PackedByteArray blob;
+	blob.resize(ABSORB_FIELD_HEADER_BYTES + 2 * sizeof(float));
+	memset(blob.ptrw(), 0, blob.size());
+	float *b = reinterpret_cast<float *>(blob.ptrw());
+	b[12] = 0.0f; // dummy groundY
+	b[13] = ABSORB_DRY_SENTINEL; // dummy waterY
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_absorb).bind(gpu, blob, 0.0f, 0.0f, 0.05f, 0, 0, 0.0f));
+}
+
+PackedFloat32Array MPMFluidSolver::consume_absorbed_water_events() {
+	PackedFloat32Array out;
+	if (gpu.is_null()) {
+		return out;
+	}
+	MutexLock lock(gpu->cache_mtx);
+	out = gpu->absorb_cache;
+	gpu->absorb_cache.clear();
+	return out;
 }
 
 void MPMFluidSolver::set_domain_transform(const Transform3D &p_xform) {

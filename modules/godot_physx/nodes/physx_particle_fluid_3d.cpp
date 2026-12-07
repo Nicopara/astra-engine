@@ -164,6 +164,9 @@ void PhysXParticleFluid3D::_mpm_configure(bool p_prefill) {
 	if (_has_voxel_sdf) {
 		mpm->set_custom_sdf_field(_voxel_sdf_xform, _voxel_sdf_half_extents, _voxel_sdf_grid_size, _voxel_sdf_values);
 	}
+	if (_has_absorb_field) {
+		mpm->set_water_absorption_field(_absorb_origin_xz, _absorb_cell_size, _absorb_grid_size, _absorb_ground_water, _absorb_contact_margin, _absorb_settle_speed, _absorb_settle_time, _absorb_dry_height);
+	}
 	// The GPU build runs on the render thread; is_available() only flips true a
 	// frame or two later. Capacity is known synchronously, so treat "configure
 	// requested" as configured and let the per-step is_available() guards handle
@@ -338,6 +341,17 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 		return;
 	}
 	mpm->set_domain_transform(get_global_transform());
+	if (!_mpm_pending_pos.is_empty()) {
+		LocalVector<MPMFluidSolver::EmittedParticle> pending_batch;
+		pending_batch.resize(_mpm_pending_pos.size());
+		for (uint32_t i = 0; i < _mpm_pending_pos.size(); i++) {
+			pending_batch[i] = { _mpm_pending_pos[i], _mpm_pending_vel[i] };
+		}
+		mpm->emit(pending_batch);
+		_mpm_pending_pos.clear();
+		_mpm_pending_vel.clear();
+		spawned = true;
+	}
 
 	// Gather coupled bodies as analytic colliders. Budget is the solver's
 	// MAX_COLLIDERS (32): explicitly-listed nodes first, then the nearest active
@@ -1033,6 +1047,8 @@ void PhysXParticleFluid3D::clear() {
 		}
 		spawned = false;
 		_mpm_configured = false; // next spawn()/emit rebuilds the buffer
+		_mpm_pending_pos.clear();
+		_mpm_pending_vel.clear();
 		emit_accum = 0.0;
 		return;
 	}
@@ -1063,6 +1079,14 @@ void PhysXParticleFluid3D::emit_particles(const PackedVector3Array &p_positions,
 			_mpm_configure(false);
 		}
 		if (!mpm->is_available()) {
+			const uint32_t room = (uint32_t)MAX(particle_count, 256);
+			const uint32_t cur = _mpm_pending_pos.size();
+			const uint32_t take = MIN((uint32_t)p_positions.size(), room > cur ? room - cur : 0u);
+			for (uint32_t i = 0; i < take; i++) {
+				_mpm_pending_pos.push_back(p_positions[(int)i]);
+				_mpm_pending_vel.push_back(p_velocity);
+			}
+			spawned = true;
 			return;
 		}
 		LocalVector<MPMFluidSolver::EmittedParticle> batch;
@@ -1104,6 +1128,37 @@ void PhysXParticleFluid3D::clear_voxel_sdf_collider() {
 	if (mpm != nullptr) {
 		mpm->clear_custom_sdf_field();
 	}
+}
+
+void PhysXParticleFluid3D::set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin, float p_settle_speed, float p_settle_time, float p_dry_height) {
+	_has_absorb_field = true;
+	_absorb_origin_xz = p_origin_xz;
+	_absorb_cell_size = p_cell_size;
+	_absorb_grid_size = p_grid_size;
+	_absorb_ground_water = p_ground_water_xy;
+	_absorb_contact_margin = p_contact_margin;
+	_absorb_settle_speed = p_settle_speed;
+	_absorb_settle_time = p_settle_time;
+	_absorb_dry_height = p_dry_height;
+	if (_mpm_path() && mpm != nullptr) {
+		mpm->set_water_absorption_field(p_origin_xz, p_cell_size, p_grid_size, p_ground_water_xy, p_contact_margin, p_settle_speed, p_settle_time, p_dry_height);
+	}
+}
+
+void PhysXParticleFluid3D::clear_water_absorption_field() {
+	_has_absorb_field = false;
+	_absorb_ground_water.clear();
+	if (_mpm_path() && mpm != nullptr) {
+		mpm->clear_water_absorption_field();
+	}
+}
+
+PackedFloat32Array PhysXParticleFluid3D::consume_absorbed_water_events() {
+	// Absorption is a block-sparse MPM feature; the PBD backend has no events.
+	if (!_mpm_path() || mpm == nullptr) {
+		return PackedFloat32Array();
+	}
+	return mpm->consume_absorbed_water_events();
 }
 
 float PhysXParticleFluid3D::get_particle_volume() const {
@@ -2152,6 +2207,9 @@ void PhysXParticleFluid3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("emit_particles", "positions", "velocity"), &PhysXParticleFluid3D::emit_particles);
 	ClassDB::bind_method(D_METHOD("set_voxel_sdf_collider", "box_xform", "half_extents", "grid_size", "sdf_values"), &PhysXParticleFluid3D::set_voxel_sdf_collider);
 	ClassDB::bind_method(D_METHOD("clear_voxel_sdf_collider"), &PhysXParticleFluid3D::clear_voxel_sdf_collider);
+	ClassDB::bind_method(D_METHOD("set_water_absorption_field", "origin_xz", "cell_size", "grid_size", "ground_water_xy", "contact_margin", "settle_speed", "settle_time", "dry_height"), &PhysXParticleFluid3D::set_water_absorption_field, DEFVAL(0.12f), DEFVAL(1.25f), DEFVAL(0.28f), DEFVAL(0.22f));
+	ClassDB::bind_method(D_METHOD("clear_water_absorption_field"), &PhysXParticleFluid3D::clear_water_absorption_field);
+	ClassDB::bind_method(D_METHOD("consume_absorbed_water_events"), &PhysXParticleFluid3D::consume_absorbed_water_events);
 	ClassDB::bind_method(D_METHOD("get_particle_volume"), &PhysXParticleFluid3D::get_particle_volume);
 	ClassDB::bind_method(D_METHOD("get_live_particle_count"), &PhysXParticleFluid3D::get_live_particle_count);
 	ClassDB::bind_method(D_METHOD("get_mpm_step_msec"), &PhysXParticleFluid3D::get_mpm_step_msec);

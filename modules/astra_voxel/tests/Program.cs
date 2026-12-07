@@ -135,7 +135,238 @@ try
         Assert(MathF.Abs(readBack[0].DepthM - 3.25f) < 0.01f, $"Water depth mismatch: {readBack[0].DepthM}");
     }
 
-    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks)");
+    // 6. Heightfield chunk meshing: LOD0 collider faces + LOD1 heightmap
+    AstraVoxelSystem.ClearPlanets();
+    var hfDesc = new AstraVoxelPlanetDesc
+    {
+        CenterX = 0,
+        CenterY = -6371000,
+        CenterZ = 0,
+        RadiusM = 6371000,
+        TerrainAmplitudeM = 0f,
+        MacroFrequency = 0.001f,
+        CaveStrength = 0f,
+        BaseVoxelSizeM = 1.0f,
+        ChunkSpan = 16,
+        Seed = 98765u,
+    };
+
+    const int hfSide = 18;
+    var hfHeights = new float[hfSide * hfSide];
+    var hfMaterialIds = new byte[hfSide * hfSide];
+    var hfPackedRgb8 = new uint[hfSide * hfSide];
+    Array.Fill(hfHeights, 10f);
+    Array.Fill(hfMaterialIds, (byte)1);
+    Array.Fill(hfPackedRgb8, 0x80C040u);
+
+    var hfVerts = new AstraVoxelVertex[4096];
+    var hfIndices = new int[16384];
+    var hfCollider = new float[16384];
+    var hfHeightmap = new float[32 * 32];
+
+    using (var hfPlanet = new AstraVoxelPlanet(hfDesc))
+    {
+        bool hfLod0 = hfPlanet.MeshHeightfieldChunk(
+            0, 0, 0, voxelSizeM: 1f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: true, extractHeightmap: false,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out int hfV0, out int hfI0, out int hfC0);
+        Assert(hfLod0, "MeshHeightfieldChunk LOD0 must succeed");
+        Assert(hfV0 > 0, $"LOD0 vertCount must be > 0, got {hfV0}");
+        Assert(hfI0 > 0 && hfI0 % 3 == 0, $"LOD0 indexCount must be > 0 and divisible by 3, got {hfI0}");
+        Assert(hfC0 > 0 && hfC0 % 9 == 0, $"LOD0 colliderFloatCount must be > 0 and divisible by 9, got {hfC0}");
+
+        bool hfLod1 = hfPlanet.MeshHeightfieldChunk(
+            1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out int hfV1, out int hfI1, out int hfC1);
+        Assert(hfLod1, "MeshHeightfieldChunk LOD1 must succeed");
+        Assert(hfV1 > 0, $"LOD1 vertCount must be > 0, got {hfV1}");
+        Assert(hfC1 == 0, $"LOD1 without collider faces must emit 0 collider floats, got {hfC1}");
+        Assert(float.IsFinite(hfHeightmap[0]) && MathF.Abs(hfHeightmap[0] - 10f) <= 0.1f,
+            $"LOD1 heightmap[0] expected ~10, got {hfHeightmap[0]}");
+        Assert(float.IsFinite(hfHeightmap[17 * 8 + 8]) && MathF.Abs(hfHeightmap[17 * 8 + 8] - 10f) <= 0.1f,
+            $"LOD1 heightmap[17*8+8] expected ~10, got {hfHeightmap[17 * 8 + 8]}");
+
+        // 7. Capsule edit depresses the heightfield and is reflected in both LODs
+        var hfCapsule = new AstraVoxelCapsuleEditOp
+        {
+            X1 = 4, Y1 = 10, Z1 = 8,
+            X2 = 12, Y2 = 10, Z2 = 8,
+            RadiusM = 2.5f,
+            SmoothnessM = 0.25f,
+            BrushProfile = (int)AstraVoxelBrushProfile.GeologicalFull,
+            MaterialId = 3,
+            Seed = 11,
+        };
+        Span<AstraVoxelChunkKey> hfTouched = stackalloc AstraVoxelChunkKey[64];
+        int hfTouchedCount = hfPlanet.ApplyCapsuleEdit(in hfCapsule, hfTouched);
+        Assert(hfTouchedCount > 0, $"ApplyCapsuleEdit must touch chunks, got {hfTouchedCount}");
+        Assert(hfPlanet.EditCount >= 1, $"EditCount must be >= 1 after capsule edit, got {hfPlanet.EditCount}");
+
+        bool hfRefill = hfPlanet.MeshHeightfieldChunk(
+            1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out _, out _, out _);
+        Assert(hfRefill, "MeshHeightfieldChunk LOD1 must succeed after capsule edit");
+        Assert(float.IsFinite(hfHeightmap[4 * 17 + 4]) && hfHeightmap[4 * 17 + 4] < 9.5f,
+            $"Carved heightmap sample near (8,8) must be < 9.5, got {hfHeightmap[4 * 17 + 4]}");
+
+        bool hfLod0After = hfPlanet.MeshHeightfieldChunk(
+            0, 0, 0, voxelSizeM: 1f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: true, extractHeightmap: false,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out int hfVAfter, out _, out _);
+        Assert(hfLod0After, "MeshHeightfieldChunk LOD0 must still succeed after capsule edit");
+        Assert(hfVAfter > 0, $"LOD0 vertCount after edit must be > 0, got {hfVAfter}");
+
+        // 8. .acaps region save
+        int hfSaved = hfPlanet.SaveRegion(tempDir);
+        Assert(hfSaved >= 1, $"Heightfield SaveRegion must save >= 1, got {hfSaved}");
+        string acapsPath = Path.Combine(tempDir, $"planet_{hfPlanet.Desc.Seed}.acaps");
+        Assert(File.Exists(acapsPath), $"Expected .acaps file at {acapsPath}");
+    }
+
+    // 9. .acaps reload into a fresh planet restores the capsule edit
+    AstraVoxelSystem.ClearPlanets();
+    using (var fresh = new AstraVoxelPlanet(hfDesc))
+    {
+        int hfLoaded = fresh.LoadRegion(tempDir);
+        Assert(hfLoaded >= 1, $"Heightfield LoadRegion must load >= 1, got {hfLoaded}");
+        Assert(fresh.EditCount >= 1, $"Loaded planet EditCount must be >= 1, got {fresh.EditCount}");
+
+        // 10. SampleSdfGrid: heightfield terrain mode (with carved capsule) and planet mode
+        var terrainHeights = new float[32 * 32];
+        Array.Fill(terrainHeights, 10f);
+        var sdfGrid = new float[4 * 4 * 4];
+
+        int sampledTerrain = fresh.SampleSdfGrid(
+            2.0, 6.0, 2.0,
+            2f, 2f, 2f,
+            4, 4, 4,
+            terrainHeights, 32, sdfGrid);
+        Assert(sampledTerrain == 64, $"SampleSdfGrid terrain mode must return 64, got {sampledTerrain}");
+        Assert(sdfGrid[0] < 0f, $"Underground sample at (2,6,2) must be < 0, got {sdfGrid[0]}");
+        Assert(sdfGrid[12] > 0f, $"Above-surface sample at (2,12,2) must be > 0, got {sdfGrid[12]}");
+        Assert(sdfGrid[59] > 0f, $"Carved sample at (8,10,8) must be > 0, got {sdfGrid[59]}");
+
+        int sampledPlanet = fresh.SampleSdfGrid(
+            2.0, 6.0, 2.0,
+            2f, 2f, 2f,
+            4, 4, 4,
+            ReadOnlySpan<float>.Empty, 1, sdfGrid);
+        Assert(sampledPlanet == 64, $"SampleSdfGrid planet mode must return 64, got {sampledPlanet}");
+    }
+
+    // 11. RestoreSphere reverts a CarveSphere on planet SDF and heightfield meshing, then re-carves cleanly
+    AstraVoxelSystem.ClearPlanets();
+    using (var restorePlanet = new AstraVoxelPlanet(desc))
+    {
+        var carveOp = new AstraVoxelEditOp
+        {
+            CenterX = 0,
+            CenterY = 0,
+            CenterZ = 0,
+            RadiusM = 10f,
+            SmoothnessM = 1f,
+            Kind = (int)AstraVoxelEditKind.CarveSphere,
+            BrushProfile = (int)AstraVoxelBrushProfile.GeologicalFull,
+            MaterialId = 3,
+            Seed = 7,
+        };
+        Span<AstraVoxelChunkKey> touched = stackalloc AstraVoxelChunkKey[64];
+        Assert(restorePlanet.ApplyEdit(in carveOp, touched) > 0, "RestoreSphere: carve must touch chunks");
+        Assert(restorePlanet.EvaluateSdf(0, -5, 0, out _) > 0f, "RestoreSphere: carved underground point must be air");
+
+        var restoreOp = carveOp;
+        restoreOp.Kind = (int)AstraVoxelEditKind.RestoreSphere;
+        Assert(restorePlanet.ApplyEdit(in restoreOp, touched) > 0, "RestoreSphere: restore must touch chunks");
+        float sRestored = restorePlanet.EvaluateSdf(0, 0, 0, out int restoredMat);
+        Assert(MathF.Abs(sRestored) <= 0.5f, $"RestoreSphere: center SDF must return to ~0, got {sRestored}");
+        Assert(restoredMat > 0, $"RestoreSphere: restored center must use natural material, got {restoredMat}");
+        float sUndergroundRestored = restorePlanet.EvaluateSdf(0, -5, 0, out _);
+        Assert(sUndergroundRestored < -4f, $"RestoreSphere: carved underground point must be solid again, got {sUndergroundRestored}");
+
+        Assert(restorePlanet.ApplyEdit(in carveOp, touched) > 0, "RestoreSphere: re-carve must touch chunks");
+        Assert(restorePlanet.EvaluateSdf(0, -5, 0, out _) > 0f, "RestoreSphere: re-carved underground point must be air again");
+        Assert(restorePlanet.EvaluateSdf(0, 0, 0, out _) > 5f, "RestoreSphere: re-carved center must be air again");
+    }
+
+    AstraVoxelSystem.ClearPlanets();
+    using (var hfRestorePlanet = new AstraVoxelPlanet(hfDesc))
+    {
+        var hfCarveOp = new AstraVoxelEditOp
+        {
+            CenterX = 8,
+            CenterY = 10,
+            CenterZ = 8,
+            RadiusM = 4f,
+            SmoothnessM = 0.25f,
+            Kind = (int)AstraVoxelEditKind.CarveSphere,
+            BrushProfile = (int)AstraVoxelBrushProfile.Smooth,
+            MaterialId = 3,
+            Seed = 11,
+        };
+        Span<AstraVoxelChunkKey> hfTouched = stackalloc AstraVoxelChunkKey[64];
+        Assert(hfRestorePlanet.ApplyEdit(in hfCarveOp, hfTouched) > 0, "RestoreSphere heightfield: carve must touch chunks");
+
+        bool okCarve = hfRestorePlanet.MeshHeightfieldChunk(
+            1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out int hfRvCarve, out _, out _);
+        Assert(okCarve, "RestoreSphere heightfield: carve mesh must succeed");
+        Assert(hfHeightmap[4 * 17 + 4] < 9.5f,
+            $"RestoreSphere heightfield: carved heightmap must dip, got {hfHeightmap[4 * 17 + 4]}");
+        float carvedMinY = float.MaxValue;
+        for (int i = 0; i < hfRvCarve; i++)
+        {
+            float ddx = hfVerts[i].Px - 8f, ddz = hfVerts[i].Pz - 8f;
+            if (ddx * ddx + ddz * ddz <= 9f) carvedMinY = MathF.Min(carvedMinY, hfVerts[i].Py);
+        }
+        Assert(carvedMinY < 8f, $"RestoreSphere heightfield: carved mesh must dip below 8, got {carvedMinY}");
+
+        var hfRestoreOp = hfCarveOp;
+        hfRestoreOp.Kind = (int)AstraVoxelEditKind.RestoreSphere;
+        Assert(hfRestorePlanet.ApplyEdit(in hfRestoreOp, hfTouched) > 0, "RestoreSphere heightfield: restore must touch chunks");
+
+        bool okRestore = hfRestorePlanet.MeshHeightfieldChunk(
+            1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out int hfRvRestore, out _, out _);
+        Assert(okRestore, "RestoreSphere heightfield: restore mesh must succeed");
+        Assert(MathF.Abs(hfHeightmap[4 * 17 + 4] - 10f) <= 0.25f,
+            $"RestoreSphere heightfield: heightmap must return to 10, got {hfHeightmap[4 * 17 + 4]}");
+        float restoredMinY = float.MaxValue;
+        for (int i = 0; i < hfRvRestore; i++)
+        {
+            float ddx = hfVerts[i].Px - 8f, ddz = hfVerts[i].Pz - 8f;
+            if (ddx * ddx + ddz * ddz <= 9f) restoredMinY = MathF.Min(restoredMinY, hfVerts[i].Py);
+        }
+        Assert(restoredMinY > 9f, $"RestoreSphere heightfield: restored mesh must be ground again, got {restoredMinY}");
+
+        Assert(hfRestorePlanet.ApplyEdit(in hfCarveOp, hfTouched) > 0, "RestoreSphere heightfield: re-carve must touch chunks");
+        bool okRecarve = hfRestorePlanet.MeshHeightfieldChunk(
+            1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            hfHeights, hfMaterialIds, hfPackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out _, out _, out _);
+        Assert(okRecarve, "RestoreSphere heightfield: re-carve mesh must succeed");
+        Assert(hfHeightmap[4 * 17 + 4] < 9.5f,
+            $"RestoreSphere heightfield: re-carved heightmap must dip again, got {hfHeightmap[4 * 17 + 4]}");
+    }
+
+    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, RestoreSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks, Heightfield Mesh/Capsule/.acaps/SampleSdfGrid)");
 }
 finally
 {

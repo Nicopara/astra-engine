@@ -127,8 +127,21 @@ protected:
 	Vector3 _voxel_sdf_half_extents;
 	Vector3i _voxel_sdf_grid_size;
 	PackedFloat32Array _voxel_sdf_values;
+	// Last absorption field handed to the MPM solver, re-applied after a
+	// configure() rebuild (spawn / grid change).
+	bool _has_absorb_field = false;
+	Vector2 _absorb_origin_xz;
+	float _absorb_cell_size = 0.05f;
+	Vector2i _absorb_grid_size;
+	PackedFloat32Array _absorb_ground_water;
+	float _absorb_contact_margin = 0.12f;
+	float _absorb_settle_speed = 1.25f;
+	float _absorb_settle_time = 0.28f;
+	float _absorb_dry_height = 0.22f;
 	bool _mpm_path() const { return _resolved_solver() == SOLVER_MPM; }
 	void _mpm_configure(bool p_prefill = true);
+	LocalVector<Vector3> _mpm_pending_pos;
+	LocalVector<Vector3> _mpm_pending_vel;
 
 private:
 	void _mpm_step(double p_delta);
@@ -336,6 +349,19 @@ public:
 	// Upload/update a local 3D voxel terrain SDF grid for Vulkan MPM collision against carved rock/craters.
 	void set_voxel_sdf_collider(const Transform3D &p_box_xform, const Vector3 &p_half_extents, const Vector3i &p_grid_size, const PackedFloat32Array &p_sdf_values);
 	void clear_voxel_sdf_collider();
+
+	// Terrain + pool height field for the block-sparse MPM fluid: droplets that
+	// touch a wet cell's water surface, or settle slowly on dry ground, are
+	// removed and reported by consume_absorbed_water_events(). p_origin_xz is
+	// the world position of cell (0, 0); cells are vertex-aligned and
+	// p_ground_water_xy is row-major [gz * gridW + gx] with two floats per cell
+	// (groundY, waterY -- waterY <= -1e9 means dry). No-op on the PBD backend.
+	void set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin = 0.12f, float p_settle_speed = 1.25f, float p_settle_time = 0.28f, float p_dry_height = 0.22f);
+	void clear_water_absorption_field();
+	// 7 floats per absorbed bucket: worldX, worldY, worldZ, nativeVolumeM3,
+	// avgVelX, avgVelZ, flags (bit 0 = pool surface, bit 1 = dry settle).
+	// Consumes the pending events; empty on the PBD backend.
+	PackedFloat32Array consume_absorbed_water_events();
 	float get_particle_volume() const;
 	int get_live_particle_count() const;
 	// GPU cost of the last MPM solver step (submit+sync), ms. 0 on the PBD path.

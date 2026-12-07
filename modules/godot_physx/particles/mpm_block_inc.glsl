@@ -12,6 +12,7 @@
 
 #define FIXED 8388608.0
 #define IMP_FIXED 1024.0
+#define ABSORB_Y_FIXED 64.0
 #define SURF_FIXED 256.0
 #define GROUP 64
 #define GAMMA 7.0
@@ -89,6 +90,32 @@ layout(set = 0, binding = 13, std430) restrict readonly buffer SDFVoxels {
 	float sdf_voxels[];
 }; // every baked collider's grid (see collider_baked)
 
+// Terrain + water height field shared with the water sim (DynamicWaterSimulation
+// pools / terrain). Vertex-aligned: cell (gx, gz) sits at origin + gx, gz * cell.
+layout(set = 0, binding = 14, std430) restrict readonly buffer AbsorbField {
+	vec4 absorb_meta0; // x: originX, y: originZ, z: cellSize, w: enabled (> 0.5)
+	vec4 absorb_meta1; // x: contactMarginM, y: settleSpeedMps, z: settleTimeSec, w: dryHeightM
+	ivec4 absorb_dims; // x: gridW, y: gridH, z: unused, w: unused
+	vec2 absorb_heights[]; // length gridW * gridH, row-major [gz * gridW + gx], .x = groundY, .y = waterY (<= -1e9 means dry)
+};
+
+// Absorbed-droplet event buckets, one pass per substep (cleared by the host).
+// Open-addressed by cell key; each bucket sums the droplets that ended in it.
+#define ABSORB_SLOTS 256u
+struct AbsorbBucket {
+	uint key; // 0 = free; else uint(gz) * uint(gridW) + uint(gx) + 1u
+	uint count;
+	int sum_vx_fp; // IMP_FIXED * vel.x
+	int sum_vz_fp; // IMP_FIXED * vel.z
+	int sum_y_fp; // IMP_FIXED * absorbY
+	uint flags; // bit 0 (1u) = pool surface contact, bit 1 (2u) = dry settle
+	uint _pad0;
+	uint _pad1;
+};
+layout(set = 0, binding = 15, std430) coherent buffer AbsorbOut {
+	AbsorbBucket absorb_buckets[];
+};
+
 #define DT (gravity_dt.w)
 #define GRAV (gravity_dt.xyz)
 #define ORIGIN (origin_dx.xyz)
@@ -141,6 +168,102 @@ uint hash_u32(uint k) {
 	k *= 0x846ca68bu;
 	k ^= k >> 16;
 	return k;
+}
+
+// --- terrain / water absorption field ---
+
+// Sample the height field at a world xz. Returns false when disabled or when xz
+// is outside the field. groundY is the bilinear terrain height, slopeXZ its
+// central-difference gradient, waterY the wet-corner-weighted pool surface
+// (-1e20 when every probed corner is dry).
+bool sample_absorb_field(vec2 xz, out float groundY, out float waterY, out vec2 slopeXZ) {
+	groundY = 0.0;
+	waterY = -1e20;
+	slopeXZ = vec2(0.0);
+
+	int gw = absorb_dims.x;
+	int gh = absorb_dims.y;
+	if (absorb_meta0.w <= 0.5 || gw < 2 || gh < 2) {
+		return false;
+	}
+	float cell = max(absorb_meta0.z, 0.05);
+	vec2 gp = (xz - absorb_meta0.xy) / cell;
+	if (gp.x < 0.0 || gp.y < 0.0 || gp.x > float(gw - 1) || gp.y > float(gh - 1)) {
+		return false;
+	}
+
+	ivec2 c0 = min(ivec2(floor(gp)), ivec2(gw - 2, gh - 2));
+	vec2 f = clamp(gp - vec2(c0), 0.0, 1.0);
+	int i00 = c0.y * gw + c0.x;
+	int i10 = i00 + 1;
+	int i01 = i00 + gw;
+	int i11 = i01 + 1;
+
+	groundY = mix(mix(absorb_heights[i00].x, absorb_heights[i10].x, f.x),
+			mix(absorb_heights[i01].x, absorb_heights[i11].x, f.x), f.y);
+
+	// Central difference at the nearest node, clamped inside the grid.
+	ivec2 n = min(ivec2(floor(gp)), ivec2(gw - 1, gh - 1));
+	int xm = max(n.x - 1, 0);
+	int xp = min(n.x + 1, gw - 1);
+	int zm = max(n.y - 1, 0);
+	int zp = min(n.y + 1, gh - 1);
+	slopeXZ.x = (absorb_heights[n.y * gw + xp].x - absorb_heights[n.y * gw + xm].x) / (float(xp - xm) * cell);
+	slopeXZ.y = (absorb_heights[zp * gw + n.x].x - absorb_heights[zm * gw + n.x].x) / (float(zp - zm) * cell);
+
+	// Only average the wet corners: a dry sentinel must never drag the surface
+	// down. Weights are the plain bilinear ones.
+	float w00 = (1.0 - f.x) * (1.0 - f.y);
+	float w10 = f.x * (1.0 - f.y);
+	float w01 = (1.0 - f.x) * f.y;
+	float w11 = f.x * f.y;
+	float wet_sum = 0.0;
+	float wet_weight = 0.0;
+	float y00 = absorb_heights[i00].y;
+	float y10 = absorb_heights[i10].y;
+	float y01 = absorb_heights[i01].y;
+	float y11 = absorb_heights[i11].y;
+	if (y00 > -1e9) {
+		wet_sum += y00 * w00;
+		wet_weight += w00;
+	}
+	if (y10 > -1e9) {
+		wet_sum += y10 * w10;
+		wet_weight += w10;
+	}
+	if (y01 > -1e9) {
+		wet_sum += y01 * w01;
+		wet_weight += w01;
+	}
+	if (y11 > -1e9) {
+		wet_sum += y11 * w11;
+		wet_weight += w11;
+	}
+	waterY = wet_weight > 1e-4 ? wet_sum / wet_weight : -1e20;
+	return true;
+}
+
+// Accumulate one absorbed droplet into the bucket for its field cell.
+void record_absorb(ivec2 cell, uint gridW, uint gridH, float absorbY, vec3 vel, uint hitFlag) {
+	if (gridW < 1u || gridH < 1u) {
+		return;
+	}
+	ivec2 cc = clamp(cell, ivec2(0), ivec2(int(gridW) - 1, int(gridH) - 1));
+	uint key = uint(cc.y) * gridW + uint(cc.x) + 1u;
+	uint h = hash_u32(key) & (ABSORB_SLOTS - 1u);
+	for (uint t = 0u; t < PROBE_MAX; t++) {
+		uint prev = atomicCompSwap(absorb_buckets[h].key, 0u, key);
+		if (prev == 0u || prev == key) {
+			// Clamp each contribution so summed ints stay far from 2^31.
+			atomicAdd(absorb_buckets[h].count, 1u);
+			atomicAdd(absorb_buckets[h].sum_vx_fp, int(clamp(vel.x, -100.0, 100.0) * IMP_FIXED));
+			atomicAdd(absorb_buckets[h].sum_vz_fp, int(clamp(vel.z, -100.0, 100.0) * IMP_FIXED));
+			atomicAdd(absorb_buckets[h].sum_y_fp, int(clamp(absorbY, -4000.0, 4000.0) * ABSORB_Y_FIXED));
+			atomicOr(absorb_buckets[h].flags, hitFlag);
+			return;
+		}
+		h = (h + 1u) & (ABSORB_SLOTS - 1u);
+	}
 }
 
 // Register a block, claiming a pool slot on first sight. Idempotent.
