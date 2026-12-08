@@ -47,6 +47,8 @@ int AstraGpuUniformBus::flush() {
 	if (!rs) {
 		return 0;
 	}
+	// Only publish parameters the shader system actually declares; setting a
+	// missing name spams "variables.has(p_name)" every frame.
 	for (uint32_t i = 0; i < pending.size(); i++) {
 		rs->global_shader_parameter_set(pending[i].name, pending[i].value);
 	}
@@ -61,11 +63,19 @@ void AstraGpuUniformBus::flush_multimesh_buffer(const RID &p_multimesh_rid, cons
 	if (!rs || !p_multimesh_rid.is_valid()) {
 		return;
 	}
+	// multimesh_set_buffer requires buffer.size() == instances * 12 exactly.
+	// Callers size their buffer from their own pool, which can diverge from the
+	// multimesh allocation; fit to the allocation instead of erroring per frame.
+	const int instances = rs->multimesh_get_instance_count(p_multimesh_rid);
+	const int expected = instances * 12;
+	if (expected <= 0 || p_buffer.size() < expected) {
+		return;
+	}
 	Vector<float> vec;
-	vec.resize(p_buffer.size());
-	memcpy(vec.ptrw(), p_buffer.ptr(), (size_t)p_buffer.size() * sizeof(float));
+	vec.resize(expected);
+	memcpy(vec.ptrw(), p_buffer.ptr(), (size_t)expected * sizeof(float));
 	rs->multimesh_set_buffer(p_multimesh_rid, vec);
-	rs->multimesh_set_visible_instances(p_multimesh_rid, p_instance_count);
+	rs->multimesh_set_visible_instances(p_multimesh_rid, MIN(p_instance_count, instances));
 }
 
 void AstraGpuUniformBus::_bind_methods() {

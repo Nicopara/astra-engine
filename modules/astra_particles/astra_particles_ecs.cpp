@@ -661,11 +661,15 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 		rs->mesh_add_surface_from_arrays(p_emitter->ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf);
 	}
 
-	rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, int(n));
-	if (n > 0) {
+	// multimesh_set_buffer requires buffer.size() == instances * 16 exactly, where
+	// instances is the allocation (not the live particle count). Writing n*16 was
+	// rejected by the renderer every frame once n != capacity.
+	const int mm_instances = rs->multimesh_get_instance_count(p_emitter->multimesh_rid);
+	rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, MIN(int(n), mm_instances));
+	if (n > 0 && mm_instances > 0 && int(n) <= mm_instances) {
 		// 12 floats transform + 4 floats color = 16 floats per instance.
 		PackedFloat32Array buf;
-		buf.resize(int64_t(n) * 16);
+		buf.resize(int64_t(mm_instances) * 16);
 		float *w = buf.ptrw();
 		const AstraParticleSoABuffer &soa = p_emitter->particles;
 		for (uint32_t i = 0; i < n; ++i) {

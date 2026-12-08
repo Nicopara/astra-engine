@@ -64,6 +64,30 @@
 #include "scene/resources/material.h"
 #include "servers/rendering/rendering_server.h"
 
+// Engine buffer uploads require buffer.size() == instances * 12 exactly.
+// The fluid's capacity and the multimesh allocation can diverge (capacity grows,
+// a node is retargeted, or a preview multimesh is reused), which used to spam
+// "p_buffer.size() != instances * stride_cache" every frame. Trim to the
+// allocation and skip the upload when there is not enough data.
+static bool _fit_multimesh_buffer(RenderingServer *rs, RID p_multimesh, PackedFloat32Array &r_buffer) {
+	if (!rs || !p_multimesh.is_valid()) {
+		return false;
+	}
+	const int instances = rs->multimesh_get_instance_count(p_multimesh);
+	const int expected = instances * 12;
+	if (expected <= 0) {
+		return false;
+	}
+	if (r_buffer.size() < expected) {
+		return false;
+	}
+	if (r_buffer.size() > expected) {
+		r_buffer.resize(expected);
+	}
+	return true;
+}
+
+
 PhysXParticleFluid3D::SolverBackend PhysXParticleFluid3D::_resolved_solver() const {
 	if (solver != SOLVER_AUTO) {
 		return solver;
@@ -166,6 +190,9 @@ void PhysXParticleFluid3D::_mpm_configure(bool p_prefill) {
 	}
 	if (_has_absorb_field) {
 		mpm->set_water_absorption_field(_absorb_origin_xz, _absorb_cell_size, _absorb_grid_size, _absorb_ground_water, _absorb_contact_margin, _absorb_settle_speed, _absorb_settle_time, _absorb_dry_height);
+	}
+	if (_has_blob_attractors) {
+		mpm->set_blob_attractors(_blob_attractors_data);
 	}
 	// The GPU build runs on the render thread; is_available() only flips true a
 	// frame or two later. Capacity is known synchronously, so treat "configure
@@ -628,8 +655,10 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 		rs->multimesh_set_visible_instances(multimesh, 0);
 		return;
 	}
-	rs->multimesh_set_buffer(multimesh, buffer);
-	rs->multimesh_set_visible_instances(multimesh, n);
+	if (_fit_multimesh_buffer(rs, multimesh, buffer)) {
+		rs->multimesh_set_buffer(multimesh, buffer);
+		rs->multimesh_set_visible_instances(multimesh, MIN(n, rs->multimesh_get_instance_count(multimesh)));
+	}
 }
 
 void PhysXParticleFluid3D::_make_fluid() {
@@ -1153,6 +1182,22 @@ void PhysXParticleFluid3D::clear_water_absorption_field() {
 	}
 }
 
+void PhysXParticleFluid3D::set_blob_attractors(const PackedFloat32Array &p_packed_blobs) {
+	_has_blob_attractors = true;
+	_blob_attractors_data = p_packed_blobs;
+	if (_mpm_path() && mpm != nullptr) {
+		mpm->set_blob_attractors(p_packed_blobs);
+	}
+}
+
+void PhysXParticleFluid3D::clear_blob_attractors() {
+	_has_blob_attractors = false;
+	_blob_attractors_data.clear();
+	if (_mpm_path() && mpm != nullptr) {
+		mpm->clear_blob_attractors();
+	}
+}
+
 PackedFloat32Array PhysXParticleFluid3D::consume_absorbed_water_events() {
 	// Absorption is a block-sparse MPM feature; the PBD backend has no events.
 	if (!_mpm_path() || mpm == nullptr) {
@@ -1315,8 +1360,10 @@ void PhysXParticleFluid3D::_update_render() {
 			_screen_space_publish(buffer.ptr(), n);
 			rs->multimesh_set_visible_instances(multimesh, 0);
 		} else {
-			rs->multimesh_set_buffer(multimesh, buffer);
-			rs->multimesh_set_visible_instances(multimesh, n);
+			if (_fit_multimesh_buffer(rs, multimesh, buffer)) {
+				rs->multimesh_set_buffer(multimesh, buffer);
+				rs->multimesh_set_visible_instances(multimesh, MIN(n, rs->multimesh_get_instance_count(multimesh)));
+			}
 		}
 	}
 
@@ -2209,6 +2256,8 @@ void PhysXParticleFluid3D::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("clear_voxel_sdf_collider"), &PhysXParticleFluid3D::clear_voxel_sdf_collider);
 	ClassDB::bind_method(D_METHOD("set_water_absorption_field", "origin_xz", "cell_size", "grid_size", "ground_water_xy", "contact_margin", "settle_speed", "settle_time", "dry_height"), &PhysXParticleFluid3D::set_water_absorption_field, DEFVAL(0.12f), DEFVAL(1.25f), DEFVAL(0.28f), DEFVAL(0.22f));
 	ClassDB::bind_method(D_METHOD("clear_water_absorption_field"), &PhysXParticleFluid3D::clear_water_absorption_field);
+	ClassDB::bind_method(D_METHOD("set_blob_attractors", "packed_blobs"), &PhysXParticleFluid3D::set_blob_attractors);
+	ClassDB::bind_method(D_METHOD("clear_blob_attractors"), &PhysXParticleFluid3D::clear_blob_attractors);
 	ClassDB::bind_method(D_METHOD("consume_absorbed_water_events"), &PhysXParticleFluid3D::consume_absorbed_water_events);
 	ClassDB::bind_method(D_METHOD("get_particle_volume"), &PhysXParticleFluid3D::get_particle_volume);
 	ClassDB::bind_method(D_METHOD("get_live_particle_count"), &PhysXParticleFluid3D::get_live_particle_count);
