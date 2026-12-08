@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-08 (Planetary city architecture v2)
+
+* Audited the planetary-scale procedural city design with a five-lens agent swarm: [architecture audit](/research/planetary-city-architecture-audit.md).
+* Adopted the v2 amendments (canonical integer generation contract, voxel-SDF planets, PhysX 5 per-SOI physics, portal-free kit interiors, Houdini bridge cut, staged meshing annex): [v2 decisions](/research/planetary-city-architecture-v2.md); rewritten design doc at [docs/planetary_scale_procedural_city_architecture_v2.md](../../docs/planetary_scale_procedural_city_architecture_v2.md).
+* Ran the full five-lens audit a second time with a different model: same verdict, ten new findings (silhouette tier, instance-buffer rebasing, quantified seed-hash failure, collision-blob economics, world manifest, and more), all folded into v2 the same day — [audit finding](/research/planetary-city-architecture-audit.md).
+
 ## 2026-12-05 (Locomotion ground snap)
 
 * Reproduced and fixed [sideways movement from ground snap](/mistakes/ground-snap-velocity.md) and added a ramp regression.

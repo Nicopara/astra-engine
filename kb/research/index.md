@@ -3,6 +3,11 @@
 Papers and talks read, summarized for this project. Implement from the
 ideas; check the license before taking any code.
 
+# Planetary-scale procedural city (audited 2026-12-08)
+
+* [Architecture audit](/research/planetary-city-architecture-audit.md) - five-lens adversarial audit of the v1 planetary city design, run twice with different models (same verdict, run 2 added ten findings)
+* [Architecture v2 decisions](/research/planetary-city-architecture-v2.md) - the seven amendments that make the design feasible on this fork, plus the ten second-audit hardening amendments
+
 # Global illumination (read 2026-10-12)
 
 * [SDFDDGI](/research/sdfddgi.md) - DDGI with SDF scene tracing, SDF probe relocation, SDF visibility, Contact GI on GTAO
