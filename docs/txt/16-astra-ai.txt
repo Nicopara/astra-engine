@@ -19,6 +19,7 @@ SUMMARY: Native C++ & C# AI + crowd navigation suite combining multi-sense perce
 - **Multi-Sense Perception (`AstraAiSenseMask` & `astra_ai_evaluate_perception`):** Evaluates `AstraAiStimulus` against `AstraAiSensorProfile` (vision cone, hearing, thermal, seismic, olfactory, pheromone, elemental) with concealment attenuation into `AstraAiPerceptResult`.
 - **Hazard-Aware 3D EQS (`astra_ai_query_eqs`):** Scores `AstraAiEqsCandidate` positions in 3D spherical/orbital space around `AstraAiEqsQuery`.
 - **Collectives & Attack Tokens (`AstraAiCollective`):** Supports `TacticalSquad`, `PackOrHerd`, and `HiveSuperorganism` archetypes with `TryAcquireToken` / `ReleaseToken`, `ReportStimulus`, `TrySplit`, and `Merge`.
+- **Biomass Budgeting & Multi-Slot Utility (`AstraAiCollective.TrySplit` / `Merge`):** `TrySplit` partitions a parent collective's biomass budget across child collectives and `Merge` reabsorbs them without double-counting attack tokens; multi-slot utility behaviors route through `AiBehaviorSlots`, which the game project's `GrasshopperSwarmSystem` and `SlimeBlobSystem` use to size splits and drive Shapeshifter destabilization during swarm recombination.
 - **Behavior Trees & Blackboards:** `AstraAiBlackboard` (`SetFloat`/`GetFloat`, `SetBool`, `SetVector3`, `SetLong`) paired with `AstraBtSelector`, `AstraBtSequence`, `AstraBtCondition`, and `AstraBtAction`.
 
 --- Astra.HordeNav Systems ---

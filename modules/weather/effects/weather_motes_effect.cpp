@@ -156,7 +156,7 @@ void WeatherMotesEffect::update(Weather *p_weather, double p_delta) {
 	const Vector3 wind = p_weather->get_wind();
 	const float box = radius * 2.0f;
 	wind_offset += (Vector2(wind.x, wind.z) * wind_drift).limit_length(max_drift_speed) * (float)p_delta;
-	wind_offset = Vector2(Math::fposmod(wind_offset.x, box), Math::fposmod(wind_offset.y, box));
+	wind_offset = Vector2(Math::fposmod((float)wind_offset.x, box), Math::fposmod((float)wind_offset.y, box));
 	material->set_shader_parameter(SNAME("wind_offset"), wind_offset);
 	const Color light = p_weather->get_horizon_light();
 	material->set_shader_parameter(SNAME("sky_light"), Vector3(light.r, light.g, light.b));

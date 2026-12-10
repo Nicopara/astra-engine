@@ -147,7 +147,13 @@ internal static unsafe class AstraLodAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, float, float, float, float, void> FoliageInsertFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, float, float, float, float> FoliageSampleConcealmentFn;
 
+    // Parallel entry points, added after ABI version 1 shipped. Null when the host does not export them.
+    internal static delegate* unmanaged[Cdecl]<AstraLodEvalInput*, AstraLodEvalOutput*, int, AstraLodEvalParams*, int> EvaluateBatchParallelFn = null!;
+    internal static delegate* unmanaged[Cdecl]<AstraImpostorPackInput*, int, AstraImpostorPackParams*, float*, int, int> PackImpostorsParallelFn = null!;
+
     public static bool IsAvailable { get; }
+    /// <summary>True when the host exports the parallel impostor and LOD functions. Older hosts do not.</summary>
+    public static bool IsParallelAvailable { get; private set; }
 
     static AstraLodAbi()
     {
@@ -207,6 +213,16 @@ internal static unsafe class AstraLodAbi
         FoliageClearGridFn = (delegate* unmanaged[Cdecl]<long, void>)fClr;
         FoliageInsertFn = (delegate* unmanaged[Cdecl]<long, float, float, float, float, void>)fIns;
         FoliageSampleConcealmentFn = (delegate* unmanaged[Cdecl]<long, float, float, float, float>)fSamp;
+
+        // Optional: only a host built with the parallel entry points has these exports.
+        if (NativeLibrary.TryGetExport(lib, "astra_lod_evaluate_batch_parallel", out nint evalParallel)
+            && NativeLibrary.TryGetExport(lib, "astra_lod_pack_impostors_parallel", out nint packParallel))
+        {
+            EvaluateBatchParallelFn = (delegate* unmanaged[Cdecl]<AstraLodEvalInput*, AstraLodEvalOutput*, int, AstraLodEvalParams*, int>)evalParallel;
+            PackImpostorsParallelFn = (delegate* unmanaged[Cdecl]<AstraImpostorPackInput*, int, AstraImpostorPackParams*, float*, int, int>)packParallel;
+            IsParallelAvailable = true;
+        }
+
         IsAvailable = true;
     }
 }

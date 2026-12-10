@@ -46,6 +46,50 @@ int packed = AstraLodRuntime.PackImpostors(packIn, packParams, buf, 1);
 if (packed != 1 || MathF.Abs(buf[13] - 0.25f) > 0.001f)
     throw new Exception($"Impostor pack mismatch: packed={packed}, phase={buf[13]}");
 
+// 3b. Parallel entry points return what the serial ones do, including below and above their small-request cutoff.
+//     Without a native host this covers the managed path; the native worker pool is covered by the standalone C++ test.
+{
+    var rng = new Random(1234);
+    foreach (int count in new[] { 1, 2047, 2048, 4095, 4096, 16384 })
+    {
+        var evalInputs = new AstraLodEvalInput[count];
+        var evalSerial = new AstraLodEvalOutput[count];
+        var evalParallel = new AstraLodEvalOutput[count];
+        for (int i = 0; i < count; i++)
+        {
+            evalInputs[i] = new AstraLodEvalInput
+            {
+                PosX = (float)rng.NextDouble() * 400f - 200f, PosY = 1f, PosZ = (float)rng.NextDouble() * 400f,
+                Radius = 1f, CurrentTier = rng.Next(0, 5), Enabled = (byte)(i % 4 == 0 ? 0 : 1),
+            };
+        }
+        int evalChurn = AstraLodRuntime.EvaluateBatch(evalInputs, evalSerial, evalParams);
+        int parallelChurn = AstraLodRuntime.EvaluateBatchParallel(evalInputs, evalParallel, evalParams);
+        if (evalChurn != parallelChurn || !evalSerial.AsSpan().SequenceEqual(evalParallel))
+            throw new Exception($"Parallel LOD evaluation differs from the serial one at count {count}");
+
+        var packInputs = new AstraImpostorPackInput[count];
+        for (int i = 0; i < count; i++)
+        {
+            packInputs[i] = new AstraImpostorPackInput
+            {
+                PosX = i * 0.5f, PosY = 0f, PosZ = 12f, Yaw = 0.5f, DistanceSq = 169f,
+                ClipDuration = 1f, AnimTime = 0.25f, RowIndex = 2, Eligible = (byte)(i % 3 == 0 ? 1 : 0),
+            };
+        }
+        var serialBuffer = new float[count * 16];
+        var parallelBuffer = new float[count * 16];
+        int serialWritten = AstraLodRuntime.PackImpostors(packInputs, packParams, serialBuffer, count);
+        int parallelWritten = AstraLodRuntime.PackImpostorsParallel(packInputs, packParams, parallelBuffer, count);
+        if (serialWritten != parallelWritten || !serialBuffer.AsSpan().SequenceEqual(parallelBuffer))
+            throw new Exception($"Parallel impostor packing differs from the serial one at count {count}");
+
+        int truncated = AstraLodRuntime.PackImpostorsParallel(packInputs, packParams, parallelBuffer, count / 2);
+        if (truncated != Math.Min(serialWritten, count / 2))
+            throw new Exception($"Parallel impostor packing ignored maxInstances at count {count}: {truncated}");
+    }
+}
+
 // 4. Unity-like AstraLodGroup evaluation & ForceLOD
 var lodGroup = new AstraLodGroup { Size = 2.0f };
 lodGroup.SetLODs(new AstraLodLevel(0.10f), new AstraLodLevel(0.04f), new AstraLodLevel(0.015f));

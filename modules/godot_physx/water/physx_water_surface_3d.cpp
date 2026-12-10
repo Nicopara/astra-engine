@@ -1565,7 +1565,7 @@ float PhysXWaterSurface3D::_ripple_height_at(const Vector<float> &p_height, floa
 float PhysXWaterSurface3D::_ocean_fade_at(float p_x, float p_z) const {
 	const float fade = cell_fade.is_empty() ? 1.0f : _bilinear_sample(cell_fade, grid_resolution, active_domain_size, p_x, p_z);
 	// Open sea past the square: full chop there, not the edge cell's (the shader's fade_r()).
-	const float beyond = (open_sea_beyond && _open_beyond()) ? Math::smoothstep(0.46f, 0.5f, MAX(Math::abs(p_x / active_domain_size.x), Math::abs(p_z / active_domain_size.y))) : 0.0f;
+	const float beyond = (open_sea_beyond && _open_beyond()) ? Math::smoothstep(0.46f, 0.5f, (float)MAX(Math::abs(p_x / active_domain_size.x), Math::abs(p_z / active_domain_size.y))) : 0.0f;
 	return Math::lerp(fade, 1.0f, beyond);
 }
 
@@ -1653,7 +1653,7 @@ float PhysXWaterSurface3D::sample_height_excluding_wake(Vector3 p_world_pos, Obj
 	const float ripple = cached_ripple_height.is_empty() ? water_level : _ripple_height_at(cached_ripple_height, x, z);
 	const float fade = _ocean_fade_at(x, z);
 	const float ocean = _ocean_height_at(cached_ocean_height, cached_ocean_dx, cached_ocean_dz, x, z, fade);
-	const float beyond = (open_sea_beyond && _open_beyond()) ? Math::smoothstep(0.46f, 0.5f, MAX(Math::abs(x / active_domain_size.x), Math::abs(z / active_domain_size.y))) : 0.0f;
+	const float beyond = (open_sea_beyond && _open_beyond()) ? Math::smoothstep(0.46f, 0.5f, (float)MAX(Math::abs(x / active_domain_size.x), Math::abs(z / active_domain_size.y))) : 0.0f;
 	// Wakes, everywhere (as the shader draws them).
 	float wake = 0.0f;
 	for (int i = 0; i < MAX_WAKES; i++) {
@@ -1662,7 +1662,7 @@ float PhysXWaterSurface3D::sample_height_excluding_wake(Vector3 p_world_pos, Obj
 		}
 		const PhysXWaterWake3D *w = ObjectDB::get_instance<PhysXWaterWake3D>(wakes[i]);
 		if (w != nullptr) {
-			const float out = Math::smoothstep(0.46f, 0.5f, MAX(Math::abs(x / active_domain_size.x), Math::abs(z / active_domain_size.y)));
+			const float out = Math::smoothstep(0.46f, 0.5f, (float)MAX(Math::abs(x / active_domain_size.x), Math::abs(z / active_domain_size.y)));
 			wake += w->sample_height(p_world_pos) * Math::lerp(1.0f, out, w->get_shore_grid_fade());
 		}
 	}

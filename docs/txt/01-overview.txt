@@ -13,13 +13,13 @@ Ad Astra Engine (`astra-engine`) is a custom Godot 4.8 `.NET` / Mono engine fork
 --- Core Design Principles ---
 
 1. Native C++ Engine Modules via `ClassDB` + `GodotSharp`
-Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `astra_particles`, `astra_slang`, `astra_fire`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files.
+Core runtime subsystems (`astra_audio`, `astra_core`, `astra_world`, `astra_particles`, `astra_fire`, `weather`) are compiled directly into the engine in C++ and exposed to both C# (`using Godot;`) and GDScript via `ClassDB` and `Engine::add_singleton` — with zero `<ProjectReference>` boilerplate in game `.csproj` files. The former `modules/astra_slang/` module was removed in commit `d07f63c701`; `thirdparty/slang/` and `bin/slang*.dll` remain staged for shader tooling, and `modules/astra_particles/` builds decoupled from Slang.
 
 2. In-Process C ABIs for Hot Loops
 For pinned bulk buffers (`ReadOnlySpan<T>` / `fixed` pointers), subsystems export flat `extern "C"` entry points from the engine executable (`modules/astra_mcp/`, `modules/astra_animation/`, `modules/astra_horde_nav/`, `modules/astra_physx_abi/`, `modules/astra_dsp/`).
 
 3. Managed Engine SDKs Under `modules/*/managed/`
-Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`, `Astra.Particles`, `Astra.Fire`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
+Specialized `.NET 10` SDKs (`Astra.Mcp`, `Astra.Dsp`, `Astra.HordeNav`, `Astra.UI`, `Astra.Particles`, `Astra.Fire`, `Astra.Lod`, `Astra.Voxel`, `Astra.Atmosphere`, `Astra.Ai`, `Astra.Pcg`) live inside `modules/` and resolve `GodotSharp` directly against `bin/GodotSharp/Tools/nupkgs`.
 
 4. Automatic Fallbacks
 Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISABLE_MCP=1`, `ASTRA_DISABLE_MCP_NATIVE_ABI=1`, `ASTRA_DISABLE_ANIMATION_ABI=1`, `ASTRA_DISABLE_HORDE_NATIVE=1`, `ASTRA_DISABLE_VERCIDIUM_AUDIO=1`, `ASTRA_DISABLE_PARTICLES_ABI=1`, `ASTRA_DISABLE_FIRE_ABI=1`), falling back gracefully when disabled.
@@ -31,8 +31,13 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D` | Native C++ + `GodotSharp` |
 | Astra Core | `modules/astra_core/` | `AstraGravityServer` (planets/boxes), `AstraLocomotionSolver`, `AstraBallisticsServer`, `AstraSpatialHash3D`, `AstraClock`, `AstraGpuUniformBus`, `AstraCameraStack`, `AstraRegionStore` | Native C++ + `GodotSharp` |
 | Astra World | `modules/astra_world/` | `AstraWorldServer` (frustum/5-tier significance, 3D chunk streaming), `AstraVirtualSimServer` (O(1) catch-up + 5 Hz virtual graph), `AstraVfxPool3D`, `AstraShaderPrewarmer3D` | Native C++ + `GodotSharp` |
-| Astra Particles | `modules/astra_particles/` | SoA ECS particle engine (`AstraParticlesServer`, `AstraParticleSystem`), `WorkerThreadPool` sim, Ribbon trails, Slang GPU Compute + `draw_indirect`, `ParticleAudit` tab | `Astra.Particles.csproj` + `astra_particles_*` + `ClassDB` |
-| Astra Slang | `modules/astra_slang/` | `slang-2026.23.1` → SPIR-V 1.5 compiler (`SlangCompilerRD`), `res://` VFS, `SlangShader`, `SlangMaterial`, `ResourceImporterSlang` | Native C++ + `ClassDB` |
+| Astra Particles | `modules/astra_particles/` | SoA ECS particle engine (`AstraParticlesServer`, `AstraParticleSystem`), `WorkerThreadPool` sim, Ribbon trails, `RenderingDevice` SSBO/UBO + draw-indirect scaffolding (Slang decoupled), `ParticleAudit` tab | `Astra.Particles.csproj` + `astra_particles_*` + `ClassDB` |
+| Astra.Lod | `modules/astra_lod/` | Screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band impostor packing, 128m terrain heightfield + ground snap, foliage concealment, and `VoxelLodTelemetrySnapshot` | `Astra.Lod.csproj` + `astra_lod_*` + MCP |
+| Astra.Voxel | `modules/astra_voxel/` | Spherical SDF voxel planets, Surface Nets / Dual Contouring QEF meshing, heightfield chunk fast path, capsule CSG edits, `.avox`/`.acaps`/`.awtr` persistence, biome + grass scatter | `Astra.Voxel.csproj` + `astra_voxel_*` + MCP |
+| Astra Atmosphere | `modules/astra_atmosphere/` | 3D spherical planet atmospheres (Earth/Mars/Titan/Moon), Coriolis jet-stream winds, batch aerodynamics + Sutton-Graves re-entry heating | `Astra.Atmosphere.csproj` + `astra_atmosphere_*` + MCP |
+| Astra.Ai | `modules/astra_ai/` | Utility AI, 7-modality perception, hazard-aware 3D EQS, behavior trees, collective token/biomass budgets, 4-tier AI LOD | `Astra.Ai.csproj` + `astra_ai_*` + MCP |
+| Astra.Pcg | `modules/astra_pcg/` | Deterministic point-graph scatter (material/altitude/noise masks, spatial-hash self-pruning, parent exclusion, sub-scatter) feeding 3-tier MultiMesh assembly | `Astra.Pcg.csproj` + `astra_pcg_*` + MCP |
+| Slang Toolchain (staged) | `thirdparty/slang/`, `bin/slang*.dll` | `slang-2026.23.1` binaries (`slang.dll`, `slangc.exe`, `slang.lib`) staged for Slang shader tooling; no compiled engine module after `d07f63c701`, and `modules/astra_particles/` is decoupled | Staged binaries only |
 | Astra Fire | `modules/astra_fire/` | Sparse `AstraSpatialHash3D` fire propagation (`AstraFireServer`, `AstraFlammable3D`) coupled to `AstraGravityServer`, `WindServer`, `PhysXParticleFluid3D`, and embers | `Astra.Fire.csproj` + `astra_fire_*` + `ClassDB` |
 | Astra.Mcp 2.0 | `modules/astra_mcp/` | Stateless MCP `2026-07-28`, Code Mode 2.0, Unity-style C# API, ObjectDB/capture ABI | `Astra.Mcp.csproj` + `astra_mcp_*` |
 | Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
@@ -45,6 +50,13 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | OSC-GI & Rendering | `modules/osc_gi/` | On-surface radiance cache GI, DDGI, Path Tracing, XeSS 3.0.2, FSR, Streamline | Native Vulkan RD |
 | Weather & Wind | `modules/weather/` | Native `WindServer`, `WindZone3D`, `Weather`, rain/haze/lightning/sound effects | Native C++ + Shaders |
 | Streaming & Profiler | `modules/level_streaming/`, `texture_streaming/`, `objectdb_profiler/` | Cell-based 3D streaming, texture residency, ObjectDB leak snapshots | Native C++ |
+
+Recent module-map additions:
+
+- **Slang decoupling (`d07f63c701`):** `modules/astra_slang/` (`SlangCompilerRD`, `SlangShader`, `SlangMaterial`, `ResourceImporterSlang`) was removed; `thirdparty/slang/` + `bin/slang*.dll` stay staged for shader tooling, while `modules/astra_particles/` keeps its `AstraParticlesGpuBackend` SSBO/UBO + draw-indirect scaffolding decoupled from Slang.
+- **Godot PhysX 5 (`PhysXParticleFluid3D`):** Cohesive MPM `BlobAttractors` packed into `buf_blob_attractors` (`binding = 16`, `std430`) drive merge coalescing and mitosis stretch/tear on the shared Vulkan block-sparse MLS-MPM fluid.
+- **Astra.Voxel (`AstraVoxelEditKind`):** `RestoreSphere` (`ASTRA_VOXEL_RESTORE_SPHERE = 2`) losslessly blends edited terrain back to the untouched natural SDF/heightfield base snapshot.
+- **Astra.Ai (`AstraAiCollective`):** `TrySplit` / `Merge` biomass budgeting shares attack/utility token budgets across child collectives and integrates multi-slot utility behaviors (`AiBehaviorSlots`).
 
 --- Offline Documentation Layout ---
 

@@ -115,7 +115,7 @@ internal sealed class InfiniteJob : IAstraAsyncJob
     public void OnCancel() { }
 }
 
-internal static class Program
+internal static partial class Program
 {
     private const string Token = "astra_mcp_2026_07_28_test_token";
 
@@ -173,6 +173,7 @@ internal static class Program
             await RunTest("9. Concurrent Multi-Agent Stress", () => TestConcurrencyAsync(http, url));
             await RunTest("10. C++ ABI Struct Layout Parity", () => { VerifyAbiStructs(); return Task.CompletedTask; });
             await RunTest("11. Unity-Style AstraMcp Strong API", () => TestUnityStyleStrongApiAsync(http));
+            await RunTest("12. Pre-emptive approval refused (D2-F3)", () => TestPreemptiveApprovalRefusedAsync(http, url));
 
             Console.WriteLine("ALL 11 ASTRA.MCP 2.0 + ABI + UNITY-STYLE API SUITES PASSED.");
             return 0;

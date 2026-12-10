@@ -1,5 +1,13 @@
 # Update log
 
+## 2026-12-10 (Parallel impostor functions)
+
+* Added to `modules/astra_lod` two parallel exports, `astra_lod_pack_impostors_parallel` and `astra_lod_evaluate_batch_parallel`. They give the same results as the serial functions: compared bit for bit against the previous code over 14,887 native checks, and again inside the rebuilt editor from 1 to 65,536 inputs. Below 4,096 inputs for evaluation and 2,048 for packing they use the serial path, because waking the worker pool costs about as much as the work. On large inputs they take a quarter to an eighth of the time (packing 262,144 instances: 14.3 ms down to 1.9 ms). `AstraLod.IsParallelNativeAvailable` tells managed callers whether the running editor has them.
+
+## 2026-12-09 (Large-world coordinates build)
+
+* Decided and implemented LWC as a second build variant: [large-world coordinates as a build variant](/tooling/lwc-build.md). The double editor builds clean (no errors, no warnings) beside the single-precision one, and `devtools/build/build.ps1 -Lwc` builds it end to end.
+
 ## 2026-12-08 (Planetary city architecture v2)
 
 * Audited the planetary-scale procedural city design with a five-lens agent swarm: [architecture audit](/research/planetary-city-architecture-audit.md).

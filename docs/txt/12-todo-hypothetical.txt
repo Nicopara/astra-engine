@@ -27,8 +27,8 @@ Intentionally excluded from `GameHud.razor` for now:
 
 === Deferred Engine, Online & UI Ideas ===
 
-- **Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
-- **Raymarched Volumetric Clouds (`0.3.0` fork)**: Wire/integrate the `0.3.0` fork's raymarched volumetric clouds (`modules/godot_physx/sky/physx_cloud_scene_effect.cpp` / `modules/weather/`) into the `the game project` sky/weather pipeline with quality-tier raymarch step scaling.
-- **6-DOF Axis-Free Flight (`AnthemFlightController`)**: Parked on 2026-12-06 (`flight_axis_free`, `flight_roll_left`/`right`, and 6-DOF quaternion camera look disabled in `ArchPlayerInputAdapter.cs` / `AnthemFlightController.cs`) so horizon-locked Anthem flight stays predictable; revisit when dedicated 6-DOF flight tuning is scheduled.
-- Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
-- Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals.
+- **[Game Repo: the game project] Real EOS C# SDK (`EosSdkLiteProvider`)**: Integrate `Epic.OnlineServices` + `EOSSDK-Win64-Shipping.dll` behind `IEosLiteProvider` (replacing `LocalEosLiteProvider` for internet lobbies, P2P NAT traversal, Auth/Connect, Steam Mirror, and optional Free EAC).
+- **Raymarched Volumetric Clouds (`0.3.0` fork)**: `PhysXCloudSceneEffect` and `PhysXCloudShadowEffect` already exist in `modules/godot_physx/sky/`; wire/integrate them with `modules/weather/` and the `the game project` sky pipeline with quality-tier raymarch step scaling.
+- **[Game Repo: the game project] 6-DOF Axis-Free Flight (`AnthemFlightController`)**: Parked on 2026-12-06 (`flight_axis_free`, `flight_roll_left`/`right`, and 6-DOF quaternion camera look disabled in `ArchPlayerInputAdapter.cs` / `AnthemFlightController.cs`) so horizon-locked Anthem flight stays predictable; revisit when dedicated 6-DOF flight tuning is scheduled.
+- **[Game Repo: the game project] Options CVars**: Wire remaining `STUB / ENGINE PENDING` Options CVars in `OptionsCatalog.cs` as native C++ rendering/gameplay hooks come online.
+- **[Blocked / Superseded at Engine Module Level]** Full Slang compute post-process pass for unified curved-bezel glass & animated caustics across all diegetic 3D terminals (`modules/astra_slang/` was removed in `d07f63c701`; requires offline `thirdparty/slang/` tooling or RD GLSL).

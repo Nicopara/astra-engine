@@ -387,7 +387,7 @@ void fragment() {
 				float pad_l = p_panel->style.padding[0].unit == ASTRA_UI_UNIT_PX ? p_panel->style.padding[0].value : 0.0f;
 				float pad_t = p_panel->style.padding[1].unit == ASTRA_UI_UNIT_PX ? p_panel->style.padding[1].value : 0.0f;
 				float pad_r = p_panel->style.padding[2].unit == ASTRA_UI_UNIT_PX ? p_panel->style.padding[2].value : 0.0f;
-				float text_w = std::max(1.0f, rect.size.x - pad_l - pad_r);
+				float text_w = std::max(1.0f, (float)(rect.size.x - pad_l - pad_r));
 				float ascent = font->get_ascent(font_size);
 				Vector2 pos(rect.position.x + pad_l, rect.position.y + pad_t + ascent);
 
@@ -462,7 +462,7 @@ void fragment() {
 			Color thumb_col(1.0f, 1.0f, 1.0f, 0.32f * opacity);
 			if (p_panel->content_height > p_panel->height + 1.0f) {
 				float ratio = p_panel->height / p_panel->content_height;
-				float thumb_h = std::max(16.0f, rect.size.y * ratio);
+				float thumb_h = std::max(16.0f, (float)(rect.size.y * ratio));
 				float max_scroll = p_panel->content_height - p_panel->height;
 				float t = max_scroll > 0.0f ? (p_panel->scroll_y / max_scroll) : 0.0f;
 				float thumb_y = rect.position.y + t * (rect.size.y - thumb_h);
@@ -470,7 +470,7 @@ void fragment() {
 			}
 			if (p_panel->content_width > p_panel->width + 1.0f) {
 				float ratio = p_panel->width / p_panel->content_width;
-				float thumb_w = std::max(16.0f, rect.size.x * ratio);
+				float thumb_w = std::max(16.0f, (float)(rect.size.x * ratio));
 				float max_scroll = p_panel->content_width - p_panel->width;
 				float t = max_scroll > 0.0f ? (p_panel->scroll_x / max_scroll) : 0.0f;
 				float thumb_x = rect.position.x + t * (rect.size.x - thumb_w);
@@ -555,7 +555,7 @@ void AstraUIRenderer::render(AstraUIRootState *p_root) {
 					String label = (hov->tag.is_empty() ? String("panel") : hov->tag) +
 							(hov->id_attr.is_empty() ? String() : String("#") + hov->id_attr) +
 							" (" + itos(static_cast<int>(hov->width)) + "x" + itos(static_cast<int>(hov->height)) + ")";
-					Vector2 tip(r.position.x, std::max(14.0f, r.position.y - 4.0f));
+					Vector2 tip(r.position.x, std::max(14.0f, (float)(r.position.y - 4.0f)));
 					font->draw_string(dci, tip, label, HORIZONTAL_ALIGNMENT_LEFT, -1.0f, 13, Color(0.95f, 0.98f, 1.0f, 1.0f));
 				}
 			}
@@ -741,7 +741,7 @@ void fragment() {
 			const float pad_x = 10.0f;
 			const float pad_y = 5.0f;
 			const float pill_w = text_sz.x + pad_x * 2.0f;
-			const float pill_h = std::max(24.0f, text_sz.y + pad_y * 2.0f);
+			const float pill_h = std::max(24.0f, (float)(text_sz.y + pad_y * 2.0f));
 			float px = std::min(p_root->pointer_x + 20.0f, std::max(4.0f, p_root->viewport_width - pill_w - 6.0f));
 			float py = std::min(p_root->pointer_y + 18.0f, std::max(4.0f, p_root->viewport_height - pill_h - 6.0f));
 

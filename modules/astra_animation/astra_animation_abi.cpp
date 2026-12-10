@@ -131,11 +131,12 @@ int32_t astra_animation_slerp_poses(const AstraAnimationTransform *prev_poses,
                 Math::lerp(p.origin.x, c.origin.x, t),
                 Math::lerp(p.origin.y, c.origin.y, t),
                 Math::lerp(p.origin.z, c.origin.z, t));
+        // The ABI struct is float32 whatever the engine precision is.
         out_poses[i] = AstraAnimationTransform{
-            { bx.x, bx.y, bx.z },
-            { by.x, by.y, by.z },
-            { bz.x, bz.y, bz.z },
-            { o.x, o.y, o.z }
+            { (float)bx.x, (float)bx.y, (float)bx.z },
+            { (float)by.x, (float)by.y, (float)by.z },
+            { (float)bz.x, (float)bz.y, (float)bz.z },
+            { (float)o.x, (float)o.y, (float)o.z }
         };
     }
     return ASTRA_ANIMATION_OK;

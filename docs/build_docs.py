@@ -10,8 +10,10 @@ Reads docs/txt/*.txt and generates:
 
 from __future__ import annotations
 
+import hashlib
 import html
 import json
+import random
 import re
 from pathlib import Path
 
@@ -24,7 +26,7 @@ ASSETS_DIR = DOCS_DIR / "assets"
 
 TAB_MODULE_MAP = {
     "astra-mcp": ["astra_mcp"],
-    "astra-audio": ["astra_audio", "astra_dsp"],
+    "astra-audio": ["astra_audio", "astra_dsp", "interactive_music"],
     "animation-and-physx": ["astra_animation", "astra_euphoria", "astra_physx_abi", "godot_physx"],
     "rendering-and-world": ["osc_gi", "weather", "level_streaming", "texture_streaming"],
     "core-performance": ["objectdb_profiler"],
@@ -57,11 +59,15 @@ def humanize_ident(name: str) -> str:
     return s[0].upper() + s[1:]
 
 
+def slugify_group(name: str) -> str:
+    return re.sub(r"[^A-Za-z0-9]+", "-", name).strip("-").lower()
+
+
 def extract_classdb_methods(mod_dir: Path) -> list[dict]:
     items = []
     seen = set()
     pat = re.compile(
-        r'ClassDB::bind_method\(\s*D_METHOD\(\s*"([^"]+)"([^)]*)\)\s*,\s*&([A-Za-z0-9_]+)::([A-Za-z0-9_]+)'
+        r'ClassDB::bind_(?:static_)?method\(\s*(?:"[A-Za-z0-9_]+"\s*,\s*)?D_METHOD\(\s*"([^"]+)"([^)]*)\)\s*,\s*&([A-Za-z0-9_]+)::([A-Za-z0-9_]+)'
     )
     for p in sorted(mod_dir.rglob("*.cpp")):
         if any(x in p.parts for x in ("tests", "thirdparty", "obj", "bin")):
@@ -95,7 +101,7 @@ def extract_c_abi(mod_dir: Path) -> list[dict]:
     items = []
     seen = set()
     pat = re.compile(
-        r'^\s*(?:ASTRA_[A-Z0-9_]+_API|ARCH_[A-Z0-9_]+_API|extern\s+"C"\s+[A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;',
+        r'^\s*(?:ASTRA_[A-Z0-9_]+_API|ARCH_[A-Z0-9_]+_API|ARCH_ABI_EXPORT|extern\s+"C"\s+[A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_* ]+?)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)\s*;',
         re.M,
     )
     for p in sorted(mod_dir.rglob("*.h")):
@@ -131,7 +137,14 @@ def extract_csharp_sdk(mod_dir: Path) -> list[dict]:
     managed = mod_dir / "managed"
     if not managed.exists():
         return items
-    cls_pat = re.compile(r'public\s+(?:static\s+|sealed\s+|partial\s+|abstract\s+)*(?:class|struct|interface)\s+([A-Za-z0-9_]+)')
+    # Attribute each method to the nearest preceding type declaration in the
+    # file, not the first type in the file: a file may declare several types
+    # (e.g. UIColor, UIValue, UIStyleNative in AstraUINativeAbi.cs), and the
+    # first-match rule mislabels later types' methods with the first type.
+    type_pat = re.compile(
+        r'public\s+(?:(?:static|sealed|partial|abstract|unsafe|readonly|ref)\s+)*'
+        r'(class|struct|interface|enum|record(?:\s+class|\s+struct)?)\s+([A-Za-z0-9_]+)'
+    )
     meth_pat = re.compile(
         r'^\s*public\s+(?:static\s+|virtual\s+|override\s+|async\s+|unsafe\s+)*([A-Za-z0-9_<>\[\]?,.\s]+?)\s+([A-Za-z0-9_]+)\s*\(([^)]*)\)',
         re.M,
@@ -143,9 +156,20 @@ def extract_csharp_sdk(mod_dir: Path) -> list[dict]:
             txt = p.read_text(encoding="utf-8", errors="ignore")
         except OSError:
             continue
-        cm = cls_pat.search(txt)
-        cls_name = cm.group(1) if cm else p.stem
+        type_decls = [(m.start(), m.group(1), m.group(2)) for m in type_pat.finditer(txt)]
         for m in meth_pat.finditer(txt):
+            cls_name = p.stem
+            for decl_pos, decl_kind, decl_name in type_decls:
+                if decl_pos >= m.start():
+                    break
+                if decl_kind == "enum":
+                    # Enums contain no methods; a method after an enum
+                    # declaration belongs to the enclosing type declared
+                    # before it, so keep the previous attribution.
+                    continue
+                cls_name = decl_name
+            if not cls_name:
+                continue
             ret = " ".join(m.group(1).split())
             fn = m.group(2)
             if fn in ("if", "for", "foreach", "while", "switch", "catch", "using", cls_name):
@@ -293,6 +317,7 @@ def render_api_and_mcp_section(slug: str, api_data: dict) -> tuple[str, str]:
     for entry in mcp + classdb + csharp + abi:
         grouped.setdefault(entry["group"], []).append(entry)
 
+    used_row_ids: set[str] = set()
     for gname, rows in grouped.items():
         open_attr = " open" if gname == "MCP Commands" else ""
         parts.append(f'<details class="api-group" data-group="{html.escape(gname)}"{open_attr}>')
@@ -300,8 +325,20 @@ def render_api_and_mcp_section(slug: str, api_data: dict) -> tuple[str, str]:
         parts.append('<div class="api-rows">')
         for r in rows:
             hay = f'{r["group"]} {r["name"]} {r["sig"]} {r["desc"]}'.lower()
+            # Include the group in the row id: bare method names collide
+            # across classes (e.g. SetTexture on UIPanel and
+            # RenderTreeBuilder, get_root_id on AstraUIRoot and
+            # AstraUIRoot3D), which made deep links ambiguous.
+            group_slug = slugify_group(r["group"])
+            base_row_id = f'api-{slug}-{group_slug}-{r["name"]}' if group_slug else f'api-{slug}-{r["name"]}'
+            row_id = base_row_id
+            suffix = 2
+            while row_id in used_row_ids:
+                row_id = f"{base_row_id}-{suffix}"
+                suffix += 1
+            used_row_ids.add(row_id)
             parts.append(
-                f'<div class="api-row" data-kind="{r["kind"]}" data-search="{html.escape(hay)}" id="api-{html.escape(slug)}-{html.escape(r["name"])}">'
+                f'<div class="api-row" data-kind="{r["kind"]}" data-search="{html.escape(hay)}" id="{html.escape(row_id)}">'
                 f'  <div class="api-row-head">'
                 f'    <span class="api-kind kind-{r["kind"]}">{r["kind"].upper()}</span>'
                 f'    <code class="api-sig">{html.escape(r["sig"])}</code>'
@@ -409,6 +446,53 @@ SVG_DIAGRAMS = {
 
   <line x1="268" y1="107" x2="308" y2="107" stroke="#63b3ff" stroke-width="1.8"/>
   <line x1="552" y1="107" x2="592" y2="107" stroke="#3dd68c" stroke-width="1.8"/>
+</svg>
+</div>
+""",
+    "mpm_blob_attractors": """
+<div class="diagram-card">
+<svg viewBox="0 0 860 220" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="MPM Blob Attractors Pipeline">
+  <rect x="8" y="8" width="844" height="204" rx="10" fill="#0b0f17" stroke="#232d40"/>
+  <text x="430" y="28" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">BlobAttractors: CPU upload &#8594; std430 buffer &#8594; g2p shell springs &#8594; isosurface slime</text>
+
+  <rect x="24" y="40" width="185" height="128" rx="8" fill="#141e30" stroke="#355182"/>
+  <text x="116" y="64" fill="#63b3ff" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">CPU Attractors</text>
+  <text x="116" y="86" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">set_blob_attractors()</text>
+  <text x="116" y="103" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">PackedFloat32Array</text>
+  <text x="116" y="120" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">stride 4: x, y, z, w</text>
+  <text x="116" y="137" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">max 32 attractors</text>
+  <text x="116" y="154" fill="#3dd68c" font-family="Consolas, monospace" font-size="10" text-anchor="middle">per blob batch</text>
+
+  <rect x="233" y="40" width="185" height="128" rx="8" fill="#111a28" stroke="#2b4269"/>
+  <text x="325" y="64" fill="#eef4ff" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">GPU Buffer</text>
+  <text x="325" y="86" fill="#63b3ff" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">buf_blob_attractors</text>
+  <text x="325" y="103" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">binding = 16 | std430</text>
+  <text x="325" y="120" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">1040 B = ivec4 meta</text>
+  <text x="325" y="137" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">+ vec4 centers[32]</text>
+  <text x="325" y="154" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">+ vec4 vels[32]</text>
+
+  <rect x="442" y="40" width="185" height="128" rx="8" fill="#10211c" stroke="#285948"/>
+  <text x="534" y="64" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="12.5" font-weight="700" text-anchor="middle">mpm_bs_g2p.glsl</text>
+  <text x="534" y="86" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">shell springs</text>
+  <text x="534" y="103" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">spring_k to each center</text>
+  <text x="534" y="120" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">tether force</text>
+  <text x="534" y="137" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">holds blob cohesion</text>
+  <text x="534" y="154" fill="#3dd68c" font-family="Consolas, monospace" font-size="10" text-anchor="middle">cohesive MLS-MPM</text>
+
+  <rect x="651" y="40" width="185" height="128" rx="8" fill="#1d1810" stroke="#5b4628"/>
+  <text x="743" y="64" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="11.5" font-weight="700" text-anchor="middle">RENDER_MODE_ISOSURFACE</text>
+  <text x="743" y="86" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Slime merging</text>
+  <text x="743" y="103" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">mitosis / splitting</text>
+  <text x="743" y="120" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">morphing targets</text>
+  <text x="743" y="137" fill="#c5d1e5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">w = per-blob weight</text>
+  <text x="743" y="154" fill="#3dd68c" font-family="Consolas, monospace" font-size="10" text-anchor="middle">smooth surfaced body</text>
+
+  <line x1="209" y1="104" x2="233" y2="104" stroke="#63b3ff" stroke-width="1.6"/>
+  <line x1="418" y1="104" x2="442" y2="104" stroke="#3dd68c" stroke-width="1.6"/>
+  <line x1="627" y1="104" x2="651" y2="104" stroke="#f0b44c" stroke-width="1.6"/>
+
+  <rect x="24" y="184" width="812" height="20" rx="6" fill="#131720" stroke="#2a3448"/>
+  <text x="430" y="198" fill="#8f9db5" font-family="Consolas, monospace" font-size="10" text-anchor="middle">16 B ivec4 blob_meta + 512 B vec4 centers[32] + 512 B vec4 vels[32] = 1040 B, uploaded by set_blob_attractors()</text>
 </svg>
 </div>
 """,
@@ -803,6 +887,17 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "answer": 2,
             "explain": "astra_horde_spatial uses 8192 open-chained buckets for O(1) crowd neighbor queries.",
         },
+        {
+            "q": "How do `BlobAttractors` drive cohesive MLS-MPM slime blobs and morphing?",
+            "options": [
+                "A per-particle CPU tick loop writes positions every frame",
+                "`set_blob_attractors(PackedFloat32Array)` uploads up to 32 attractors into `buf_blob_attractors` at `binding = 16` (std430)",
+                "A 1024x1024 RGBA noise texture is sampled in the g2p pass",
+                "PhysX PBD joints are created between every particle pair",
+            ],
+            "answer": 1,
+            "explain": "`BlobAttractors` packs `ivec4 blob_meta` + `vec4 centers[32]` + `vec4 vels[32]` (1040 B) at `binding = 16`; `mpm_bs_g2p.glsl` applies shell springs and tether forces for cohesive blob merging and morphing.",
+        },
     ],
     "rendering-and-world": [
         {
@@ -1024,6 +1119,17 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "answer": 1,
             "explain": "shift_window runs water_shift.glsl in place and updates cell_depth textures without raycasts, while set_voxel_sdf_collider feeds local terrain SDFs into Vulkan MPM.",
         },
+        {
+            "q": "What does `ASTRA_VOXEL_RESTORE_SPHERE = 2` do in `astra-voxel` edit ops?",
+            "options": [
+                "Fills a sphere with solid voxels",
+                "Losslessly restores a sphere edit back to the untouched terrain snapshot across LOD0..LOD4",
+                "Deletes every chunk inside the sphere radius",
+                "Re-meshes only the sphere volume with Dual Contouring",
+            ],
+            "answer": 1,
+            "explain": "ASTRA_VOXEL_RESTORE_SPHERE = 2 reverses sphere edits from the pristine per-LOD terrain snapshots, so carving leaves no residue on LOD0..LOD4.",
+        },
     ],
     "astra-ai": [
         {
@@ -1036,6 +1142,17 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             ],
             "answer": 0,
             "explain": "astra_horde_eval_agents_batch (and AstraHordeNav.EvaluateAgentsBatch) fuses flow-field direction sampling with spatial-hash separation/alignment.",
+        },
+        {
+            "q": "Which `Astra.AI` collective API splits and recombines biomass-governed swarms and slime colonies?",
+            "options": [
+                "`AstraAiCollective.TrySplit` and `Merge`",
+                "`astra_horde_flow_create` and `Destroy`",
+                "`AstraVoxelMesherMode.SurfaceNets`",
+                "`AstraClock.Advance` and `Reset`",
+            ],
+            "answer": 0,
+            "explain": "AstraAiCollective.TrySplit spawns a child colony when local biomass allows, and Merge recombines touching colonies, keeping swarm and slime populations biomass-governed.",
         },
     ],
     "astra-abp": [
@@ -1080,24 +1197,39 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
     bundle_href = f"{base_prefix}astra-engine-all.txt"
     health_html, api_html = render_api_and_mcp_section(doc["slug"], api_data) if doc["slug"] in TAB_MODULE_MAP else ("", "")
 
+    # Group only contiguous runs were emitted before, which repeated the
+    # same category label whenever docs interleaved categories. Group by
+    # category (stable, first-appearance order) so each label appears once.
     nav_html_parts = []
-    current_cat = None
+    grouped_docs: dict[str, list[dict]] = {}
     for d in docs:
-        if d["category"] != current_cat:
-            if current_cat is not None:
-                nav_html_parts.append("</ul>")
-            current_cat = d["category"]
-            nav_html_parts.append(f'<div class="nav-group-label">{html.escape(current_cat)}</div><ul class="nav-list">')
-        active_cls = " active" if d["slug"] == doc["slug"] else ""
-        href = page_href(d, is_root)
-        nav_html_parts.append(
-            f'<li><a class="nav-link{active_cls}" data-slug="{html.escape(d["slug"])}" href="{href}"><span>{html.escape(d["title"])}</span></a></li>'
-        )
-    if current_cat is not None:
+        grouped_docs.setdefault(d["category"], []).append(d)
+    for cat, cat_docs in grouped_docs.items():
+        nav_html_parts.append(f'<div class="nav-group-label">{html.escape(cat)}</div><ul class="nav-list">')
+        for d in cat_docs:
+            active_cls = " active" if d["slug"] == doc["slug"] else ""
+            href = page_href(d, is_root)
+            nav_html_parts.append(
+                f'<li><a class="nav-link{active_cls}" data-slug="{html.escape(d["slug"])}" href="{href}"><span>{html.escape(d["title"])}</span></a></li>'
+            )
         nav_html_parts.append("</ul>")
 
     exam_questions = PAGE_EXAMS.get(doc["slug"], [])
-    exam_json = json.dumps(exam_questions, ensure_ascii=False).replace("</", "<\\/")
+    # Deterministically shuffle options per question (seeded by slug +
+    # question text) and remap the answer index: authored answer positions
+    # are heavily biased (most pages put the correct option at index 1),
+    # which makes the exam guessable without reading the page.
+    shuffled_exams = []
+    for qi, q in enumerate(exam_questions):
+        order = list(range(len(q["options"])))
+        seed_src = f"{doc['slug']}:{qi}:{q['q']}".encode("utf-8")
+        random.Random(int(hashlib.sha256(seed_src).hexdigest()[:8], 16)).shuffle(order)
+        shuffled_exams.append({
+            **q,
+            "options": [q["options"][i] for i in order],
+            "answer": order.index(q["answer"]),
+        })
+    exam_json = json.dumps(shuffled_exams, ensure_ascii=False).replace("</", "<\\/")
 
     toc_items = [
         f'<li><a class="toc-link" href="#{anchor}">{html.escape(title)}</a></li>'
@@ -1246,6 +1378,10 @@ def main() -> None:
 
     docs = [parse_txt_doc(p) for p in sorted(TXT_DIR.glob("*.txt"))]
     docs.sort(key=lambda d: d["order"])
+    active_page_files = {f"{d['slug']}.html" for d in docs if d["slug"] != "index"}
+    for stale_html in PAGES_DIR.glob("*.html"):
+        if stale_html.name not in active_page_files:
+            stale_html.unlink()
 
     search_index = []
     api_index = []

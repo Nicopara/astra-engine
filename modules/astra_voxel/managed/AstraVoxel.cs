@@ -92,6 +92,9 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     public int ApplyCapsuleEdit(in AstraVoxelCapsuleEditOp op, Span<AstraVoxelChunkKey> touchedChunks)
         => AstraVoxelSystem.ApplyCapsuleEdit(_planetId, op, touchedChunks);
 
+    public int ApplyBoxEdit(in AstraVoxelBoxEditOp op, Span<AstraVoxelChunkKey> touchedChunks)
+        => AstraVoxelSystem.ApplyBoxEdit(_planetId, op, touchedChunks);
+
     public int SampleSdfGrid(
         double boxMinX, double boxMinY, double boxMinZ,
         float stepX, float stepY, float stepZ,
@@ -462,6 +465,17 @@ public static unsafe class AstraVoxelSystem
             heights, materialIds, packedRgb8, extractColliderFaces, extractHeightmap,
             verts, indices, colliderXyz, heightmap,
             out vertCount, out indexCount, out colliderFloatCount);
+    }
+
+    public static int ApplyBoxEdit(long planetId, in AstraVoxelBoxEditOp op, Span<AstraVoxelChunkKey> touchedChunks)
+    {
+        if (planetId <= 0) return 0;
+        if (!AstraVoxelAbi.HasBoxEdit) return 0; // needs the rebuilt native module
+        fixed (AstraVoxelBoxEditOp* pOp = &op)
+        fixed (AstraVoxelChunkKey* pOut = touchedChunks)
+        {
+            return AstraVoxelAbi.ApplyBoxEditFn(planetId, pOp, pOut, touchedChunks.Length);
+        }
     }
 
     public static int ApplyCapsuleEdit(long planetId, in AstraVoxelCapsuleEditOp op, Span<AstraVoxelChunkKey> touchedChunks)

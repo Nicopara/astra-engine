@@ -41,6 +41,15 @@ SUMMARY: Native C++ zero-bake Vercidium Audio raytraced occlusion/reverb, OpenAL
 - `AstraDsp.RenderCombinedBlock(...)` & `AstraDsp.BakeShotToWav(...)`
 - `Astra.Dsp.AstraDspMcp.Register(...)`
 
+--- Interactive Music (`modules/interactive_music/`) ---
+
+`modules/interactive_music/` provides Godot's adaptive/layered music stream resources and editor tooling:
+
+- `AudioStreamInteractive` / `AudioStreamPlaybackInteractive`: State-driven clip transitions (`seek`, `get_loop_count`, `get_playback_position`, and `get_length` return unsupported/`0`).
+- `AudioStreamPlaylist` / `AudioStreamPlaybackPlaylist`: Sequential/looping multi-clip playlists.
+- `AudioStreamSynchronized` / `AudioStreamPlaybackSynchronized`: Sample-synchronized multi-stem playback.
+- Editor Plugin: `AudioStreamInteractiveEditorPlugin`, `EditorInspectorPluginAudioStreamInteractive`, and `AudioStreamInteractiveTransitionEditor`.
+
 --- Headless Verification ---
 
 ```powershell

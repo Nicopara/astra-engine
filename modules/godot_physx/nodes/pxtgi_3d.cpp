@@ -1143,8 +1143,8 @@ bool PXTGI3D::_build_traced(MeshInstance3D *p_mesh, TracedMesh &r_traced) {
 				const Vector2 uv = ((uvs[indices[t]] + uvs[indices[t + 1]] + uvs[indices[t + 2]]) / 3.0f) * uv_scale + uv_offset;
 				const int w = image->get_width();
 				const int h = image->get_height();
-				const int x = CLAMP(int(Math::fposmod(uv.x, 1.0f) * w), 0, w - 1);
-				const int y = CLAMP(int(Math::fposmod(uv.y, 1.0f) * h), 0, h - 1);
+				const int x = CLAMP(int(Math::fposmod((float)uv.x, 1.0f) * w), 0, w - 1);
+				const int y = CLAMP(int(Math::fposmod((float)uv.y, 1.0f) * h), 0, h - 1);
 				color = color * image->get_pixel(x, y).srgb_to_linear();
 			}
 			color.a = has_color ? 1.0f : 0.0f;

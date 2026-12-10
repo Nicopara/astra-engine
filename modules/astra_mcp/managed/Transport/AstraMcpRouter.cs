@@ -144,8 +144,13 @@ public sealed class AstraMcpRouter
         if (!_registry.TryGetCallable(toolName, out var tool))
             return BuildErrorResponse(idNode, -32602, "Unknown tool or operation: " + toolName);
 
-        if (tool.RequiresApproval && !IsCallApproved(toolArgs, protocol))
+        // An approval counts only when this same call was gated first: the caller supplies
+        // both the request and the consent, so the flag alone proves nothing.
+        bool approvalCarried = HasApprovalFlag(toolArgs, protocol);
+        bool approved = approvalCarried && _registry.Approvals.Consume(toolName, toolArgs);
+        if (tool.RequiresApproval && !approved)
         {
+            _registry.Approvals.Request(toolName, toolArgs);
             var approvalSchema = new JsonObject
             {
                 ["type"] = "object",
@@ -155,7 +160,7 @@ public sealed class AstraMcpRouter
                     {
                         ["type"] = "boolean",
                         ["const"] = true,
-                        ["description"] = "Set _approved=true (or params._meta['com.arch.ecs/approved']=true) to confirm execution.",
+                        ["description"] = "Re-send this exact call with _approved=true (or params._meta['com.arch.ecs/approved']=true) once a human has confirmed it.",
                     },
                 },
                 ["required"] = new JsonArray("_approved"),
@@ -195,7 +200,11 @@ public sealed class AstraMcpRouter
         return FormatToolResult(idNode, execResult);
     }
 
-    private static bool IsCallApproved(JsonObject toolArgs, AstraMcpProtocolContext protocol)
+    /// <summary>
+    /// Reports whether the caller claims approval. The claim is not sufficient on its own; the
+    /// router only honours it together with a pending gate recorded by the server.
+    /// </summary>
+    private static bool HasApprovalFlag(JsonObject toolArgs, AstraMcpProtocolContext protocol)
     {
         if (toolArgs != null && toolArgs["_approved"] is JsonValue argVal && argVal.TryGetValue<bool>(out bool argOk) && argOk)
             return true;

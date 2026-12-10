@@ -8,7 +8,7 @@ SUMMARY: OSC-GI / DDGI, NVIDIA Path Tracing & DLSS, Intel XeSS 3.0.2 & AMD FSR, 
 
 --- 1. OSC-GI, DDGI & Path Tracing (`modules/osc_gi/` + `servers/rendering/`) ---
 
-- Two-Level Radiance Cache (`modules/osc_gi/`): Primary entries cache incoming radiance and secondary entries store outgoing radiance, reusing the renderer's `RenderRaytracing` TLAS/geometry/material/emitter state without duplicating instance databases (`core/osc_gi_types.h`, `core/osc_gi_settings.*`).
+- Two-Level Radiance Cache (`modules/osc_gi/`): Primary entries cache incoming radiance and secondary entries store outgoing radiance, reusing the renderer's `RenderRaytracing` TLAS/geometry/material/emitter state without duplicating instance databases (`modules/osc_gi/core/osc_gi_types.h`, `modules/osc_gi/core/osc_gi_settings.*`, and `modules/osc_gi/shaders/osc_gi_cache.glsl`, `osc_gi_common_inc.glsl`).
 - DDGI & Reflections: Supports `DDGIVolume`, budgeted `ReflectionProbe` updates, and `PlanarReflector3D`.
 - NVIDIA Path Tracing & Streamline: `RenderForwardClusteredPT` integrates path tracing with DLSS Super Resolution, Ray Reconstruction, and Reflex (`use_streamline=yes`).
 
@@ -22,10 +22,10 @@ SUMMARY: OSC-GI / DDGI, NVIDIA Path Tracing & DLSS, Intel XeSS 3.0.2 & AMD FSR, 
 
 - `WindServer` (Singleton): Global wind speed, heading, gusts, swing, and turbulence exposed to CPU (`sample(position)`) and shaders (`res://.builtin/wind.gdshaderinc`).
 - `WindZone3D` & `WindReceiver3D`: Local directional/radial/vortex wind volumes and aerodynamic drag on `RigidBody3D`.
-- `Weather` Node & Effects: Blends `WeatherProfile` resources from a `WeatherLibrary` and drives modular `WeatherEffect` subclasses (`WeatherLightingEffect`, `WeatherSkyEffect`, `WeatherRainEffect`, `WeatherHazeEffect`, `WeatherMotesEffect`, `WeatherLightningEffect`, `WeatherSoundEffect`).
+- `Weather` Node & Effects: Blends `WeatherProfile` resources from a `WeatherLibrary` and drives modular `WeatherEffect` subclasses (`WeatherLightingEffect`, `WeatherSkyEffect`, `WeatherSkyMaterial`, `WeatherRainEffect`, `WeatherHazeEffect`, `WeatherMotesEffect`, `WeatherLightningEffect`, `WeatherSoundEffect`), with `WeatherExportPlugin`, `WindZone3DEditorPlugin`, and `WindZone3DGizmoPlugin`.
 
 --- 4. Streaming & ObjectDB Diagnostics ---
 
-- Level Streaming (`modules/level_streaming/`): `LevelStreamer3D` and `LevelStreamCell3D` manage 3D spatial cell residency.
+- Level Streaming (`modules/level_streaming/`): `LevelStreamer3D` and `LevelStreamCell3D` manage 3D spatial cell residency (`LevelStreamingEditorPlugin`, `LevelStreamingExportPlugin`, `LevelStreamCell3DGizmoPlugin`).
 - Texture Streaming (`modules/texture_streaming/`): `TextureStreaming` coordinates GPU texture mip/residency budgets.
-- ObjectDB Profiler (`modules/objectdb_profiler/`): Built under `env.debug_features` (`snapshot_collector.cpp`) to capture live `ObjectDB` snapshots for the remote debugger, complementing `astra_mcp`'s in-process `astra_mcp_get_class_histogram` ABI.
+- ObjectDB Profiler (`modules/objectdb_profiler/`): Built under `env.debug_features` (`snapshot_collector.cpp`) to capture live `ObjectDB` snapshots (`GameStateSnapshot`, `ObjectDBProfilerPanel`, `ObjectDBProfilerPlugin`, `ObjectDBProfilerDebuggerPlugin`), complementing `astra_mcp`'s in-process `astra_mcp_get_class_histogram` ABI.

@@ -64,10 +64,10 @@ The headless UE4 mannequin player test used PhysX on flat ground, a ramp and two
 
 --- To Be Done ---
 
-- GPU Depth-Buffer Collision: Add screen-space / depth-buffer collision inside `particle_sim.slang` for 1M+ GPU-resident particles.
+- GPU Depth-Buffer Collision: Add screen-space / depth-buffer collision inside `AstraParticlesGpuBackend` compute shaders for 1M+ GPU-resident particles.
 - `osc_gi` / DDGI Emissive Injection: Inject dynamic emissive radiance from active `AstraFireServer` cells and `AstraParticlesServer` emitters into `osc_gi` / `DDGIVolume`.
 - `ParticleAudit` Node-Graph Editor: Add visual behavior-graph authoring alongside the live emitter/fire audit grid.
-- Live 3D Scene Validation: End-to-end visual verification in `godot.windows.editor.x86_64.mono.exe` with `AstraParticleSystem`, `AstraFlammable3D`, `PhysXParticleFluid3D` (`Water` / `Fuel`), and `.slang` shader hot-reload.
+- Live 3D Scene Validation: End-to-end visual verification in `godot.windows.editor.x86_64.mono.exe` with `AstraParticleSystem`, `AstraFlammable3D`, and `PhysXParticleFluid3D` (`Water` / `Fuel`).
 
 --- Headless Verification ---
 

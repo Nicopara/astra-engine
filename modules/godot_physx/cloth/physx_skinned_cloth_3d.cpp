@@ -881,7 +881,7 @@ void PhysXSkinnedCloth3D::_try_build() {
 		if (particle_max[a] <= 0.0f && particle_max[b] <= 0.0f) {
 			return; // both follow the animation
 		}
-		cons.push_back({ a, b, particle_pos(a).distance_to(particle_pos(b)), k });
+		cons.push_back({ a, b, (float)particle_pos(a).distance_to(particle_pos(b)), k });
 	};
 	for (const KeyValue<uint64_t, EdgeInfo> &kv : edges) {
 		add_con((int)(kv.key >> 32), (int)(kv.key & 0xffffffffu), 1.0f);

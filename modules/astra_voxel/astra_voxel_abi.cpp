@@ -189,12 +189,52 @@ static float apply_capsule_edit_op(const AstraVoxelCapsuleEditOp &op, float base
 	return out_sdf;
 }
 
+static float apply_box_edit_op(const AstraVoxelBoxEditOp &op, float base_sdf, double wx, double wy, double wz, int32_t &mat_id) {
+	double dx = wx - op.center_x;
+	double dy = wy - op.center_y;
+	double dz = wz - op.center_z;
+
+	if (op.yaw_rad != 0.0f) {
+		const double c = std::cos((double)op.yaw_rad);
+		const double sn = std::sin((double)op.yaw_rad);
+		const double rx = dx * c + dz * sn;
+		const double rz = -dx * sn + dz * c;
+		dx = rx;
+		dz = rz;
+	}
+
+	const double qx = std::fabs(dx) - op.half_x;
+	const double qy = std::fabs(dy) - op.half_y;
+	const double qz = std::fabs(dz) - op.half_z;
+	const double ox = std::max(qx, 0.0);
+	const double oy = std::max(qy, 0.0);
+	const double oz = std::max(qz, 0.0);
+	const double outside = std::sqrt(ox * ox + oy * oy + oz * oz);
+	const double inside = std::min(std::max(qx, std::max(qy, qz)), 0.0);
+	const float d_box = (float)(outside + inside);
+
+	if (op.kind == ASTRA_VOXEL_CARVE_BOX) {
+		const float out_sdf = smooth_max(base_sdf, -d_box, op.smoothness_m);
+		if (d_box < op.smoothness_m && op.material_id > 0) {
+			mat_id = op.material_id;
+		}
+		return out_sdf;
+	}
+
+	const float out_sdf = smooth_min(base_sdf, d_box, op.smoothness_m);
+	if (d_box < op.smoothness_m && op.material_id > 0) {
+		mat_id = op.material_id;
+	}
+	return out_sdf;
+}
+
 struct PlanetState {
 	AstraVoxelPlanetDesc desc;
 	bool has_ex = false;
 	AstraVoxelPlanetExDesc ex{};
 	std::vector<AstraVoxelEditOp> edits;
 	std::vector<AstraVoxelCapsuleEditOp> capsule_edits;
+	std::vector<AstraVoxelBoxEditOp> box_edits;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_edit_indices;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<AstraVoxelWaterCell>, ChunkKeyHash, ChunkKeyEq> water_chunks;
 };
@@ -223,6 +263,12 @@ static std::string planet_acaps_filename(const PlanetState &st) {
 	std::string name = planet_avox_filename(st);
 	name.resize(name.size() - 5);
 	return name + ".acaps";
+}
+
+static std::string planet_abox_filename(const PlanetState &st) {
+	std::string name = planet_avox_filename(st);
+	name.resize(name.size() - 5);
+	return name + ".abox";
 }
 
 static void eval_biome_climate_dir(
@@ -339,6 +385,10 @@ static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double w
 		sdf = apply_capsule_edit_op(cap, sdf, wx, wy, wz, mat);
 	}
 
+	for (const AstraVoxelBoxEditOp &box : st.box_edits) {
+		sdf = apply_box_edit_op(box, sdf, wx, wy, wz, mat);
+	}
+
 	if (out_mat) {
 		*out_mat = mat;
 	}
@@ -394,7 +444,7 @@ static void index_edit_to_chunks(PlanetState &st, size_t edit_idx) {
 extern "C" {
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void) {
-	return 3;
+	return 4;
 }
 
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc) {
@@ -536,6 +586,49 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_edit(
 		}
 	}
 	return written;
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_box_edit(
+		int64_t planet_id,
+		const AstraVoxelBoxEditOp *op,
+		AstraVoxelChunkKey *out_touched_chunks,
+		int32_t max_touched) {
+	if (!op || planet_id <= 0) return 0;
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) return 0;
+
+	PlanetState &st = it->second;
+	st.box_edits.push_back(*op);
+
+	double cs0 = (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
+	double pad = (double)std::max(op->half_x, std::max(op->half_y, op->half_z)) + (double)op->smoothness_m + cs0 * 0.25;
+	double min_x = op->center_x - pad;
+	double max_x = op->center_x + pad;
+	double min_y = op->center_y - pad;
+	double max_y = op->center_y + pad;
+	double min_z = op->center_z - pad;
+	double max_z = op->center_z + pad;
+
+	int64_t x0 = (int64_t)std::floor(min_x / cs0);
+	int64_t x1 = (int64_t)std::floor(max_x / cs0);
+	int64_t y0 = (int64_t)std::floor(min_y / cs0);
+	int64_t y1 = (int64_t)std::floor(max_y / cs0);
+	int64_t z0 = (int64_t)std::floor(min_z / cs0);
+	int64_t z1 = (int64_t)std::floor(max_z / cs0);
+
+	int32_t count = 0;
+	for (int64_t cx = x0; cx <= x1; ++cx) {
+		for (int64_t cy = y0; cy <= y1; ++cy) {
+			for (int64_t cz = z0; cz <= z1; ++cz) {
+				if (out_touched_chunks && count < max_touched) {
+					out_touched_chunks[count] = AstraVoxelChunkKey{ 0, cx, cy, cz };
+				}
+				count++;
+			}
+		}
+	}
+	return count;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_capsule_edit(
@@ -1572,7 +1665,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 	if (it == g_planets.end()) return 0;
 
 	const PlanetState &st = it->second;
-	if (st.edits.empty() && st.capsule_edits.empty() && st.water_chunks.empty()) {
+	if (st.edits.empty() && st.capsule_edits.empty() && st.box_edits.empty() && st.water_chunks.empty()) {
 		return 0; // Unmodified terrain and dry basins = 0 bytes on disk!
 	}
 
@@ -1608,6 +1701,21 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 			cfs.write(reinterpret_cast<const char *>(&ccount), sizeof(ccount));
 			cfs.write(reinterpret_cast<const char *>(st.capsule_edits.data()), (std::streamsize)(ccount * sizeof(AstraVoxelCapsuleEditOp)));
 			if (cfs.good()) saved_items += (int32_t)ccount;
+		}
+	}
+
+	if (!st.box_edits.empty()) {
+		std::filesystem::path box_path = dir / planet_abox_filename(st);
+		std::ofstream bfs(box_path, std::ios::binary | std::ios::trunc);
+		if (bfs.is_open()) {
+			const char magic[4] = { 'A', 'B', 'O', 'X' };
+			uint32_t version = 1;
+			uint32_t bcount = (uint32_t)st.box_edits.size();
+			bfs.write(magic, 4);
+			bfs.write(reinterpret_cast<const char *>(&version), sizeof(version));
+			bfs.write(reinterpret_cast<const char *>(&bcount), sizeof(bcount));
+			bfs.write(reinterpret_cast<const char *>(st.box_edits.data()), (std::streamsize)(bcount * sizeof(AstraVoxelBoxEditOp)));
+			if (bfs.good()) saved_items += (int32_t)bcount;
 		}
 	}
 
@@ -1690,6 +1798,26 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		}
 	}
 
+	std::filesystem::path box_path = std::filesystem::path(directory_utf8) / planet_abox_filename(st);
+	std::ifstream bfs(box_path, std::ios::binary);
+	if (bfs.is_open()) {
+		char magic[4] = {};
+		uint32_t version = 0;
+		uint32_t bcount = 0;
+		bfs.read(magic, 4);
+		bfs.read(reinterpret_cast<char *>(&version), sizeof(version));
+		bfs.read(reinterpret_cast<char *>(&bcount), sizeof(bcount));
+		if (bfs.good() && std::memcmp(magic, "ABOX", 4) == 0 && version == 1 && bcount <= 1000000U) {
+			st.box_edits.resize(bcount);
+			bfs.read(reinterpret_cast<char *>(st.box_edits.data()), (std::streamsize)(bcount * sizeof(AstraVoxelBoxEditOp)));
+			if (bfs.good()) {
+				loaded_items += (int32_t)bcount;
+			} else {
+				st.box_edits.clear();
+			}
+		}
+	}
+
 	std::filesystem::path water_path = std::filesystem::path(directory_utf8) / planet_awtr_filename(st);
 	std::ifstream wfs(water_path, std::ios::binary);
 	if (wfs.is_open()) {
@@ -1730,7 +1858,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_get_edit_count(int64_t plan
 	std::lock_guard<std::mutex> lock(g_voxel_mutex);
 	auto it = g_planets.find(planet_id);
 	if (it == g_planets.end()) return 0;
-	return (int32_t)(it->second.edits.size() + it->second.capsule_edits.size());
+	return (int32_t)(it->second.edits.size() + it->second.capsule_edits.size() + it->second.box_edits.size());
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_sdf_grid(
@@ -1770,6 +1898,9 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_sdf_grid(
 						}
 						for (const AstraVoxelCapsuleEditOp &cap : st->capsule_edits) {
 							sdf = apply_capsule_edit_op(cap, sdf, wx, wy, wz, mat);
+						}
+						for (const AstraVoxelBoxEditOp &box : st->box_edits) {
+							sdf = apply_box_edit_op(box, sdf, wx, wy, wz, mat);
 						}
 					}
 				} else {

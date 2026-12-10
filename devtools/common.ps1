@@ -6,10 +6,13 @@ $RepoRoot = (Resolve-Path "$DevRoot\..").Path
 $Out = Join-Path $DevRoot "out"
 New-Item -ItemType Directory -Force $Out | Out-Null
 
-function Get-Editor([switch]$Mono) {
+function Get-Editor([switch]$Mono, [switch]$Lwc) {
+	# scons names the binary .double for precision=double builds; the module
+	# suffix (.mono) still comes after the architecture.
+	$precision = if ($Lwc) { ".double" } else { "" }
 	$suffix = if ($Mono) { ".mono" } else { "" }
-	$exe = Join-Path $RepoRoot "bin\godot.windows.editor.x86_64$suffix.console.exe"
-	if (-not (Test-Path $exe)) { throw "Missing $exe. Build it first: devtools\build\build.ps1$(if ($Mono) { ' -Mono' })" }
+	$exe = Join-Path $RepoRoot "bin\godot.windows.editor${precision}.x86_64${suffix}.console.exe"
+	if (-not (Test-Path $exe)) { throw "Missing $exe. Build it first: devtools\build\build.ps1$(if ($Mono) { ' -Mono' })$(if ($Lwc) { ' -Lwc' })" }
 	return $exe
 }
 

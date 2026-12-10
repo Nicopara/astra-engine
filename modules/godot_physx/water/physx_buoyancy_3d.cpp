@@ -142,13 +142,13 @@ void PhysXBuoyancy3D::_resolve() {
 	if (points.is_empty()) {
 		const bool long_z = bounds.size.z >= bounds.size.x;
 		const Vector3 inset = bounds.size * 0.15f;
-		const float y = bounds.position.y;
+		const real_t y = bounds.position.y;
 		for (int l = 0; l < 3; l++) {
 			for (int a = 0; a < 2; a++) {
-				const float tl = l / 2.0f;
-				const float ta = (float)a;
-				const float x = long_z ? Math::lerp(bounds.position.x + inset.x, bounds.get_end().x - inset.x, ta) : Math::lerp(bounds.position.x + inset.x, bounds.get_end().x - inset.x, tl);
-				const float z = long_z ? Math::lerp(bounds.position.z + inset.z, bounds.get_end().z - inset.z, tl) : Math::lerp(bounds.position.z + inset.z, bounds.get_end().z - inset.z, ta);
+				const real_t tl = l / 2.0f;
+				const real_t ta = (real_t)a;
+				const real_t x = long_z ? Math::lerp(bounds.position.x + inset.x, bounds.get_end().x - inset.x, ta) : Math::lerp(bounds.position.x + inset.x, bounds.get_end().x - inset.x, tl);
+				const real_t z = long_z ? Math::lerp(bounds.position.z + inset.z, bounds.get_end().z - inset.z, tl) : Math::lerp(bounds.position.z + inset.z, bounds.get_end().z - inset.z, ta);
 				points.push_back(Vector3(x, y, z));
 			}
 		}

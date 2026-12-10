@@ -29,6 +29,8 @@ Validation result enum (`AstraAnimationResult`): `OK (0)`, `WRONG_THREAD (1)`, `
 
 --- 3. Godot PhysX 5 (`modules/godot_physx/`) ---
 
+[SVG: mpm_blob_attractors]
+
 Integrated from `uno1982/godot` and adapted for Godot 4.8:
 
 - Uses `PS3DE::` (`PhysicsServer3DEnums`) and `PS3DT::` (`PhysicsServer3DTypes`) across physics server bindings.
@@ -36,6 +38,17 @@ Integrated from `uno1982/godot` and adapted for Godot 4.8:
 - Exposes fluids, granular simulation, destructibles, water surfaces, vehicles, and `PXTGI3D` / atmosphere nodes when built with `physx_sdk=...`.
 - **Chunked & Sliding-Window Water (`PhysXWaterSurface3D`, `WaterSolver`, `PhysXBuoyancy3D`):** `set_cell_depth_grid` / `get_cell_depth_grid` upload `R16F` bathymetry/shoreline depth grids (`WaterSolverGPU::rt_update_depth`) directly from voxel terrain columns in place without static-body raycasts or buffer rebuilds; `shift_window(world_position, new_cell_depth)` snaps the simulation domain in integer cell increments and runs `WaterSolver::shift_toroidal` (`water_shift.glsl`) to translate GPU ripple/wake state buffers while zeroing only newly exposed border strips; `PhysXBuoyancy3D.set_custom_height_sampler` blends rigid-body buoyancy between active windows and cached lake water levels.
 - **Vulkan MPM Voxel SDF Collision & Multi-Point Emission (`PhysXParticleFluid3D`, `MPMFluidSolver`):** `set_voxel_sdf_collider` / `clear_voxel_sdf_collider` stream a local 3D SDF (`MPMFluidSolver::set_custom_sdf_field`) into `buf_sdf` so both dense and block-sparse Vulkan MLS-MPM waterfalls collide with carved craters, caves, and cliff ledges on non-CUDA GPUs; `emit_particles` & `get_particle_volume` inject world-space bursts across multiple waterfall spillover lips from a single pooled fluid solver.
+- **Cohesive MPM Blob Attractors (`PhysXParticleFluid3D`, `MPMFluidSolver`, `mpm_bs_g2p.glsl`):** `set_blob_attractors` / `clear_blob_attractors` pack up to `32` dynamic blob attractors (`center.xyz`, `target_radius`, `vel.xyz`, `stiffness`) into `buf_blob_attractors` (`binding = 16`, `std430`) so a shared Vulkan block-sparse MLS-MPM isosurface fluid physically coalesces during merges and stretches/tears during mitosis.
+  - **`BlobAttractors` SSBO layout (`binding = 16`, `std430`, exactly `1040 B`):** `ivec4 blob_meta` (`count, 0, 0, 0`, `16 B`), `vec4 blob_centers[32]` (`center.xyz`, `target_radius`, `512 B`), and `vec4 blob_vels[32]` (`vel.xyz`, `stiffness`, `512 B`).
+  - **`mpm_bs_g2p.glsl` shell springs & droplet tether:** Particles inside a blob's `target_radius` receive shell-normal spring impulses toward the isosurface with `stiffness`-scaled damping, while stray droplets stay tethered with a weaker radial pull so surfaces stretch during mitosis instead of atomizing.
+  - **C# control surface:** `set_blob_attractors(PackedFloat32Array)` uploads the packed `1040 B` stream without per-blob marshalling; `clear_blob_attractors()` zeroes `blob_meta.x` so the solver drops back to untouched MLS-MPM without reallocating the SSBO.
+- **Additional `godot_physx` Subsystems & Shaders:**
+  - *Blast Destruction*: `PhysXBlastAsset`, `PhysXBlastAuthoring`, `PhysXDestructible3D`, `GodotPhysXBlastProbe` (`modules/godot_physx/blast/`).
+  - *Flow Fluid/Smoke*: `PhysXFlow3D`, `PhysXFlowEmitter3D`, `PhysXFlowPointEmitter3D`, `PhysXFlowRenderEffect` (`modules/godot_physx/flow/`).
+  - *Groom / Hair*: `PhysXGroom`, `PhysXGroom3D`, `PhysXGroomRenderEffect`, `ResourceImporterAlembicGroom` (`modules/godot_physx/groom/`).
+  - *Vehicles & Water Extras*: `PhysXVehicle3D`, `PhysXVehicleWheel3D`, `PhysXTank3D`, `PhysXMotorcycle3D`, `PhysXBoat3D`, `PhysXWaterSpray3D`, `PhysXWaterWake3D`, `WaterRippleProbe`.
+  - *Sky, GI, Cloth & Granular*: `PhysXSkyAtmosphere3D`, `PhysXAerialPerspectiveEffect`, `PhysXCloudSceneEffect`, `PhysXCloudShadowEffect`, `PhysXLightShafts3D`, `PhysXLensFlare3D`, `PhysXLensDirt3D`, `PhysXMirror3D`, `PhysXGIView`, `PhysXGIEffect`, `PhysXGranular3D`, `PhysXSkinnedCloth3D`.
+  - *Compute Shaders (37 `.glsl` total)*: `cloth/skinned_cloth.glsl`, `particles/mpm_*.glsl` (22 shaders), and `water/water_*.glsl` (12 shaders) in addition to `water_shift.glsl` and `mpm_bs_g2p.glsl`.
 
 --- 4. Astra Horde Navigation ABI (`modules/astra_horde_nav/`) ---
 

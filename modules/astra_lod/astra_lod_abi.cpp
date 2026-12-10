@@ -1,8 +1,12 @@
 #include "astra_lod_abi.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
+#include <condition_variable>
 #include <cstdint>
+#include <mutex>
+#include <thread>
 #include <unordered_map>
 #include <vector>
 
@@ -98,6 +102,284 @@ bool sample_cache_internal(const TerrainCacheState *cache, float wx, float wz, f
 	return true;
 }
 
+// ---------------------------------------------------------------------------
+// Per-element math shared by the serial and the parallel entry points. Both call
+// these helpers, so their results cannot drift apart.
+// ---------------------------------------------------------------------------
+
+struct EvalContext {
+	float proj_scale;
+	float hyst;
+};
+
+EvalContext make_eval_context(const AstraLodEvalParams &params) {
+	float vp_h = std::max(1.0f, params.viewport_height_px);
+	float tan_half = std::max(0.05f, params.tan_half_fov);
+	float bias = std::clamp(params.lod_bias_scale, 0.25f, 3.0f);
+	EvalContext ctx;
+	ctx.proj_scale = (vp_h / (2.0f * tan_half)) * bias;
+	ctx.hyst = std::clamp(params.hysteresis_ratio, 0.0f, 0.45f);
+	return ctx;
+}
+
+// Screen-size LOD evaluation with hysteresis for one entity. Returns 1 when the tier changed.
+int32_t evaluate_one(const AstraLodEvalInput &in, AstraLodEvalOutput &out, const AstraLodEvalParams &params, const EvalContext &ctx) {
+	if (!in.enabled) {
+		out.new_tier = in.current_tier;
+		out.distance_sq = 0.0f;
+		out.screen_size_px = 0.0f;
+		out.changed = 0;
+		return 0;
+	}
+
+	float dx = in.pos_x - params.cam_x;
+	float dy = in.pos_y - params.cam_y;
+	float dz = in.pos_z - params.cam_z;
+	float dist_sq = dx * dx + dy * dy + dz * dz;
+	float dist = std::max(0.25f, std::sqrt(dist_sq));
+	float px = (std::max(0.05f, in.radius) * 2.0f * ctx.proj_scale) / dist;
+
+	int32_t cur = std::clamp(in.current_tier, 0, 4);
+	int32_t next = 4;
+	if (px >= params.tier0_px) {
+		next = 0;
+	} else if (px >= params.tier1_px) {
+		next = 1;
+	} else if (px >= params.tier2_px) {
+		next = 2;
+	} else if (px >= params.tier3_px) {
+		next = 3;
+	}
+
+	if (next != cur && ctx.hyst > 0.001f) {
+		float thresh = 0.0f;
+		if (next < cur) {
+			// Promoting to higher detail: require crossing threshold * (1 + hyst)
+			if (next == 0) thresh = params.tier0_px * (1.0f + ctx.hyst);
+			else if (next == 1) thresh = params.tier1_px * (1.0f + ctx.hyst);
+			else if (next == 2) thresh = params.tier2_px * (1.0f + ctx.hyst);
+			else if (next == 3) thresh = params.tier3_px * (1.0f + ctx.hyst);
+			if (px < thresh) {
+				next = cur;
+			}
+		} else {
+			// Demoting to lower detail: require dropping below threshold * (1 - hyst)
+			if (cur == 0) thresh = params.tier0_px * (1.0f - ctx.hyst);
+			else if (cur == 1) thresh = params.tier1_px * (1.0f - ctx.hyst);
+			else if (cur == 2) thresh = params.tier2_px * (1.0f - ctx.hyst);
+			else if (cur == 3) thresh = params.tier3_px * (1.0f - ctx.hyst);
+			if (px > thresh) {
+				next = cur;
+			}
+		}
+	}
+
+	out.new_tier = next;
+	out.distance_sq = dist_sq;
+	out.screen_size_px = px;
+	out.changed = (next != cur) ? 1 : 0;
+	return out.changed;
+}
+
+// Writes one packed impostor instance (16 floats) to dst.
+void pack_one(const AstraImpostorPackInput &in, const AstraImpostorPackParams &params, int32_t angles, float *dst) {
+	float duration = std::max(0.05f, in.clip_duration);
+	float cycle = in.anim_time / duration;
+	float phase = cycle - std::floor(cycle);
+
+	float px = in.pos_x;
+	float py = in.pos_y;
+	float pz = in.pos_z;
+	float yaw = 0.0f;
+	float data_r = phase;
+	float data_g = static_cast<float>(in.row_index);
+	float data_b = in.yaw;
+	float data_a = 0.0f;
+
+	if (params.crowd_mode) {
+		py += params.pivot_offset_y;
+		float lx = params.cam_x - px;
+		float ly = params.cam_y - py;
+		float lz = params.cam_z - pz;
+		float horiz = std::sqrt(lx * lx + lz * lz);
+		yaw = std::atan2(lx, lz);
+		float turns = (yaw - in.yaw) / TAU_F;
+		float exact_angle = (turns - std::floor(turns)) * static_cast<float>(angles);
+		int32_t band = std::min(angles - 1, static_cast<int32_t>(exact_angle));
+		float blend = std::clamp(exact_angle - static_cast<float>(band), 0.0f, 0.99f);
+		int32_t elevation = (params.elevations > 1 && std::atan2(ly, horiz) >= params.pitch_threshold) ? 1 : 0;
+		float dist = std::sqrt(std::max(0.0f, in.distance_sq));
+		float fade = params.fade_width > 0.0f
+				? std::clamp(std::min(dist - params.near_distance, params.far_distance - dist) / params.fade_width, 0.0625f, 1.0f)
+				: 1.0f;
+		int32_t tint = static_cast<int32_t>(std::fmod(std::abs(px * 5.3f + pz * 11.7f), 8.0f));
+
+		data_r = static_cast<float>(band + elevation * 16 + in.row_index * 64);
+		data_g = phase;
+		data_b = fade;
+		data_a = static_cast<float>(tint) + blend;
+	}
+
+	const float *m = params.to_local_m44;
+
+	// Matrix4x4.CreateRotationY(yaw) * toLocal (row-major)
+	float c = std::cos(yaw);
+	float s = std::sin(yaw);
+	// R_y row0: ( c, 0, -s, 0)
+	// R_y row1: ( 0, 1,  0, 0)
+	// R_y row2: ( s, 0,  c, 0)
+	// R_y row3: (px, py, pz, 1)
+	float l11 = c * m[0] - s * m[8];
+	float l12 = c * m[1] - s * m[9];
+	float l13 = c * m[2] - s * m[10];
+
+	float l21 = m[4];
+	float l22 = m[5];
+	float l23 = m[6];
+
+	float l31 = s * m[0] + c * m[8];
+	float l32 = s * m[1] + c * m[9];
+	float l33 = s * m[2] + c * m[10];
+
+	float l41 = px * m[0] + py * m[4] + pz * m[8] + m[12];
+	float l42 = px * m[1] + py * m[5] + pz * m[9] + m[13];
+	float l43 = px * m[2] + py * m[6] + pz * m[10] + m[14];
+
+	dst[0] = l11;  dst[1] = l21;  dst[2] = l31;  dst[3] = l41;
+	dst[4] = l12;  dst[5] = l22;  dst[6] = l32;  dst[7] = l42;
+	dst[8] = l13;  dst[9] = l23;  dst[10] = l33; dst[11] = l43;
+	dst[12] = data_r; dst[13] = data_g; dst[14] = data_b; dst[15] = data_a;
+}
+
+// ---------------------------------------------------------------------------
+// Worker pool behind the parallel entry points.
+//
+// The calling thread always takes part, so a parallel call runs on workers + 1 threads. The pool is
+// created on first use and never joined: its threads only wait on a condition variable, so there is
+// nothing to do at shutdown and no static destruction order to get wrong.
+// ---------------------------------------------------------------------------
+
+constexpr int32_t kMaxParallelRanges = 16; // At most 8 workers plus the calling thread.
+constexpr int32_t kMinItemsPerRange = 1024;
+// Below these counts the whole call runs on the calling thread: evaluate is about 6 ns per input and
+// pack about 27 ns, and waking the pool costs roughly 25 us.
+constexpr int32_t kEvaluateParallelMinCount = 4096;
+constexpr int32_t kPackParallelMinCount = 2048;
+
+struct ParallelPool {
+	std::vector<std::thread> workers;
+	std::mutex mutex;
+	std::condition_variable published; // Workers: a job is available.
+	std::condition_variable finished; // Caller: every range of the job is done.
+	std::condition_variable released; // Caller: the previous job is done, a new one may be published.
+	bool busy = false;
+	uint64_t job = 0;
+	int32_t range_count = 0;
+	void *context = nullptr;
+	void (*invoke)(void *context, int32_t range) = nullptr;
+	std::atomic<int32_t> next{ 0 };
+	std::atomic<int32_t> pending{ 0 };
+};
+
+ParallelPool &parallel_pool() {
+	static ParallelPool *pool = [] {
+		ParallelPool *created = new ParallelPool();
+		uint32_t hardware = std::thread::hardware_concurrency();
+		uint32_t count = std::min(8u, hardware > 1u ? hardware - 1u : 1u);
+		created->workers.reserve(count);
+		for (uint32_t i = 0; i < count; ++i) {
+			created->workers.emplace_back([created] {
+				uint64_t seen = 0;
+				for (;;) {
+					std::unique_lock<std::mutex> lock(created->mutex);
+					created->published.wait(lock, [&] { return created->job != seen; });
+					seen = created->job;
+					void *context = created->context;
+					auto invoke = created->invoke;
+					int32_t ranges = created->range_count;
+					// The first range is claimed under the mutex: a job cannot finish and be replaced
+					// while one of its ranges is still unclaimed, so the context copied above stays valid.
+					int32_t range = created->next.fetch_add(1);
+					lock.unlock();
+
+					while (range < ranges) {
+						invoke(context, range);
+						if (created->pending.fetch_sub(1) == 1) {
+							std::lock_guard<std::mutex> done(created->mutex);
+							created->finished.notify_all();
+							break;
+						}
+						range = created->next.fetch_add(1);
+					}
+				}
+			});
+		}
+		return created;
+	}();
+	return *pool;
+}
+
+// Splits [0, count) into whole ranges of at least min_items_per_range, one per available thread at most.
+int32_t plan_ranges(int32_t count, int32_t min_items_per_range, int32_t *begins, int32_t *ends) {
+	ParallelPool &pool = parallel_pool();
+	int32_t limit = std::min<int32_t>(kMaxParallelRanges, static_cast<int32_t>(pool.workers.size()) + 1);
+	int32_t ranges = std::max(1, std::min(limit, count / std::max(1, min_items_per_range)));
+	for (int32_t range = 0; range < ranges; ++range) {
+		begins[range] = count * range / ranges;
+		ends[range] = count * (range + 1) / ranges;
+	}
+	return ranges;
+}
+
+// Runs fn(range) for every range in [0, range_count). The calling thread joins the workers, and the
+// function returns once every range is done. One job at a time: a second caller waits for the first.
+template <typename Fn>
+void run_ranges(int32_t range_count, Fn &&fn) {
+	ParallelPool &pool = parallel_pool();
+	if (range_count <= 1 || pool.workers.empty()) {
+		for (int32_t range = 0; range < range_count; ++range) {
+			fn(range);
+		}
+		return;
+	}
+
+	{
+		std::unique_lock<std::mutex> lock(pool.mutex);
+		pool.released.wait(lock, [&] { return !pool.busy; });
+		pool.busy = true;
+		pool.range_count = range_count;
+		pool.context = &fn;
+		// The entry points never throw. The guard only keeps the pending count consistent if one ever does.
+		pool.invoke = [](void *context, int32_t range) {
+			try {
+				(*static_cast<Fn *>(context))(range);
+			} catch (...) {
+			}
+		};
+		pool.next.store(0);
+		pool.pending.store(range_count);
+		++pool.job;
+	}
+	pool.published.notify_all();
+
+	int32_t range;
+	while ((range = pool.next.fetch_add(1)) < range_count) {
+		pool.invoke(pool.context, range);
+		if (pool.pending.fetch_sub(1) == 1) {
+			std::lock_guard<std::mutex> done(pool.mutex);
+			pool.finished.notify_all();
+			break;
+		}
+	}
+
+	{
+		std::unique_lock<std::mutex> lock(pool.mutex);
+		pool.finished.wait(lock, [&] { return pool.pending.load() == 0; });
+		pool.busy = false;
+	}
+	pool.released.notify_all();
+}
+
 } // namespace
 
 int32_t ASTRA_LOD_CALL astra_lod_abi_version(void) {
@@ -113,73 +395,11 @@ int32_t ASTRA_LOD_CALL astra_lod_evaluate_batch(
 		return 0;
 	}
 
-	float vp_h = std::max(1.0f, params->viewport_height_px);
-	float tan_half = std::max(0.05f, params->tan_half_fov);
-	float bias = std::clamp(params->lod_bias_scale, 0.25f, 3.0f);
-	float hyst = std::clamp(params->hysteresis_ratio, 0.0f, 0.45f);
-	float proj_scale = (vp_h / (2.0f * tan_half)) * bias;
+	EvalContext ctx = make_eval_context(*params);
 
 	int32_t churn = 0;
 	for (int32_t i = 0; i < count; ++i) {
-		const AstraLodEvalInput &in = inputs[i];
-		AstraLodEvalOutput &out = outputs[i];
-		if (!in.enabled) {
-			out.new_tier = in.current_tier;
-			out.distance_sq = 0.0f;
-			out.screen_size_px = 0.0f;
-			out.changed = 0;
-			continue;
-		}
-
-		float dx = in.pos_x - params->cam_x;
-		float dy = in.pos_y - params->cam_y;
-		float dz = in.pos_z - params->cam_z;
-		float dist_sq = dx * dx + dy * dy + dz * dz;
-		float dist = std::max(0.25f, std::sqrt(dist_sq));
-		float px = (std::max(0.05f, in.radius) * 2.0f * proj_scale) / dist;
-
-		int32_t cur = std::clamp(in.current_tier, 0, 4);
-		int32_t next = 4;
-		if (px >= params->tier0_px) {
-			next = 0;
-		} else if (px >= params->tier1_px) {
-			next = 1;
-		} else if (px >= params->tier2_px) {
-			next = 2;
-		} else if (px >= params->tier3_px) {
-			next = 3;
-		}
-
-		if (next != cur && hyst > 0.001f) {
-			float thresh = 0.0f;
-			if (next < cur) {
-				// Promoting to higher detail: require crossing threshold * (1 + hyst)
-				if (next == 0) thresh = params->tier0_px * (1.0f + hyst);
-				else if (next == 1) thresh = params->tier1_px * (1.0f + hyst);
-				else if (next == 2) thresh = params->tier2_px * (1.0f + hyst);
-				else if (next == 3) thresh = params->tier3_px * (1.0f + hyst);
-				if (px < thresh) {
-					next = cur;
-				}
-			} else {
-				// Demoting to lower detail: require dropping below threshold * (1 - hyst)
-				if (cur == 0) thresh = params->tier0_px * (1.0f - hyst);
-				else if (cur == 1) thresh = params->tier1_px * (1.0f - hyst);
-				else if (cur == 2) thresh = params->tier2_px * (1.0f - hyst);
-				else if (cur == 3) thresh = params->tier3_px * (1.0f - hyst);
-				if (px > thresh) {
-					next = cur;
-				}
-			}
-		}
-
-		out.new_tier = next;
-		out.distance_sq = dist_sq;
-		out.screen_size_px = px;
-		out.changed = (next != cur) ? 1 : 0;
-		if (out.changed) {
-			churn++;
-		}
+		churn += evaluate_one(inputs[i], outputs[i], *params, ctx);
 	}
 	return churn;
 }
@@ -232,10 +452,10 @@ int32_t ASTRA_LOD_CALL astra_lod_pack_impostors(
 		return 0;
 	}
 
-	const float *m = params->to_local_m44;
-	int32_t written = 0;
-	int32_t angles = std::max(1, params->angles);
+	const AstraImpostorPackParams &p = *params;
+	const int32_t angles = std::max(1, p.angles);
 
+	int32_t written = 0;
 	for (int32_t idx = 0; idx < count; ++idx) {
 		const AstraImpostorPackInput &in = inputs[idx];
 		if (!in.eligible) {
@@ -244,75 +464,108 @@ int32_t ASTRA_LOD_CALL astra_lod_pack_impostors(
 		if (written >= max_instances) {
 			break;
 		}
-
-		float duration = std::max(0.05f, in.clip_duration);
-		float cycle = in.anim_time / duration;
-		float phase = cycle - std::floor(cycle);
-
-		float px = in.pos_x;
-		float py = in.pos_y;
-		float pz = in.pos_z;
-		float yaw = 0.0f;
-		float data_r = phase;
-		float data_g = static_cast<float>(in.row_index);
-		float data_b = in.yaw;
-		float data_a = 0.0f;
-
-		if (params->crowd_mode) {
-			py += params->pivot_offset_y;
-			float lx = params->cam_x - px;
-			float ly = params->cam_y - py;
-			float lz = params->cam_z - pz;
-			float horiz = std::sqrt(lx * lx + lz * lz);
-			yaw = std::atan2(lx, lz);
-			float turns = (yaw - in.yaw) / TAU_F;
-			float exact_angle = (turns - std::floor(turns)) * static_cast<float>(angles);
-			int32_t band = std::min(angles - 1, static_cast<int32_t>(exact_angle));
-			float blend = std::clamp(exact_angle - static_cast<float>(band), 0.0f, 0.99f);
-			int32_t elevation = (params->elevations > 1 && std::atan2(ly, horiz) >= params->pitch_threshold) ? 1 : 0;
-			float dist = std::sqrt(std::max(0.0f, in.distance_sq));
-			float fade = params->fade_width > 0.0f
-					? std::clamp(std::min(dist - params->near_distance, params->far_distance - dist) / params->fade_width, 0.0625f, 1.0f)
-					: 1.0f;
-			int32_t tint = static_cast<int32_t>(std::fmod(std::abs(px * 5.3f + pz * 11.7f), 8.0f));
-
-			data_r = static_cast<float>(band + elevation * 16 + in.row_index * 64);
-			data_g = phase;
-			data_b = fade;
-			data_a = static_cast<float>(tint) + blend;
-		}
-
-		// Matrix4x4.CreateRotationY(yaw) * toLocal (row-major)
-		float c = std::cos(yaw);
-		float s = std::sin(yaw);
-		// R_y row0: ( c, 0, -s, 0)
-		// R_y row1: ( 0, 1,  0, 0)
-		// R_y row2: ( s, 0,  c, 0)
-		// R_y row3: (px, py, pz, 1)
-		float l11 = c * m[0] - s * m[8];
-		float l12 = c * m[1] - s * m[9];
-		float l13 = c * m[2] - s * m[10];
-
-		float l21 = m[4];
-		float l22 = m[5];
-		float l23 = m[6];
-
-		float l31 = s * m[0] + c * m[8];
-		float l32 = s * m[1] + c * m[9];
-		float l33 = s * m[2] + c * m[10];
-
-		float l41 = px * m[0] + py * m[4] + pz * m[8] + m[12];
-		float l42 = px * m[1] + py * m[5] + pz * m[9] + m[13];
-		float l43 = px * m[2] + py * m[6] + pz * m[10] + m[14];
-
-		float *dst = out_buffer + written * 16;
-		dst[0] = l11;  dst[1] = l21;  dst[2] = l31;  dst[3] = l41;
-		dst[4] = l12;  dst[5] = l22;  dst[6] = l32;  dst[7] = l42;
-		dst[8] = l13;  dst[9] = l23;  dst[10] = l33; dst[11] = l43;
-		dst[12] = data_r; dst[13] = data_g; dst[14] = data_b; dst[15] = data_a;
-		written++;
+		pack_one(in, p, angles, out_buffer + written * 16);
+		++written;
 	}
 	return written;
+}
+
+// ---------------------------------------------------------------------------
+// Parallel entry points. They produce the same outputs, in the same order, as the
+// serial functions above. Small requests run on the calling thread alone, because
+// waking the pool costs more than the work.
+// ---------------------------------------------------------------------------
+
+int32_t ASTRA_LOD_CALL astra_lod_evaluate_batch_parallel(
+		const AstraLodEvalInput *inputs,
+		AstraLodEvalOutput *outputs,
+		int32_t count,
+		const AstraLodEvalParams *params) {
+	if (!inputs || !outputs || !params || count <= 0) {
+		return 0;
+	}
+	if (count < kEvaluateParallelMinCount) {
+		return astra_lod_evaluate_batch(inputs, outputs, count, params);
+	}
+
+	int32_t begins[kMaxParallelRanges];
+	int32_t ends[kMaxParallelRanges];
+	int32_t changed[kMaxParallelRanges] = {};
+	const EvalContext ctx = make_eval_context(*params);
+	const int32_t ranges = plan_ranges(count, kMinItemsPerRange, begins, ends);
+
+	run_ranges(ranges, [&](int32_t range) {
+		int32_t churn = 0;
+		for (int32_t i = begins[range]; i < ends[range]; ++i) {
+			churn += evaluate_one(inputs[i], outputs[i], *params, ctx);
+		}
+		changed[range] = churn;
+	});
+
+	int32_t churn = 0;
+	for (int32_t range = 0; range < ranges; ++range) {
+		churn += changed[range];
+	}
+	return churn;
+}
+
+int32_t ASTRA_LOD_CALL astra_lod_pack_impostors_parallel(
+		const AstraImpostorPackInput *inputs,
+		int32_t count,
+		const AstraImpostorPackParams *params,
+		float *out_buffer,
+		int32_t max_instances) {
+	if (!inputs || !params || !out_buffer || count <= 0 || max_instances <= 0) {
+		return 0;
+	}
+	if (count < kPackParallelMinCount) {
+		return astra_lod_pack_impostors(inputs, count, params, out_buffer, max_instances);
+	}
+
+	const AstraImpostorPackParams &p = *params;
+	const int32_t angles = std::max(1, p.angles);
+
+	// Pass 1: count the eligible inputs per range, then turn the counts into start offsets.
+	// An offset is the position its first packed instance has in the serial output.
+	int32_t begins[kMaxParallelRanges];
+	int32_t ends[kMaxParallelRanges];
+	int32_t offsets[kMaxParallelRanges] = {};
+	const int32_t ranges = plan_ranges(count, kMinItemsPerRange, begins, ends);
+
+	run_ranges(ranges, [&](int32_t range) {
+		int32_t eligible = 0;
+		for (int32_t i = begins[range]; i < ends[range]; ++i) {
+			if (inputs[i].eligible) {
+				++eligible;
+			}
+		}
+		offsets[range] = eligible;
+	});
+
+	int32_t total = 0;
+	for (int32_t range = 0; range < ranges; ++range) {
+		int32_t eligible = offsets[range];
+		offsets[range] = total;
+		total += eligible;
+	}
+
+	// Pass 2: each range writes its eligible inputs at its own offset. A range stops at
+	// max_instances, exactly as the serial loop does.
+	run_ranges(ranges, [&](int32_t range) {
+		int32_t written = offsets[range];
+		for (int32_t i = begins[range]; i < ends[range]; ++i) {
+			if (!inputs[i].eligible) {
+				continue;
+			}
+			if (written >= max_instances) {
+				break;
+			}
+			pack_one(inputs[i], p, angles, out_buffer + written * 16);
+			++written;
+		}
+	});
+
+	return std::min(total, max_instances);
 }
 
 int64_t ASTRA_LOD_CALL astra_lod_terrain_create_cache(float tile_size_meters) {

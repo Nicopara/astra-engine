@@ -52,6 +52,52 @@ void main() {
 		new_v *= 35.0 / sp;
 	}
 
+	// Blob attractors: pull droplets onto the nearest blob's inner shell and
+	// carry them along its velocity. Inactive (count 0) costs one branch.
+	if (blob_meta.x > 0) {
+		int best_i = -1;
+		float best_d = 1e20;
+		int blob_n = min(blob_meta.x, MAX_BLOB_ATTRACTORS);
+		for (int bi = 0; bi < blob_n; bi++) {
+			float d = length(x - blob_centers[bi].xyz) / max(blob_centers[bi].w, 0.15);
+			if (d < best_d) {
+				best_d = d;
+				best_i = bi;
+			}
+		}
+		if (best_i >= 0) {
+			vec3 center = blob_centers[best_i].xyz;
+			float radius = max(blob_centers[best_i].w, 0.15);
+			vec3 target_vel = blob_vels[best_i].xyz;
+			float pull = max(blob_vels[best_i].w, 0.0);
+			vec3 to_c = center - x;
+			float dist = length(to_c);
+			vec3 dir_in = dist > 1e-5 ? to_c / dist : vec3(0.0);
+			float target_r = radius * 0.62;
+
+			// Cohesive shell: strong inward spring outside target_r, mild outward
+			// bounce toward the core so the volume cannot collapse to a point.
+			if (dist > target_r) {
+				float over = min((dist - target_r) / max(radius, 1e-3), 4.0);
+				new_v += dir_in * (over * pull * DT * 12.0);
+			} else if (dist < radius * 0.28) {
+				float under = 1.0 - dist / max(radius * 0.28, 1e-3);
+				new_v -= dir_in * (under * pull * DT * 4.0);
+			}
+
+			// Viscoelastic matching: relax toward the blob's carried velocity.
+			new_v += (target_vel - new_v) * clamp(DT * pull, 0.0, 1.0);
+
+			// Stray droplet ripped far off the blob: tether it back so split and
+			// merge filaments stay crisp instead of spraying away.
+			if (dist > max(radius * 3.6, 4.5)) {
+				vec3 home = center + normalize(-to_c) * radius * 0.85;
+				new_v += (home - x) * clamp(DT * pull * 2.0, 0.0, 0.5);
+				x = mix(x, home, clamp(DT * pull, 0.0, 0.1));
+			}
+		}
+	}
+
 	x += DT * new_v;
 
 	for (int ci = 0; ci < NCOL; ci++) {

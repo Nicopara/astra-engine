@@ -3421,7 +3421,7 @@ void RenderRaytracing::_ddgi_add_moving(RID p_mesh, uint32_t p_surface, const Tr
 			axes[i] = p_transform.basis.get_column(i) * half[i];
 		}
 		// Surface area scales with the square of the (mean) scale.
-		const float scale2 = Math::pow(Math::abs(p_transform.basis.determinant()), 2.0f / 3.0f);
+		const float scale2 = (float)Math::pow(Math::abs(p_transform.basis.determinant()), (real_t)(2.0f / 3.0f));
 		area = shape.area * scale2;
 	} else {
 		center = p_world_bounds.get_center();
@@ -3430,7 +3430,7 @@ void RenderRaytracing::_ddgi_add_moving(RID p_mesh, uint32_t p_surface, const Tr
 		axes[1] = Vector3(0, half.y, 0);
 		axes[2] = Vector3(0, 0, half.z);
 	}
-	float h[3] = { axes[0].length(), axes[1].length(), axes[2].length() };
+	float h[3] = { (float)axes[0].length(), (float)axes[1].length(), (float)axes[2].length() };
 	const float h_min = MIN(h[0], MIN(h[1], h[2]));
 	const float h_max = MAX(h[0], MAX(h[1], h[2]));
 	if (h_max <= 0.0f) {
@@ -3455,10 +3455,10 @@ void RenderRaytracing::_ddgi_add_moving(RID p_mesh, uint32_t p_surface, const Tr
 		fill = 0.7f; // Unknown mesh: between a sphere and a box.
 	}
 	const float data[16] = {
-		center.x, center.y, center.z, fill,
-		axes[0].x, axes[0].y, axes[0].z, sphere,
-		axes[1].x, axes[1].y, axes[1].z, 0.0f,
-		axes[2].x, axes[2].y, axes[2].z, 0.0f
+		(float)center.x, (float)center.y, (float)center.z, fill,
+		(float)axes[0].x, (float)axes[0].y, (float)axes[0].z, sphere,
+		(float)axes[1].x, (float)axes[1].y, (float)axes[1].z, 0.0f,
+		(float)axes[2].x, (float)axes[2].y, (float)axes[2].z, 0.0f
 	};
 	for (float f : data) {
 		ddgi_moving.push_back(f);

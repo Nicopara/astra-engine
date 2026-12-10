@@ -131,6 +131,9 @@ public interface IAstraMcpToolProvider
 /// </summary>
 public sealed class AstraMcpToolRegistry
 {
+    /// <summary>Approval gate state shared by the router and by code mode.</summary>
+    public AstraMcpApprovalLedger Approvals { get; } = new();
+
     private static readonly JsonSerializerOptions PrettyJson = new() { WriteIndented = true };
 
     private readonly ReaderWriterLockSlim _lock = new(LockRecursionPolicy.SupportsRecursion);

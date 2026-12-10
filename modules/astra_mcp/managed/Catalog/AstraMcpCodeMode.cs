@@ -173,7 +173,9 @@ public sealed class AstraMcpCodeMode
             return AstraMcpToolResult.Complete(MakeError("Provide a non-empty 'steps' array or a valid 'snippetName'."));
 
         bool dryRun = args["dryRun"] != null && args["dryRun"].GetValue<bool>();
-        bool approved = args["approved"] != null && args["approved"].GetValue<bool>();
+        bool approvalCarried = args["approved"] != null && args["approved"].GetValue<bool>();
+        // Honour the flag only when this exact pipeline was gated first (see AstraMcpApprovalLedger).
+        bool approved = approvalCarried && _registry.Approvals.Consume("arch_execute", steps);
 
         var pendingApprovals = new JsonArray();
         bool hasWaitFrames = false;
@@ -182,6 +184,7 @@ public sealed class AstraMcpCodeMode
 
         if (pendingApprovals.Count > 0)
         {
+            _registry.Approvals.Request("arch_execute", steps);
             var approvalSchema = new JsonObject
             {
                 ["type"] = "object",

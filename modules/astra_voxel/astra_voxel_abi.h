@@ -24,6 +24,8 @@ enum AstraVoxelEditKind {
 	ASTRA_VOXEL_CARVE_SPHERE = 0,
 	ASTRA_VOXEL_ADD_SPHERE = 1,
 	ASTRA_VOXEL_RESTORE_SPHERE = 2,
+	ASTRA_VOXEL_ADD_BOX = 3,
+	ASTRA_VOXEL_CARVE_BOX = 4,
 };
 
 enum AstraVoxelBrushProfile {
@@ -90,6 +92,21 @@ typedef struct AstraVoxelCapsuleEditOp {
 	uint32_t seed;
 } AstraVoxelCapsuleEditOp;
 
+typedef struct AstraVoxelBoxEditOp {
+	double center_x;
+	double center_y;
+	double center_z;
+	double half_x;
+	double half_y;
+	double half_z;
+	float yaw_rad;
+	float smoothness_m;
+	int32_t kind;
+	int32_t brush_profile;
+	int32_t material_id;
+	uint32_t seed;
+} AstraVoxelBoxEditOp;
+
 typedef struct AstraVoxelHeightfieldChunkDesc {
 	int64_t planet_id;
 	int32_t lod;
@@ -153,6 +170,12 @@ ASTRA_VOXEL_API float ASTRA_VOXEL_CALL astra_voxel_evaluate_sdf(
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_edit(
 		int64_t planet_id,
 		const AstraVoxelEditOp *op,
+		AstraVoxelChunkKey *out_touched_chunks,
+		int32_t max_touched);
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_box_edit(
+		int64_t planet_id,
+		const AstraVoxelBoxEditOp *op,
 		AstraVoxelChunkKey *out_touched_chunks,
 		int32_t max_touched);
 

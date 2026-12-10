@@ -8,6 +8,9 @@ public static unsafe class AstraLodRuntime
 {
     public static bool IsNativeAvailable => AstraLodAbi.IsAvailable;
 
+    /// <summary>True when the host exports the parallel impostor and LOD functions.</summary>
+    public static bool IsParallelNativeAvailable => AstraLodAbi.IsParallelAvailable;
+
     public static int EvaluateBatch(
         ReadOnlySpan<AstraLodEvalInput> inputs,
         Span<AstraLodEvalOutput> outputs,
@@ -74,6 +77,29 @@ public static unsafe class AstraLodRuntime
             if (outp.Changed != 0) churn++;
         }
         return churn;
+    }
+
+    /// <summary>
+    /// Screen-size LOD evaluation with the same result as <see cref="EvaluateBatch"/>. A host with the
+    /// parallel entry point splits large batches over its worker pool; anything else runs the serial path.
+    /// </summary>
+    public static int EvaluateBatchParallel(
+        ReadOnlySpan<AstraLodEvalInput> inputs,
+        Span<AstraLodEvalOutput> outputs,
+        in AstraLodEvalParams evalParams)
+    {
+        int count = Math.Min(inputs.Length, outputs.Length);
+        if (count <= 0 || !AstraLodAbi.IsParallelAvailable)
+        {
+            return EvaluateBatch(inputs, outputs, evalParams);
+        }
+
+        fixed (AstraLodEvalInput* pIn = inputs)
+        fixed (AstraLodEvalOutput* pOut = outputs)
+        fixed (AstraLodEvalParams* pP = &evalParams)
+        {
+            return AstraLodAbi.EvaluateBatchParallelFn(pIn, pOut, count, pP);
+        }
     }
 
     public static void StepBudget(ref AstraLodBudgetState state, in AstraLodBudgetParams budgetParams)
@@ -186,6 +212,30 @@ public static unsafe class AstraLodRuntime
             written++;
         }
         return written;
+    }
+
+    /// <summary>
+    /// Impostor packing with the same output, in the same order, as <see cref="PackImpostors"/>. A host
+    /// with the parallel entry point splits large batches over its worker pool; anything else runs the
+    /// serial path.
+    /// </summary>
+    public static int PackImpostorsParallel(
+        ReadOnlySpan<AstraImpostorPackInput> inputs,
+        in AstraImpostorPackParams packParams,
+        Span<float> outBuffer,
+        int maxInstances)
+    {
+        if (inputs.IsEmpty || maxInstances <= 0 || outBuffer.Length < maxInstances * 16 || !AstraLodAbi.IsParallelAvailable)
+        {
+            return PackImpostors(inputs, packParams, outBuffer, maxInstances);
+        }
+
+        fixed (AstraImpostorPackInput* pIn = inputs)
+        fixed (AstraImpostorPackParams* pP = &packParams)
+        fixed (float* pOut = outBuffer)
+        {
+            return AstraLodAbi.PackImpostorsParallelFn(pIn, inputs.Length, pP, pOut, maxInstances);
+        }
     }
 }
 

@@ -93,6 +93,19 @@ public struct AstraVoxelCapsuleEditOp
 }
 
 [StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelBoxEditOp
+{
+    public double CenterX, CenterY, CenterZ;
+    public double HalfX, HalfY, HalfZ;
+    public float YawRad;
+    public float SmoothnessM;
+    public int Kind;
+    public int BrushProfile;
+    public int MaterialId;
+    public uint Seed;
+}
+
+[StructLayout(LayoutKind.Sequential)]
 public struct AstraVoxelHeightfieldChunkDesc
 {
     public long PlanetId;
@@ -165,6 +178,8 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<long, int, long, long, long, AstraVoxelVertex*, int, int*, int, int*, int*, int> MeshWaterChunkFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelHeightfieldChunkDesc*, AstraVoxelVertex*, int, int*, int*, int, int*, float*, int, int*, float*, int, int> MeshHeightfieldChunkFn;
     public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelCapsuleEditOp*, AstraVoxelChunkKey*, int, int> ApplyCapsuleEditFn;
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelBoxEditOp*, AstraVoxelChunkKey*, int, int> ApplyBoxEditFn;
+    public static bool HasBoxEdit { get; private set; }
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int> SampleSdfGridFn;
 
     static AstraVoxelAbi()
@@ -245,6 +260,12 @@ public static unsafe class AstraVoxelAbi
             ApplyCapsuleEditFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelCapsuleEditOp*, AstraVoxelChunkKey*, int, int>)applyCapsuleFn;
             SampleSdfGridFn = (delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int>)sampleGridFn;
             HasHeightfieldMesher = true;
+        }
+
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_apply_box_edit", out nint applyBoxFn))
+        {
+            ApplyBoxEditFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelBoxEditOp*, AstraVoxelChunkKey*, int, int>)applyBoxFn;
+            HasBoxEdit = true;
         }
     }
 }

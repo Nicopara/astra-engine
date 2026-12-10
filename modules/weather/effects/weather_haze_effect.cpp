@@ -251,7 +251,7 @@ void WeatherHazeEffect::update(Weather *p_weather, double p_delta) {
 	const Vector3 wind = Vector3(ground_wind.x, 0.0f, ground_wind.z) * wind_multiplier;
 	// Wrapped every tile to keep precision (the shader's noise tiles there).
 	drift += Vector3(wind.x, shaft_evolve_speed * patch_size, wind.z) * (float)p_delta;
-	drift = Vector3(Math::fposmod(drift.x, patch_size), Math::fposmod(drift.y, patch_size), Math::fposmod(drift.z, patch_size));
+	drift = Vector3(Math::fposmod((float)drift.x, patch_size), Math::fposmod((float)drift.y, patch_size), Math::fposmod((float)drift.z, patch_size));
 
 	material->set_shader_parameter(SNAME("ground_height"), ground);
 	material->set_shader_parameter(SNAME("mist_density"), mist);

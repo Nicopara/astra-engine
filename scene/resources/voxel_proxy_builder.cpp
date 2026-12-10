@@ -164,7 +164,7 @@ const LocalVector<VoxelProxyBuilder::Sample> &VoxelProxyBuilder::_get_mesh_sampl
 void VoxelProxyBuilder::_append(const LocalVector<Sample> &p_local, const Transform3D &p_transform, const Color &p_modulate) {
 	const Basis normal_basis = p_transform.basis.inverse().transposed();
 	// Exact for uniform scale; an average for non-uniform scale.
-	const float area_scale = Math::pow(Math::abs(p_transform.basis.determinant()), 2.0f / 3.0f);
+	const float area_scale = (float)Math::pow(Math::abs(p_transform.basis.determinant()), (real_t)(2.0f / 3.0f));
 	const Color modulate(p_modulate.r, p_modulate.g, p_modulate.b, 1.0f);
 	samples.reserve(samples.size() + p_local.size());
 	for (const Sample &local : p_local) {

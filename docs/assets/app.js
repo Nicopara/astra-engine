@@ -872,7 +872,12 @@
     navigateToSlug(h.slug, true);
     if (h.kind !== 'page') {
       setTimeout(function () {
-        var target = document.getElementById('api-' + h.slug + '-' + h.name);
+        var groupSlug = String(h.group || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+        var baseId = 'api-' + h.slug + (groupSlug ? '-' + groupSlug : '') + '-' + h.name;
+        var target = document.getElementById(baseId);
+        for (var suffix = 2; !target && suffix <= 10; suffix++) {
+          target = document.getElementById(baseId + '-' + suffix);
+        }
         if (target) {
           var det = target.closest('details');
           if (det) det.open = true;

@@ -44,6 +44,13 @@ public readonly record struct VoxelLodTelemetrySnapshot
     public int WaterSleepingChunks { get; init; }
     public int WaterPoolSlots { get; init; }
     public int WaterDispatched { get; init; }
+    public int ActiveBricks3D { get; init; }
+    public int SleepingBricks3D { get; init; }
+    public int ExtractedTris3D { get; init; }
+    public int AllocQueue3D { get; init; }
+    public int PromotedBricks3D { get; init; }
+    public double LbmGpuMs { get; init; }
+    public double ExtractGpuMs { get; init; }
 
     public JsonObject ToJsonObject() => new()
     {
@@ -67,6 +74,13 @@ public readonly record struct VoxelLodTelemetrySnapshot
         ["waterSleepingChunks"] = WaterSleepingChunks,
         ["waterPoolSlots"] = WaterPoolSlots,
         ["waterDispatched"] = WaterDispatched,
+        ["activeBricks3D"] = ActiveBricks3D,
+        ["sleepingBricks3D"] = SleepingBricks3D,
+        ["extractedTris3D"] = ExtractedTris3D,
+        ["allocQueue3D"] = AllocQueue3D,
+        ["promotedBricks3D"] = PromotedBricks3D,
+        ["lbmGpuMs"] = LbmGpuMs,
+        ["extractGpuMs"] = ExtractGpuMs,
     };
 
     public static VoxelLodTelemetrySnapshot FromJson(JsonObject? json)
@@ -93,6 +107,13 @@ public readonly record struct VoxelLodTelemetrySnapshot
             WaterSleepingChunks = json["waterSleepingChunks"]?.GetValue<int>() ?? 0,
             WaterPoolSlots = json["waterPoolSlots"]?.GetValue<int>() ?? 0,
             WaterDispatched = json["waterDispatched"]?.GetValue<int>() ?? 0,
+            ActiveBricks3D = json["activeBricks3D"]?.GetValue<int>() ?? 0,
+            SleepingBricks3D = json["sleepingBricks3D"]?.GetValue<int>() ?? 0,
+            ExtractedTris3D = json["extractedTris3D"]?.GetValue<int>() ?? 0,
+            AllocQueue3D = json["allocQueue3D"]?.GetValue<int>() ?? 0,
+            PromotedBricks3D = json["promotedBricks3D"]?.GetValue<int>() ?? 0,
+            LbmGpuMs = json["lbmGpuMs"]?.GetValue<double>() ?? 0.0,
+            ExtractGpuMs = json["extractGpuMs"]?.GetValue<double>() ?? 0.0,
         };
     }
 }

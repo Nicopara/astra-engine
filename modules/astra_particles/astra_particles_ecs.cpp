@@ -462,9 +462,9 @@ void AstraParticlesEcsWorld::_stage_integrate_collide(AstraParticleEmitter *p_em
 			float seg_len = seg.length();
 			if (seg_len > 1e-4f) {
 				AstraRayQuery q = {};
-				q.origin = { soa.prev_pos[i].x, soa.prev_pos[i].y, soa.prev_pos[i].z };
+				q.origin = { (float)soa.prev_pos[i].x, (float)soa.prev_pos[i].y, (float)soa.prev_pos[i].z };
 				Vector3 dir = seg / seg_len;
-				q.direction = { dir.x, dir.y, dir.z };
+				q.direction = { (float)dir.x, (float)dir.y, (float)dir.z };
 				q.max_distance = seg_len;
 				q.collision_mask = 0xFFFFFFFFu;
 				AstraRayHitResult hit = {};

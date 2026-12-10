@@ -148,6 +148,22 @@ ASTRA_LOD_API int32_t ASTRA_LOD_CALL astra_lod_pack_impostors(
 		float *out_buffer,
 		int32_t max_instances);
 
+// Parallel variants of the two functions above. Same outputs in the same order; small
+// requests are computed on the calling thread. Inputs and params are only read, so a
+// call may run while other threads use other buffers.
+ASTRA_LOD_API int32_t ASTRA_LOD_CALL astra_lod_evaluate_batch_parallel(
+		const AstraLodEvalInput *inputs,
+		AstraLodEvalOutput *outputs,
+		int32_t count,
+		const AstraLodEvalParams *params);
+
+ASTRA_LOD_API int32_t ASTRA_LOD_CALL astra_lod_pack_impostors_parallel(
+		const AstraImpostorPackInput *inputs,
+		int32_t count,
+		const AstraImpostorPackParams *params,
+		float *out_buffer,
+		int32_t max_instances);
+
 // Terrain heightfield tile cache (128m tiles) & batched ground-snap
 ASTRA_LOD_API int64_t ASTRA_LOD_CALL astra_lod_terrain_create_cache(float tile_size_meters);
 ASTRA_LOD_API void ASTRA_LOD_CALL astra_lod_terrain_destroy_cache(int64_t cache_id);

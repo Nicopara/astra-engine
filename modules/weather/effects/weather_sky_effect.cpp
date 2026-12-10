@@ -156,7 +156,7 @@ void WeatherSkyEffect::update(Weather *p_weather, double p_delta) {
 	const Vector2 cloud_wind = Vector2(Math::sin(heading), -Math::cos(heading)) * current->get_param(WeatherProfile::PARAM_WIND_SPEED) * cloud_wind_multiplier;
 	cloud_offset -= cloud_wind * (float)p_delta;
 	if (cloud_period > 0.0f) {
-		cloud_offset = Vector2(Math::fposmod(cloud_offset.x, cloud_period), Math::fposmod(cloud_offset.y, cloud_period));
+		cloud_offset = Vector2(Math::fposmod((float)cloud_offset.x, cloud_period), Math::fposmod((float)cloud_offset.y, cloud_period));
 	}
 
 	_set_parameter(p_weather, SNAME("cloud_coverage"), SNAME("shader_parameter/cloud_coverage"), current->get_param(WeatherProfile::PARAM_CLOUD_COVERAGE));
