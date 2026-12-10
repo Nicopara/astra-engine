@@ -55,3 +55,19 @@ editor build of that branch (2026-12-10):
   build. That difference is not yet explained; later phases compare against the
   branch build only.
 - GPU time is not measured headless and has no baseline yet.
+
+- Phase 1 is complete on the same branch (2026-12-10): one physics articulation
+  per character, the native actuation pass (drives with scaled gains and brake
+  torques near joint limits), the native balance pass (support under the pelvis,
+  drift force while supported, upright torque on the torso) and a ragdoll node.
+  Nine checks pass in `modules/astra_animation/tests/active-ragdoll`; the pose
+  pipeline contract test still passes all 17 checks.
+- Measured headless on the branch build, 14 link 65 kg test humanoid at 60 Hz:
+  it stands for two seconds with the pelvis at 0.979 m and every joint within
+  0.19 radians of its command; after a 90 newton second push to the chest it is
+  upright again and 0.19 m from where it stood; one ragdoll step costs 0.0082 ms
+  against a 1 ms budget.
+- Limits of phase 1: balance comes from external support forces, not from the
+  feet, and the ragdoll does not step. Drives reach the solver one tick after
+  they are computed. Only one ragdoll, the test rig and headless runs were
+  tested.

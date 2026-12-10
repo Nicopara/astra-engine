@@ -1,6 +1,6 @@
 # Active ragdoll, reflex stack and motion matching: integration plan
 
-Status: agreed and in progress. Phase 0 is complete and verified on the feature branch (2026-12-10); phase 1 is next.
+Status: agreed and in progress. Phase 0 and the first milestone of phase 1 (articulation, actuator, balance, standing test) are complete and verified on the feature branch (2026-12-10). Next in phase 1: the real character rig, several ragdolls at once and a windowed cost measurement.
 
 Source specification: `C:\Users\user\Downloads\active_ragdoll_motion_matching_agent_handoff_spec(1).md`.
 The decisions in section 1 were answered by the project owner on 2026-12-10.
