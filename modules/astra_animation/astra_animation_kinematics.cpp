@@ -2,19 +2,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <mutex>
-#include <unordered_map>
 #include <vector>
 
 namespace {
-
-struct PoseBufferEntry {
-	std::vector<AstraAnimationVector3> positions;
-	std::vector<AstraAnimationQuaternion> rotations;
-};
-
-static std::mutex g_pose_mutex;
-static std::unordered_map<uint64_t, PoseBufferEntry> g_pose_buffers;
 
 static inline AstraAnimationVector3 v_add(AstraAnimationVector3 a, AstraAnimationVector3 b) {
 	return { a.x + b.x, a.y + b.y, a.z + b.z };
@@ -76,47 +66,6 @@ static inline AstraAnimationVector3 q_rotate(AstraAnimationQuaternion q, AstraAn
 }
 
 } // namespace
-
-ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_publish_pose_buffer(
-		uint64_t actor_id,
-		const AstraAnimationVector3 *positions,
-		const AstraAnimationQuaternion *rotations,
-		int32_t bone_count) {
-	if (actor_id == 0 || !positions || !rotations || bone_count <= 0) {
-		return ASTRA_ANIMATION_INVALID_ARGUMENT;
-	}
-	std::lock_guard<std::mutex> lock(g_pose_mutex);
-	auto &entry = g_pose_buffers[actor_id];
-	entry.positions.assign(positions, positions + bone_count);
-	entry.rotations.assign(rotations, rotations + bone_count);
-	return bone_count;
-}
-
-ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_read_pose_buffer(
-		uint64_t actor_id,
-		AstraAnimationVector3 *out_positions,
-		AstraAnimationQuaternion *out_rotations,
-		int32_t max_bones) {
-	if (actor_id == 0 || !out_positions || !out_rotations || max_bones <= 0) {
-		return 0;
-	}
-	std::lock_guard<std::mutex> lock(g_pose_mutex);
-	auto it = g_pose_buffers.find(actor_id);
-	if (it == g_pose_buffers.end()) {
-		return 0;
-	}
-	int32_t count = std::min(max_bones, (int32_t)it->second.positions.size());
-	for (int32_t i = 0; i < count; ++i) {
-		out_positions[i] = it->second.positions[(size_t)i];
-		out_rotations[i] = it->second.rotations[(size_t)i];
-	}
-	return count;
-}
-
-ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_clear_pose_buffers(void) {
-	std::lock_guard<std::mutex> lock(g_pose_mutex);
-	g_pose_buffers.clear();
-}
 
 ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_spring_chain(
 		AstraSpringNodeState *nodes,
@@ -249,7 +198,7 @@ ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_ki
 	float speed = std::sqrt(input->vel_x * input->vel_x + input->vel_y * input->vel_y + input->vel_z * input->vel_z);
 	float horiz_speed = std::sqrt(input->vel_x * input->vel_x + input->vel_z * input->vel_z);
 
-	// Default locomotion kinematics + Euphoria active ragdoll blend
+	// Default locomotion kinematics with a neutral active ragdoll blend
 	float pelvis_y = 0.0f;
 	float pitch = std::clamp(horiz_speed * 0.025f, 0.0f, 0.25f);
 	float roll = 0.0f;
@@ -298,7 +247,7 @@ ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_ki
 	output->pelvis_offset_y = pelvis_y;
 	output->spine_pitch_rad = pitch;
 	output->spine_roll_rad = roll;
-	output->euphoria_stiffness_scale = stiff;
-	output->euphoria_damping_scale = damp;
+	output->active_ragdoll_stiffness_scale = stiff;
+	output->active_ragdoll_damping_scale = damp;
 	output->hit_impulse_gain = imp_gain;
 }

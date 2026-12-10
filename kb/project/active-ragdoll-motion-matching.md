@@ -1,0 +1,47 @@
+---
+type: Decision
+title: Active ragdoll, reflex stack and motion matching
+description: The player becomes an always-on PhysX articulation driven by motion matching through one command buffer; scope, physics and budget choices.
+tags: [animation, active-ragdoll, motion-matching, physx, articulation]
+status: draft
+generated: { by: hermes_agent/glm-5.4, at: 2026-12-10T00:00:00Z }
+---
+
+# Active ragdoll, reflex stack and motion matching
+
+The animation module is being rebuilt around an always-on active ragdoll. The
+full plan, phases and acceptance criteria are in
+`docs/active_ragdoll_motion_matching_plan.md` in the repository.
+
+## Decision
+
+- The player is never kinematic. The pelvis of a PhysX articulation is the player
+  body; input becomes a desired trajectory, not a position.
+- Every continuous layer (base pose, balance stepping, protective reflexes, hit
+  tone) writes target rotations and gain scales into one command buffer. Only the
+  last pass applies drives and forces, through the articulation ABI.
+- The base pose comes from motion matching that queries the real ragdoll state.
+  The first database is built from the existing locomotion clips.
+- Native code for search, actuation and reflex math lives in the animation module
+  with a C# API. Gameplay decisions stay in the game.
+- First milestone: the player only, flat ground, no networking, no traversal moves.
+
+## Why 60 Hz with more solver iterations
+
+The specification asks for 90 to 120 Hz. A single ragdoll cannot be sub-stepped:
+articulations are added to the same physics scene as everything else and step
+with it. Raising the whole project's rate was rejected for frame-time reasons, so
+the ragdoll gets more solver iterations on its own articulation instead. This is
+not yet measured; the stress test scene measures it in phase 1.
+
+## Removed to make room
+
+- The old active-ragdoll joint-drive module and every reference to its brand.
+- The shared pose buffer entry points that only that module used.
+- Two fields of the animation ABI were renamed, which breaks the struct layout
+  for callers built against the old header.
+
+## State
+
+Phase 0 of the plan is in progress on a feature branch. None of this has been
+verified by a full engine build yet.

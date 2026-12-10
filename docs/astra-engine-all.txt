@@ -43,7 +43,6 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
-| Astra Euphoria | `modules/astra_euphoria/` | Native C++17 active-ragdoll Swing-Twist PD, gravity comp & kinesthetics solver | `Astra.Euphoria.csproj` + `astra_euphoria_*` |
 | Astra UI | `modules/astra_ui/` | *s&box*-style retained UI: Yoga v3.2.2 C++ Flexbox, CSS cascade/gradients/transitions, `RenderingServer` batching, `Astra.UI` + `Astra.UI.Razor`, Frame-Gen HUD isolation | `Astra.UI.csproj` + `astra_ui_*` + `ClassDB` |
 | Arch PhysX ABI | `modules/astra_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `astra_physx_*` |
 | Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + `ClassDB` |
@@ -347,14 +346,13 @@ Integrated from `uno1982/godot` and adapted for Godot 4.8:
 - Lock-Free Spatial Hash: `astra_horde_spatial_create`, `clear`, `insert`, `query_separation` (`8192` open-chained buckets for O(1) neighbor separation and alignment).
 - Fused Crowd Steering: `astra_horde_eval_agent_steer` (`AstraHordeAgentStepIn` 80B / `AstraHordeAgentStepOut` 48B) and `astra_horde_eval_agents_batch` compute arrival, flow, separation, alignment, wall sliding, and yaw integration per tick. Set `ASTRA_DISABLE_HORDE_NATIVE=1` to force the managed fallback.
 
---- 5. Unified Animation, Retargeting, Traversal & Euphoria Bridge (`astra_animation_kinematics.cpp`) ---
+--- 5. Retargeting & Traversal Kinematics (`astra_animation_kinematics.cpp`) ---
 
-`astra_animation` and `astra_euphoria` share zero-copy target pose buffers and procedural kinematics solvers:
+`astra_animation` provides procedural kinematics solvers:
 
-- Shared Pose Buffer: `astra_animation_publish_pose_buffer`, `astra_animation_read_pose_buffer`, `astra_animation_clear_pose_buffers` (`AstraAnimationEuphoriaBridge.SyncAnimationTargetPose` / `ComputeTraversalActiveRagdollState`).
 - Procedural & Retargeting Solvers: `astra_animation_solve_spring_chain`, `astra_animation_solve_twist_bones`, `astra_animation_retarget_fk`, `astra_animation_solve_two_bone_ik`.
-- Traversal & Active-Ragdoll Modulation: `astra_animation_solve_traversal_kinematics` (`Locomotion`, `LedgeMantle`, `WallKick`, `SlideRoll`, `Shootdodge`, `AnthemFlight`) outputs pelvis/spine offsets plus Euphoria stiffness, damping, and hit-impulse scales.
-- MCP 2.0 & Cloudflare Code Mode: `anim_get_telemetry`, `anim_solve_traversal`, `anim_read_pose_buffer` (`animation.telemetry()`, `animation.solveTraversal(...)`, `animation.readPoseBuffer(actorId)`).
+- Traversal & Active-Ragdoll Modulation: `astra_animation_solve_traversal_kinematics` (`Locomotion`, `LedgeMantle`, `WallKick`, `SlideRoll`, `Shootdodge`, `AnthemFlight`) outputs pelvis/spine offsets plus active ragdoll stiffness, damping, and hit-impulse scales.
+- MCP 2.0 & Cloudflare Code Mode: `anim_get_telemetry`, `anim_solve_traversal` (`animation.telemetry()`, `animation.solveTraversal(...)`).
 
 --- [06] Rendering, GI, Upscalers & Weather (06-rendering-and-world.txt) ---
 TITLE: Rendering, GI, Upscalers & Weather
@@ -946,7 +944,6 @@ SUMMARY: Native C++ & C# animation runtime combining AstraPoseWarping3D (ClassDB
 
 - **Batch Pose & SLERP ABI (`v2`):** `astra_animation_apply_skeleton_pose_v2`, `astra_animation_apply_skeleton_transforms_v2`, and `astra_animation_slerp_poses` avoid per-bone managed-to-native overhead.
 - **Kinematics Solvers (`astra_animation_kinematics.cpp`):**
-  * `astra_animation_publish_pose_buffer` / `read_pose_buffer` for cross-module pose sharing (used by `AstraAnimationEuphoriaBridge`).
   * `solve_spring_chain`, `solve_twist_bones`, `retarget_fk`, `solve_two_bone_ik`, and `solve_traversal_kinematics` (`AstraTraversalMode`).
 - **Animation Blueprints (`Astra.Animation.AstraAnimBlueprint`):**
   * Nodes (`AstraAbpNodeKind`), typed parameters (`AstraAbpParam`), 2D blendspaces (`AstraAbpBlendSpacePoint`, `EvalBlendSpace2D`), state machines (`AstraAbpState`, `AstraAbpTransition`), montage slots (`TriggerMontageSlot`), and notify events (`AstraAbpNotifyEvent`).
@@ -962,22 +959,21 @@ SUMMARY: Native C++ & C# animation runtime combining AstraPoseWarping3D (ClassDB
 dotnet build modules\astra_animation\tests\AstraAnimationTests.csproj -c Debug
 ```
 
---- [18] Astra.Feel & Astra.Euphoria (Game Feel, Trauma & Active Ragdolls) (18-astra-feel.txt) ---
-TITLE: Astra.Feel & Astra.Euphoria (Game Feel, Trauma & Active Ragdolls)
+--- [18] Astra.Feel (Game Feel, Trauma & Impact Feedback) (18-astra-feel.txt) ---
+TITLE: Astra.Feel (Game Feel, Trauma & Impact Feedback)
 SLUG: astra-feel
 CATEGORY: Engine SDKs
 ORDER: 18
-SUMMARY: Native C++ game-feel & kinesthetics suite combining Astra.Feel (trauma, hitstop, slow-mo, FOV/recoil kicks, haptics, sphere blasts) with Astra.Euphoria (21-body/20-joint active ragdolls, swing-twist PD drives, gravity comp & BVH export).
+SUMMARY: Native C++ game-feel suite with trauma shake, hitstop, slow-mo, FOV and recoil kicks, haptics and sphere blasts.
 
 === Architecture Overview ===
 
-`Astra.Feel` (`modules/astra_feel/`) and `Astra.Euphoria` (`modules/astra_euphoria/`) pair crisp combat/camera juice with physically-driven active ragdoll synthesis:
+`Astra.Feel` (`modules/astra_feel/`) provides combat and camera impact feedback:
 
 | Module | Location | Responsibility |
 | --- | --- | --- |
 | `Astra.Feel` (C ABI `v1` + C#) | `modules/astra_feel/` (`Astra.Feel.csproj`) | Trauma shake, hitstop freeze frames, time-scale slow-mo with audio pitch warp, FOV/recoil kicks, controller haptics, `AstraFeelCue` presets, and batch sphere-blast impulse evaluation (`eval_sphere_blast_batch`) |
-| `Astra.Euphoria` (C ABI `v1` + C#) | `modules/astra_euphoria/` (`Astra.Euphoria.csproj`) | 21-body / 20-joint humanoid topology (`EuphoriaRigTopology`), batch swing-twist quaternion PD drives (`solve_swing_twist_batch`), gravity compensation (`solve_gravity_comp`), COM/momentum kinesthetics (`compute_kinesthetics`), `AstraAnimationEuphoriaBridge`, and `EuphoriaBvhRecorder` |
-| MCP 2.0 & CodeMode | `AstraFeelMcp.cs` + `AstraEuphoriaMcp.cs` | `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_*`, plus 11 `euphoria_*` tools (`euphoria_get_status`, `euphoria_set_behaviors`, `euphoria_apply_hit_or_push`, `euphoria_export_bvh_task`, etc.) & `arch://euphoria/telemetry` |
+| MCP 2.0 & CodeMode | `AstraFeelMcp.cs` | `feel_get_telemetry`, `feel_trigger_trauma`, `feel_trigger_hitstop`, `feel_play_cue`, `feel_wobbly_*` |
 
 --- Astra.Feel (`AstraFeelSystem`) ---
 
@@ -985,19 +981,10 @@ SUMMARY: Native C++ game-feel & kinesthetics suite combining Astra.Feel (trauma,
 - **Batch Blast Evaluation:** `AstraFeelSystem.EvalSphereBlastBatch` computes falloff-attenuated radial impulses across `AstraFeelBlastTarget` arrays in C++.
 - **Wobbly UI Telemetry:** `AstraFeelMcp` exposes `feel_wobbly_get_telemetry`, `feel_wobbly_impulse`, and the CodeMode snippet `feel_wobbly_inspect_and_pulse`.
 
---- Astra.Euphoria (`AstraEuphoriaNativeAbi` & `EuphoriaRigTopology`) ---
-
-- **21-Body / 20-Joint Topology:** `EuphoriaBodyId` & `EuphoriaJointId` define pelvis, spine, chest, neck, head, clavicles/arms/hands, and legs/feet with per-joint `EuphoriaJointSpec` limits.
-- **Active Ragdoll Solvers:**
-  * `SolveSwingTwistBatch`: Computes PD torque/target drives from current vs desired orientations (`ComposeSwingTwist` / `DecomposeSwingTwist`).
-  * `SolveGravityComp` & `ComputeKinesthetics`: Balances upright posture and evaluates center-of-mass / linear & angular momentum.
-- **Animation Bridge & BVH Recording:** `AstraAnimationEuphoriaBridge` syncs `Astra.Animation` pose buffers into ragdoll targets; `EuphoriaBvhRecorder` records ticks and exports ZXY Euler `.bvh` motion capture files (also exposed via `euphoria_export_bvh_task`).
-
 --- Verification ---
 
 ```powershell
 dotnet run --project modules\astra_feel\tests\AstraFeelTests.csproj -c Release
-dotnet run --project modules\astra_euphoria\tests\AstraEuphoriaTests.csproj -c Release
 ```
 
 --- [19] Astra.Pcg (Environment Assembly & Scatter) (19-astra-pcg.txt) ---

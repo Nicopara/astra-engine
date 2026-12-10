@@ -131,11 +131,43 @@ public partial class AstraAnimationTests : Node
         fixed (Quaternion* pr = rotations)
             Check(apply(instanceId, pp, pr, 2) == 3, "freed skeleton error");
 
+        CheckAbpConditionsAndStates();
+
         if (System.Environment.GetEnvironmentVariable("ASTRA_RUN_ANIMATION_BENCHMARK") == "1")
             RunBenchmark(apply);
 
         GD.Print($"ASTRA_TEST failures={_failures}");
         GetTree().Quit(_failures == 0 ? 0 : 1);
+    }
+
+    private void CheckAbpConditionsAndStates()
+    {
+        // A transition condition must mean the same thing on every machine.
+        var previous = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            var parameters = new System.Collections.Generic.Dictionary<string, double> { ["speed"] = 1.0 };
+            Check(Astra.Animation.AstraAnimGraphEvaluator.EvalCondition("speed > 0.25", parameters), "ABP condition is culture independent");
+        }
+        finally
+        {
+            System.Globalization.CultureInfo.CurrentCulture = previous;
+        }
+
+        // A transition may only enter a state the machine owns.
+        var blueprint = Astra.Animation.AstraAnimBlueprint.CreateDefaultTemplate();
+        var machine = blueprint.StateMachines[0];
+        machine.Transitions.Add(new Astra.Animation.AstraAbpTransition { Id = "tr_missing", FromStateId = "st_idle", ToStateId = "st_missing", ConditionExpr = "true" });
+        var runtime = new Astra.Animation.AstraAbpRuntimeInstance(blueprint);
+        runtime.Step(0.016f);
+        Check(runtime.ActiveStates[machine.Id] == "st_idle", "ABP ignores transitions to unknown states");
+
+        // An unknown entry state falls back to a state the machine owns.
+        machine.Transitions.RemoveAt(machine.Transitions.Count - 1);
+        machine.EntryStateId = "st_missing";
+        runtime = new Astra.Animation.AstraAbpRuntimeInstance(blueprint);
+        Check(runtime.ActiveStates[machine.Id] == "st_idle", "ABP falls back when the entry state is unknown");
     }
 
     private unsafe void RunBenchmark(ApplyPoseFn apply)

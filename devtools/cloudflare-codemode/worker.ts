@@ -451,13 +451,6 @@ export default {
                 if (typeof ledgeHeightM === "number" && Number.isFinite(ledgeHeightM)) payload.ledgeHeightM = ledgeHeightM;
                 return callAstraTool(endpoint, token, "anim_solve_traversal", payload);
               },
-              readPoseBuffer: async (actorId: unknown) => {
-                guard();
-                if (typeof actorId !== "number" || !Number.isInteger(actorId) || actorId < 1) {
-                  throw new Error("actorId must be a positive integer.");
-                }
-                return callAstraTool(endpoint, token, "anim_read_pose_buffer", { actorId });
-              },
             },
           },
           {

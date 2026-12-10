@@ -25,7 +25,7 @@ ASSETS_DIR = DOCS_DIR / "assets"
 TAB_MODULE_MAP = {
     "astra-mcp": ["astra_mcp"],
     "astra-audio": ["astra_audio", "astra_dsp"],
-    "animation-and-physx": ["astra_animation", "astra_euphoria", "astra_physx_abi", "godot_physx"],
+    "animation-and-physx": ["astra_animation", "astra_physx_abi", "godot_physx"],
     "rendering-and-world": ["osc_gi", "weather", "level_streaming", "texture_streaming"],
     "core-performance": ["objectdb_profiler"],
     "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
@@ -38,7 +38,7 @@ TAB_MODULE_MAP = {
     "astra-voxel": ["astra_voxel"],
     "astra-ai": ["astra_ai", "astra_horde_nav"],
     "astra-abp": ["astra_animation"],
-    "astra-feel": ["astra_feel", "astra_euphoria"],
+    "astra-feel": ["astra_feel"],
     "astra-pcg": ["astra_pcg"],
 }
 
@@ -335,7 +335,7 @@ SVG_DIAGRAMS = {
 
   <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
   <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
-  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_animation | astra_euphoria | astra_ui</text>
+  <text x="705" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_animation | astra_ui</text>
   <text x="705" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">astra_dsp | astra_horde_nav | arch_physx</text>
 
   <rect x="28" y="190" width="804" height="54" rx="8" fill="#131720" stroke="#2a3448"/>
@@ -609,7 +609,7 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "explain": "modules/astra_mcp/ implements the stateless MCP 2.0 (2026-07-28) specification.",
         },
         {
-            "q": "How are modules like `astra_animation`, `astra_euphoria`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `astra_physx_abi` exposed to C#?",
+            "q": "How are modules like `astra_animation`, `astra_ui`, `astra_dsp`, `astra_horde_nav`, and `astra_physx_abi` exposed to C#?",
             "options": [
                 "Over local HTTP REST endpoints",
                 "Through GDScript wrapper autoloads",
@@ -1053,15 +1053,15 @@ PAGE_EXAMS: dict[str, list[dict]] = {
     ],
     "astra-feel": [
         {
-            "q": "How many bodies and joints does `EuphoriaRigTopology` define for active ragdoll synthesis?",
+            "q": "Which single native call returns camera shake, time scale, FOV delta and haptic intensities for a frame?",
             "options": [
-                "12 bodies / 11 joints",
-                "21 bodies / 20 joints",
-                "64 bodies / 63 joints",
-                "5 bodies / 4 joints",
+                "AstraFeelSystem.EvalSphereBlastBatch",
+                "AstraFeelSystem.Step(dt)",
+                "feel_wobbly_get_telemetry",
+                "feel_trigger_hitstop",
             ],
             "answer": 1,
-            "explain": "EuphoriaRigTopology defines BodyCount = 21 and JointCount = 20 with per-joint limits and swing-twist PD drives.",
+            "explain": "AstraFeelSystem.Step(dt) is the single per-frame native step that returns the feel step output.",
         },
     ],
 }

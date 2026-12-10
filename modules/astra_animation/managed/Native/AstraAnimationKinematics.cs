@@ -45,24 +45,18 @@ public struct AstraTraversalKinematicsOutput
     public float PelvisOffsetY;
     public float SpinePitchRad;
     public float SpineRollRad;
-    public float EuphoriaStiffnessScale;
-    public float EuphoriaDampingScale;
+    public float ActiveRagdollStiffnessScale;
+    public float ActiveRagdollDampingScale;
     public float HitImpulseGain;
 }
 
 public static unsafe class AstraAnimationKinematics
 {
-    private static readonly delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int> PublishPoseFn;
-    private static readonly delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int> ReadPoseFn;
-    private static readonly delegate* unmanaged[Cdecl]<void> ClearPosesFn;
     private static readonly delegate* unmanaged[Cdecl]<AstraSpringNodeState*, int, Vector3*, Quaternion*, float, Vector3*, void> SolveSpringFn;
     private static readonly delegate* unmanaged[Cdecl]<Quaternion*, float*, int, Quaternion*, void> SolveTwistFn;
     private static readonly delegate* unmanaged[Cdecl]<Quaternion*, Quaternion*, Quaternion*, int*, int, int, Quaternion*, void> RetargetFkFn;
     private static readonly delegate* unmanaged[Cdecl]<Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, void> SolveTwoBoneIkFn;
     private static readonly delegate* unmanaged[Cdecl]<AstraTraversalKinematicsInput*, AstraTraversalKinematicsOutput*, void> SolveTraversalFn;
-
-    private static readonly object PoseLock = new();
-    private static readonly Dictionary<ulong, (Vector3[] Pos, Quaternion[] Rot)> ManagedPoses = new();
 
     public static bool IsNativeAvailable { get; }
 
@@ -71,18 +65,13 @@ public static unsafe class AstraAnimationKinematics
         nint exe = NativeLibrary.GetMainProgramHandle();
         if (exe == 0) return;
 
-        if (NativeLibrary.TryGetExport(exe, "astra_animation_publish_pose_buffer", out nint pub) &&
-            NativeLibrary.TryGetExport(exe, "astra_animation_read_pose_buffer", out nint read) &&
-            NativeLibrary.TryGetExport(exe, "astra_animation_clear_pose_buffers", out nint clr) &&
+        if (
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_spring_chain", out nint spr) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_twist_bones", out nint tw) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_retarget_fk", out nint ret) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_two_bone_ik", out nint ik) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_traversal_kinematics", out nint trav))
         {
-            PublishPoseFn = (delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int>)pub;
-            ReadPoseFn = (delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int>)read;
-            ClearPosesFn = (delegate* unmanaged[Cdecl]<void>)clr;
             SolveSpringFn = (delegate* unmanaged[Cdecl]<AstraSpringNodeState*, int, Vector3*, Quaternion*, float, Vector3*, void>)spr;
             SolveTwistFn = (delegate* unmanaged[Cdecl]<Quaternion*, float*, int, Quaternion*, void>)tw;
             RetargetFkFn = (delegate* unmanaged[Cdecl]<Quaternion*, Quaternion*, Quaternion*, int*, int, int, Quaternion*, void>)ret;
@@ -90,53 +79,6 @@ public static unsafe class AstraAnimationKinematics
             SolveTraversalFn = (delegate* unmanaged[Cdecl]<AstraTraversalKinematicsInput*, AstraTraversalKinematicsOutput*, void>)trav;
             IsNativeAvailable = true;
         }
-    }
-
-    public static int PublishPoseBuffer(ulong actorId, ReadOnlySpan<Vector3> positions, ReadOnlySpan<Quaternion> rotations)
-    {
-        int count = Math.Min(positions.Length, rotations.Length);
-        if (actorId == 0 || count <= 0) return 0;
-        if (IsNativeAvailable)
-        {
-            fixed (Vector3* pp = positions)
-            fixed (Quaternion* pr = rotations)
-            {
-                return PublishPoseFn(actorId, pp, pr, count);
-            }
-        }
-        lock (PoseLock)
-        {
-            ManagedPoses[actorId] = (positions.Slice(0, count).ToArray(), rotations.Slice(0, count).ToArray());
-        }
-        return count;
-    }
-
-    public static int ReadPoseBuffer(ulong actorId, Span<Vector3> outPositions, Span<Quaternion> outRotations)
-    {
-        int max = Math.Min(outPositions.Length, outRotations.Length);
-        if (actorId == 0 || max <= 0) return 0;
-        if (IsNativeAvailable)
-        {
-            fixed (Vector3* pp = outPositions)
-            fixed (Quaternion* pr = outRotations)
-            {
-                return ReadPoseFn(actorId, pp, pr, max);
-            }
-        }
-        lock (PoseLock)
-        {
-            if (!ManagedPoses.TryGetValue(actorId, out var entry)) return 0;
-            int n = Math.Min(max, entry.Pos.Length);
-            entry.Pos.AsSpan(0, n).CopyTo(outPositions);
-            entry.Rot.AsSpan(0, n).CopyTo(outRotations);
-            return n;
-        }
-    }
-
-    public static void ClearPoseBuffers()
-    {
-        if (IsNativeAvailable) { ClearPosesFn(); return; }
-        lock (PoseLock) { ManagedPoses.Clear(); }
     }
 
     public static void SolveSpringChain(
@@ -275,12 +217,12 @@ public static unsafe class AstraAnimationKinematics
         float hSpeed = MathF.Sqrt(input.VelX * input.VelX + input.VelZ * input.VelZ);
         return (AstraTraversalMode)input.Mode switch
         {
-            AstraTraversalMode.LedgeMantle => new AstraTraversalKinematicsOutput { PelvisOffsetY = Math.Clamp(input.LedgeHeightM * 0.25f, 0f, 0.45f), SpinePitchRad = 0.35f, EuphoriaStiffnessScale = 1.25f, EuphoriaDampingScale = 1.15f, HitImpulseGain = 0.6f },
-            AstraTraversalMode.WallKick => new AstraTraversalKinematicsOutput { SpinePitchRad = -0.22f, SpineRollRad = 0.18f, EuphoriaStiffnessScale = 1.10f, EuphoriaDampingScale = 1f, HitImpulseGain = 0.85f },
-            AstraTraversalMode.SlideRoll => new AstraTraversalKinematicsOutput { PelvisOffsetY = -0.55f, SpinePitchRad = -0.45f, EuphoriaStiffnessScale = 0.85f, EuphoriaDampingScale = 0.90f, HitImpulseGain = 0.75f },
-            AstraTraversalMode.Shootdodge => new AstraTraversalKinematicsOutput { PelvisOffsetY = -0.35f, SpinePitchRad = 0.85f, EuphoriaStiffnessScale = 0.55f, EuphoriaDampingScale = 0.70f, HitImpulseGain = 1.35f },
-            AstraTraversalMode.AnthemFlight => new AstraTraversalKinematicsOutput { SpinePitchRad = Math.Clamp(speed * 0.045f, 0.25f, 1.35f), EuphoriaStiffnessScale = 1.20f, EuphoriaDampingScale = 1.10f, HitImpulseGain = 0.50f },
-            _ => new AstraTraversalKinematicsOutput { SpinePitchRad = Math.Clamp(hSpeed * 0.025f, 0f, 0.25f), EuphoriaStiffnessScale = 1f, EuphoriaDampingScale = 1f, HitImpulseGain = 1f },
+            AstraTraversalMode.LedgeMantle => new AstraTraversalKinematicsOutput { PelvisOffsetY = Math.Clamp(input.LedgeHeightM * 0.25f, 0f, 0.45f), SpinePitchRad = 0.35f, ActiveRagdollStiffnessScale = 1.25f, ActiveRagdollDampingScale = 1.15f, HitImpulseGain = 0.6f },
+            AstraTraversalMode.WallKick => new AstraTraversalKinematicsOutput { SpinePitchRad = -0.22f, SpineRollRad = 0.18f, ActiveRagdollStiffnessScale = 1.10f, ActiveRagdollDampingScale = 1f, HitImpulseGain = 0.85f },
+            AstraTraversalMode.SlideRoll => new AstraTraversalKinematicsOutput { PelvisOffsetY = -0.55f, SpinePitchRad = -0.45f, ActiveRagdollStiffnessScale = 0.85f, ActiveRagdollDampingScale = 0.90f, HitImpulseGain = 0.75f },
+            AstraTraversalMode.Shootdodge => new AstraTraversalKinematicsOutput { PelvisOffsetY = -0.35f, SpinePitchRad = 0.85f, ActiveRagdollStiffnessScale = 0.55f, ActiveRagdollDampingScale = 0.70f, HitImpulseGain = 1.35f },
+            AstraTraversalMode.AnthemFlight => new AstraTraversalKinematicsOutput { SpinePitchRad = Math.Clamp(speed * 0.045f, 0.25f, 1.35f), ActiveRagdollStiffnessScale = 1.20f, ActiveRagdollDampingScale = 1.10f, HitImpulseGain = 0.50f },
+            _ => new AstraTraversalKinematicsOutput { SpinePitchRad = Math.Clamp(hSpeed * 0.025f, 0f, 0.25f), ActiveRagdollStiffnessScale = 1f, ActiveRagdollDampingScale = 1f, HitImpulseGain = 1f },
         };
     }
 }

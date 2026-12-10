@@ -1,5 +1,12 @@
 # Update log
 
+## 2026-12-10 (Active ragdoll overhaul, phase 0)
+
+* Audited the animation system: stock pipeline read, four headless probes, findings in `docs/animation_system_audit.md`.
+* Decided the [active ragdoll, reflex stack and motion matching](/project/active-ragdoll-motion-matching.md) direction after a structured interview.
+* Removed the old active-ragdoll joint-drive module and its references, including the shared pose buffer entry points. Two animation ABI fields were renamed, so the struct layout changed.
+* Fixed two managed ABP issues with tests written first: transition conditions now parse numbers independent of the machine culture, and a state machine ignores transitions to states it does not own. Contract test: 17 checks pass.
+
 ## 2026-12-08 (Planetary city architecture v2)
 
 * Audited the planetary-scale procedural city design with a five-lens agent swarm: [architecture audit](/research/planetary-city-architecture-audit.md).

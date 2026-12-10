@@ -1,6 +1,0 @@
-#!/usr/bin/env python
-Import("env")
-Import("env_modules")
-
-env_astra = env_modules.Clone()
-env_astra.add_source_files(env.modules_sources, "*.cpp")
