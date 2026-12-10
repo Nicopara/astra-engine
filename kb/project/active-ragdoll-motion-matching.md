@@ -71,3 +71,16 @@ editor build of that branch (2026-12-10):
   feet, and the ragdoll does not step. Drives reach the solver one tick after
   they are computed. Only one ragdoll, the test rig and headless runs were
   tested.
+
+## Decisions on falling and balance
+
+- The player falls only when the game decides. Ordinary bumps never knock the
+  character down; falls come from strong hits or scripted moments. The balance
+  assist therefore has to hold a standing character through any ordinary shove,
+  and falling is a state the game switches into, not an outcome of raw physics.
+- Consistent means reliable: no random trips, and the character falls only in
+  clear, repeatable situations.
+- Off balance but not falling, the character catches itself with real steps
+  chosen from the locomotion clips, not by leaning in place.
+- After a fall it gets up by blending into a get-up animation from where it
+  lies. Those clips do not exist yet and are added later.

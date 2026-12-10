@@ -116,6 +116,15 @@ layout(set = 0, binding = 15, std430) coherent buffer AbsorbOut {
 	AbsorbBucket absorb_buckets[];
 };
 
+// GPU MPM blob attractors: per-substep cohesion field steering droplets into
+// (and along) user-authored blob volumes.
+#define MAX_BLOB_ATTRACTORS 32
+layout(set = 0, binding = 16, std430) restrict readonly buffer BlobAttractors {
+	ivec4 blob_meta; // x = active attractor count (0..32)
+	vec4 blob_centers[MAX_BLOB_ATTRACTORS]; // xyz = world center, w = radius_m
+	vec4 blob_vels[MAX_BLOB_ATTRACTORS]; // xyz = desired vel, w = spring strength
+};
+
 #define DT (gravity_dt.w)
 #define GRAV (gravity_dt.xyz)
 #define ORIGIN (origin_dx.xyz)

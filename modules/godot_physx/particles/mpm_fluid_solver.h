@@ -133,6 +133,7 @@ public:
 	// buffer the G2P pass appends to (cleared every step, read back after).
 	RID buf_absorb_field;
 	RID buf_absorb_out;
+	RID buf_blob_attractors;
 
 	bool block_sparse = false; // this build uses the mpm_bs_* passes (fluid, boundless-capable)
 	int capacity = 0;
@@ -177,6 +178,7 @@ public:
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
 	void rt_set_sdf(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_sdf);
 	void rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, int p_grid_h, float p_particle_volume);
+	void rt_set_blob_attractors(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob_bytes);
 	void rt_free(Ref<MPMFluidSolverGPU> p_self);
 
 	// Async readback callbacks: RenderingDevice invokes them with the data as the
@@ -296,6 +298,10 @@ public:
 	// consume_absorbed_water_events().
 	void set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin, float p_settle_speed, float p_settle_time, float p_dry_height);
 	void clear_water_absorption_field();
+	// Up to 32 analytic blobs (8 floats each: cx, cy, cz, radius, vx, vy, vz,
+	// pullStrength) that drag the fluid toward them.
+	void set_blob_attractors(const PackedFloat32Array &p_packed_blobs);
+	void clear_blob_attractors();
 	// 7 floats per bucket: worldX, worldY, worldZ, nativeVolumeM3, avgVelX,
 	// avgVelZ, flags (bit 0 = pool contact, bit 1 = dry settle). Consumes the
 	// pending events (a later call returns only new ones).
@@ -385,6 +391,10 @@ private:
 	float absorb_field_cell = 0.05f;
 	int absorb_field_grid_w = 0;
 	int absorb_field_grid_h = 0;
+
+	// Last uploaded blob attractors, re-applied after a configure() rebuild.
+	bool has_blob_attractors = false;
+	PackedByteArray blob_attractors_blob;
 
 	PackedByteArray _build_combined_sdf();
 	void _upload_combined_sdf();

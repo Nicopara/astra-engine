@@ -138,6 +138,10 @@ protected:
 	float _absorb_settle_speed = 1.25f;
 	float _absorb_settle_time = 0.28f;
 	float _absorb_dry_height = 0.22f;
+	// Last blob attractors handed to the MPM solver, re-applied after a
+	// configure() rebuild (spawn / grid change).
+	bool _has_blob_attractors = false;
+	PackedFloat32Array _blob_attractors_data;
 	bool _mpm_path() const { return _resolved_solver() == SOLVER_MPM; }
 	void _mpm_configure(bool p_prefill = true);
 	LocalVector<Vector3> _mpm_pending_pos;
@@ -358,6 +362,11 @@ public:
 	// (groundY, waterY -- waterY <= -1e9 means dry). No-op on the PBD backend.
 	void set_water_absorption_field(const Vector2 &p_origin_xz, float p_cell_size, const Vector2i &p_grid_size, const PackedFloat32Array &p_ground_water_xy, float p_contact_margin = 0.12f, float p_settle_speed = 1.25f, float p_settle_time = 0.28f, float p_dry_height = 0.22f);
 	void clear_water_absorption_field();
+	// Up to 32 analytic attractor blobs (8 floats each: cx, cy, cz, radius,
+	// vx, vy, vz, pullStrength) that drag the fluid toward them. No-op on the
+	// PBD backend.
+	void set_blob_attractors(const PackedFloat32Array &p_packed_blobs);
+	void clear_blob_attractors();
 	// 7 floats per absorbed bucket: worldX, worldY, worldZ, nativeVolumeM3,
 	// avgVelX, avgVelZ, flags (bit 0 = pool surface, bit 1 = dry settle).
 	// Consumes the pending events; empty on the PBD backend.

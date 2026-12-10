@@ -10,6 +10,7 @@
 * Added a stress test scene for the pose pipeline and recorded the phase 0 baseline (one 85-bone skeleton: pose batch 0.005 ms median headless).
 * Built the first active ragdoll milestone: a native actuation pass, a native balance pass and a ragdoll node. Nine checks pass, including a headless scene where a 14 link humanoid stands for two seconds and recovers from a 90 newton second push. One ragdoll step costs 0.0082 ms.
 * Found while wiring the ragdoll: an export-only source file is dropped from the editor binary unless the engine references it, and the articulation sync call returns the number of links read.
+* User decisions on falling: the player falls only when the game decides, consistency means no random trips, catching balance uses real steps from the locomotion clips, and getting up blends into a get-up animation.
 * Build lessons for a fresh worktree are in the headless probe procedure: ignored SDK folders must be copied, the committed tree needs uncommitted PhysX fluid files to compile, and the assemblies step needs one Release build of the UI Razor project.
 
 ## 2026-12-08 (Planetary city architecture v2)

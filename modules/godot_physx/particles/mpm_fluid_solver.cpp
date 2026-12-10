@@ -77,6 +77,8 @@ constexpr uint32_t ABSORB_OUT_BYTES = ABSORB_SLOTS * 8u * sizeof(uint32_t); // o
 static_assert(ABSORB_OUT_BYTES % 4u == 0, "buffer_clear needs a size that is a multiple of 4");
 constexpr int ABSORB_FIELD_HEADER_BYTES = 48; // 3 * vec4 (meta0, meta1, dims)
 constexpr float ABSORB_DRY_SENTINEL = -1e20f;
+constexpr int MAX_BLOB_ATTRACTORS = 32; // analytic attractor blobs per upload
+constexpr int BLOB_ATTRACTORS_BYTES = 16 + MAX_BLOB_ATTRACTORS * 32; // ivec4 meta + vec4 centers[32] + vec4 vels[32]
 constexpr float EOS_GAMMA = 7.0f; // mirrors GAMMA in mpm_block_inc.glsl -- keep in sync
 // Safety factor on the elastic-wave CFL below. Empirically bisected against
 // a real repro (see the stiffness clamp's own note), not derived from
@@ -336,7 +338,7 @@ void MPMFluidSolverGPU::_rt_free_buffers() {
 			uset[i] = RID();
 		}
 	}
-	RID *bufs[] = { &buf_params, &buf_particles, &buf_grid_i, &buf_grid_v, &buf_colliders, &buf_cimp, &buf_mm, &buf_surf, &buf_mverts, &buf_mnorms, &buf_mcount, &buf_bhash, &buf_bhash_val, &buf_bkey, &buf_bcounts, &buf_bargs, &buf_sdf, &buf_absorb_field, &buf_absorb_out };
+	RID *bufs[] = { &buf_params, &buf_particles, &buf_grid_i, &buf_grid_v, &buf_colliders, &buf_cimp, &buf_mm, &buf_surf, &buf_mverts, &buf_mnorms, &buf_mcount, &buf_bhash, &buf_bhash_val, &buf_bkey, &buf_bcounts, &buf_bargs, &buf_sdf, &buf_absorb_field, &buf_absorb_out, &buf_blob_attractors };
 	for (RID *b : bufs) {
 		if (b->is_valid()) {
 			rd->free_rid(*b);
@@ -400,6 +402,13 @@ void MPMFluidSolverGPU::_rt_rebuild_uniform_sets() {
 				u.append_id(absorb_bufs[b]);
 				uniforms.push_back(u);
 			}
+			// Analytic blob attractors (mpm_block_inc.glsl binding 16). Always
+			// bound, with a zeroed header (count 0) when unused.
+			RD::Uniform blob;
+			blob.uniform_type = RD::UNIFORM_TYPE_STORAGE_BUFFER;
+			blob.binding = 16;
+			blob.append_id(buf_blob_attractors);
+			uniforms.push_back(blob);
 		}
 		uset[p] = rd->uniform_set_create(uniforms, shader[p], 0);
 		ERR_FAIL_COND(uset[p].is_null());
@@ -477,6 +486,13 @@ void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray 
 		buf_absorb_out = rd->storage_buffer_create(absorb_zero.size(), absorb_zero);
 	}
 	absorb_enabled = false;
+
+	{
+		PackedByteArray blob_zero;
+		blob_zero.resize(BLOB_ATTRACTORS_BYTES);
+		memset(blob_zero.ptrw(), 0, blob_zero.size());
+		buf_blob_attractors = rd->storage_buffer_create(blob_zero.size(), blob_zero);
+	}
 
 	{
 		PackedByteArray mm_zero;
@@ -589,6 +605,19 @@ void MPMFluidSolverGPU::rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteA
 	absorb_grid_h = p_grid_h;
 	absorb_particle_volume = MAX(p_particle_volume, 0.0f);
 	absorb_enabled = p_grid_w >= 2 && p_grid_h >= 2 && p_particle_volume > 0.0f;
+}
+
+void MPMFluidSolverGPU::rt_set_blob_attractors(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob_bytes) {
+	if (rd == nullptr || !built.is_set() || !buf_blob_attractors.is_valid()) {
+		return; // configure() re-applies the stored blobs after the rebuild
+	}
+	if (local && _submitted) {
+		_local_reap(); // don't touch the buffer while a step is reading it
+	}
+	if (p_blob_bytes.size() < BLOB_ATTRACTORS_BYTES) {
+		return;
+	}
+	rd->buffer_update(buf_blob_attractors, 0, BLOB_ATTRACTORS_BYTES, p_blob_bytes.ptr());
 }
 
 void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench) {
@@ -1371,6 +1400,10 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 		// uploaded field on the same render-thread queue.
 		_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_absorb).bind(gpu, absorb_field_blob, absorb_field_origin_x, absorb_field_origin_z, absorb_field_cell, absorb_field_grid_w, absorb_field_grid_h, get_particle_volume()));
 	}
+	if (has_blob_attractors && !blob_attractors_blob.is_empty()) {
+		// Same for the attractors: rt_build zeroed the buffer (count 0).
+		_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_blob_attractors).bind(gpu, blob_attractors_blob));
+	}
 }
 
 void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
@@ -1588,6 +1621,48 @@ void MPMFluidSolver::clear_water_absorption_field() {
 	b[12] = 0.0f; // dummy groundY
 	b[13] = ABSORB_DRY_SENTINEL; // dummy waterY
 	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_absorb).bind(gpu, blob, 0.0f, 0.0f, 0.05f, 0, 0, 0.0f));
+}
+
+void MPMFluidSolver::set_blob_attractors(const PackedFloat32Array &p_packed_blobs) {
+	const int count = MIN((int)(p_packed_blobs.size() / 8), MAX_BLOB_ATTRACTORS);
+	PackedByteArray blob;
+	blob.resize(BLOB_ATTRACTORS_BYTES);
+	memset(blob.ptrw(), 0, blob.size());
+	uint8_t *b = blob.ptrw();
+	int32_t *meta = reinterpret_cast<int32_t *>(b);
+	meta[0] = count;
+	float *centers = reinterpret_cast<float *>(b + 16);
+	float *vels = reinterpret_cast<float *>(b + 16 + 32 * 4 * (int)sizeof(float));
+	for (int i = 0; i < count; i++) {
+		const float *src = &p_packed_blobs[i * 8];
+		centers[i * 4 + 0] = src[0]; // cx
+		centers[i * 4 + 1] = src[1]; // cy
+		centers[i * 4 + 2] = src[2]; // cz
+		centers[i * 4 + 3] = src[3]; // radius
+		vels[i * 4 + 0] = src[4]; // vx
+		vels[i * 4 + 1] = src[5]; // vy
+		vels[i * 4 + 2] = src[6]; // vz
+		vels[i * 4 + 3] = src[7]; // pullStrength
+	}
+
+	blob_attractors_blob = blob;
+	has_blob_attractors = true;
+
+	if (gpu.is_valid() && has_device()) {
+		_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_blob_attractors).bind(gpu, blob));
+	}
+}
+
+void MPMFluidSolver::clear_blob_attractors() {
+	has_blob_attractors = false;
+	blob_attractors_blob.clear();
+	if (!gpu.is_valid() || !has_device()) {
+		return;
+	}
+	PackedByteArray blob;
+	blob.resize(BLOB_ATTRACTORS_BYTES);
+	memset(blob.ptrw(), 0, blob.size());
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_set_blob_attractors).bind(gpu, blob));
 }
 
 PackedFloat32Array MPMFluidSolver::consume_absorbed_water_events() {

@@ -43,6 +43,8 @@ public sealed partial class ActiveRagdollTests : Node
         _checks.Add(("ragdoll joints follow their commands", CheckJointsFollowCommands));
         _checks.Add(("ragdoll stands for two seconds", () => CheckStands(120)));
         _checks.Add(("ragdoll recovers from a push", CheckRecovers));
+        _checks.Add(("ragdoll stays on its feet through a hard shove", () => CheckStaysUpThroughShove(150)));
+        _checks.Add(("ragdoll falls and stays down when the game turns balance off", CheckFallsWhenBalanceIsOff));
         _checks.Add(("ragdoll step stays within its cost budget", CheckCost));
 
         foreach ((string name, Func<Task> run) in _checks)
@@ -119,10 +121,10 @@ public sealed partial class ActiveRagdollTests : Node
         AstraRagdollBalance balance = AstraRagdollBalance.Standing with { RestHeight = 0.98f };
 
         // A pelvis 10 cm low and drifting sideways at 1 m/s, on an upright body.
-        AstraActiveRagdollAbi.Stabilize(balance, new AstraRagdollBalanceState { Position = new Numerics.Vector3(0, 0.88f, 0), LinearVelocity = new Numerics.Vector3(1, 0, 0) },
+        AstraActiveRagdollAbi.Stabilize(balance, new AstraRagdollBalanceState { Position = new Numerics.Vector3(0, balance.RestHeight - 0.10f, 0), LinearVelocity = new Numerics.Vector3(1, 0, 0) },
             out Numerics.Vector3 force, out Numerics.Vector3 torque);
-        Near(force.Y, 400f, "upward force from a 10 cm sag, newtons");
-        Near(force.X, -250f, "force against a 1 m/s sideways drift, newtons");
+        Near(force.Y, balance.HeightStiffness * 0.10f, "upward force from a 10 cm sag, newtons");
+        Near(force.X, -balance.HorizontalDamping, "force against a 1 m/s sideways drift, newtons");
         Near(force.Z, 0f, "forward force on a body that does not drift, newtons");
         Near(torque.Length(), 0f, "torque on an upright torso, newton metres");
 
@@ -229,6 +231,51 @@ public sealed partial class ActiveRagdollTests : Node
         Expect(up > 0.9f, $"pelvis up dot {up:F3} after the push, expected an upright recovery");
         Expect(Math.Abs(pelvis.Origin.Y - StandingHeight) < 0.15f, $"pelvis height {pelvis.Origin.Y:F3} m after the push");
         Expect(ragdoll.GetMaxJointErrorRadians() < 0.5f, "joints did not return toward their targets after the push");
+    }
+
+    // The game decides when a character falls, so an ordinary shove must never be
+    // enough: a hard push from behind, then one from the side while it is still recovering.
+    private async Task CheckStaysUpThroughShove(float impulse)
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        await Step(30);
+        ragdoll.ApplyImpulse(Chest, new Vector3(0, 0, -impulse));
+        await Step(20);
+        ragdoll.ApplyImpulse(Chest, new Vector3(impulse * 0.6f, 0, 0));
+        float lowestUp = 1f;
+        float lowestHeight = float.MaxValue;
+        for (int i = 0; i < 180; i++)
+        {
+            await Step(1);
+            Transform3D pelvis = ragdoll.GetLinkPose(Pelvis);
+            lowestUp = Math.Min(lowestUp, pelvis.Basis.Y.Dot(Vector3.Up));
+            lowestHeight = Math.Min(lowestHeight, pelvis.Origin.Y);
+        }
+
+        Transform3D final = ragdoll.GetLinkPose(Pelvis);
+        float up = final.Basis.Y.Dot(Vector3.Up);
+        GD.Print($"ASTRA_INFO shove: {impulse:F0} N.s from behind, then {impulse * 0.6f:F0} N.s from the side: lowest up {lowestUp:F3}, lowest height {lowestHeight:F3} m; three seconds later up {up:F3}, height {final.Origin.Y:F3} m, joint error {ragdoll.GetMaxJointErrorRadians():F3} rad");
+        Expect(lowestUp > 0.7f, $"the pelvis tipped to up dot {lowestUp:F3}: a shove that must not knock the character down did");
+        Expect(lowestHeight > 0.7f, $"the pelvis dropped to {lowestHeight:F3} m during the shove");
+        Expect(up > 0.9f && Math.Abs(final.Origin.Y - StandingHeight) < 0.15f, $"after the shove the pelvis is at up dot {up:F3} and {final.Origin.Y:F3} m, expected upright near its standing height");
+        Expect(ragdoll.GetMaxJointErrorRadians() < 0.5f, "joints did not return toward their commands after the shove");
+    }
+
+    // Falling is something the game switches on. With balance off, a push the standing
+    // ragdoll shrugs off knocks it down, and nothing stands it back up.
+    private async Task CheckFallsWhenBalanceIsOff()
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        await Step(30);
+        ragdoll.BalanceEnabled = false;
+        ragdoll.ApplyImpulse(Chest, new Vector3(0, 0, -90));
+        await Step(150);
+        float down = ragdoll.GetLinkPose(Pelvis).Basis.Y.Dot(Vector3.Up);
+        await Step(60);
+        float later = ragdoll.GetLinkPose(Pelvis).Basis.Y.Dot(Vector3.Up);
+        GD.Print($"ASTRA_INFO fall: with balance off, pelvis up dot {down:F3} after the push and {later:F3} one second later");
+        Expect(down < 0.5f, $"with balance off the pelvis is still upright (up dot {down:F3}), so the game cannot make this character fall");
+        Expect(later < 0.5f, "the fallen character got up by itself; getting up has to be played by the game");
     }
 
     private async Task CheckCost()

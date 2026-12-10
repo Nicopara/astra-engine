@@ -107,3 +107,16 @@ It is built in phase 1 and is the measurement for every later phase. Each phase 
 
 - Historical notes in the game's `Documentation` folder that use the old brand name stay as records. Code, living docs and the engine are cleaned.
 - The pose-warping node and the pose batch ABI stay in the engine until the milestone is done. Their two known issues stay open unless something still uses them afterwards.
+
+## Decisions on falling and balance (10 December 2026)
+
+- The player falls only when the game decides. Ordinary bumps never knock the
+  character down; falls come from strong hits or scripted moments. The balance
+  assist therefore has to hold a standing character through any ordinary shove,
+  and falling is a state the game switches into, not an outcome of raw physics.
+- Consistent means reliable: no random trips, and the character falls only in
+  clear, repeatable situations.
+- Off balance but not falling, the character catches itself with real steps
+  chosen from the locomotion clips, not by leaning in place.
+- After a fall it gets up by blending into a get-up animation from where it
+  lies. Those clips do not exist yet and are added later.
