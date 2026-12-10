@@ -43,5 +43,15 @@ not yet measured; the stress test scene measures it in phase 1.
 
 ## State
 
-Phase 0 of the plan is in progress on a feature branch. None of this has been
-verified by a full engine build yet.
+Phase 0 of the plan is complete on a feature branch and verified with a full
+editor build of that branch (2026-12-10):
+
+- The pose warping regression test and the animation contract test pass
+  (17 checks).
+- A stress test scene drives skinned skeletons through the batch pose path and
+  reports per-frame statistics. Baseline for one 85-bone skeleton, headless:
+  pose batch 0.005 ms median and 0.008 ms at the 95th percentile; engine process
+  pass 0.715 ms median on the branch build, against 0.040 ms on the previous
+  build. That difference is not yet explained; later phases compare against the
+  branch build only.
+- GPU time is not measured headless and has no baseline yet.

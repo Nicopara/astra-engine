@@ -52,3 +52,9 @@ One skeleton with 85 bones, headless, editor built from commit 192687146a:
 | `engine_physics_ms` | 0.047 | 1.25 |
 
 The raw report is `docs/active-ragdoll-reports/phase0_pose_pipeline_1x85_headless.json`.
+
+The same run on the editor built from the active ragdoll branch (commit d07b674b05)
+gave a pose batch of 0.005 ms median and 0.008 ms at the 95th percentile, with an
+engine process pass of 0.715 ms median. The process difference between the two
+builds is not yet explained, so later phases compare against the branch build only.
+Its report is `phase0_pose_pipeline_1x85_headless_worktree_build.json`.

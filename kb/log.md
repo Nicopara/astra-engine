@@ -6,6 +6,9 @@
 * Decided the [active ragdoll, reflex stack and motion matching](/project/active-ragdoll-motion-matching.md) direction after a structured interview.
 * Removed the old active-ragdoll joint-drive module and its references, including the shared pose buffer entry points. Two animation ABI fields were renamed, so the struct layout changed.
 * Fixed two managed ABP issues with tests written first: transition conditions now parse numbers independent of the machine culture, and a state machine ignores transitions to states it does not own. Contract test: 17 checks pass.
+* Built the editor from the feature branch in a separate worktree and ran the animation tests on it: pose warping regression and contract test pass.
+* Added a stress test scene for the pose pipeline and recorded the phase 0 baseline (one 85-bone skeleton: pose batch 0.005 ms median headless).
+* Build lessons for a fresh worktree are in the headless probe procedure: ignored SDK folders must be copied, the committed tree needs uncommitted PhysX fluid files to compile, and the assemblies step needs one Release build of the UI Razor project.
 
 ## 2026-12-08 (Planetary city architecture v2)
 
