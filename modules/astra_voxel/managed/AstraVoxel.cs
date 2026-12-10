@@ -399,6 +399,22 @@ public static unsafe class AstraVoxelSystem
         return true;
     }
 
+    /// <summary>
+    /// Padded side of a heightfield chunk, taken from the length of its square sample arrays
+    /// (cells per side + 2: 16, 32 and 64 cells give 18, 34 and 66). Returns 0 when the length
+    /// is not a perfect square or its side is outside 18 to 66.
+    /// </summary>
+    internal static int HeightfieldPaddedSide(int sampleCount)
+    {
+        if (sampleCount < 18 * 18 || sampleCount > 66 * 66) return 0;
+        int root = (int)Math.Sqrt(sampleCount);
+        for (int side = root - 1; side <= root + 1; side++)
+        {
+            if (side >= 18 && side <= 66 && side * side == sampleCount) return side;
+        }
+        return 0;
+    }
+
     public static bool MeshHeightfieldChunk(
         long planetId, int lod, long cx, long cz,
         float voxelSizeM, uint seed,
@@ -418,7 +434,9 @@ public static unsafe class AstraVoxelSystem
         vertCount = 0;
         indexCount = 0;
         colliderFloatCount = 0;
-        if (heights.Length < 18 * 18 || materialIds.Length < 18 * 18 || packedRgb8.Length < 18 * 18 ||
+        // The three sample arrays must describe the same square chunk; its size comes from them.
+        int paddedSide = HeightfieldPaddedSide(heights.Length);
+        if (paddedSide == 0 || materialIds.Length != heights.Length || packedRgb8.Length != heights.Length ||
             verts.IsEmpty || indices.IsEmpty || voxelSizeM <= 0f)
         {
             return false;
@@ -442,7 +460,7 @@ public static unsafe class AstraVoxelSystem
                     Cz = cz,
                     VoxelSizeM = voxelSizeM,
                     Seed = seed,
-                    PaddedSide = 18,
+                    PaddedSide = paddedSide,
                     Heights = (IntPtr)ph,
                     MaterialIds = (IntPtr)pm,
                     PackedRgb8 = (IntPtr)pc,
@@ -1121,26 +1139,28 @@ public static unsafe class AstraVoxelSystem
         }
     }
 
-    private static float HfHeightNode(ReadOnlySpan<float> heights, int ix, int iz)
+    // Both helpers below read the square sample arrays of a heightfield chunk; `side` is its
+    // padded side (cells per side + 2) and out-of-range corners are clamped to the edge.
+    private static float HfHeightNode(ReadOnlySpan<float> heights, int side, int ix, int iz)
     {
-        ix = Math.Clamp(ix, 0, 17);
-        iz = Math.Clamp(iz, 0, 17);
-        return heights[iz * 18 + ix];
+        ix = Math.Clamp(ix, 0, side - 1);
+        iz = Math.Clamp(iz, 0, side - 1);
+        return heights[iz * side + ix];
     }
 
-    private static uint HfColorAt(ReadOnlySpan<uint> packedRgb8, int ix, int iz)
+    private static uint HfColorAt(ReadOnlySpan<uint> packedRgb8, int side, int ix, int iz)
     {
-        ix = Math.Clamp(ix, 0, 17);
-        iz = Math.Clamp(iz, 0, 17);
-        return packedRgb8[iz * 18 + ix];
+        ix = Math.Clamp(ix, 0, side - 1);
+        iz = Math.Clamp(iz, 0, side - 1);
+        return packedRgb8[iz * side + ix];
     }
 
     private static void HfSkirtNormal(
-        ReadOnlySpan<float> heights, float step, int bx, int bz,
+        ReadOnlySpan<float> heights, int side, float step, int bx, int bz,
         out float nx, out float ny, out float nz)
     {
-        float dhx = (HfHeightNode(heights, bx + 1, bz) - HfHeightNode(heights, bx - 1, bz)) / (2f * step);
-        float dhz = (HfHeightNode(heights, bx, bz + 1) - HfHeightNode(heights, bx, bz - 1)) / (2f * step);
+        float dhx = (HfHeightNode(heights, side, bx + 1, bz) - HfHeightNode(heights, side, bx - 1, bz)) / (2f * step);
+        float dhz = (HfHeightNode(heights, side, bx, bz + 1) - HfHeightNode(heights, side, bx, bz - 1)) / (2f * step);
         nx = -dhx;
         ny = 1f;
         nz = -dhz;
@@ -1184,22 +1204,33 @@ public static unsafe class AstraVoxelSystem
         indexCount = 0;
         colliderFloatCount = 0;
 
-        if (heights.Length < 18 * 18 || materialIds.Length < 18 * 18 || packedRgb8.Length < 18 * 18 ||
+        // Every size follows the length of the square sample arrays: a chunk of N cells per side
+        // arrives as N + 2 padded samples, one per cell centre including the border cells. The
+        // mesh has one cell per chunk corner, so it meshes N + 1 cells per side and its heightmap
+        // has N + 1 samples per side (the same rule as the native mesher).
+        int side = HeightfieldPaddedSide(heights.Length);
+        if (side == 0 || materialIds.Length != heights.Length || packedRgb8.Length != heights.Length ||
             verts.IsEmpty || indices.IsEmpty || voxelSizeM <= 0f)
         {
             return false;
         }
+        int cellsXz = side - 1; // cells meshed per side, one per chunk corner (N + 1)
+        int heightmapSide = side - 1; // heightmap samples per side, one per chunk corner (N + 1)
+        int chunkCells = side - 2; // cells per side of the chunk itself (N)
 
-        const int side = 18;
-        const int cellsXz = 17;
+        // An output that was asked for must have room for at least its smallest useful result
+        // (the same rule as the native mesher); larger outputs stop at the end of their buffer.
+        if (extractHeightmap && heightmap.Length < heightmapSide * heightmapSide) return false;
+        if (extractColliderFaces && colliderXyz.Length < 9) return false;
+
         float step = voxelSizeM;
         int clampedLod = Math.Clamp(lod, 0, 6);
-        double originX = (double)chunkX * 16.0 * (double)step;
-        double originZ = (double)chunkZ * 16.0 * (double)step;
+        double originX = (double)chunkX * (double)chunkCells * (double)step;
+        double originZ = (double)chunkZ * (double)chunkCells * (double)step;
         double boundsMinX = originX - (double)step;
-        double boundsMaxX = originX + 17.0 * (double)step;
+        double boundsMaxX = originX + (double)cellsXz * (double)step;
         double boundsMinZ = originZ - (double)step;
-        double boundsMaxZ = originZ + 17.0 * (double)step;
+        double boundsMaxZ = originZ + (double)cellsXz * (double)step;
 
         AstraVoxelEditOp[] snapshotEdits;
         AstraVoxelCapsuleEditOp[] snapshotCapsules;
@@ -1272,7 +1303,7 @@ public static unsafe class AstraVoxelSystem
         var sdfGrid = new float[yCorners * side * side];
         var matGrid = new int[yCorners * side * side];
         var editGrid = new byte[yCorners * side * side];
-        static int Gidx(int gx, int gy, int gz) => (gy * 18 + gz) * 18 + gx;
+        int Gidx(int gx, int gy, int gz) => (gy * side + gz) * side + gx;
 
         for (int gy = 0; gy < yCorners; gy++)
         {
@@ -1287,8 +1318,8 @@ public static unsafe class AstraVoxelSystem
 
                     if (clampedLod <= 2 && MathF.Abs(baseSdf) < 7f)
                     {
-                        float dhx = HfHeightNode(heights, gx + 1, gz) - HfHeightNode(heights, gx - 1, gz);
-                        float dhz = HfHeightNode(heights, gx, gz + 1) - HfHeightNode(heights, gx, gz - 1);
+                        float dhx = HfHeightNode(heights, side, gx + 1, gz) - HfHeightNode(heights, side, gx - 1, gz);
+                        float dhz = HfHeightNode(heights, side, gx, gz + 1) - HfHeightNode(heights, side, gx, gz - 1);
                         float slopeMag = MathF.Sqrt(dhx * dhx + dhz * dhz) / (2f * step);
                         float overhangMask = Math.Clamp((slopeMag - 0.35f) * 1.4f, 0f, 1f) *
                             MathF.Max(0f, 1f - MathF.Abs(baseSdf) / 7f);
@@ -1317,7 +1348,7 @@ public static unsafe class AstraVoxelSystem
         int cellsY = yCorners - 1;
         var cellVert = new int[cellsXz * cellsXz * cellsY];
         Array.Fill(cellVert, -1);
-        static int Cidx(int ccx, int ccy, int ccz) => (ccy * 17 + ccz) * 17 + ccx;
+        int Cidx(int ccx, int ccy, int ccz) => (ccy * cellsXz + ccz) * cellsXz + ccx;
 
         int vCount = 0;
         bool vertsFull = false;
@@ -1378,10 +1409,10 @@ public static unsafe class AstraVoxelSystem
 
                     float fx = Math.Clamp(fnx - ccx, 0f, 1f);
                     float fz = Math.Clamp(fnz - cz, 0f, 1f);
-                    uint c00 = HfColorAt(packedRgb8, ccx, cz);
-                    uint c10 = HfColorAt(packedRgb8, ccx + 1, cz);
-                    uint c01 = HfColorAt(packedRgb8, ccx, cz + 1);
-                    uint c11 = HfColorAt(packedRgb8, ccx + 1, cz + 1);
+                    uint c00 = HfColorAt(packedRgb8, side, ccx, cz);
+                    uint c10 = HfColorAt(packedRgb8, side, ccx + 1, cz);
+                    uint c01 = HfColorAt(packedRgb8, side, ccx, cz + 1);
+                    uint c11 = HfColorAt(packedRgb8, side, ccx + 1, cz + 1);
                     float r00 = (float)((c00 >> 16) & 0xFFu) / 255f;
                     float g00 = (float)((c00 >> 8) & 0xFFu) / 255f;
                     float b00 = (float)(c00 & 0xFFu) / 255f;
@@ -1404,10 +1435,10 @@ public static unsafe class AstraVoxelSystem
                     float cg = g0 + (g1 - g0) * fz;
                     float cb = b0 + (b1 - b0) * fz;
 
-                    float h00 = HfHeightNode(heights, ccx, cz);
-                    float h10 = HfHeightNode(heights, ccx + 1, cz);
-                    float h01 = HfHeightNode(heights, ccx, cz + 1);
-                    float h11 = HfHeightNode(heights, ccx + 1, cz + 1);
+                    float h00 = HfHeightNode(heights, side, ccx, cz);
+                    float h10 = HfHeightNode(heights, side, ccx + 1, cz);
+                    float h01 = HfHeightNode(heights, side, ccx, cz + 1);
+                    float h11 = HfHeightNode(heights, side, ccx + 1, cz + 1);
                     float exactH = h00 * (1f - fx) * (1f - fz) + h10 * fx * (1f - fz) +
                         h01 * (1f - fx) * fz + h11 * fx * fz;
                     bool cellHasEdit = false;
@@ -1539,10 +1570,11 @@ public static unsafe class AstraVoxelSystem
 
             for (int edge = 0; edge < 4; edge++)
             {
-                var topIds = new int[17];
-                var botIds = new int[17];
-                var edgeMats = new int[17];
-                for (int i = 0; i < 17; i++)
+                // One entry per cell along the edge of the chunk.
+                var topIds = new int[cellsXz];
+                var botIds = new int[cellsXz];
+                var edgeMats = new int[cellsXz];
+                for (int i = 0; i < cellsXz; i++)
                 {
                     topIds[i] = -1;
                     botIds[i] = -1;
@@ -1554,7 +1586,7 @@ public static unsafe class AstraVoxelSystem
                     }
                     else if (edge == 1)
                     {
-                        ccx = 16;
+                        ccx = cellsXz - 1;
                         ccz = i;
                     }
                     else if (edge == 2)
@@ -1565,16 +1597,16 @@ public static unsafe class AstraVoxelSystem
                     else
                     {
                         ccx = i;
-                        ccz = 16;
+                        ccz = cellsXz - 1;
                     }
-                    float cornerH = 0.25f * (HfHeightNode(heights, ccx, ccz) + HfHeightNode(heights, ccx + 1, ccz) +
-                        HfHeightNode(heights, ccx, ccz + 1) + HfHeightNode(heights, ccx + 1, ccz + 1));
+                    float cornerH = 0.25f * (HfHeightNode(heights, side, ccx, ccz) + HfHeightNode(heights, side, ccx + 1, ccz) +
+                        HfHeightNode(heights, side, ccx, ccz + 1) + HfHeightNode(heights, side, ccx + 1, ccz + 1));
                     float px = (float)ccx * step;
                     float pz = (float)ccz * step;
-                    HfSkirtNormal(heights, step, ccx, ccz, out float nrmX, out float nrmY, out float nrmZ);
+                    HfSkirtNormal(heights, side, step, ccx, ccz, out float nrmX, out float nrmY, out float nrmZ);
                     int matId = materialIds[ccz * side + ccx];
                     edgeMats[i] = matId;
-                    uint rgb = HfColorAt(packedRgb8, ccx, ccz);
+                    uint rgb = HfColorAt(packedRgb8, side, ccx, ccz);
                     float cr = (float)((rgb >> 16) & 0xFFu) / 255f;
                     float cg = (float)((rgb >> 8) & 0xFFu) / 255f;
                     float cb = (float)(rgb & 0xFFu) / 255f;
@@ -1621,7 +1653,7 @@ public static unsafe class AstraVoxelSystem
                 else if (edge == 2) outZ = -1f;
                 else outZ = 1f;
 
-                for (int i = 0; i + 1 < 17; i++)
+                for (int i = 0; i + 1 < cellsXz; i++)
                 {
                     if (topIds[i] < 0 || topIds[i + 1] < 0 || botIds[i] < 0 || botIds[i + 1] < 0) continue;
                     if (edgeMats[i] == 0 && edgeMats[i + 1] == 0) continue;
@@ -1630,11 +1662,11 @@ public static unsafe class AstraVoxelSystem
             }
         }
 
-        if (extractHeightmap && heightmap.Length >= 17 * 17)
+        if (extractHeightmap && heightmap.Length >= heightmapSide * heightmapSide)
         {
-            for (int gz = 0; gz < 17; gz++)
+            for (int gz = 0; gz < heightmapSide; gz++)
             {
-                for (int gx = 0; gx < 17; gx++)
+                for (int gx = 0; gx < heightmapSide; gx++)
                 {
                     float hgt = 0.25f * (heights[gz * side + gx] +
                         heights[gz * side + gx + 1] +
@@ -1690,7 +1722,7 @@ public static unsafe class AstraVoxelSystem
                             hgt = (float)bottom;
                         }
                     }
-                    heightmap[gz * 17 + gx] = hgt;
+                    heightmap[gz * heightmapSide + gx] = hgt;
                 }
             }
         }

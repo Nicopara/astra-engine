@@ -691,21 +691,44 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 	if (out_index_count) *out_index_count = 0;
 	if (out_collider_float_count) *out_collider_float_count = 0;
 
-	if (!desc || desc->padded_side != 18 || !desc->heights || !desc->material_ids || !desc->packed_rgb8 ||
-		!out_verts || !out_indices || max_verts <= 0 || max_indices <= 0 || desc->voxel_size_m <= 0.0f) {
+	// A chunk of N cells per side arrives as N + 2 padded samples, one per cell centre including
+	// the border cells. The mesh puts one cell between every neighbouring pair of samples, so it
+	// meshes N + 1 cells per side (one per chunk corner) and its heightmap has N + 1 samples per
+	// side. Every size below follows desc->padded_side instead of assuming 16 cells (side 18).
+	constexpr int32_t kMinPaddedSide = 18; // 16 cells per side
+	constexpr int32_t kMaxPaddedSide = 66; // 64 cells per side; also sizes the fixed-size skirt arrays
+
+	if (!desc || desc->padded_side < kMinPaddedSide || desc->padded_side > kMaxPaddedSide ||
+			!desc->heights || !desc->material_ids || !desc->packed_rgb8 ||
+			!out_verts || !out_indices || max_verts <= 0 || max_indices <= 0 || desc->voxel_size_m <= 0.0f) {
 		return 0;
 	}
 
-	const int32_t side = 18;
-	const int32_t cells_xz = 17;
+	const int32_t side = desc->padded_side; // padded samples per side (N + 2)
+	const int32_t cells_xz = side - 1; // cells meshed per side, one per chunk corner (N + 1)
+	const int32_t heightmap_side = side - 1; // heightmap samples per side, one per chunk corner (N + 1)
+	const int32_t chunk_cells = side - 2; // cells per side of the chunk itself (N)
+
+	// Output capacities are checked before anything is written, so a rejected call leaves every
+	// caller buffer untouched and reports zero counts. An output that was asked for must have room
+	// for at least its smallest useful result; larger outputs stop at the end of their buffer.
+	if (desc->extract_heightmap != 0 &&
+			(!out_heightmap || max_heightmap_samples < heightmap_side * heightmap_side)) {
+		return 0;
+	}
+	if (desc->extract_collider_faces != 0 &&
+			(!out_collider_xyz || max_collider_floats < 9)) {
+		return 0;
+	}
+
 	const float step = desc->voxel_size_m;
 	const int32_t lod = std::clamp(desc->lod, 0, 6);
-	const double origin_x = (double)desc->cx * 16.0 * (double)step;
-	const double origin_z = (double)desc->cz * 16.0 * (double)step;
+	const double origin_x = (double)desc->cx * (double)chunk_cells * (double)step;
+	const double origin_z = (double)desc->cz * (double)chunk_cells * (double)step;
 	const double bounds_min_x = origin_x - (double)step;
-	const double bounds_max_x = origin_x + 17.0 * (double)step;
+	const double bounds_max_x = origin_x + (double)cells_xz * (double)step;
 	const double bounds_min_z = origin_z - (double)step;
-	const double bounds_max_z = origin_z + 17.0 * (double)step;
+	const double bounds_max_z = origin_z + (double)cells_xz * (double)step;
 
 	std::vector<AstraVoxelEditOp> edits;
 	std::vector<AstraVoxelCapsuleEditOp> capsules;
@@ -810,8 +833,8 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 
 	const int64_t cells_y = y_corners - 1;
 	std::vector<int32_t> cell_vert((size_t)(cells_xz * cells_xz * cells_y), -1);
-	auto cidx = [](int32_t cx, int32_t cy, int32_t cz) -> size_t {
-		return (size_t)((cy * 17 + cz) * 17 + cx);
+	auto cidx = [cells_xz](int32_t cx, int32_t cy, int32_t cz) -> size_t {
+		return (size_t)((cy * cells_xz + cz) * cells_xz + cx);
 	};
 
 	static const int32_t edges[12][2][3] = {
@@ -961,8 +984,9 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 	int32_t collider_floats = 0;
 	bool collect_collider = desc->extract_collider_faces != 0 && out_collider_xyz != nullptr && max_collider_floats >= 9;
 
+	// Each "room left" test is written as a subtraction so that it cannot overflow int32.
 	auto push_collider_tri = [&](const AstraVoxelVertex &a, const AstraVoxelVertex &b, const AstraVoxelVertex &c) {
-		if (!collect_collider || collider_floats + 9 > max_collider_floats) return;
+		if (!collect_collider || max_collider_floats - collider_floats < 9) return;
 		float *dst = out_collider_xyz + collider_floats;
 		dst[0] = a.px; dst[1] = a.py; dst[2] = a.pz;
 		dst[3] = b.px; dst[4] = b.py; dst[5] = b.pz;
@@ -971,7 +995,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 	};
 	auto emit_tri = [&](int32_t a, int32_t b, int32_t c, bool add_collider) {
 		if (a < 0 || b < 0 || c < 0) return;
-		if (i_count + 3 > max_indices) return;
+		if (max_indices - i_count < 3) return;
 		out_indices[i_count++] = a;
 		out_indices[i_count++] = b;
 		out_indices[i_count++] = c;
@@ -982,6 +1006,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 	auto emit_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d, float nrm_x, float nrm_y, float nrm_z, bool add_collider) {
 		if (a < 0 || b < 0 || c < 0 || d < 0) return;
 		if (i_count + 6 > max_indices) return;
+		if (max_indices - i_count < 6) return;
 		const AstraVoxelVertex &p0 = out_verts[a];
 		const AstraVoxelVertex &p1 = out_verts[b];
 		const AstraVoxelVertex &p2 = out_verts[c];
@@ -1086,21 +1111,22 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 		};
 
 		for (int32_t edge = 0; edge < 4; ++edge) {
-			int32_t top_ids[17];
-			int32_t bot_ids[17];
-			int32_t edge_mats[17];
-			for (int32_t i = 0; i < 17; ++i) {
+			// One entry per cell along the edge; the largest supported chunk has kMaxPaddedSide - 1 cells.
+			int32_t top_ids[kMaxPaddedSide - 1];
+			int32_t bot_ids[kMaxPaddedSide - 1];
+			int32_t edge_mats[kMaxPaddedSide - 1];
+			for (int32_t i = 0; i < cells_xz; ++i) {
 				top_ids[i] = -1;
 				bot_ids[i] = -1;
 				int32_t cx_c = 0, cz_c = 0;
 				if (edge == 0) {
 					cx_c = 0; cz_c = i;
 				} else if (edge == 1) {
-					cx_c = 16; cz_c = i;
+					cx_c = cells_xz - 1; cz_c = i;
 				} else if (edge == 2) {
 					cx_c = i; cz_c = 0;
 				} else {
-					cx_c = i; cz_c = 16;
+					cx_c = i; cz_c = cells_xz - 1;
 				}
 				float corner_h = 0.25f * (height_node(cx_c, cz_c) + height_node(cx_c + 1, cz_c) +
 						height_node(cx_c, cz_c + 1) + height_node(cx_c + 1, cz_c + 1));
@@ -1115,7 +1141,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 				float cg = (float)((rgb >> 8) & 0xFFu) / 255.0f;
 				float cb = (float)(rgb & 0xFFu) / 255.0f;
 
-				if (v_count + 2 > max_verts) continue;
+				if (max_verts - v_count < 2) continue;
 				AstraVoxelVertex &vt = out_verts[v_count];
 				vt.px = px;
 				vt.py = corner_h;
@@ -1153,7 +1179,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 			else if (edge == 2) out_z = -1.0f;
 			else out_z = 1.0f;
 
-			for (int32_t i = 0; i + 1 < 17; ++i) {
+			for (int32_t i = 0; i + 1 < cells_xz; ++i) {
 				if (top_ids[i] < 0 || top_ids[i + 1] < 0 || bot_ids[i] < 0 || bot_ids[i + 1] < 0) continue;
 				if (edge_mats[i] == 0 && edge_mats[i + 1] == 0) continue;
 				emit_quad(top_ids[i], top_ids[i + 1], bot_ids[i + 1], bot_ids[i], out_x, 0.0f, out_z, false);
@@ -1161,9 +1187,9 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 		}
 	}
 
-	if (desc->extract_heightmap != 0 && out_heightmap != nullptr && max_heightmap_samples >= 17 * 17) {
-		for (int32_t gz = 0; gz < 17; ++gz) {
-			for (int32_t gx = 0; gx < 17; ++gx) {
+	if (desc->extract_heightmap != 0 && out_heightmap != nullptr && max_heightmap_samples >= heightmap_side * heightmap_side) {
+		for (int32_t gz = 0; gz < heightmap_side; ++gz) {
+			for (int32_t gx = 0; gx < heightmap_side; ++gx) {
 				float hgt = 0.25f * (desc->heights[(size_t)(gz * side + gx)] +
 						desc->heights[(size_t)(gz * side + gx + 1)] +
 						desc->heights[(size_t)((gz + 1) * side + gx)] +
@@ -1213,7 +1239,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 						hgt = (float)bottom;
 					}
 				}
-				out_heightmap[(size_t)(gz * 17 + gx)] = hgt;
+				out_heightmap[(size_t)(gz * heightmap_side + gx)] = hgt;
 			}
 		}
 	}

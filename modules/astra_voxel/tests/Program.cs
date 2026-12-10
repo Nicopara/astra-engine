@@ -366,6 +366,168 @@ try
             $"RestoreSphere heightfield: re-carved heightmap must dip again, got {hfHeightmap[4 * 17 + 4]}");
     }
 
+    // 12. Heightfield meshing at 32 and 64 cells per side (padded sides 34 and 66) through the
+    // managed fallback. The size comes from the sample arrays, so the heightmap must hold
+    // (padded side - 1) squared samples and every one of them must be written.
+    Assert(!AstraVoxelAbi.HasHeightfieldMesher,
+        "Padded sides 34 and 66 are checked through the managed fallback, so no native voxel library must be loaded");
+    Span<AstraVoxelChunkKey> sizeTouched = stackalloc AstraVoxelChunkKey[64];
+    foreach (int paddedSide in new[] { 34, 66 })
+    {
+        int cells = paddedSide - 2;
+        int heightmapSide = paddedSide - 1;
+        int sampleCount = paddedSide * paddedSide;
+        var sizeHeights = new float[sampleCount];
+        var sizeMaterialIds = new byte[sampleCount];
+        var sizePackedRgb8 = new uint[sampleCount];
+        for (int z = 0; z < paddedSide; z++)
+        {
+            for (int x = 0; x < paddedSide; x++)
+            {
+                int i = z * paddedSide + x;
+                float hills = 6f * MathF.Sin(x * 0.31f) * MathF.Cos(z * 0.27f) + 2.5f * MathF.Sin((x + z) * 0.53f);
+                float stepUp = x >= paddedSide / 2 ? 9f : 0f;
+                sizeHeights[i] = 20f + hills + stepUp;
+                sizeMaterialIds[i] = (byte)(1 + (x / 5 + z / 7) % 3);
+                sizePackedRgb8[i] = 0xFF000000u | ((uint)(x * 3 + 16) << 16) | ((uint)(z * 3 + 32) << 8) | (uint)((x + z) * 2 + 48);
+            }
+        }
+
+        var sizeVerts = new AstraVoxelVertex[262_144];
+        var sizeIndices = new int[786_432];
+        var sizeCollider = new float[786_432];
+        var sizeHeightmap = new float[heightmapSide * heightmapSide];
+        var sizeBaseHeightmap = new float[sizeHeightmap.Length];
+
+        // LOD 1: skirt and heightmap, no collider faces.
+        Array.Fill(sizeHeightmap, float.NaN);
+        bool sizeOkLod1 = AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            sizeHeights, sizeMaterialIds, sizePackedRgb8,
+            extractColliderFaces: false, extractHeightmap: true,
+            sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+            out int sizeV1, out int sizeI1, out int sizeC1);
+        Assert(sizeOkLod1, $"Padded side {paddedSide}: managed LOD1 mesh must succeed");
+        Assert(sizeV1 > 0 && sizeV1 <= sizeVerts.Length,
+            $"Padded side {paddedSide}: LOD1 vertCount must be > 0 and within the buffer, got {sizeV1}");
+        Assert(sizeI1 > 0 && sizeI1 % 3 == 0 && sizeI1 <= sizeIndices.Length,
+            $"Padded side {paddedSide}: LOD1 indexCount must be > 0, divisible by 3 and within the buffer, got {sizeI1}");
+        Assert(sizeC1 == 0, $"Padded side {paddedSide}: LOD1 without collider faces must emit 0 collider floats, got {sizeC1}");
+        int sizeWritten = 0;
+        foreach (float sample in sizeHeightmap)
+        {
+            if (float.IsFinite(sample)) sizeWritten++;
+        }
+        Assert(sizeWritten == heightmapSide * heightmapSide,
+            $"Padded side {paddedSide}: all {heightmapSide * heightmapSide} heightmap samples must be written, got {sizeWritten}");
+        sizeHeightmap.CopyTo(sizeBaseHeightmap, 0);
+
+        // The mesh must cover the whole chunk, not only the first 16 cells.
+        float sizeMaxX = float.MinValue, sizeMaxZ = float.MinValue;
+        for (int i = 0; i < sizeV1; i++)
+        {
+            sizeMaxX = MathF.Max(sizeMaxX, sizeVerts[i].Px);
+            sizeMaxZ = MathF.Max(sizeMaxZ, sizeVerts[i].Pz);
+        }
+        Assert(sizeMaxX >= (cells - 1) * 2f && sizeMaxZ >= (cells - 1) * 2f,
+            $"Padded side {paddedSide}: mesh must reach the far edge of the chunk, got maxX={sizeMaxX} maxZ={sizeMaxZ}");
+
+        // LOD 0: collider faces, no skirt.
+        bool sizeOkLod0 = AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 0, -3, 7, voxelSizeM: 1.5f, seed: hfDesc.Seed,
+            sizeHeights, sizeMaterialIds, sizePackedRgb8,
+            extractColliderFaces: true, extractHeightmap: false,
+            sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+            out int sizeV0, out int sizeI0, out int sizeC0);
+        Assert(sizeOkLod0, $"Padded side {paddedSide}: managed LOD0 mesh must succeed");
+        Assert(sizeV0 > 0 && sizeV0 <= sizeVerts.Length,
+            $"Padded side {paddedSide}: LOD0 vertCount must be > 0 and within the buffer, got {sizeV0}");
+        Assert(sizeI0 > 0 && sizeI0 % 3 == 0 && sizeI0 <= sizeIndices.Length,
+            $"Padded side {paddedSide}: LOD0 indexCount must be > 0, divisible by 3 and within the buffer, got {sizeI0}");
+        Assert(sizeC0 > 0 && sizeC0 % 9 == 0 && sizeC0 <= sizeCollider.Length,
+            $"Padded side {paddedSide}: LOD0 colliderFloatCount must be > 0, divisible by 9 and within the buffer, got {sizeC0}");
+
+        Console.WriteLine(
+            $"Heightfield managed fallback, padded side {paddedSide} ({cells} cells per side): " +
+            $"LOD1 verts={sizeV1} indices={sizeI1}; LOD0 verts={sizeV0} indices={sizeI0} colliderFloats={sizeC0}; " +
+            $"heightmap samples written={sizeWritten}/{heightmapSide * heightmapSide}");
+
+        // A capsule at the centre of the chunk must reach the heightmap: the edit bounds follow the chunk size.
+        int centreIndex = (cells / 2) * heightmapSide + cells / 2;
+        using (var sizePlanet = new AstraVoxelPlanet(hfDesc))
+        {
+            float centreWorld = cells * 0.5f * 2f;
+            float centreHeight = sizeBaseHeightmap[centreIndex];
+            var sizeCapsule = new AstraVoxelCapsuleEditOp
+            {
+                X1 = centreWorld,
+                Y1 = centreHeight + 4f,
+                Z1 = centreWorld,
+                X2 = centreWorld,
+                Y2 = centreHeight + 4f,
+                Z2 = centreWorld,
+                RadiusM = 8f,
+                SmoothnessM = 0.25f,
+                BrushProfile = (int)AstraVoxelBrushProfile.Smooth,
+                MaterialId = 3,
+                Seed = 11,
+            };
+            int sizeTouchedCount = sizePlanet.ApplyCapsuleEdit(in sizeCapsule, sizeTouched);
+            Assert(sizeTouchedCount > 0, $"Padded side {paddedSide}: capsule edit must touch chunks, got {sizeTouchedCount}");
+
+            Array.Fill(sizeHeightmap, float.NaN);
+            bool sizeOkEdited = sizePlanet.MeshHeightfieldChunk(
+                1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+                sizeHeights, sizeMaterialIds, sizePackedRgb8,
+                extractColliderFaces: false, extractHeightmap: true,
+                sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+                out _, out _, out _);
+            Assert(sizeOkEdited, $"Padded side {paddedSide}: managed LOD1 mesh must succeed after capsule edit");
+            Assert(sizeBaseHeightmap[centreIndex] - sizeHeightmap[centreIndex] > 2f,
+                $"Padded side {paddedSide}: capsule at the chunk centre must lower the heightmap sample there, got {sizeHeightmap[centreIndex]} from {sizeBaseHeightmap[centreIndex]}");
+            Assert(sizeHeightmap[0] == sizeBaseHeightmap[0],
+                $"Padded side {paddedSide}: heightmap corner far from the capsule must not change, got {sizeHeightmap[0]} from {sizeBaseHeightmap[0]}");
+        }
+
+        // Sample arrays must describe one square chunk: same length, a perfect square, 18 to 66 per side.
+        bool sizeShortMaterials = AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            sizeHeights, new byte[sampleCount - 1], sizePackedRgb8,
+            false, false, sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+            out int sizeVShort, out int sizeIShort, out int sizeCShort);
+        Assert(!sizeShortMaterials && sizeVShort == 0 && sizeIShort == 0 && sizeCShort == 0,
+            $"Padded side {paddedSide}: material ids shorter than heights must be rejected, got {sizeShortMaterials}");
+        bool sizeLongColors = AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            sizeHeights, sizeMaterialIds, new uint[sampleCount + 1],
+            false, false, sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+            out _, out _, out _);
+        Assert(!sizeLongColors, $"Padded side {paddedSide}: colours longer than heights must be rejected, got {sizeLongColors}");
+        bool sizeNotSquare = AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            sizeHeights.AsSpan(0, sampleCount - 1), sizeMaterialIds.AsSpan(0, sampleCount - 1), sizePackedRgb8.AsSpan(0, sampleCount - 1),
+            false, false, sizeVerts, sizeIndices, sizeCollider, sizeHeightmap,
+            out _, out _, out _);
+        Assert(!sizeNotSquare, $"Padded side {paddedSide}: a sample count that is not a perfect square must be rejected, got {sizeNotSquare}");
+    }
+
+    var sizeSmallHeights = new float[17 * 17];
+    var sizeSmallBytes = new byte[17 * 17];
+    var sizeSmallColors = new uint[17 * 17];
+    Array.Fill(sizeSmallHeights, 10f);
+    Assert(!AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            sizeSmallHeights, sizeSmallBytes, sizeSmallColors,
+            false, false, hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out _, out _, out _),
+        "A padded side of 17 (15 cells) is below the supported range and must be rejected");
+    Assert(!AstraVoxelSystem.MeshHeightfieldChunk(
+            0, 1, 0, 0, voxelSizeM: 2f, seed: hfDesc.Seed,
+            new float[67 * 67], new byte[67 * 67], new uint[67 * 67],
+            false, false, hfVerts, hfIndices, hfCollider, hfHeightmap,
+            out _, out _, out _),
+        "A padded side of 67 (65 cells) is above the supported range and must be rejected");
+
     Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, RestoreSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks, Heightfield Mesh/Capsule/.acaps/SampleSdfGrid)");
 }
 finally
