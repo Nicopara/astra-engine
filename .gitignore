@@ -419,3 +419,5 @@ node_modules/
 modules/*/managed/bin/
 modules/*/managed/obj/
 modules/*/managed/.godot/
+modules/*/tests/**/.godot/
+modules/*/tests/**/*.uid
