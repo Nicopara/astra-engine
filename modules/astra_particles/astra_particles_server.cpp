@@ -1,5 +1,6 @@
 #include "astra_particles_server.h"
 
+#include "core/io/json.h"
 #include "core/object/class_db.h"
 
 AstraParticlesServer *AstraParticlesServer::singleton = nullptr;
@@ -291,6 +292,46 @@ TypedArray<Dictionary> AstraParticlesServer::get_all_emitter_audits() const {
 	return out;
 }
 
+// Shared by the three timing readers so that every output carries the same keys.
+static Dictionary _make_timing_dict(const AstraParticleEmitterTiming &p_timing) {
+	Dictionary d;
+	d["id"] = p_timing.emitter_id;
+	d["particles"] = p_timing.particles;
+	d["last_step_us"] = p_timing.last_step_us;
+	d["avg_step_us"] = p_timing.avg_step_us;
+	d["last_render_us"] = p_timing.last_render_us;
+	d["avg_render_us"] = p_timing.avg_render_us;
+	return d;
+}
+
+Dictionary AstraParticlesServer::get_emitter_timing(uint32_t p_id) const {
+	AstraParticleEmitterTiming timing;
+	Dictionary d;
+	if (!ecs_world.get_emitter_timing(p_id, timing)) {
+		return d; // Unknown emitter id, reported like get_emitter_audit: an empty Dictionary.
+	}
+	return _make_timing_dict(timing);
+}
+
+TypedArray<Dictionary> AstraParticlesServer::get_all_emitter_timings() const {
+	LocalVector<uint32_t> ids;
+	ecs_world.get_emitter_ids(ids);
+	TypedArray<Dictionary> out;
+	for (uint32_t i = 0; i < ids.size(); ++i) {
+		AstraParticleEmitterTiming timing;
+		if (ecs_world.get_emitter_timing(ids[i], timing)) {
+			out.push_back(_make_timing_dict(timing));
+		}
+	}
+	return out;
+}
+
+String AstraParticlesServer::get_all_emitter_timings_json() const {
+	// The same records as get_all_emitter_timings(), for callers that cannot read Godot Variants.
+	const Array timings = get_all_emitter_timings();
+	return JSON::stringify(timings);
+}
+
 TypedArray<Dictionary> AstraParticlesServer::poll_events(int p_max_events) {
 	const uint32_t cap = uint32_t(CLAMP(p_max_events, 1, 1024));
 	LocalVector<AstraParticleEvent> buf;
@@ -337,5 +378,8 @@ void AstraParticlesServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_emitter_ids"), &AstraParticlesServer::get_emitter_ids);
 	ClassDB::bind_method(D_METHOD("get_emitter_audit", "id"), &AstraParticlesServer::get_emitter_audit);
 	ClassDB::bind_method(D_METHOD("get_all_emitter_audits"), &AstraParticlesServer::get_all_emitter_audits);
+	ClassDB::bind_method(D_METHOD("get_emitter_timing", "id"), &AstraParticlesServer::get_emitter_timing);
+	ClassDB::bind_method(D_METHOD("get_all_emitter_timings"), &AstraParticlesServer::get_all_emitter_timings);
+	ClassDB::bind_method(D_METHOD("get_all_emitter_timings_json"), &AstraParticlesServer::get_all_emitter_timings_json);
 	ClassDB::bind_method(D_METHOD("poll_events", "max_events"), &AstraParticlesServer::poll_events, DEFVAL(64));
 }

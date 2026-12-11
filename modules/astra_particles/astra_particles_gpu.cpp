@@ -1,5 +1,6 @@
 #include "astra_particles_gpu.h"
 
+#include "core/os/os.h"
 #include "core/os/time.h"
 #include "servers/rendering/rendering_device.h"
 
@@ -223,13 +224,29 @@ uint32_t AstraParticlesGpuBackend::render_all_indirect(RID p_framebuffer, const 
 	}
 	RD::DrawListID dl = rd->draw_list_begin(p_framebuffer, RD::DRAW_DEFAULT_ALL);
 	uint32_t drawn = 0u;
-	for (const KeyValue<uint32_t, GpuEmitterResources> &kv : emitter_resources) {
-		if (kv.value.valid && draw_indirect(dl, pipe, kv.key, p_tier, p_cam_xform, p_view_proj)) {
+	for (KeyValue<uint32_t, GpuEmitterResources> &kv : emitter_resources) {
+		if (!kv.value.valid) {
+			continue;
+		}
+		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+		if (draw_indirect(dl, pipe, kv.key, p_tier, p_cam_xform, p_view_proj)) {
 			drawn++;
 		}
+		// CPU time spent queuing this emitter's draw. The GPU executes it asynchronously.
+		kv.value.last_render_us = OS::get_singleton()->get_ticks_usec() - t0;
+		astra_particles_smooth_timing(kv.value.avg_render_us, kv.value.last_render_us);
 	}
 	rd->draw_list_end();
 	return drawn;
+}
+
+void AstraParticlesGpuBackend::get_emitter_render_timing(uint32_t p_emitter_id, uint64_t &r_last_us, double &r_avg_us) const {
+	r_last_us = 0;
+	r_avg_us = 0.0;
+	if (const GpuEmitterResources *res = emitter_resources.getptr(p_emitter_id)) {
+		r_last_us = res->last_render_us;
+		r_avg_us = res->avg_render_us;
+	}
 }
 
 bool AstraParticlesGpuBackend::draw_indirect(RD::DrawListID p_draw_list, RID p_render_pipeline, uint32_t p_emitter_id, uint32_t p_tier, const Transform3D &p_cam_xform, const Projection &p_view_proj) {

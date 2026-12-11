@@ -63,6 +63,10 @@ public:
 		uint32_t write_cursor = 0;
 		uint32_t last_tier = UINT32_MAX;
 		bool valid = false;
+
+		// CPU time of this emitter's last indirect draw submission and its smoothed average, in microseconds.
+		uint64_t last_render_us = 0;
+		double avg_render_us = 0.0;
 	};
 
 private:
@@ -86,6 +90,7 @@ public:
 	double dispatch_compute(uint32_t p_emitter_id, double p_delta, double p_sim_time, const AstraParticleArchetypeDesc &p_desc, const Vector3 &p_global_wind, uint32_t p_tier);
 	bool draw_indirect(RD::DrawListID p_draw_list, RID p_render_pipeline, uint32_t p_emitter_id, uint32_t p_tier, const Transform3D &p_cam_xform, const Projection &p_view_proj);
 	uint32_t render_all_indirect(RID p_framebuffer, const Transform3D &p_cam_xform, const Projection &p_view_proj, uint32_t p_tier);
+	void get_emitter_render_timing(uint32_t p_emitter_id, uint64_t &r_last_us, double &r_avg_us) const;
 	void invalidate_shaders();
 	void shutdown();
 

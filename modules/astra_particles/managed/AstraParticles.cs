@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Text.Json;
 
 namespace Astra.Particles
 {
@@ -104,6 +105,20 @@ namespace Astra.Particles
         public double RenderUs { get; set; }
         public double TotalUs { get; set; }
         public ulong MemoryBytes { get; set; }
+    }
+
+    /// <summary>
+    /// Per-emitter timing sample. Step and render values are microseconds: the last sample and a
+    /// smoothed average. Zero means no sample yet or, for render, no indirect GPU draw submission.
+    /// </summary>
+    public sealed class ParticleEmitterTimingInfo
+    {
+        public uint Id { get; set; }
+        public uint Particles { get; set; }
+        public ulong LastStepUs { get; set; }
+        public double AvgStepUs { get; set; }
+        public ulong LastRenderUs { get; set; }
+        public double AvgRenderUs { get; set; }
     }
 
     internal static unsafe class AstraParticlesNative
@@ -341,6 +356,100 @@ namespace Astra.Particles
                 return AstraParticlesNative.GetAudits();
             }
             return new List<ParticleEmitterAuditInfo>(_fallbackEmitters.Values);
+        }
+
+        private const string ServerSingletonName = "AstraParticlesServer";
+
+        /// <summary>
+        /// Last and smoothed step/render timings of every emitter. Inside the engine they are the
+        /// values measured by the native simulation. Without the native ABI the managed fallback
+        /// emitters are listed with zero timings, because nothing simulates them. Returns false only
+        /// when the engine holds the emitters but their timings could not be read.
+        /// </summary>
+        public static bool TryGetEmitterTimings(out List<ParticleEmitterTimingInfo> timings)
+        {
+            timings = null;
+            if (!AstraParticlesNative.IsAvailable)
+            {
+                timings = FallbackEmitterTimings();
+                return true;
+            }
+            try
+            {
+                // Reads the one engine method that needs no per-field Variant marshalling.
+                Godot.GodotObject server = Godot.Engine.GetSingleton(ServerSingletonName);
+                if (server == null)
+                {
+                    return false;
+                }
+                string json = server.Call("get_all_emitter_timings_json").AsString();
+                timings = ParseEmitterTimingsJson(json);
+                return timings != null;
+            }
+            catch
+            {
+                // The Godot interop is unusable here, so the engine measurements are out of reach.
+                return false;
+            }
+        }
+
+        private static List<ParticleEmitterTimingInfo> ParseEmitterTimingsJson(string json)
+        {
+            if (string.IsNullOrEmpty(json))
+            {
+                return null;
+            }
+            try
+            {
+                using JsonDocument doc = JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != JsonValueKind.Array)
+                {
+                    return null;
+                }
+                var list = new List<ParticleEmitterTimingInfo>();
+                foreach (JsonElement item in doc.RootElement.EnumerateArray())
+                {
+                    list.Add(new ParticleEmitterTimingInfo
+                    {
+                        Id = ReadJsonUInt32(item, "id"),
+                        Particles = ReadJsonUInt32(item, "particles"),
+                        LastStepUs = ReadJsonUInt64(item, "last_step_us"),
+                        AvgStepUs = ReadJsonDouble(item, "avg_step_us"),
+                        LastRenderUs = ReadJsonUInt64(item, "last_render_us"),
+                        AvgRenderUs = ReadJsonDouble(item, "avg_render_us"),
+                    });
+                }
+                return list;
+            }
+            catch (JsonException)
+            {
+                return null;
+            }
+        }
+
+        private static uint ReadJsonUInt32(JsonElement item, string name)
+        {
+            return item.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetUInt32() : 0u;
+        }
+
+        private static ulong ReadJsonUInt64(JsonElement item, string name)
+        {
+            return item.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetUInt64() : 0ul;
+        }
+
+        private static double ReadJsonDouble(JsonElement item, string name)
+        {
+            return item.TryGetProperty(name, out JsonElement value) && value.ValueKind == JsonValueKind.Number ? value.GetDouble() : 0.0;
+        }
+
+        private static List<ParticleEmitterTimingInfo> FallbackEmitterTimings()
+        {
+            var list = new List<ParticleEmitterTimingInfo>();
+            foreach (ParticleEmitterAuditInfo e in _fallbackEmitters.Values)
+            {
+                list.Add(new ParticleEmitterTimingInfo { Id = e.EmitterId, Particles = e.ActiveParticles });
+            }
+            return list;
         }
     }
 }

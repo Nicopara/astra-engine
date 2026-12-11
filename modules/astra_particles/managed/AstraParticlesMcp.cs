@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Nodes;
 using Astra.Mcp;
@@ -8,7 +9,7 @@ namespace Astra.Particles
     /// <summary>
     /// Engine-level MCP 2.0 (2026-07-28) &amp; Code Mode 2.0 provider for Astra.Particles:
     /// emitter/behavior auditing, live burst spawning, solo/mute/pause toggles, quality-tier
-    /// switching, and real-time telemetry.
+    /// switching, real-time telemetry, and per-emitter step/render timing.
     /// </summary>
     public static class AstraParticlesMcp
     {
@@ -79,6 +80,16 @@ namespace Astra.Particles
                 _ => AstraMcpToolResult.Complete(BuildEmittersJson()),
                 category: "particles",
                 tags: new[] { "particles", "ecs", "audit", "codemode" }
+            ));
+
+            registry.RegisterTool(new AstraMcpToolDefinition(
+                "particles_emitter_timings",
+                "Read per-emitter particle timing to find bottlenecks: last and smoothed average simulation-step and indirect "
+                + "render-submission microseconds plus live particle counts for every emitter, slowest average step first.",
+                Schema(new JsonObject()),
+                _ => AstraMcpToolResult.Complete(BuildEmitterTimingsJson()),
+                category: "particles",
+                tags: new[] { "particles", "ecs", "vfx", "telemetry", "audit", "codemode" }
             ));
 
             registry.RegisterTool(new AstraMcpToolDefinition(
@@ -266,10 +277,11 @@ namespace Astra.Particles
 
         private static JsonObject BuildEmittersJson()
         {
+            AstraParticles.TryGetEmitterTimings(out List<ParticleEmitterTimingInfo> timings);
             var items = new JsonArray();
             foreach (var e in AstraParticles.GetEmitterAudits())
             {
-                items.Add(new JsonObject
+                var item = new JsonObject
                 {
                     ["emitter_id"] = (int)e.EmitterId,
                     ["name"] = e.Name,
@@ -289,13 +301,67 @@ namespace Astra.Particles
                     ["render_us"] = e.RenderUs,
                     ["total_us"] = e.TotalUs,
                     ["memory_bytes"] = (long)e.MemoryBytes,
-                });
+                };
+                // The timings come from a separate engine read and are matched to the audit by emitter id.
+                ParticleEmitterTimingInfo timing = timings?.Find(t => t.Id == e.EmitterId);
+                if (timing != null)
+                {
+                    AddTimingFields(item, timing);
+                }
+                items.Add(item);
             }
             return new JsonObject
             {
                 ["count"] = items.Count,
                 ["items"] = items,
             };
+        }
+
+        private static JsonObject BuildEmitterTimingsJson()
+        {
+            bool readOk = AstraParticles.TryGetEmitterTimings(out List<ParticleEmitterTimingInfo> timings);
+            var items = new JsonArray();
+            double totalStepUs = 0.0;
+            double totalRenderUs = 0.0;
+            if (timings != null)
+            {
+                // Slowest emitter first, so that the bottleneck is the first item a reader sees.
+                timings.Sort((a, b) => b.AvgStepUs.CompareTo(a.AvgStepUs));
+                foreach (ParticleEmitterTimingInfo t in timings)
+                {
+                    totalStepUs += t.AvgStepUs;
+                    totalRenderUs += t.AvgRenderUs;
+                    var item = new JsonObject
+                    {
+                        ["id"] = (int)t.Id,
+                        ["particles"] = (int)t.Particles,
+                    };
+                    AddTimingFields(item, t);
+                    items.Add(item);
+                }
+            }
+            var result = new JsonObject
+            {
+                ["using_native_abi"] = AstraParticles.UsingNativeAbi,
+                ["ok"] = readOk,
+                ["count"] = items.Count,
+                ["total_step_us"] = totalStepUs,
+                ["total_render_us"] = totalRenderUs,
+                ["items"] = items,
+            };
+            if (!readOk)
+            {
+                result["error"] = "Emitter timings could not be read from the engine.";
+            }
+            return result;
+        }
+
+        private static void AddTimingFields(JsonObject item, ParticleEmitterTimingInfo t)
+        {
+            item["last_step_us"] = (long)t.LastStepUs;
+            item["avg_step_us"] = t.AvgStepUs;
+            item["last_render_us"] = (long)t.LastRenderUs;
+            item["avg_render_us"] = t.AvgRenderUs;
         }
     }
 }

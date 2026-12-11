@@ -67,9 +67,28 @@ struct AstraParticleEmitter {
 	double collide_us = 0.0;
 	double render_us = 0.0;
 
+	// Wall-clock cost of the last simulation step for this emitter and its smoothed average, in
+	// microseconds. sim_us is the part measured around _step_emitter, which runs on a worker thread
+	// when a step is parallelised; last_step_us adds the main-thread pass of the same step.
+	uint64_t sim_us = 0;
+	uint64_t last_step_us = 0;
+	double avg_step_us = 0.0;
+
 	LocalVector<AstraParticleEvent> pending_events;
 	LocalVector<Vector3> pending_sub_spawns_death;
 	LocalVector<Vector3> pending_sub_spawns_collide;
+};
+
+// Per-emitter timing snapshot. step_* cover everything step() spends on the emitter; render_*
+// only its indirect GPU draw submission, so an emitter drawn another way reports zero there.
+// A zero last_* value means no sample has been taken yet.
+struct AstraParticleEmitterTiming {
+	uint32_t emitter_id = 0;
+	uint32_t particles = 0;
+	uint64_t last_step_us = 0;
+	double avg_step_us = 0.0;
+	uint64_t last_render_us = 0;
+	double avg_render_us = 0.0;
 };
 
 class AstraParticlesEcsWorld {
@@ -155,5 +174,6 @@ public:
 	AstraParticleTelemetry get_telemetry() const { return last_telemetry; }
 	void get_emitter_ids(LocalVector<uint32_t> &r_ids) const;
 	bool get_emitter_audit(uint32_t p_id, AstraParticleEmitterAudit &r_out) const;
+	bool get_emitter_timing(uint32_t p_id, AstraParticleEmitterTiming &r_out) const;
 	uint32_t poll_events(AstraParticleEvent *p_out, uint32_t p_max_events);
 };

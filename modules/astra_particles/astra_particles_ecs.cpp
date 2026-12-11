@@ -2,6 +2,7 @@
 
 #include "core/math/math_funcs.h"
 #include "core/object/worker_thread_pool.h"
+#include "core/os/os.h"
 #include "core/os/time.h"
 #include "modules/modules_enabled.gen.h"
 #include "modules/astra_core/astra_gravity_server.h"
@@ -729,7 +730,10 @@ void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, doub
 
 void AstraParticlesEcsWorld::_worker_step_callback(void *p_userdata, uint32_t p_index) {
 	WorkerContext *ctx = static_cast<WorkerContext *>(p_userdata);
-	ctx->world->_step_emitter(ctx->world->emitters[p_index], ctx->delta, ctx->solo_active);
+	AstraParticleEmitter *em = ctx->world->emitters[p_index];
+	const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+	ctx->world->_step_emitter(em, ctx->delta, ctx->solo_active);
+	em->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
 }
 
 void AstraParticlesEcsWorld::step(double p_delta) {
@@ -754,7 +758,9 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(gid);
 	} else {
 		for (uint32_t i = 0; i < emitters.size(); ++i) {
+			const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
 			_step_emitter(emitters[i], p_delta, solo_active);
+			emitters[i]->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
 		}
 	}
 
@@ -764,6 +770,7 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 
 	for (uint32_t i = 0; i < emitters.size(); ++i) {
 		AstraParticleEmitter *em = emitters[i];
+		const uint64_t pass_t0 = OS::get_singleton()->get_ticks_usec();
 
 		for (uint32_t e = 0; e < em->pending_events.size(); ++e) {
 			_push_event(em->pending_events[e]);
@@ -805,6 +812,10 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 		telem.collide_us += em->collide_us;
 		telem.render_sync_us += em->render_us;
 		telem.memory_bytes += em->particles.get_memory_bytes();
+
+		// Simulation part plus this pass is the emitter's whole share of the step. Written in place.
+		em->last_step_us = em->sim_us + (OS::get_singleton()->get_ticks_usec() - pass_t0);
+		astra_particles_smooth_timing(em->avg_step_us, em->last_step_us);
 	}
 
 	telem.cpu_sim_us = double(Time::get_singleton()->get_ticks_usec() - frame_t0);
@@ -842,6 +853,20 @@ bool AstraParticlesEcsWorld::get_emitter_audit(uint32_t p_id, AstraParticleEmitt
 	r_out.render_us = em->render_us;
 	r_out.total_us = em->spawn_us + em->force_us + em->collide_us + em->render_us;
 	r_out.memory_bytes = em->particles.get_memory_bytes();
+	return true;
+}
+
+bool AstraParticlesEcsWorld::get_emitter_timing(uint32_t p_id, AstraParticleEmitterTiming &r_out) const {
+	const AstraParticleEmitter *em = get_emitter(p_id);
+	if (!em) {
+		return false;
+	}
+	r_out.emitter_id = em->id;
+	r_out.particles = em->particles.count;
+	r_out.last_step_us = em->last_step_us;
+	r_out.avg_step_us = em->avg_step_us;
+	// Indirect render submissions are timed by the GPU backend, which owns the emitter's buffers.
+	gpu_backend.get_emitter_render_timing(p_id, r_out.last_render_us, r_out.avg_render_us);
 	return true;
 }
 

@@ -3,6 +3,7 @@
 #include "core/math/color.h"
 #include "core/math/vector3.h"
 #include "core/string/string_name.h"
+#include "core/typedefs.h"
 
 #include <cstdint>
 
@@ -171,3 +172,14 @@ struct AstraParticleTelemetry {
 	double render_sync_us = 0.0;
 	uint64_t memory_bytes = 0;
 };
+
+// Weight of the newest sample in the per-emitter timing averages, which are exponential moving
+// averages over roughly the last ten steps or render submissions.
+constexpr double ASTRA_PARTICLE_TIMING_SMOOTHING = 0.1;
+
+// Folds one timing sample, in microseconds, into its smoothed average. The first sample seeds the
+// average. Allocation-free, so it can run for every emitter on every frame.
+_FORCE_INLINE_ void astra_particles_smooth_timing(double &r_avg_us, uint64_t p_last_us) {
+	const double sample = double(p_last_us);
+	r_avg_us = r_avg_us > 0.0 ? r_avg_us + (sample - r_avg_us) * ASTRA_PARTICLE_TIMING_SMOOTHING : sample;
+}

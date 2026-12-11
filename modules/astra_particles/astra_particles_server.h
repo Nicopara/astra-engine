@@ -53,6 +53,9 @@ public:
 	PackedInt32Array get_emitter_ids() const;
 	Dictionary get_emitter_audit(uint32_t p_id) const;
 	TypedArray<Dictionary> get_all_emitter_audits() const;
+	Dictionary get_emitter_timing(uint32_t p_id) const;
+	TypedArray<Dictionary> get_all_emitter_timings() const;
+	String get_all_emitter_timings_json() const;
 	TypedArray<Dictionary> poll_events(int p_max_events = 64);
 
 	static AstraParticleArchetypeDesc dict_to_desc(const Dictionary &p_config, const AstraParticleArchetypeDesc &p_base = AstraParticleArchetypeDesc());

@@ -4,6 +4,9 @@
 
 #include "../astra_particles_abi.h"
 #include "../astra_particles_ecs.h"
+#include "../astra_particles_server.h"
+
+#include "core/io/json.h"
 
 namespace TestAstraParticles {
 
@@ -87,6 +90,100 @@ TEST_CASE("[AstraParticles] Quality Tier Budget Scaling & Solo/Mute") {
 	CHECK(telem.culled_emitters == 1u);
 
 	CHECK(astra_particles_abi_version() == 1u);
+}
+
+TEST_CASE("[AstraParticles] Per-Emitter Step Timing") {
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(true);
+
+	// Enough particles for one step to cost far more than the microsecond resolution of the timer.
+	AstraParticleArchetypeDesc d1;
+	d1.name = StringName("timed_a");
+	d1.max_particles = 4096;
+	d1.emission_rate = 0.0f;
+	d1.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY | ASTRA_BEHAVIOR_FORCE_WIND | ASTRA_BEHAVIOR_FORCE_TURBULENCE | ASTRA_BEHAVIOR_FORCE_DRAG;
+	const uint32_t id1 = world.create_emitter(d1);
+	CHECK(id1 > 0u);
+
+	AstraParticleArchetypeDesc d2;
+	d2.name = StringName("timed_b");
+	d2.max_particles = 4096;
+	d2.emission_rate = 0.0f;
+	d2.behavior_mask = d1.behavior_mask | ASTRA_BEHAVIOR_COLOR_OVER_LIFE | ASTRA_BEHAVIOR_SIZE_OVER_LIFE;
+	const uint32_t id2 = world.create_emitter(d2);
+	CHECK(id2 > 0u);
+
+	// Two emitters also select the WorkerThreadPool path of step().
+	CHECK(world.emit_burst(id1, 2048));
+	CHECK(world.emit_burst(id2, 2048));
+
+	AstraParticleEmitterTiming cold;
+	CHECK(world.get_emitter_timing(id1, cold));
+	CHECK(cold.last_step_us == 0u); // No step taken yet, so there is no sample.
+	CHECK(cold.particles == 2048u);
+
+	for (int i = 0; i < 30; ++i) {
+		world.step(1.0 / 60.0);
+	}
+
+	LocalVector<uint32_t> ids;
+	world.get_emitter_ids(ids);
+	REQUIRE(ids.size() == 2u);
+	for (uint32_t i = 0; i < ids.size(); ++i) {
+		AstraParticleEmitterTiming t;
+		REQUIRE(world.get_emitter_timing(ids[i], t));
+		CHECK(t.emitter_id == ids[i]);
+		CHECK(t.particles > 0u);
+		CHECK(t.last_step_us > 0u);
+		CHECK(t.avg_step_us > 0.0);
+
+		// The timing reports the same live count as the audit.
+		AstraParticleEmitterAudit audit;
+		REQUIRE(world.get_emitter_audit(ids[i], audit));
+		CHECK(t.particles == audit.active_particles);
+	}
+
+	AstraParticleEmitterTiming unknown;
+	CHECK_FALSE(world.get_emitter_timing(999999u, unknown));
+
+	// The server publishes the same numbers as Variants and as a JSON string.
+	AstraParticlesServer *srv = AstraParticlesServer::get_singleton();
+	REQUIRE(srv != nullptr);
+	const int emitters_before = srv->get_emitter_ids().size();
+	Dictionary cfg;
+	cfg["name"] = "timed_server";
+	cfg["max_particles"] = 2048;
+	const uint32_t s1 = srv->create_emitter(cfg);
+	const uint32_t s2 = srv->create_emitter(cfg);
+	REQUIRE(s1 > 0u);
+	REQUIRE(s2 > 0u);
+	CHECK(srv->emit_burst(s1, 1024));
+	CHECK(srv->emit_burst(s2, 1024));
+	for (int i = 0; i < 10; ++i) {
+		srv->step_simulation(1.0 / 60.0);
+	}
+
+	const Dictionary one = srv->get_emitter_timing(s1);
+	CHECK(one.size() == 6);
+	CHECK(int64_t(one["id"]) == int64_t(s1));
+	CHECK(int64_t(one["particles"]) > 0);
+	CHECK(int64_t(one["last_step_us"]) > 0);
+	CHECK(double(one["avg_step_us"]) > 0.0);
+	CHECK(one.has("last_render_us"));
+	CHECK(one.has("avg_render_us"));
+	CHECK(srv->get_emitter_timing(999999u).is_empty());
+
+	const TypedArray<Dictionary> all = srv->get_all_emitter_timings();
+	CHECK(all.size() == emitters_before + 2);
+
+	const String json = srv->get_all_emitter_timings_json();
+	const Array parsed = JSON::parse_string(json);
+	CHECK(parsed.size() == emitters_before + 2);
+	CHECK(json.contains("last_step_us"));
+	CHECK(json.contains("avg_render_us"));
+
+	CHECK(srv->destroy_emitter(s1));
+	CHECK(srv->destroy_emitter(s2));
 }
 
 } // namespace TestAstraParticles
