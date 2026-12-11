@@ -7,6 +7,9 @@
 #include "../astra_particles_server.h"
 
 #include "core/io/json.h"
+#include "core/os/os.h"
+#include "core/os/time.h"
+#include "core/string/print_string.h"
 
 namespace TestAstraParticles {
 
@@ -184,6 +187,329 @@ TEST_CASE("[AstraParticles] Per-Emitter Step Timing") {
 
 	CHECK(srv->destroy_emitter(s1));
 	CHECK(srv->destroy_emitter(s2));
+}
+
+namespace {
+
+// Tolerance of the comparison between the two paths, on every per-particle value: metres for the
+// positions, metres per second for the velocities, seconds for the ages.
+constexpr double BLOCK_TOLERANCE = 1e-4;
+
+// Raises r_worst to the absolute difference of two values that must agree. A NaN counts as larger
+// than any number.
+void _track_difference(double &r_worst, double p_a, double p_b) {
+	const double d = Math::abs(p_a - p_b);
+	if (!(d <= r_worst)) {
+		r_worst = d;
+	}
+}
+
+void _track_difference(double &r_worst, const Vector3 &p_a, const Vector3 &p_b) {
+	_track_difference(r_worst, p_a.x, p_b.x);
+	_track_difference(r_worst, p_a.y, p_b.y);
+	_track_difference(r_worst, p_a.z, p_b.z);
+}
+
+void _track_difference(double &r_worst, const Color &p_a, const Color &p_b) {
+	_track_difference(r_worst, p_a.r, p_b.r);
+	_track_difference(r_worst, p_a.g, p_b.g);
+	_track_difference(r_worst, p_a.b, p_b.b);
+	_track_difference(r_worst, p_a.a, p_b.a);
+}
+
+// Largest difference between two emitters that must hold the same particles, over position,
+// previous position, velocity, age, lifetime, size, rotation and color.
+double _particle_difference(const AstraParticleSoABuffer &p_a, const AstraParticleSoABuffer &p_b) {
+	if (p_a.count != p_b.count) {
+		return INFINITY;
+	}
+	double worst = 0.0;
+	for (uint32_t i = 0; i < p_a.count; ++i) {
+		_track_difference(worst, p_a.pos[i], p_b.pos[i]);
+		_track_difference(worst, p_a.prev_pos[i], p_b.prev_pos[i]);
+		_track_difference(worst, p_a.vel[i], p_b.vel[i]);
+		_track_difference(worst, p_a.age[i], p_b.age[i]);
+		_track_difference(worst, p_a.lifetime[i], p_b.lifetime[i]);
+		_track_difference(worst, p_a.size[i], p_b.size[i]);
+		_track_difference(worst, p_a.rot[i], p_b.rot[i]);
+		_track_difference(worst, p_a.angular_vel[i], p_b.angular_vel[i]);
+		_track_difference(worst, p_a.color[i], p_b.color[i]);
+	}
+	return worst;
+}
+
+// Largest difference between two events of the same type. Death events carry no normal.
+double _event_difference(const AstraParticleEvent &p_a, const AstraParticleEvent &p_b) {
+	double worst = 0.0;
+	_track_difference(worst, p_a.position, p_b.position);
+	_track_difference(worst, p_a.velocity, p_b.velocity);
+	_track_difference(worst, p_a.color, p_b.color);
+	if (p_a.type == ASTRA_EVENT_COLLIDE) {
+		_track_difference(worst, p_a.normal, p_b.normal);
+	}
+	return worst;
+}
+
+// Steps one emitter of p_particles particles along two equal worlds, one on the serial path and one
+// on the block path, p_steps times each, in four rounds that alternate the order of the two paths so
+// that a drift of the clock rate during the run weighs on both paths alike. Gravity, wind and
+// turbulence; nothing dies and nothing collides, so every step moves the same particles. Prints the
+// step times of both paths and returns whether both end on the same particles.
+bool _measure_block_timing(uint32_t p_particles, int p_steps) {
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName("block_timing");
+	desc.max_particles = p_particles;
+	desc.emission_rate = 0.0f;
+	desc.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY | ASTRA_BEHAVIOR_FORCE_WIND | ASTRA_BEHAVIOR_FORCE_TURBULENCE;
+	desc.lifetime_min = 1000.0f;
+	desc.lifetime_max = 1000.0f;
+
+	AstraParticlesEcsWorld worlds[2]; // [0]: serial path, [1]: block path.
+	uint32_t ids[2] = { 0, 0 };
+	for (int w = 0; w < 2; ++w) {
+		worlds[w].set_headless_render_disabled(true);
+		worlds[w].set_global_quality_tier(ASTRA_PARTICLE_QUALITY_EPIC); // Full budget, so that the burst reaches p_particles.
+		ids[w] = worlds[w].create_emitter(desc);
+		REQUIRE(ids[w] > 0u);
+		REQUIRE(worlds[w].emit_burst(ids[w], p_particles));
+		REQUIRE(worlds[w].get_emitter(ids[w])->particles.count == p_particles);
+	}
+	worlds[0].set_particle_blocks_enabled(false);
+	// Both worlds rolled the same particles.
+	REQUIRE(_particle_difference(worlds[0].get_emitter(ids[0])->particles, worlds[1].get_emitter(ids[1])->particles) == 0.0);
+
+	double sum_us[2] = { 0.0, 0.0 };
+	double best_us[2] = { 1.0e12, 1.0e12 };
+	const int rounds = 4;
+	REQUIRE(p_steps % rounds == 0);
+	for (int r = 0; r < rounds; ++r) {
+		for (int k = 0; k < 2; ++k) {
+			const int w = (r % 2 == 0) ? k : 1 - k;
+			for (int s = 0; s < p_steps / rounds; ++s) {
+				const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
+				worlds[w].step(1.0 / 60.0);
+				const double us = double(Time::get_singleton()->get_ticks_usec() - t0);
+				sum_us[w] += us;
+				best_us[w] = MIN(best_us[w], us);
+			}
+		}
+	}
+
+	// Each path ran its own way, and both end on the same particles.
+	REQUIRE(worlds[0].get_last_block_emitters() == 0u);
+	REQUIRE(worlds[1].get_last_block_emitters() == 1u);
+	REQUIRE(worlds[0].get_emitter(ids[0])->particles.count == p_particles);
+	REQUIRE(worlds[1].get_emitter(ids[1])->particles.count == p_particles);
+	const double worst = _particle_difference(worlds[0].get_emitter(ids[0])->particles, worlds[1].get_emitter(ids[1])->particles);
+
+	AstraParticleEmitterAudit serial_audit;
+	AstraParticleEmitterAudit block_audit;
+	REQUIRE(worlds[0].get_emitter_audit(ids[0], serial_audit));
+	REQUIRE(worlds[1].get_emitter_audit(ids[1], block_audit));
+	const double serial_ms = sum_us[0] / (1000.0 * double(p_steps));
+	const double block_ms = sum_us[1] / (1000.0 * double(p_steps));
+	print_line(vformat("[AstraParticles] %d particles, %d steps per path at 1/60 s: serial %.3f ms per step (best %.3f), blocks %.3f ms per step (best %.3f): %.1f%% less step time, %.2fx. Largest difference between the two paths %s. Last step: serial spawn %.0f us, force %.0f us, collide %.0f us; blocks spawn %.0f us, force %.0f us, collide %.0f us.",
+			int(p_particles), p_steps, serial_ms, best_us[0] / 1000.0, block_ms, best_us[1] / 1000.0,
+			100.0 * (1.0 - block_ms / serial_ms), serial_ms / block_ms, String::num_scientific(worst),
+			serial_audit.spawn_us, serial_audit.force_us, serial_audit.collide_us,
+			block_audit.spawn_us, block_audit.force_us, block_audit.collide_us));
+
+	return worst <= BLOCK_TOLERANCE;
+}
+
+} // namespace
+
+TEST_CASE("[AstraParticles] Worker-thread blocks give the same step as the serial path") {
+	// Enough particles for several blocks, and deaths, plane collisions, sub-emitter requests and
+	// curves over life, so that the serial tail of the block path (removal, collision, events) is
+	// compared as well as its blocks (forces and motion).
+	const uint32_t particles = 20000;
+	const int steps = 150;
+
+	AstraParticleArchetypeDesc sub_desc;
+	sub_desc.name = StringName("block_sub");
+	sub_desc.max_particles = 1024;
+	sub_desc.emission_rate = 0.0f;
+	sub_desc.lifetime_min = 2.0f;
+	sub_desc.lifetime_max = 4.0f;
+	sub_desc.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY | ASTRA_BEHAVIOR_COLOR_OVER_LIFE;
+
+	AstraParticleArchetypeDesc main_desc;
+	main_desc.name = StringName("block_main");
+	main_desc.max_particles = particles;
+	main_desc.emission_rate = 0.0f;
+	main_desc.behavior_mask =
+			ASTRA_BEHAVIOR_FORCE_GRAVITY |
+			ASTRA_BEHAVIOR_FORCE_WIND |
+			ASTRA_BEHAVIOR_FORCE_TURBULENCE |
+			ASTRA_BEHAVIOR_FORCE_DRAG |
+			ASTRA_BEHAVIOR_COLLIDE_PLANE |
+			ASTRA_BEHAVIOR_SUBEMITTER_COLLIDE |
+			ASTRA_BEHAVIOR_SUBEMITTER_DEATH |
+			ASTRA_BEHAVIOR_COLOR_OVER_LIFE |
+			ASTRA_BEHAVIOR_SIZE_OVER_LIFE;
+	main_desc.collision_plane_y = 1.0f; // Particles start below it and are held on it.
+	main_desc.collision_action = ASTRA_COLLIDE_BOUNCE;
+	main_desc.sub_emitter_burst_count = 3;
+	main_desc.lifetime_min = 0.5f;
+	main_desc.lifetime_max = 2.0f; // Deaths spread over most of the run.
+	main_desc.speed_min = 4.0f;
+	main_desc.speed_max = 9.0f;
+	main_desc.use_luts = true;
+	for (int i = 0; i < 16; ++i) {
+		main_desc.color_lut[i] = Color(1.0f - 0.05f * float(i), 0.2f + 0.04f * float(i), 0.9f, 1.0f);
+		main_desc.size_lut[i] = 1.0f - 0.5f * (float(i) / 15.0f);
+	}
+
+	// Two equal worlds with a large and a small emitter each. Without blocks, two emitters take the
+	// per-emitter worker path of step(). With blocks, the large emitter runs on blocks and the
+	// small one on the calling thread.
+	AstraParticlesEcsWorld serial_world;
+	AstraParticlesEcsWorld block_world;
+	AstraParticlesEcsWorld *worlds[2] = { &serial_world, &block_world };
+	uint32_t sub_ids[2] = { 0, 0 };
+	uint32_t main_ids[2] = { 0, 0 };
+	for (int w = 0; w < 2; ++w) {
+		worlds[w]->set_headless_render_disabled(true);
+		worlds[w]->set_global_quality_tier(ASTRA_PARTICLE_QUALITY_EPIC);
+		sub_ids[w] = worlds[w]->create_emitter(sub_desc);
+		REQUIRE(sub_ids[w] > 0u);
+		main_desc.sub_emitter_on_death_id = sub_ids[w];
+		main_desc.sub_emitter_on_collide_id = sub_ids[w];
+		main_ids[w] = worlds[w]->create_emitter(main_desc);
+		REQUIRE(main_ids[w] > 0u);
+		REQUIRE(worlds[w]->emit_burst(main_ids[w], particles));
+		REQUIRE(worlds[w]->get_emitter(main_ids[w])->particles.count == particles);
+	}
+	serial_world.set_particle_blocks_enabled(false);
+
+	LocalVector<AstraParticleEvent> events[2];
+	for (int w = 0; w < 2; ++w) {
+		events[w].resize(AstraParticlesEcsWorld::MAX_EVENT_RING);
+	}
+
+	double worst = 0.0;
+	uint64_t compared_particles = 0;
+	uint32_t compared_events = 0;
+	uint32_t collision_events = 0;
+	uint32_t death_events = 0;
+	for (int s = 0; s < steps; ++s) {
+		serial_world.step(1.0 / 60.0);
+		block_world.step(1.0 / 60.0);
+
+		// The same particles in the same slots, in both emitters.
+		for (int m = 0; m < 2; ++m) {
+			const AstraParticleSoABuffer &serial_particles = serial_world.get_emitter(m == 0 ? main_ids[0] : sub_ids[0])->particles;
+			const AstraParticleSoABuffer &block_particles = block_world.get_emitter(m == 0 ? main_ids[1] : sub_ids[1])->particles;
+			REQUIRE(serial_particles.count == block_particles.count);
+			_track_difference(worst, _particle_difference(serial_particles, block_particles), 0.0);
+			compared_particles += serial_particles.count;
+		}
+
+		// The same events, in the same order.
+		const uint32_t serial_event_count = serial_world.poll_events(events[0].ptr(), AstraParticlesEcsWorld::MAX_EVENT_RING);
+		const uint32_t block_event_count = block_world.poll_events(events[1].ptr(), AstraParticlesEcsWorld::MAX_EVENT_RING);
+		REQUIRE(serial_event_count == block_event_count);
+		for (uint32_t e = 0; e < serial_event_count; ++e) {
+			REQUIRE(events[0][e].type == events[1][e].type);
+			REQUIRE(events[0][e].emitter_id == events[1][e].emitter_id);
+			_track_difference(worst, _event_difference(events[0][e], events[1][e]), 0.0);
+			if (events[0][e].type == ASTRA_EVENT_COLLIDE) {
+				collision_events++;
+			} else if (events[0][e].type == ASTRA_EVENT_DEATH) {
+				death_events++;
+			}
+		}
+		compared_events += serial_event_count;
+
+		if (s == 0) {
+			// Each world took the path it was set up for.
+			REQUIRE(serial_world.get_last_block_emitters() == 0u);
+			REQUIRE(block_world.get_last_block_emitters() == 1u);
+		}
+	}
+
+	// The run had something to compare.
+	CHECK(compared_particles > 1000000u);
+	CHECK(collision_events > 1000u);
+	CHECK(death_events > 1000u);
+	CHECK(worst <= BLOCK_TOLERANCE);
+	print_line(vformat("[AstraParticles] Serial path against worker-thread blocks: %d particles over %d steps, %s particle states and %d events (%d collisions, %d deaths) compared, largest difference %s.",
+			int(particles), steps, String::num_uint64(compared_particles), int(compared_events), int(collision_events), int(death_events), String::num_scientific(worst)));
+}
+
+TEST_CASE("[AstraParticles] Step time of one large emitter: serial path against worker-thread blocks") {
+	WorkerThreadPool *pool = WorkerThreadPool::get_singleton();
+	const int threads = pool ? pool->get_thread_count() : 0;
+	if (threads < int(ASTRA_PARTICLE_BLOCK_MIN_THREADS)) {
+		print_line("[AstraParticles] Block timing skipped: the WorkerThreadPool has fewer than two threads here.");
+		return;
+	}
+	print_line(vformat("[AstraParticles] Block timing on %d worker threads, %d processors, CPU: %s",
+			threads, OS::get_singleton()->get_processor_count(), OS::get_singleton()->get_processor_name().strip_edges()));
+
+	// The measurement asked for: one emitter, 200000 particles, gravity, wind and turbulence, 120
+	// steps per path.
+	CHECK(_measure_block_timing(200000u, 120));
+	// The same around the block threshold of 4096 particles, for the decision on the default.
+	CHECK(_measure_block_timing(4096u, 120));
+	CHECK(_measure_block_timing(16384u, 120));
+	CHECK(_measure_block_timing(65536u, 120));
+}
+
+TEST_CASE("[AstraParticles] Serial fallback of the worker-thread blocks") {
+	WorkerThreadPool *pool = WorkerThreadPool::get_singleton();
+	const bool two_threads = pool && pool->get_thread_count() >= int(ASTRA_PARTICLE_BLOCK_MIN_THREADS);
+
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName("fallback");
+	desc.max_particles = ASTRA_PARTICLE_BLOCK_MIN_PARTICLES;
+	desc.emission_rate = 0.0f;
+	desc.lifetime_min = 10.0f;
+	desc.lifetime_max = 10.0f;
+
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(true);
+	world.set_global_quality_tier(ASTRA_PARTICLE_QUALITY_EPIC);
+	const uint32_t id = world.create_emitter(desc);
+	REQUIRE(id > 0u);
+	CHECK(world.is_particle_blocks_enabled());
+
+	// One particle below the threshold the step is serial; at the threshold it takes the blocks.
+	REQUIRE(world.emit_burst(id, ASTRA_PARTICLE_BLOCK_MIN_PARTICLES - 1u));
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == 0u);
+	REQUIRE(world.emit_burst(id, 1));
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == (two_threads ? 1u : 0u));
+
+	// An emitter that samples the wind server for each particle keeps the serial step.
+	AstraParticleArchetypeDesc wind_desc = desc;
+	wind_desc.sample_wind_server = true;
+	REQUIRE(world.set_emitter_desc(id, wind_desc));
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == 0u);
+	REQUIRE(world.set_emitter_desc(id, desc));
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == (two_threads ? 1u : 0u));
+
+	// Switched off, through the world and through the server.
+	world.set_particle_blocks_enabled(false);
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == 0u);
+	world.set_particle_blocks_enabled(true);
+	world.step(1.0 / 60.0);
+	CHECK(world.get_last_block_emitters() == (two_threads ? 1u : 0u));
+
+	AstraParticlesServer *srv = AstraParticlesServer::get_singleton();
+	REQUIRE(srv != nullptr);
+	const bool server_before = srv->is_particle_blocks_enabled();
+	srv->set_particle_blocks_enabled(false);
+	CHECK_FALSE(srv->is_particle_blocks_enabled());
+	CHECK_FALSE(srv->get_ecs_world().is_particle_blocks_enabled());
+	srv->set_particle_blocks_enabled(true);
+	CHECK(srv->is_particle_blocks_enabled());
+	srv->set_particle_blocks_enabled(server_before);
 }
 
 } // namespace TestAstraParticles

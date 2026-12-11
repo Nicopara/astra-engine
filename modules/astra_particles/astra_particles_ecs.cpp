@@ -325,9 +325,11 @@ void AstraParticlesEcsWorld::_push_event(const AstraParticleEvent &p_ev) {
 	}
 }
 
-void AstraParticlesEcsWorld::_stage_spawn(AstraParticleEmitter *p_emitter, double p_delta, uint32_t p_budget_cap) {
+void AstraParticlesEcsWorld::_stage_spawn(AstraParticleEmitter *p_emitter, double p_delta) {
 	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
 	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+	const float tier_mul = _quality_budget_multiplier(global_quality_tier) * global_quality_scale;
+	const uint32_t budget_cap = CLAMP(uint32_t(float(d.max_particles) * tier_mul), 1u, d.max_particles);
 
 	uint32_t to_spawn = 0;
 	if (d.behavior_mask & ASTRA_BEHAVIOR_SPAWN_RATE) {
@@ -346,7 +348,7 @@ void AstraParticlesEcsWorld::_stage_spawn(AstraParticleEmitter *p_emitter, doubl
 	p_emitter->prev_world_pos = p_emitter->world_transform.origin;
 
 	for (uint32_t i = 0; i < to_spawn; ++i) {
-		if (p_emitter->particles.count >= p_budget_cap) {
+		if (p_emitter->particles.count >= budget_cap) {
 			break;
 		}
 		Vector3 dir;
@@ -361,66 +363,221 @@ void AstraParticlesEcsWorld::_stage_spawn(AstraParticleEmitter *p_emitter, doubl
 	p_emitter->spawn_us = double(Time::get_singleton()->get_ticks_usec() - t0);
 }
 
+void AstraParticlesEcsWorld::_get_force_params(const AstraParticleEmitter *p_emitter, double p_delta, AstraParticleForceParams &r_params) const {
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+
+	r_params.use_gravity = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_GRAVITY) != 0;
+	r_params.use_wind = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_WIND) != 0;
+	r_params.use_turb = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_TURBULENCE) != 0;
+	r_params.use_vortex = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_VORTEX) != 0;
+	r_params.use_attractor = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_ATTRACTOR) != 0;
+	r_params.use_drag = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_DRAG) != 0;
+
+	r_params.grav_acc = d.gravity * d.gravity_scale;
+	r_params.gravity_scale = d.gravity_scale;
+	r_params.grav_srv = d.sample_gravity_server ? AstraGravityServer::get_singleton() : nullptr;
+	r_params.wind_vel = global_wind * d.wind_scale;
+	r_params.wind_scale = d.wind_scale;
+	r_params.wind_srv = d.sample_wind_server ? WindServer::get_singleton() : nullptr;
+	r_params.turb_freq = d.turbulence_frequency;
+	r_params.turb_str = d.turbulence_strength;
+	r_params.turb_phase = float(sim_time) * 1.7f;
+	r_params.vortex_origin = p_emitter->world_transform.origin;
+	r_params.vortex_axis = d.vortex_axis.length_squared() > 0.0001f ? d.vortex_axis.normalized() : Vector3(0.0f, 0.0f, 1.0f);
+	r_params.vortex_strength = d.vortex_strength;
+	r_params.attractor_position = d.attractor_position;
+	r_params.attractor_strength = d.attractor_strength;
+	r_params.drag = d.drag;
+	r_params.dt = float(p_delta);
+}
+
+// Applies the enabled forces to the velocity of each particle in [p_begin, p_end). Reads and writes
+// only those particles, so any split of an emitter into ranges gives the result of one range.
+void AstraParticlesEcsWorld::_forces_range(const AstraParticleForceParams &p_params, AstraParticleSoABuffer &r_soa, uint32_t p_begin, uint32_t p_end) {
+	for (uint32_t i = p_begin; i < p_end; ++i) {
+		Vector3 acc(0.0f, 0.0f, 0.0f);
+		if (p_params.use_gravity) {
+			acc += p_params.grav_srv ? (p_params.grav_srv->get_gravity(r_soa.pos[i]) * p_params.gravity_scale) : p_params.grav_acc;
+		}
+		if (p_params.use_wind) {
+			const Vector3 wv = p_params.wind_srv ? (p_params.wind_srv->sample(r_soa.pos[i]) * p_params.wind_scale) : p_params.wind_vel;
+			acc += (wv - r_soa.vel[i]) * 0.5f;
+		}
+		if (p_params.use_turb) {
+			const Vector3 &p_pos = r_soa.pos[i];
+			acc.x += Math::sin(p_pos.y * p_params.turb_freq + p_params.turb_phase) * p_params.turb_str;
+			acc.y += Math::cos(p_pos.z * p_params.turb_freq - p_params.turb_phase) * p_params.turb_str;
+			acc.z += Math::sin(p_pos.x * p_params.turb_freq + p_params.turb_phase * 0.7f) * p_params.turb_str;
+		}
+		if (p_params.use_vortex) {
+			Vector3 rel = r_soa.pos[i] - p_params.vortex_origin;
+			Vector3 tangent = p_params.vortex_axis.cross(rel);
+			acc += tangent * p_params.vortex_strength;
+		}
+		if (p_params.use_attractor) {
+			Vector3 to_att = p_params.attractor_position - r_soa.pos[i];
+			float dist_sq = MAX(0.05f, to_att.length_squared());
+			acc += to_att.normalized() * (p_params.attractor_strength / dist_sq);
+		}
+		if (p_params.use_drag && p_params.drag > 0.0f) {
+			acc -= r_soa.vel[i] * p_params.drag;
+		}
+		r_soa.vel[i] += acc * p_params.dt;
+	}
+}
+
 void AstraParticlesEcsWorld::_stage_forces(AstraParticleEmitter *p_emitter, double p_delta) {
 	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
 	AstraParticleSoABuffer &soa = p_emitter->particles;
-	const AstraParticleArchetypeDesc &d = p_emitter->desc;
-	const uint32_t n = soa.count;
-	if (n == 0) {
+	if (soa.count == 0) {
 		p_emitter->force_us = 0.0;
 		return;
 	}
 
-	const bool use_gravity = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_GRAVITY) != 0;
-	const bool use_wind = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_WIND) != 0;
-	const bool use_turb = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_TURBULENCE) != 0;
-	const bool use_vortex = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_VORTEX) != 0;
-	const bool use_attractor = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_ATTRACTOR) != 0;
-	const bool use_drag = (d.behavior_mask & ASTRA_BEHAVIOR_FORCE_DRAG) != 0;
-
-	const Vector3 grav_acc = d.gravity * d.gravity_scale;
-	const Vector3 wind_vel = global_wind * d.wind_scale;
-	const WindServer *wind_srv = d.sample_wind_server ? WindServer::get_singleton() : nullptr;
-	const AstraGravityServer *grav_srv = d.sample_gravity_server ? AstraGravityServer::get_singleton() : nullptr;
-	const float turb_freq = d.turbulence_frequency;
-	const float turb_str = d.turbulence_strength;
-	const Vector3 vortex_origin = p_emitter->world_transform.origin;
-	const Vector3 vortex_axis = d.vortex_axis.length_squared() > 0.0001f ? d.vortex_axis.normalized() : Vector3(0.0f, 1.0f, 0.0f);
-	const float dt = float(p_delta);
-
-	for (uint32_t i = 0; i < n; ++i) {
-		Vector3 acc;
-		if (use_gravity) {
-			acc += grav_srv ? (grav_srv->get_gravity(soa.pos[i]) * d.gravity_scale) : grav_acc;
-		}
-		if (use_wind) {
-			const Vector3 wv = wind_srv ? (wind_srv->sample(soa.pos[i]) * d.wind_scale) : wind_vel;
-			acc += (wv - soa.vel[i]) * 0.5f;
-		}
-		if (use_turb) {
-			const Vector3 &p = soa.pos[i];
-			const float phase = float(sim_time) * 1.7f;
-			acc.x += Math::sin(p.y * turb_freq + phase) * turb_str;
-			acc.y += Math::cos(p.z * turb_freq - phase) * turb_str;
-			acc.z += Math::sin(p.x * turb_freq + phase * 0.7f) * turb_str;
-		}
-		if (use_vortex) {
-			Vector3 rel = soa.pos[i] - vortex_origin;
-			Vector3 tangent = vortex_axis.cross(rel);
-			acc += tangent * d.vortex_strength;
-		}
-		if (use_attractor) {
-			Vector3 to_att = d.attractor_position - soa.pos[i];
-			float dist_sq = MAX(0.05f, to_att.length_squared());
-			acc += to_att.normalized() * (d.attractor_strength / dist_sq);
-		}
-		if (use_drag && d.drag > 0.0f) {
-			acc -= soa.vel[i] * d.drag;
-		}
-		soa.vel[i] += acc * dt;
-	}
+	AstraParticleForceParams params;
+	_get_force_params(p_emitter, p_delta, params);
+	_forces_range(params, soa, 0, soa.count);
 
 	p_emitter->force_us = double(Time::get_singleton()->get_ticks_usec() - t0);
+}
+
+void AstraParticlesEcsWorld::_integrate_range(AstraParticleSoABuffer &r_soa, float p_dt, uint32_t p_begin, uint32_t p_end) {
+	for (uint32_t i = p_begin; i < p_end; ++i) {
+		r_soa.age[i] += p_dt;
+		const bool dead = r_soa.age[i] >= r_soa.lifetime[i];
+		if (!dead) {
+			r_soa.prev_pos[i] = r_soa.pos[i];
+			r_soa.pos[i] += r_soa.vel[i] * p_dt;
+		}
+	}
+}
+
+// Queues the death of the particle at p_index: its sub-emitter request and its event.
+// The caller removes the particle.
+void AstraParticlesEcsWorld::_record_death(AstraParticleEmitter *p_emitter, uint32_t p_index) {
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+
+	if ((d.behavior_mask & ASTRA_BEHAVIOR_SUBEMITTER_DEATH) != 0 && d.sub_emitter_on_death_id != 0) {
+		p_emitter->pending_sub_spawns_death.push_back(soa.pos[p_index]);
+	}
+	AstraParticleEvent ev;
+	ev.type = ASTRA_EVENT_DEATH;
+	ev.emitter_id = p_emitter->id;
+	ev.position = soa.pos[p_index];
+	ev.velocity = soa.vel[p_index];
+	ev.color = soa.color[p_index];
+	p_emitter->pending_events.push_back(ev);
+}
+
+// Collision of the particle at p_index, which has been moved for this step: the PhysX raycast, then
+// the plane. Queues the events and the sub-emitter requests, applies the response, and returns true
+// when the action removed the particle. The caller removes it.
+bool AstraParticlesEcsWorld::_collide_particle(AstraParticleEmitter *p_emitter, uint32_t p_index, bool p_use_physx_collide, bool p_use_plane_collide, bool p_sub_on_collide) {
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+	if (p_use_physx_collide) {
+		Vector3 seg = soa.pos[p_index] - soa.prev_pos[p_index];
+		float seg_len = seg.length();
+		if (seg_len > 1e-4f) {
+			AstraRayQuery q = {};
+			q.origin = { (float)soa.prev_pos[p_index].x, (float)soa.prev_pos[p_index].y, (float)soa.prev_pos[p_index].z };
+			Vector3 dir = seg / seg_len;
+			q.direction = { (float)dir.x, (float)dir.y, (float)dir.z };
+			q.max_distance = seg_len;
+			q.collision_mask = 0xFFFFFFFFu;
+			AstraRayHitResult hit = {};
+			if (astra_physx_raycast_batch(physics_space_rid_u64, &q, &hit, 1) > 0 && hit.flags != 0) {
+				Vector3 nrm(hit.normal.x, hit.normal.y, hit.normal.z);
+				soa.pos[p_index] = Vector3(hit.position.x, hit.position.y, hit.position.z) + nrm * 0.01f;
+				if (p_sub_on_collide) {
+					p_emitter->pending_sub_spawns_collide.push_back(soa.pos[p_index]);
+				}
+				AstraParticleEvent ev;
+				ev.type = ASTRA_EVENT_COLLIDE;
+				ev.emitter_id = p_emitter->id;
+				ev.position = soa.pos[p_index];
+				ev.velocity = soa.vel[p_index];
+				ev.normal = nrm;
+				ev.color = soa.color[p_index];
+				p_emitter->pending_events.push_back(ev);
+
+				if (d.collision_action == ASTRA_COLLIDE_KILL) {
+					return true;
+				} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
+					soa.vel[p_index] = Vector3();
+				} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
+					float vn = soa.vel[p_index].dot(nrm);
+					if (vn < 0.0f) {
+						Vector3 v_n = nrm * vn;
+						Vector3 v_t = soa.vel[p_index] - v_n;
+						soa.vel[p_index] = v_t * (1.0f - d.collision_friction) - v_n * d.collision_bounce;
+					}
+				}
+			}
+		}
+	}
+#endif
+
+	if (p_use_plane_collide && soa.pos[p_index].y <= d.collision_plane_y) {
+		soa.pos[p_index].y = d.collision_plane_y;
+		if (p_sub_on_collide) {
+			p_emitter->pending_sub_spawns_collide.push_back(soa.pos[p_index]);
+		}
+		AstraParticleEvent ev;
+		ev.type = ASTRA_EVENT_COLLIDE;
+		ev.emitter_id = p_emitter->id;
+		ev.position = soa.pos[p_index];
+		ev.velocity = soa.vel[p_index];
+		ev.normal = Vector3(0.0f, 1.0f, 0.0f);
+		ev.color = soa.color[p_index];
+		p_emitter->pending_events.push_back(ev);
+
+		if (d.collision_action == ASTRA_COLLIDE_KILL) {
+			return true;
+		} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
+			soa.vel[p_index] = Vector3();
+		} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
+			if (soa.vel[p_index].y < 0.0f) {
+				soa.vel[p_index].y = -soa.vel[p_index].y * d.collision_bounce;
+				soa.vel[p_index].x *= (1.0f - d.collision_friction);
+				soa.vel[p_index].z *= (1.0f - d.collision_friction);
+			}
+		}
+	}
+
+	return false;
+}
+
+// Color and size over the lifetime of the particle at p_index.
+void AstraParticlesEcsWorld::_apply_life_curves(AstraParticleEmitter *p_emitter, uint32_t p_index) {
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+	const bool color_over_life = (d.behavior_mask & ASTRA_BEHAVIOR_COLOR_OVER_LIFE) != 0;
+	const bool size_over_life = (d.behavior_mask & ASTRA_BEHAVIOR_SIZE_OVER_LIFE) != 0;
+
+	const float t = CLAMP(soa.age[p_index] / soa.lifetime[p_index], 0.0f, 1.0f);
+	if (d.use_luts) {
+		const float fidx = t * 15.0f;
+		const uint32_t i0 = MIN(15u, uint32_t(fidx));
+		const uint32_t i1 = MIN(15u, i0 + 1u);
+		const float frac = fidx - float(i0);
+		if (color_over_life) {
+			soa.color[p_index] = d.color_lut[i0].lerp(d.color_lut[i1], frac);
+		}
+		if (size_over_life) {
+			soa.size[p_index] = d.size_start * Math::lerp(d.size_lut[i0], d.size_lut[i1], frac);
+		}
+	} else {
+		if (color_over_life) {
+			soa.color[p_index] = d.color_start.lerp(d.color_end, t);
+		}
+		if (size_over_life) {
+			soa.size[p_index] = Math::lerp(d.size_start, d.size_end, t);
+		}
+	}
 }
 
 void AstraParticlesEcsWorld::_stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta) {
@@ -431,124 +588,68 @@ void AstraParticlesEcsWorld::_stage_integrate_collide(AstraParticleEmitter *p_em
 
 	const bool use_plane_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PLANE) != 0;
 	const bool use_physx_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PHYSX) != 0 && physics_space_rid_u64 != 0;
-	const bool sub_on_death = (d.behavior_mask & ASTRA_BEHAVIOR_SUBEMITTER_DEATH) != 0 && d.sub_emitter_on_death_id != 0;
 	const bool sub_on_collide = (d.behavior_mask & ASTRA_BEHAVIOR_SUBEMITTER_COLLIDE) != 0 && d.sub_emitter_on_collide_id != 0;
-	const bool color_over_life = (d.behavior_mask & ASTRA_BEHAVIOR_COLOR_OVER_LIFE) != 0;
-	const bool size_over_life = (d.behavior_mask & ASTRA_BEHAVIOR_SIZE_OVER_LIFE) != 0;
+	// With neither, the two helpers below would leave every particle unchanged.
+	const bool any_collision = use_physx_collide || use_plane_collide;
+	const bool any_curve = (d.behavior_mask & (ASTRA_BEHAVIOR_COLOR_OVER_LIFE | ASTRA_BEHAVIOR_SIZE_OVER_LIFE)) != 0;
 
 	uint32_t i = 0;
 	while (i < soa.count) {
 		soa.age[i] += dt;
 		if (soa.age[i] >= soa.lifetime[i]) {
-			if (sub_on_death) {
-				p_emitter->pending_sub_spawns_death.push_back(soa.pos[i]);
-			}
-			AstraParticleEvent ev;
-			ev.type = ASTRA_EVENT_DEATH;
-			ev.emitter_id = p_emitter->id;
-			ev.position = soa.pos[i];
-			ev.velocity = soa.vel[i];
-			ev.color = soa.color[i];
-			p_emitter->pending_events.push_back(ev);
+			_record_death(p_emitter, i);
 			soa.swap_remove(i);
 			continue;
 		}
 
 		soa.prev_pos[i] = soa.pos[i];
 		soa.pos[i] += soa.vel[i] * dt;
-
-#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
-		if (use_physx_collide) {
-			Vector3 seg = soa.pos[i] - soa.prev_pos[i];
-			float seg_len = seg.length();
-			if (seg_len > 1e-4f) {
-				AstraRayQuery q = {};
-				q.origin = { (float)soa.prev_pos[i].x, (float)soa.prev_pos[i].y, (float)soa.prev_pos[i].z };
-				Vector3 dir = seg / seg_len;
-				q.direction = { (float)dir.x, (float)dir.y, (float)dir.z };
-				q.max_distance = seg_len;
-				q.collision_mask = 0xFFFFFFFFu;
-				AstraRayHitResult hit = {};
-				if (astra_physx_raycast_batch(physics_space_rid_u64, &q, &hit, 1) > 0 && hit.flags != 0) {
-					Vector3 nrm(hit.normal.x, hit.normal.y, hit.normal.z);
-					soa.pos[i] = Vector3(hit.position.x, hit.position.y, hit.position.z) + nrm * 0.01f;
-					if (sub_on_collide) {
-						p_emitter->pending_sub_spawns_collide.push_back(soa.pos[i]);
-					}
-					AstraParticleEvent ev;
-					ev.type = ASTRA_EVENT_COLLIDE;
-					ev.emitter_id = p_emitter->id;
-					ev.position = soa.pos[i];
-					ev.velocity = soa.vel[i];
-					ev.normal = nrm;
-					ev.color = soa.color[i];
-					p_emitter->pending_events.push_back(ev);
-
-					if (d.collision_action == ASTRA_COLLIDE_KILL) {
-						soa.swap_remove(i);
-						continue;
-					} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
-						soa.vel[i] = Vector3();
-					} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
-						float vn = soa.vel[i].dot(nrm);
-						if (vn < 0.0f) {
-							Vector3 v_n = nrm * vn;
-							Vector3 v_t = soa.vel[i] - v_n;
-							soa.vel[i] = v_t * (1.0f - d.collision_friction) - v_n * d.collision_bounce;
-						}
-					}
-				}
-			}
-		}
-#endif
-
-		if (use_plane_collide && soa.pos[i].y <= d.collision_plane_y) {
-			soa.pos[i].y = d.collision_plane_y;
-			if (sub_on_collide) {
-				p_emitter->pending_sub_spawns_collide.push_back(soa.pos[i]);
-			}
-			AstraParticleEvent ev;
-			ev.type = ASTRA_EVENT_COLLIDE;
-			ev.emitter_id = p_emitter->id;
-			ev.position = soa.pos[i];
-			ev.velocity = soa.vel[i];
-			ev.normal = Vector3(0.0f, 1.0f, 0.0f);
-			ev.color = soa.color[i];
-			p_emitter->pending_events.push_back(ev);
-
-			if (d.collision_action == ASTRA_COLLIDE_KILL) {
-				soa.swap_remove(i);
-				continue;
-			} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
-				soa.vel[i] = Vector3();
-			} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
-				if (soa.vel[i].y < 0.0f) {
-					soa.vel[i].y = -soa.vel[i].y * d.collision_bounce;
-					soa.vel[i].x *= (1.0f - d.collision_friction);
-					soa.vel[i].z *= (1.0f - d.collision_friction);
-				}
-			}
+		if (any_collision && _collide_particle(p_emitter, i, use_physx_collide, use_plane_collide, sub_on_collide)) {
+			soa.swap_remove(i);
+			continue;
 		}
 
-		const float t = CLAMP(soa.age[i] / soa.lifetime[i], 0.0f, 1.0f);
-		if (d.use_luts) {
-			const float fidx = t * 15.0f;
-			const uint32_t i0 = MIN(15u, uint32_t(fidx));
-			const uint32_t i1 = MIN(15u, i0 + 1u);
-			const float frac = fidx - float(i0);
-			if (color_over_life) {
-				soa.color[i] = d.color_lut[i0].lerp(d.color_lut[i1], frac);
-			}
-			if (size_over_life) {
-				soa.size[i] = d.size_start * Math::lerp(d.size_lut[i0], d.size_lut[i1], frac);
-			}
-		} else {
-			if (color_over_life) {
-				soa.color[i] = d.color_start.lerp(d.color_end, t);
-			}
-			if (size_over_life) {
-				soa.size[i] = Math::lerp(d.size_start, d.size_end, t);
-			}
+		if (any_curve) {
+			_apply_life_curves(p_emitter, i);
+		}
+		i++;
+	}
+
+	p_emitter->collide_us = double(Time::get_singleton()->get_ticks_usec() - t0);
+}
+
+// Serial tail of the block path, run by the calling thread once every block of the emitter is
+// complete. The blocks have aged and moved all the particles, so the same loop as the serial step
+// without those two parts remains: removal, collision and the curves over life. The death test
+// reads the age the blocks wrote, and a particle the blocks left unmoved because it dies this step
+// is removed here, exactly as in the serial step.
+void AstraParticlesEcsWorld::_stage_resolve(AstraParticleEmitter *p_emitter) {
+	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+
+	const bool use_plane_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PLANE) != 0;
+	const bool use_physx_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PHYSX) != 0 && physics_space_rid_u64 != 0;
+	const bool sub_on_collide = (d.behavior_mask & ASTRA_BEHAVIOR_SUBEMITTER_COLLIDE) != 0 && d.sub_emitter_on_collide_id != 0;
+	// With neither, the two helpers below would leave every particle unchanged.
+	const bool any_collision = use_physx_collide || use_plane_collide;
+	const bool any_curve = (d.behavior_mask & (ASTRA_BEHAVIOR_COLOR_OVER_LIFE | ASTRA_BEHAVIOR_SIZE_OVER_LIFE)) != 0;
+
+	uint32_t i = 0;
+	while (i < soa.count) {
+		if (soa.age[i] >= soa.lifetime[i]) {
+			_record_death(p_emitter, i);
+			soa.swap_remove(i);
+			continue;
+		}
+
+		if (any_collision && _collide_particle(p_emitter, i, use_physx_collide, use_plane_collide, sub_on_collide)) {
+			soa.swap_remove(i);
+			continue;
+		}
+
+		if (any_curve) {
+			_apply_life_curves(p_emitter, i);
 		}
 		i++;
 	}
@@ -688,7 +789,10 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 	p_emitter->render_us = double(Time::get_singleton()->get_ticks_usec() - t0);
 }
 
-void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, double p_delta, bool p_solo_active) {
+// Starts the step of one emitter: drops what the previous step queued, decides whether the emitter
+// is simulated (active, not muted, not hidden by solo, not culled by distance) and sets its
+// significance tier. Returns false when the emitter is not simulated.
+bool AstraParticlesEcsWorld::_begin_step(AstraParticleEmitter *p_emitter, bool p_solo_active) {
 	p_emitter->pending_events.clear();
 	p_emitter->pending_sub_spawns_death.clear();
 	p_emitter->pending_sub_spawns_collide.clear();
@@ -699,14 +803,14 @@ void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, doub
 		p_emitter->force_us = 0.0;
 		p_emitter->collide_us = 0.0;
 		p_emitter->render_us = 0.0;
-		return;
+		return false;
 	}
 	if (has_camera_context) {
 		const float dist = p_emitter->world_transform.origin.distance_to(camera_position);
 		if (dist > 250.0f) {
 			p_emitter->significance_tier = 4; // Culled
 			p_emitter->culled = true;
-			return;
+			return false;
 		} else if (dist > 140.0f) {
 			p_emitter->significance_tier = 3;
 		} else if (dist > 75.0f) {
@@ -719,13 +823,17 @@ void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, doub
 	}
 	p_emitter->culled = false;
 
-	if (!p_emitter->paused) {
-		const float tier_mul = _quality_budget_multiplier(global_quality_tier) * global_quality_scale;
-		const uint32_t budget_cap = CLAMP(uint32_t(float(p_emitter->desc.max_particles) * tier_mul), 1u, p_emitter->desc.max_particles);
-		_stage_spawn(p_emitter, p_delta, budget_cap);
-		_stage_forces(p_emitter, p_delta);
-		_stage_integrate_collide(p_emitter, p_delta);
+	return true;
+}
+
+void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, double p_delta, bool p_solo_active) {
+	if (!_begin_step(p_emitter, p_solo_active) || p_emitter->paused) {
+		return;
 	}
+
+	_stage_spawn(p_emitter, p_delta);
+	_stage_forces(p_emitter, p_delta);
+	_stage_integrate_collide(p_emitter, p_delta);
 }
 
 void AstraParticlesEcsWorld::_worker_step_callback(void *p_userdata, uint32_t p_index) {
@@ -734,6 +842,124 @@ void AstraParticlesEcsWorld::_worker_step_callback(void *p_userdata, uint32_t p_
 	const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
 	ctx->world->_step_emitter(em, ctx->delta, ctx->solo_active);
 	em->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+}
+
+// Whether the forces and motion of this emitter are split into blocks on the WorkerThreadPool in the
+// step about to start. The particle count is the one before the emitter's own spawn stage, so an
+// emitter that crosses the threshold by spawning takes the block path from its next step on.
+bool AstraParticlesEcsWorld::_use_blocks(const AstraParticleEmitter *p_emitter) const {
+	// Every sample of the wind server takes its mutex, so blocks that sample it for each particle
+	// would queue on that mutex. Such an emitter keeps the serial step.
+	if (!particle_blocks_enabled || p_emitter->desc.sample_wind_server || p_emitter->particles.count < ASTRA_PARTICLE_BLOCK_MIN_PARTICLES) {
+		return false;
+	}
+	const WorkerThreadPool *pool = WorkerThreadPool::get_singleton();
+	return pool && pool->get_thread_count() >= int(ASTRA_PARTICLE_BLOCK_MIN_THREADS);
+}
+
+// Issues the blocks of one emitter: forces, then motion, each over its own range of particles.
+void AstraParticlesEcsWorld::_issue_blocks(AstraParticleEmitter *p_emitter, double p_delta) {
+	AstraParticleBlockContext &ctx = p_emitter->block_ctx;
+	ctx.soa = &p_emitter->particles;
+	ctx.count = p_emitter->particles.count;
+	ctx.dt = float(p_delta);
+	_get_force_params(p_emitter, p_delta, ctx.params);
+	ctx.last_block_us.store(0, std::memory_order_relaxed);
+
+	const int block_count = int((ctx.count + ASTRA_PARTICLE_BLOCK_SIZE - 1) / ASTRA_PARTICLE_BLOCK_SIZE);
+	// One pulling task per block at most, so that a small group wakes no idle thread.
+	WorkerThreadPool *pool = WorkerThreadPool::get_singleton();
+	const int tasks = MIN(block_count, MAX(1, pool->get_thread_count()));
+	ctx.issue_us = OS::get_singleton()->get_ticks_usec();
+	p_emitter->block_group = pool->add_native_group_task(_worker_block_callback, &ctx, block_count, tasks, true, block_task_name);
+}
+
+void AstraParticlesEcsWorld::_worker_block_callback(void *p_userdata, uint32_t p_block) {
+	AstraParticleBlockContext *ctx = static_cast<AstraParticleBlockContext *>(p_userdata);
+	const uint32_t begin = p_block * ASTRA_PARTICLE_BLOCK_SIZE;
+	const uint32_t end = MIN(begin + ASTRA_PARTICLE_BLOCK_SIZE, ctx->count);
+
+	_forces_range(ctx->params, *ctx->soa, begin, end);
+	_integrate_range(*ctx->soa, ctx->dt, begin, end);
+
+	// Latest end of a block. Relaxed is enough: the issuing thread reads it only after the pool has
+	// completed the group, which also makes the particle data of every block visible to it.
+	uint64_t latest = ctx->last_block_us.load(std::memory_order_relaxed);
+	const uint64_t now = OS::get_singleton()->get_ticks_usec();
+	while (now > latest && !ctx->last_block_us.compare_exchange_weak(latest, now, std::memory_order_relaxed)) {
+	}
+}
+
+// Runs the simulation stage with the forces and motion of every emitter above the block threshold
+// split into blocks on the WorkerThreadPool. Returns false, having done nothing, when no emitter
+// takes the block path, so that step() keeps its per-emitter path.
+//
+// The pool has one queue and a thread waiting for a group sleeps instead of helping, so the order is
+// this: the block group of each large emitter is issued as soon as its own spawn stage is done; the
+// other emitters run their whole simulation on the calling thread while the workers process the
+// blocks; all groups are waited for once; last the serial tail of the large emitters (removal,
+// collision, sub-emitter requests, curves over life) runs on the calling thread. Every part reads
+// and writes only its own emitter or its own particles, so the result does not depend on the order
+// in which the workers finish.
+bool AstraParticlesEcsWorld::_step_with_blocks(double p_delta, bool p_solo_active) {
+	last_block_emitters = 0;
+
+	bool any_blocks = false;
+	for (uint32_t i = 0; i < emitters.size() && !any_blocks; ++i) {
+		any_blocks = _use_blocks(emitters[i]);
+	}
+	if (!any_blocks) {
+		return false;
+	}
+
+	// 1. Begin every emitter and issue the blocks of each large one.
+	for (uint32_t i = 0; i < emitters.size(); ++i) {
+		AstraParticleEmitter *em = emitters[i];
+		em->block_group = -1;
+		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+		if (_begin_step(em, p_solo_active) && !em->paused && _use_blocks(em)) {
+			_stage_spawn(em, p_delta);
+			_issue_blocks(em, p_delta);
+		}
+		em->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+	}
+
+	// 2. While the workers process the blocks, the other emitters take the serial path here.
+	for (uint32_t i = 0; i < emitters.size(); ++i) {
+		AstraParticleEmitter *em = emitters[i];
+		if (em->block_group >= 0 || em->culled || em->paused) {
+			continue;
+		}
+		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+		_stage_spawn(em, p_delta);
+		_stage_forces(em, p_delta);
+		_stage_integrate_collide(em, p_delta);
+		em->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+	}
+
+	// 3. One wait for every group of this step.
+	for (uint32_t i = 0; i < emitters.size(); ++i) {
+		if (emitters[i]->block_group >= 0) {
+			WorkerThreadPool::get_singleton()->wait_for_group_task_completion(emitters[i]->block_group);
+		}
+	}
+
+	// 4. Serial tail of the large emitters.
+	for (uint32_t i = 0; i < emitters.size(); ++i) {
+		AstraParticleEmitter *em = emitters[i];
+		if (em->block_group < 0) {
+			continue;
+		}
+		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+		_stage_resolve(em);
+		const uint64_t tail_us = OS::get_singleton()->get_ticks_usec() - t0;
+		const uint64_t blocks_us = em->block_ctx.last_block_us.load(std::memory_order_relaxed) - em->block_ctx.issue_us;
+		em->force_us = double(blocks_us);
+		em->sim_us += blocks_us + tail_us;
+		last_block_emitters++;
+	}
+
+	return true;
 }
 
 void AstraParticlesEcsWorld::step(double p_delta) {
@@ -748,19 +974,21 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 		}
 	}
 
-	if (emitters.size() > 1 && WorkerThreadPool::get_singleton()) {
-		WorkerContext ctx;
-		ctx.world = this;
-		ctx.delta = p_delta;
-		ctx.solo_active = solo_active;
-		WorkerThreadPool::GroupID gid = WorkerThreadPool::get_singleton()->add_native_group_task(
-				_worker_step_callback, &ctx, int(emitters.size()), -1, true, "AstraParticlesEcsStep");
-		WorkerThreadPool::get_singleton()->wait_for_group_task_completion(gid);
-	} else {
-		for (uint32_t i = 0; i < emitters.size(); ++i) {
-			const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
-			_step_emitter(emitters[i], p_delta, solo_active);
-			emitters[i]->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+	if (!_step_with_blocks(p_delta, solo_active)) {
+		if (emitters.size() > 1 && WorkerThreadPool::get_singleton()) {
+			WorkerContext ctx;
+			ctx.world = this;
+			ctx.delta = p_delta;
+			ctx.solo_active = solo_active;
+			WorkerThreadPool::GroupID gid = WorkerThreadPool::get_singleton()->add_native_group_task(
+					_worker_step_callback, &ctx, int(emitters.size()), -1, true, "AstraParticlesEcsStep");
+			WorkerThreadPool::get_singleton()->wait_for_group_task_completion(gid);
+		} else {
+			for (uint32_t i = 0; i < emitters.size(); ++i) {
+				const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+				_step_emitter(emitters[i], p_delta, solo_active);
+				emitters[i]->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+			}
 		}
 	}
 

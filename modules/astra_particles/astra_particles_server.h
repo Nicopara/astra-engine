@@ -48,6 +48,8 @@ public:
 	void set_headless_render_disabled(bool p_disabled);
 	void set_physics_space_rid(RID p_space);
 	void set_camera_position(const Vector3 &p_pos, bool p_enabled = true);
+	void set_particle_blocks_enabled(bool p_enabled);
+	bool is_particle_blocks_enabled() const;
 
 	Dictionary get_telemetry() const;
 	PackedInt32Array get_emitter_ids() const;

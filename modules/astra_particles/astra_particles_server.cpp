@@ -219,6 +219,14 @@ void AstraParticlesServer::set_camera_position(const Vector3 &p_pos, bool p_enab
 	ecs_world.set_camera_position(p_pos, p_enabled);
 }
 
+void AstraParticlesServer::set_particle_blocks_enabled(bool p_enabled) {
+	ecs_world.set_particle_blocks_enabled(p_enabled);
+}
+
+bool AstraParticlesServer::is_particle_blocks_enabled() const {
+	return ecs_world.is_particle_blocks_enabled();
+}
+
 Dictionary AstraParticlesServer::get_telemetry() const {
 	const AstraParticleTelemetry t = ecs_world.get_telemetry();
 	Dictionary d;
@@ -373,6 +381,8 @@ void AstraParticlesServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_headless_render_disabled", "disabled"), &AstraParticlesServer::set_headless_render_disabled);
 	ClassDB::bind_method(D_METHOD("set_physics_space_rid", "space"), &AstraParticlesServer::set_physics_space_rid);
 	ClassDB::bind_method(D_METHOD("set_camera_position", "position", "enabled"), &AstraParticlesServer::set_camera_position, DEFVAL(true));
+	ClassDB::bind_method(D_METHOD("set_particle_blocks_enabled", "enabled"), &AstraParticlesServer::set_particle_blocks_enabled);
+	ClassDB::bind_method(D_METHOD("is_particle_blocks_enabled"), &AstraParticlesServer::is_particle_blocks_enabled);
 
 	ClassDB::bind_method(D_METHOD("get_telemetry"), &AstraParticlesServer::get_telemetry);
 	ClassDB::bind_method(D_METHOD("get_emitter_ids"), &AstraParticlesServer::get_emitter_ids);

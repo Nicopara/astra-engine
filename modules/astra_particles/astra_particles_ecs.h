@@ -4,12 +4,16 @@
 #include "astra_particles_types.h"
 
 #include "core/math/transform_3d.h"
+#include "core/object/worker_thread_pool.h"
 #include "core/templates/hash_map.h"
 #include "core/templates/local_vector.h"
 #include "core/templates/rid.h"
 #include "core/variant/variant.h"
 
 #include <atomic>
+
+class WindServer;
+class AstraGravityServer;
 
 struct AstraParticleSoABuffer {
 	LocalVector<Vector3> pos;
@@ -34,10 +38,63 @@ struct AstraParticleSoABuffer {
 	uint64_t get_memory_bytes() const;
 };
 
+// Worker-thread block processing of the forces and motion of one emitter. An emitter takes it only
+// while it holds at least ASTRA_PARTICLE_BLOCK_MIN_PARTICLES live particles and the WorkerThreadPool
+// has at least ASTRA_PARTICLE_BLOCK_MIN_THREADS threads. Below either limit its step is serial.
+constexpr uint32_t ASTRA_PARTICLE_BLOCK_MIN_PARTICLES = 4096;
+constexpr uint32_t ASTRA_PARTICLE_BLOCK_MIN_THREADS = 2;
+// Particles per block. A block reads and writes only its own particles.
+constexpr uint32_t ASTRA_PARTICLE_BLOCK_SIZE = 2048;
+
+// Inputs of the force stage for one emitter during one step. Derived once on the issuing thread,
+// then read by every block.
+struct AstraParticleForceParams {
+	Vector3 grav_acc;
+	Vector3 wind_vel;
+	Vector3 vortex_origin;
+	Vector3 vortex_axis;
+	Vector3 attractor_position;
+	const WindServer *wind_srv = nullptr;
+	const AstraGravityServer *grav_srv = nullptr;
+	float gravity_scale = 1.0f;
+	float wind_scale = 0.0f;
+	float turb_freq = 0.0f;
+	float turb_str = 0.0f;
+	float turb_phase = 0.0f;
+	float vortex_strength = 0.0f;
+	float attractor_strength = 0.0f;
+	float drag = 0.0f;
+	float dt = 0.0f;
+	bool use_gravity = false;
+	bool use_wind = false;
+	bool use_turb = false;
+	bool use_vortex = false;
+	bool use_attractor = false;
+	bool use_drag = false;
+};
+
+// Shared by the issuing thread and the worker threads during the block pass of one step. It lives in
+// the emitter, so a step allocates nothing for it.
+struct AstraParticleBlockContext {
+	AstraParticleForceParams params;
+	AstraParticleSoABuffer *soa = nullptr;
+	uint32_t count = 0;
+	float dt = 0.0f;
+	uint64_t issue_us = 0; // Ticks taken just before the group is issued.
+	// Ticks of the latest finished block. Written by the workers and read by the issuing thread,
+	// which waits for the whole group first.
+	std::atomic<uint64_t> last_block_us{ 0 };
+};
+
 struct AstraParticleEmitter {
 	uint32_t id = 0;
 	AstraParticleArchetypeDesc desc;
 	AstraParticleSoABuffer particles;
+
+	// Worker-thread block pass of the step in progress: the group once it is issued (negative when
+	// the emitter has no blocks in this step) and what its blocks share.
+	WorkerThreadPool::GroupID block_group = -1;
+	AstraParticleBlockContext block_ctx;
 
 	Transform3D world_transform;
 	Vector3 prev_world_pos;
@@ -70,6 +127,8 @@ struct AstraParticleEmitter {
 	// Wall-clock cost of the last simulation step for this emitter and its smoothed average, in
 	// microseconds. sim_us is the part measured around _step_emitter, which runs on a worker thread
 	// when a step is parallelised; last_step_us adds the main-thread pass of the same step.
+	// For an emitter on the block path, spawn_us is the spawn stage on the issuing thread, force_us
+	// the time from issuing the blocks to the last one finishing, and collide_us the serial tail.
 	uint64_t sim_us = 0;
 	uint64_t last_step_us = 0;
 	double avg_step_us = 0.0;
@@ -116,15 +175,28 @@ private:
 	bool has_camera_context = false;
 	AstraParticlesGpuBackend gpu_backend;
 
+	bool particle_blocks_enabled = true;
+	uint32_t last_block_emitters = 0;
+	// Kept as a member so that naming the group task of each step copies no string.
+	String block_task_name = "AstraParticlesBlocks";
+
 	static float _quality_budget_multiplier(AstraParticleQualityTier p_tier);
 	static uint32_t _pcg32(uint32_t &r_state);
 	static float _rand_float(uint32_t &r_state, float p_min, float p_max);
 	static Vector3 _sample_emitter_shape(const AstraParticleArchetypeDesc &p_desc, uint32_t &r_state, Vector3 &r_out_dir);
 
+	bool _begin_step(AstraParticleEmitter *p_emitter, bool p_solo_active);
 	void _step_emitter(AstraParticleEmitter *p_emitter, double p_delta, bool p_solo_active);
-	void _stage_spawn(AstraParticleEmitter *p_emitter, double p_delta, uint32_t p_budget_cap);
+	void _stage_spawn(AstraParticleEmitter *p_emitter, double p_delta);
 	void _stage_forces(AstraParticleEmitter *p_emitter, double p_delta);
+	void _get_force_params(const AstraParticleEmitter *p_emitter, double p_delta, AstraParticleForceParams &r_params) const;
+	static void _forces_range(const AstraParticleForceParams &p_params, AstraParticleSoABuffer &r_soa, uint32_t p_begin, uint32_t p_end);
+	static void _integrate_range(AstraParticleSoABuffer &r_soa, float p_dt, uint32_t p_begin, uint32_t p_end);
+	static void _record_death(AstraParticleEmitter *p_emitter, uint32_t p_index);
+	bool _collide_particle(AstraParticleEmitter *p_emitter, uint32_t p_index, bool p_use_physx_collide, bool p_use_plane_collide, bool p_sub_on_collide);
+	static void _apply_life_curves(AstraParticleEmitter *p_emitter, uint32_t p_index);
 	void _stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta);
+	void _stage_resolve(AstraParticleEmitter *p_emitter);
 	void _stage_sync_render(AstraParticleEmitter *p_emitter);
 	void _ensure_render_resources(AstraParticleEmitter *p_emitter);
 	void _free_render_resources(AstraParticleEmitter *p_emitter);
@@ -137,6 +209,11 @@ private:
 		double delta = 0.0;
 		bool solo_active = false;
 	};
+
+	bool _use_blocks(const AstraParticleEmitter *p_emitter) const;
+	bool _step_with_blocks(double p_delta, bool p_solo_active);
+	void _issue_blocks(AstraParticleEmitter *p_emitter, double p_delta);
+	static void _worker_block_callback(void *p_userdata, uint32_t p_block);
 
 public:
 	AstraParticlesEcsWorld() = default;
@@ -168,6 +245,13 @@ public:
 	float get_global_quality_scale() const { return global_quality_scale; }
 	void set_global_wind(const Vector3 &p_wind) { global_wind = p_wind; }
 	Vector3 get_global_wind() const { return global_wind; }
+
+	// Off switches every emitter to the serial step. On, an emitter above the block threshold and
+	// not sampling the wind server per particle runs its forces and motion on worker threads.
+	void set_particle_blocks_enabled(bool p_enabled) { particle_blocks_enabled = p_enabled; }
+	bool is_particle_blocks_enabled() const { return particle_blocks_enabled; }
+	// Number of emitters whose forces and motion ran on worker threads in the last step.
+	uint32_t get_last_block_emitters() const { return last_block_emitters; }
 
 	void step(double p_delta);
 
