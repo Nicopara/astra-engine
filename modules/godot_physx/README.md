@@ -11,14 +11,22 @@ hardware, and the room that a built-in backend leaves for GPU particle,
 destruction and fluid effects that have no representation in the stock physics
 interface. On the CPU alone, Jolt is the better choice.
 
+## Godot version
+
+This branch is the module on **Godot 4.8** (rebased onto `4.8-stable`). For
+Godot 4.7 use the `physx5-4.7` branch, here and in the example project; it gets
+fixes only.
+
 ## Example project and tests
 
 Scenes and a regression-test suite for the module live in a separate Godot
 project: [godot-physx-example](https://github.com/uno1982/godot-physx-example).
 `demo/...` paths referenced in this document (such as the demo boat,
 `demo/common/boat/boat.tscn`) are relative to that repository. Its `test/`
-directory holds per-feature tests that run headless against a custom build;
-see the project's README for the run instructions.
+directory holds per-feature tests that run against a custom build: `test/cpu/`
+headless, `test/gpu/` and `test/flow/` in a window (they need the renderer). See
+the project's README for the run instructions. Its `master` branch goes with
+this one; its `physx5-4.7` branch with Godot 4.7.
 
 ## Building
 
@@ -31,6 +39,9 @@ stock Godot build is unaffected.
 On top of everything a normal Godot Windows editor build needs (Python, SCons,
 Visual Studio with the C++ workload and Windows SDK, the D3D12 Agility SDK):
 
+- **Python's `zstandard` package** — Godot 4.8's build needs it:
+  `python -m pip install zstandard`, with the Python SCons runs on (Linux too:
+  `python3 -m pip install --user zstandard`).
 - **CMake** and **git** — the PhysX SDK builds with its own CMake.
 - **CUDA Toolkit** — only for a GPU build (`--gpu`); built and tested against
   12.8. On Windows: `winget install Nvidia.CUDA --version 12.8` (installs to
@@ -228,7 +239,7 @@ official templates for this build, and the custom path is what replaces them.
 
 Alternatively, install them as this version's templates: copy them into the
 editor's export templates folder (**Editor → Manage Export Templates → Open
-Folder**, then the `<version>` folder, e.g. `4.7.3.rc`; create it if missing) named
+Folder**, then the `<version>` folder, e.g. `4.8.stable`; create it if missing) named
 `windows_release_x86_64.exe` / `windows_debug_x86_64.exe` (Linux:
 `linux_release.x86_64` / `linux_debug.x86_64`), **with the module's libraries
 next to them**. Presets then need no custom path.
@@ -341,6 +352,17 @@ the next step, and the vehicles' getters read outside it return the state as
 of the end of the last `_physics_process()`, as `RigidBody3D`'s do. Inside
 `_physics_process()` everything reads and writes the live simulation.
 
+### What a step costs
+
+`PhysX.space_get_step_stats(get_world_3d().space)` returns what the last physics
+step of a space cost and did: the time of each stage (force integration, area
+overrides and overlaps, the solve, reading bodies back, signals and scripts) in
+microseconds, and counts of bodies, contact pairs, triggers, joints and actors
+added or removed. Read it from `_physics_process()` to see every step. It costs
+nothing measurable. With GPU dynamics the contact-pair counts only cover the
+pairs left to the CPU. In an engine built with a profiler (Tracy or Perfetto) the
+same stages show up as zones named `PhysX: ...`.
+
 ## Lens dirt — `PhysXLensDirt3D`
 
 Dust, smudges and droplet marks on the lens that light up where bright light
@@ -395,7 +417,7 @@ multiple bounces.
   without a body count as their bounding box (not with `gi_mode` Disabled).
   `WorldBoundaryShape3D` and Blast chunks (`PhysXDestructible3D`) don't take
   part yet, except as what's on screen. Radiance-cache rays that leave the
-  scene see the sky (or the background colour).
+  scene see the sky (or the background color).
 - A body's look comes from the mesh under it, or else the mesh it sits
   under (a model with its collision body as a child), or else the first
   mesh beside it in a small group (up to 8 children): its albedo the colors
@@ -504,7 +526,9 @@ multiple bounces.
   time (VoxelGI alone is fine). Each viewport keeps its own history.
 - Reflections: surfaces at or below `reflection_roughness_cutoff` (`0.5`)
   get traced reflections, rougher ones keep Godot's (probes, sky). Raising
-  the cutoff into common materials' roughness costs a lot.
+  the cutoff into common materials' roughness costs a lot. `reflection_mode`
+  picks Godot's own, traced on screen only, traced on screen and then against
+  the collision shapes (the default), or that plus reflection probes.
 - Reflection probes override PXTGI inside their box, as they do SDFGI and
   VoxelGI: a probe's cubemap replaces the traced reflections (any
   `intensity` above 0) and its ambient replaces the bounce light (any
@@ -735,9 +759,11 @@ and list that node in `mpm_colliders`:
 - The node can move and turn, and takes a uniform scale. Detail thinner than a grid
   cell is lost, and a mesh that deforms isn't followed.
 
-Static and kinematic colliders couple cleanly; a **dynamic `RigidBody3D` in MPM
-fluid has soft buoyancy** and may sink slowly or over-bounce — feed it through
-`mpm_colliders` for the splash and drive real buoyancy from `get_submersion()`.
+A dynamic `RigidBody3D` in `mpm_colliders` is pushed back by the fluid: it
+floats or sinks by its density (a ball half as dense as water floats, one twice
+as dense rests on the bottom). Its push arrives a few frames late, so a very
+light body (around 135 kg/m³) can be thrown out of the fluid when it falls in:
+make it heavier, or leave it out and drive its buoyancy from `get_submersion()`.
 `PhysXGranular3D` (MPM sand/snow) runs the original dense box grid, unchanged.
 
 GPU-only: the node is inert unless the active physics engine is PhysX and the
@@ -783,7 +809,7 @@ editor — press Play to see the fluid.
   default Half) is the splat and smoothing resolution; the shading and the edge
   against geometry stay full resolution. A `StandardMaterial3D`
   `material_override` sets the look as it does on a mesh (albedo and alpha: the
-  fluid's own lit colour, mixed with what's behind -- the material's alpha wherever
+  fluid's own lit color, mixed with what's behind -- the material's alpha wherever
   there's fluid, as on a mesh, and denser where it's thicker; roughness, metallic, refraction, emission); any other
   material falls back to the `screen_space_*` settings. PBD foam draws as soft white flecks over
   the surface, fading with depth below it.
@@ -833,7 +859,9 @@ emitter feeds the flow its `flow` path names, or with it empty, the scene's
 only flow — so emitters can live inside other scenes (a vehicle's wheels, a
 weapon's nozzle). With `collision` on, an emitter is a solid instead. Physics
 bodies within `collision_range` of the emitters are solids already (box,
-sphere, capsule and cylinder shapes), and moving bodies push the gas.
+sphere, capsule and cylinder shapes), and moving bodies push the gas: a fast
+one (a fan's blades) carries the smoke and heat it sweeps through rather than
+erasing them.
 
 `PhysXFlowPointEmitter3D` feeds gas from a cloud of points instead of one
 shape (NVIDIA Flow's point emitter): hand it positions each step with
@@ -857,7 +885,29 @@ rendering-server level only — its effects array is never modified — and all
 of it is undone when the last flow leaves. A screen-space `PhysXParticleFluid3D`
 installs the same way (the two never displace each other) and writes its
 surface into the depth before transparent geometry, so the gas is marched only
-up to a liquid surface in front of the scene. The look is per flow:
+up to a liquid surface in front of the scene. `transparent_sorting` (off by
+default) sorts a flow with transparent geometry instead:
+
+- **Gas Depth** draws the gas before transparent geometry and writes its depth
+  where it turns mostly opaque: a transparent object in front of the gas (a
+  window, a force field) draws over it, one behind dense gas is hidden by it.
+  An object inside the gas is cut off sharply at that depth, and one behind
+  thin gas draws over it. About 0.15 ms at 1080p on an RTX 5070.
+- **Split** splits the gas at the nearest transparent surface, the gas in front
+  drawn over it and the gas behind under it, so fire wrapping round a force
+  field or glass inside smoke fades smoothly. The transparent materials must
+  write depth (`depth_draw_always`; a double-sided shell can do it from a
+  depth-only `next_pass` with `cull_back` and a higher `render_priority`, so it
+  draws after the shell). Behind gas that's all but opaque they're
+  hidden; elsewhere it sorts one layer (overlapping transparent surfaces are
+  all taken to be at the nearest one). Added light should use
+  `blend_premul_alpha` with `ALPHA = 0.0` rather than `blend_add` (Split reads
+  the transparent geometry's coverage from the frame's alpha). About 1.35 ms
+  at 1080p.
+
+A screen-space liquid is also drawn in the transparent pass and covers sorting
+gas in front of it: leave sorting off where gas is over a liquid. The look is
+per flow:
 `smoke_density`, `smoke_color` / `smoke_ramp`, `heat_ramp`,
 `temperature_range`, `emission_strength`, `shadow_steps`, and
 `ray_march_step_scale` (coarser steps are cheaper, for big or distant gas).
@@ -905,11 +955,17 @@ Things worth knowing:
   `temperature` 0, cooling what it carries at `couple_rate`) is a wind over
   the whole scene at no cost where the air is empty; `force_field.tscn` in the
   demo uses one to carry a flamethrower's fire around a shield.
-- Heightmap and trimesh terrain isn't a solid for the gas: `floor_enabled`
+- Heightmap and trimesh terrain isn't a solid for the gas yet
+  ([#41](https://github.com/uno1982/godot/issues/41)): `floor_enabled`
   keeps it above `floor_height`. Cold gas (`temperature` below 0, with
   `buoyancy`) slumps and spreads along a floor like dry-ice fog.
 - A solid moves the gas with its own velocity where it is, spin included, so
-  a rotor, a door or a walker on a turntable stirs it. A body's collision
+  a fan, a rotor, a door or a sweeping arm stirs and pushes it. The velocity
+  is the body's, or, for a body that reports none (a `StaticBody3D` or
+  `AnimatableBody3D` moved by setting its transform from an animation or a
+  script), worked out from how it moved. A box or cylinder on a spinning body
+  (a fan's blade) is cut into a few slices, each with the velocity where it
+  is; a shape that isn't spinning stays one solid. A body's collision
   shapes must be its direct children (a `CollisionShape3D` under a plain
   `Node3D` isn't part of the body).
 - Burning fuel adds a lot of heat, so a fuel jet rises fast at the default
@@ -1035,7 +1091,7 @@ scene isn't changed.
 - Limitations: with several 3D views open in the editor, the volumetric clouds
   are traced for the last one used (the others show them misplaced); cloud
   shadows fade out while the sun or moon is low; the volumetric clouds and
-  their shadows haven't been checked in XR; the passes over geometry (aerial
+  their shadows have only had a quick check in XR; the passes over geometry (aerial
   perspective, cloud shadows, `cloud_depth_aware`) run before the transparent
   pass, so transparent objects get none of them; the Mobile renderer with MSAA
   gives compositor effects no depth, so those passes draw nothing there.
@@ -1099,13 +1155,19 @@ jump through, and they win over the max distances; `backstop` keeps the cloth
 from sinking into the body, and free vertices are tethered to their nearest
 pinned one so long garments don't stretch. `animation_drive` pulls the cloth
 back toward its authored shape (useful for long robes), and `self_collision`
-is available, off by default.
+is available, off by default. `collision_radius_scale` grows or shrinks the
+body's colliders when limbs poke through.
+
+Wind comes from a `wind` vector (m/s) and an `Area3D`'s wind (`wind_area`), with
+gusts from `wind_turbulence`: cloth facing it billows, cloth edge-on barely
+moves. It falls with the world's gravity, or with its own (`use_world_gravity`
+off, `fixed_gravity`), and `extra_acceleration` adds a force field of your own.
 
 It runs on compute shaders (no CUDA, any GPU the renderer supports), only in a
 running game, and after the animation each frame (`process_priority` 100).
 
 By default the cloth is drawn with a built-in material that takes the source
-material's albedo texture, albedo colour and roughness. To draw it your own
+material's albedo texture, albedo color and roughness. To draw it your own
 way (your character shader, normal maps, vertex colors), set
 `render_material` to a `ShaderMaterial` whose shader places the vertices from
 the simulation: `CUSTOM0.x` is the vertex's particle, and the cloth sets
@@ -1158,7 +1220,8 @@ Two ways to draw it (`render_mode`):
   hair with no anti-aliasing at all, and hair that stays whole when
   `width_scale` makes it very fine. 1.8-3.0 ms in the same view close up,
   about the same as Mesh at a distance. The mesh still casts the hair's
-  shadows.
+  shadows. Under an XR camera each eye gets its own hair (one pass over both
+  eyes; the strands drawn once per eye).
 
 Which to use:
 
@@ -1527,7 +1590,10 @@ still rebuilds the surface.
 `sample_height(position)` returns the same combined surface height on the CPU,
 for buoyancy scripts. Over dry cells (outside a `surface_mesh` footprint, or
 where the seabed is above the water) it returns `-INF` and `is_wet()` is false,
-so floaters on dry land don't float. Call `submit_sphere()` once per physics tick per floating
+so floaters on dry land don't float. The heights are read back from the GPU every
+physics tick while something samples them, and every eighth while nothing does
+(`readback_interval`, `idle_readback_interval`; 0 for the idle one reads nothing back
+for water that is only scenery). Call `submit_sphere()` once per physics tick per floating
 body so it actually pushes the water (`ripple_amplitude` scales the wake), or
 `submit_impulse()` for one-off splashes.
 
@@ -1543,19 +1609,135 @@ The map's green channel marks where sunlight actually came through the water
 repeats every `ocean_domain_size` (`get_caustics_tile_size()`), so a receiver
 can fold its position into one tile and light a whole seabed.
 
+More for games that push it further:
+
+- `step_mode` **Per Frame** runs the whole GPU step once per rendered frame
+  instead of every physics tick, with the same waves and ripples: cheaper when
+  several ticks run per frame (a high tick rate, or a frame that ran long).
+- `ripple_rest_threshold` above 0 stops solving the ripples while the water is
+  calm, until something disturbs it.
+- `remeasure_seabed()` measures the floor again after it changed (a dug channel,
+  a raised sandbar) and keeps the ripples and foam.
+- `sample_vertical_speed(position)` says how fast the surface is rising there.
+- `cull_margin` keeps the water drawn when a custom material displaces it
+  further than its waves do (a whirlpool, a tsunami wall).
+
 Runs on any GPU with compute support, no CUDA needed. Without compute (e.g.
 headless) the surface stays flat and `sample_height()` returns `water_level`.
+
+## Flowing water — `PhysXFlowingWater3D` (experimental)
+
+Water that flows over terrain which can change while the game runs: rivers
+running down a valley, lakes filling hollows, a flood finding its way through
+a channel the moment one is dug. A square grid of `grid_resolution` cells of
+`cell_size` (centered on the node) holds a depth of water per cell over the
+ground, stepped on the GPU every physics tick: the shallow water equations on a
+staggered grid (after Chentanez and Müller 2010) with momentum-conserving
+advection (Stelling and Duinmeijer 2003), so water runs out over dry ground at
+the right speed (a dam break's front, and the depth at the dam, follow Ritter's
+solution). Water is never made or lost, depth never goes negative, and the cost
+depends on the grid, not on how much water there is: about 0.04 ms a tick at
+256 by 256 cells and 0.3 ms at 1024 by 1024 (RTX 5070).
+
+The ground comes from the static collision under the water by default
+(`terrain_collision_mask`): the top of the first static body straight down at
+each cell, so any terrain system with collision works (mesh terrains, a terrain
+plugin's, CSG), and buildings and walls hold the water back; moving bodies
+aren't ground. Call `refresh_terrain()` after changing it. Or set `terrain` to
+a `CollisionShape3D` with a `HeightMapShape3D`: the shape is read again
+whenever it changes, so digging is just editing its `map_data`: each cell keeps
+its water, ground raised under water lifts it and it runs off, a channel cut
+through a ridge drains the lake behind it. `set_terrain_heights()` sets the
+ground directly instead (a voxel world's top surface, say).
+
+Water comes from `water_level` (`fill_on_start`), `PhysXWaterSource3D` nodes
+(springs, pipes and drains placed in the scene: `rate` in cubic meters a second,
+negative drains, over a disc of `radius`; they feed the water above them in the
+tree, or the one whose grid they're over, and can be moved or animated),
+`add_source()` (the same from a script), `add_water()`, `fill()` and the edges
+(`edge_mode`: walls, a sea at `water_level` beyond them, or open). `friction`
+is the bed's roughness (quadratic, as in Manning's law) and `damping` lets still
+water settle. The water renders as a mesh with a vertex per cell, raised to the
+surface, with `water_material` (the default: light through the water fading
+with depth, the sky's reflection, a soft clear edge at the shore, and wet
+ground where the water has been, drying over `wet_ground_dry_time`; wind waves
+from the same FFT wind sea as `PhysXWaterSurface3D` (`wind_speed`,
+`wind_direction`, `wind_fetch`, on a repeating `wind_tile_size` tile; light
+only, they don't move what floats), and on running water ripples carried by
+the current, with a fine chop rolling down shallow sheets and freshly poured
+water). Foam forms
+where the water churns (shear, currents meeting, drops; `foam_amount`), is
+carried downstream by the current and fades over `foam_lifetime`, so still
+water such as a lake's shore stays clear. `sample_height()`, `sample_depth()`
+and `sample_velocity()` read it on the CPU a frame or two behind
+(`cpu_readback`).
+
+In the editor the inspector's **Simulate** button runs the water in place
+(`set_editor_simulating()`), so a river can be laid out by moving sources and
+ground while it flows. **Bake** saves the water as it is
+(`capture_state()`) to `<scene>_<node>_water.res` next to the scene and sets
+`baked_state`: the game then starts with the river already running instead of
+filling from `water_level`. **Clear Bake** goes back to the fill. A bake is
+only used while `grid_resolution` matches it. The node's gizmo outlines the grid (and the
+level it fills to), and configuration warnings flag a grid with no ground
+under it or a bake that no longer fits.
+
+One water surface per column of cells: no water under overhangs or in caves.
+Needs a `RenderingDevice` (Forward+ or Mobile); headless, the water stays as it
+started.
+
+`PhysXBuoyancy3D` and `PhysXBoat3D` float on it as on a `PhysXWaterSurface3D`
+(both are `PhysXWaterBody3D`s): the buoyancy's drag works on a body's speed
+through the water, so a river carries what floats on it downstream. What
+floats makes ripples (`submit_sphere()`, as on `PhysXWaterSurface3D`): they
+spread from it at the speed waves have in water that deep, are carried along by
+the current and die away (`body_ripple_amplitude`, `body_ripple_damping`), in a
+window `body_ripple_window` meters across that follows the camera,
+`body_ripple_cell_size` apart (`body_ripples` off: none); a log, longer than it
+is wide, makes them along its whole length. Short ripples travel
+slower than long ones, as on real water (`body_ripple_dispersion`; off, all go
+at the long waves' speed), which is what lets a slow boat leave a wake.
+
+A boat's `PhysXWaterWake3D` makes its wake in those same ripples: the hull
+presses down along its keel, raises a ridge at the bow and leaves foam lines and
+propeller foam, so the wake drifts with the current, stops at the banks and
+shows in the caustics. It lasts as long as the ripples do
+(`body_ripple_damping`), and the water takes up to four hulls at a time.
+Floaters don't ride these ripples: `sample_height()` is the flow's surface.
+
+`caustics_enabled` (off by default) draws caustics as `PhysXWaterSurface3D`
+does: a light-space map along `caustics_sun_direction`, over a square
+`caustics_window` meters wide ahead of the camera, focused by the flow's own
+slopes, the bodies' ripples and the wind's waves (calmed in shallow and running
+water, as the material calms them), `caustics_reference_depth` below the
+surface. A ground material samples it with the same uniforms as the lake demo's
+receiver; `add_caustics_receiver()` keeps a material's up to date, or read
+`get_caustics_texture()` and its basis (`get_caustics_origin()`,
+`get_caustics_light_right()` / `_up()`, `get_caustics_half_extent()`)
+yourself. Green says whether a spot's sunlight came through water: multiply by
+it, or a bank beside the water gets light that never went through it. The
+pass costs too little to measure in the flowing water demo (RTX 5070). The
+current's procedural ripples don't focus light yet, so a running river shows
+fewer caustics than still water.
 
 ## Boats — `PhysXBuoyancy3D`, `PhysXBoat3D`, `PhysXWaterWake3D`, `PhysXWaterSpray3D`
 
 Four nodes, each a child of a `RigidBody3D`, that float and drive it on a
-`PhysXWaterSurface3D`. Buoyancy and the boat only apply `RigidBody3D` forces,
+`PhysXWaterSurface3D` (or a `PhysXFlowingWater3D`: `water_surface_path` takes
+either; left empty, the buoyancy floats on the water the body is in, so a boat
+scene dropped into any level with water floats without wiring). Buoyancy and the boat only apply `RigidBody3D` forces,
 so they work with whichever physics engine is selected, Jolt included.
 
-- **`PhysXBuoyancy3D`** floats the body: sample points on the hull (six from
-  its collision shapes' bounds by default) each carry a share of `hull_area`
+- **`PhysXBuoyancy3D`** floats the body: sample points on the hull (from its
+  collision shapes by default) each carry a share of `hull_area`
   and are pushed up by the water they displace, so the body settles at its
-  real draft, pitches and rolls with the waves and rights itself. It reads the
+  real draft, pitches and rolls with the waves and rights itself. By
+  default a crate or the like is filled with blocks, each pushed from its lowest
+  side, so it floats on its side or upside down too; a boat's hull (next to a
+  `PhysXBoat3D` or `PhysXWaterWake3D`) gets six points on its bottom. A body that
+  is a single ball, capsule or cylinder is pushed on its lowest side instead, by
+  its shape's own volume, so balls, logs and barrels float as deep as real ones
+  however they roll. `draft` sets how deep it sits whatever its mass. It reads the
   water with `sample_height()`, refreshed every physics tick, waves and other
   bodies' wakes included.
 - **`PhysXBoat3D`** drives it: thrust from a propeller at `propeller_position`
@@ -1564,6 +1746,8 @@ so they work with whichever physics engine is selected, Jolt included.
   course), and hull drag in the boat's frame — low along the keel, high
   sideways and vertically, at the bow and stern so the hull's length resists
   turning and pitching. `hull_drag.z` with `max_thrust` sets the top speed.
+  With `follow_current` on, a river carries it and it has to steer against the
+  current; off (the default), it handles in a river as on still water.
 - **`PhysXWaterWake3D`** leaves a wake: a small GPU ripple grid that slides
   with the boat (fixed to the water, so the wake stays where it was made) and
   that the hull pushes down, plus foam — two bands peeling off the hull's
@@ -1583,7 +1767,17 @@ so they work with whichever physics engine is selected, Jolt included.
   should land and skid. Save the emitters with `emitting` off — the node
   starts them — or the editor redraws every frame for them.
 
-The demo boat is `demo/common/boat/boat.tscn`, on the beach.
+The wake and the spray take the propeller's thrust from a `PhysXBoat3D` beside
+them, or from a script (`propeller_thrust`, 0 to 1) for a body driven another way.
+With a `hull_length` set by hand, `hull_offset` moves the wake's hull for a body
+that isn't centered on it.
+
+For water of your own (an ocean another shader draws, or the sea with a whirlpool
+in it), extend `PhysXWaterBody3D` in a script: its `_sample_height()`, and
+`_sample_velocity()` for a current, are what bodies float on.
+
+The demo boat is `demo/common/boat/boat.tscn`, in the beach, ocean storm and
+flowing water demos.
 
 ## Active ragdolls — joint drives
 
@@ -1654,10 +1848,12 @@ For deterministic lockstep multiplayer, use the Jolt backend.
 
 ## Known limitations
 
-- **Joint chains under sustained force.** With the default `PGS` solver a chain
-  of roughly three or more pin/6DOF joints will drift apart under a continuous
-  external force such as area wind. Short chains, ragdolls and pendulums are
-  fine; for longer wind-loaded chains switch `solver_type` to `TGS`, or add a
+- **Long joint chains under a strong sustained force.** With the default `PGS`
+  solver a long chain of pin/6DOF joints can come apart under a force many times
+  its links' weight, such as area wind: 16 links pulled sideways at five times
+  their weight opened meters wide, while the same chain at twice their weight,
+  and 8 links at five times, settled with gaps of about 2 cm. `TGS` (the
+  `solver_type` setting) held all of them within about 2 cm. Or add a
   `Generic6DOFJoint3D` linear/angular spring on each link to pull it back toward
   its rest pose (PhysX 5 removed joint projection, so a spring is the closest
   substitute).
@@ -1675,6 +1871,15 @@ For deterministic lockstep multiplayer, use the Jolt backend.
   canceling the other side's bounce. Friction matches Godot's rule (`rough`
   wins), except that a `rough` material against a higher-friction one gets the
   higher friction.
+- **Flowing water (`PhysXFlowingWater3D`)** is experimental. What floats on it
+  makes ripples but doesn't hold the water back or push it aside: logs can't dam
+  a river (static bodies and raised ground do). Floaters ride its surface, not
+  the ripples, boat wakes or wind waves drawn on it. The grid doesn't follow the camera, and the water ends at its edge.
+- **`PhysXWaterSurface3D`** has one flat water level and no currents: use
+  `PhysXFlowingWater3D` for rivers.
+- **Vehicles** (`PhysXVehicle3D`, `PhysXMotorcycle3D`, `PhysXTank3D`) aren't
+  detected by `Area3D`, and they don't dent or break
+  ([#26](https://github.com/uno1982/godot/issues/26)).
 - **Hair (`PhysXGroom3D`)** simulation keeps strands off capsules and
   spheres only (no boxes, meshes or the floor) and off at most 16 of them,
   and the strands don't collide with each other. Screen Space hair writes its
@@ -1692,21 +1897,19 @@ For deterministic lockstep multiplayer, use the Jolt backend.
   each step as a frictional contact at the tip, not inside the PhysX solver,
   so a body on rays settles a little differently from Jolt (it loses more
   energy crossing bumps).
-- **Area-to-area detection** (`Area3D` monitoring another `Area3D`) works, but
-  unlike every other collision pair in this module it costs real per-step
-  work: PhysX never reports trigger-trigger pairs (only trigger-vs-rigid), so
-  it's polled every step. A bounds tree of the monitorable areas finds the
-  ones each monitoring area's bounds meet, and only those get an exact shape
-  test, so the cost grows with the monitoring areas and what is near them, not
-  with every pair ([#38](https://github.com/uno1982/godot/issues/38)): 930
-  monitoring areas among 9,300 take about 0.7 ms a step, all 9,300 monitoring
-  about 6 ms (CPU, dev machine; it was 52 ms and over 500 ms).
-  `monitoring` defaults to `true`, so turn it off on areas that don't need
-  `area_entered` / `body_entered`: a passive area (monitoring off, no override)
-  costs the step nothing (see [Area3D overrides](#area3d-overrides)).
+- **Area-to-area detection** (`Area3D` monitoring another `Area3D`) costs some
+  time every step, unlike every other collision pair in this module: PhysX never
+  reports trigger-trigger pairs (only trigger-vs-rigid), so it's polled. The
+  cost grows with the monitoring areas and what is near them: 930 monitoring
+  areas among 9,300 take about 0.7 ms a step, all 9,300 monitoring about 6 ms
+  (CPU, dev machine). `monitoring` defaults to `true`, so turn it off on areas
+  that don't need `area_entered` / `body_entered`: a passive area (monitoring
+  off, no override) costs the step nothing (see
+  [Area3D overrides](#area3d-overrides)).
 - **`HeightMapShape3D`** works — a `PxHeightField` quantized to 16 bits over the
   map's height range (so vertical resolution is `(max_height − min_height) /
-  65535`). Like concave (trimesh) shapes, it is static/kinematic only. The GPU
+  65535`). A `NaN` height is a hole, as on Jolt: the triangles that touch it are
+  left out, and bodies, rays and PXTGI's light go through. Like concave (trimesh) shapes, it is static/kinematic only. The GPU
   build requires the bundled PhysX patch
   (`misc/physx_patches/0001-heightfield-gpu-boundary-crash.patch`, upstream
   [PR #503](https://github.com/NVIDIA-Omniverse/PhysX/pull/503)) — without it a
@@ -1745,26 +1948,33 @@ For deterministic lockstep multiplayer, use the Jolt backend.
   per-vertex pins.
 - **NVIDIA Flow** (`PhysXFlow3D`):
   - only box, sphere, capsule and cylinder shapes are solids for the gas;
-    convex, concave and height-field shapes aren't yet;
+    convex, concave and height-field shapes aren't yet
+    ([#41](https://github.com/uno1982/godot/issues/41));
   - it needs the Forward+ or Mobile renderer (not Compatibility, not
     headless);
   - each flow is its own grid, drawn back to front by distance: flows that
     share the same space can still sort wrongly;
-  - it draws after transparent geometry, so an additive mesh inside the gas
-    is painted over — use an opaque glowing mesh for a flame core;
+  - it draws after transparent geometry by default, so an additive mesh
+    inside the gas is painted over — use an opaque glowing mesh for a flame
+    core, or set `transparent_sorting` (Gas Depth cuts at one depth, Split
+    sorts one transparent layer that writes depth; with either, a screen-space
+    liquid covers the gas in front of it);
   - NanoVDB (volume) emitters aren't supported;
-  - creating a grid (a flow entering the scene) holds up the main thread for
-    one frame, 65–91 ms measured ([#33](https://github.com/uno1982/godot/issues/33));
+  - creating a grid (a flow entering the scene) holds up the main thread while
+    Flow sets up: about 5 ms for the first grid of a session and 2 ms for later
+    ones here, but 290 ms while its shaders compile the first time, and 65–91 ms
+    reported for each session's first grid on another machine
+    ([#33](https://github.com/uno1982/godot/issues/33));
   - it takes at most one step per rendered frame, so below 60 fps the gas
     falls behind game time (at 8 fps on a low-end tablet, about a third as
     fast);
   - Flow doesn't build on macOS.
-- **XR (stereo):** these are worked out once with the combined camera, not per
-  eye, so they're wrong in a headset: `PXTGI3D`
-  ([#30](https://github.com/uno1982/godot/issues/30)) and Screen Space hair
-  ([#28](https://github.com/uno1982/godot/issues/28); use Mesh mode in VR).
-  The light shafts, lens effects, Flow gas and screen-space fluid surface are
-  per eye.
+- **XR (stereo):** `PXTGI3D` is worked out once with the combined camera, not
+  per eye, so it's wrong in a headset
+  ([#30](https://github.com/uno1982/godot/issues/30)). The light shafts, lens
+  effects, Flow gas, screen-space fluid surface and Screen Space hair are per
+  eye. `PhysXMirror3D` shows both eyes the same view, and the sky's volumetric
+  clouds and their shadows have only had a quick check in XR.
 - **Not yet implemented:** articulations (`PxArticulation`), per-actor solver
   iteration counts and PhysX collision groups
   ([#8](https://github.com/uno1982/godot/issues/8)).
@@ -1772,8 +1982,8 @@ For deterministic lockstep multiplayer, use the Jolt backend.
   is created: a large mesh holds up that frame
   ([#22](https://github.com/uno1982/godot/issues/22)).
 - **Re-adding bodies or areas to a space** (moving them between worlds,
-  toggling them in and out of the tree) puts them back one actor at a time,
-  which adds up with thousands of them
+  toggling them in and out of the tree) puts them back one actor at a time:
+  about 22 ms for 9,300 areas in one frame. Sleeping bodies come back asleep
   ([#35](https://github.com/uno1982/godot/issues/35)).
 - **`PhysXSkyAtmosphere3D`:** on the Mobile renderer with MSAA, compositor
   effects get no depth, so the aerial perspective and the depth-aware clouds
@@ -1795,13 +2005,16 @@ For deterministic lockstep multiplayer, use the Jolt backend.
 | `spaces/` | the `PxScene` wrapper, direct space/body state, area-override application |
 | `joints/` | all `Joint3D` types |
 | `cloth/` | the CPU (XPBD) cloth solver, and `PhysXSkinnedCloth3D` with its compute-shader solver — no PhysX dependency |
-| `nodes/` | `PhysXParticleFluid3D`, `PhysXGranular3D`, `PhysXCloth3D`, `PhysXChunkEmitter3D` |
+| `nodes/` | `PhysXParticleFluid3D`, `PhysXGranular3D`, `PhysXCloth3D`, `PhysXChunkEmitter3D`; the rendering nodes `PXTGI3D` (with its GI passes and `PXTGIEmissionMeter`), `PhysXMirror3D`, `PhysXLightShafts3D`, `PhysXLensFlare3D`, `PhysXLensDirt3D`; `PhysXShaderOptimizer` |
+| `sky/` | `PhysXSkyAtmosphere3D`: the atmosphere's lookup tables, the sky shader, clouds and aerial perspective |
+| `groom/` | `PhysXGroom3D` hair: drawing, simulation, self-shadowing, and the Alembic importer (gated on `alembic_sdk=`, see Building above) |
 | `particles/` | the MPM fluid/granular compute solvers and their GLSL shaders |
 | `vehicle/` | `PhysXVehicle3D`, `PhysXMotorcycle3D`, `PhysXTank3D`, `PhysXVehicleWheel3D` and the `PxVehicle2` glue |
-| `water/` | `PhysXWaterSurface3D` and its ripple / FFT ocean / caustics compute and draw passes; `PhysXBuoyancy3D`, `PhysXBoat3D`, `PhysXWaterWake3D` (and its wake compute pass) and `PhysXWaterSpray3D` |
-| `flow/` | `PhysXFlow3D`, `PhysXFlowEmitter3D`, `PhysXFlowRenderEffect`, and Flow's context on Godot's `RenderingDevice` — optional, gated on `flow_sdk=` (see Building above) |
+| `water/` | `PhysXWaterSurface3D` and its ripple / FFT ocean / caustics compute and draw passes; `PhysXFlowingWater3D` (the shallow water solver, its ripples and caustics) and `PhysXWaterSource3D`; `PhysXBuoyancy3D`, `PhysXBoat3D`, `PhysXWaterWake3D` (and its wake compute pass) and `PhysXWaterSpray3D` |
+| `flow/` | `PhysXFlow3D`, `PhysXFlowEmitter3D`, `PhysXFlowPointEmitter3D`, `PhysXFlowRenderEffect`, and Flow's context on Godot's `RenderingDevice` — optional, gated on `flow_sdk=` (see Building above) |
 | `blast/` | `PhysXDestructible3D`, `PhysXBlastAsset`, and the NvBlast fracture-authoring bridge — optional, gated on `blast_sdk=` (see Building above) |
-| `editor/` | viewport gizmos for the fluid and cloth nodes; the Blast fracture dialog and its FileSystem/Inspector plugins |
+| `editor/` | viewport gizmos; the Blast fracture dialog and its FileSystem/Inspector plugins; cloth painting; the Measure Materials and Optimize Shaders dialogs; the export plugin that ships the module's libraries with a game |
+| `misc/` | `build_physx.py` and the SDK presets and patches it applies, the Android builds of Blast and Flow, `package_release.py` |
 
 ## License
 

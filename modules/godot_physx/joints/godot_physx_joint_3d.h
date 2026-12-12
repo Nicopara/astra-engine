@@ -41,8 +41,10 @@ class PxJoint;
 class GodotPhysXBody3D;
 
 class GodotPhysXJoint3D {
+	using JointType = PS3DE::JointType;
+
 	RID self;
-	PS3DE::JointType type = PS3DE::JointType::JOINT_TYPE_MAX;
+	JointType type = JointType::JOINT_TYPE_MAX;
 
 	GodotPhysXBody3D *body_a = nullptr;
 	GodotPhysXBody3D *body_b = nullptr;
@@ -109,7 +111,7 @@ class GodotPhysXJoint3D {
 public:
 	void set_self(const RID &p_self) { self = p_self; }
 	RID get_self() const { return self; }
-	PS3DE::JointType get_type() const { return type; }
+	JointType get_type() const { return type; }
 
 	void set_solver_priority(int p_priority) { solver_priority = p_priority; }
 	int get_solver_priority() const { return solver_priority; }
