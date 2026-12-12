@@ -50,4 +50,266 @@ var dna3 = AstraWorldSystem.GeneratePlanetDna(addrOther);
 Assert(dna1.PlanetSeed == dna2.PlanetSeed && dna1.TerrainSeed == dna2.TerrainSeed, "PlanetDNA must be deterministic");
 Assert(dna1.PlanetSeed != dna3.PlanetSeed, "Adjacent planet index must produce distinct PlanetDNA");
 
-Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA)");
+// ============================================================================
+// Native vs managed parity + deterministic native-only golden.
+// Where a managed implementation exists it must match the native ABI exactly;
+// PlanetDNA additionally gets an in-test port of astra_world_abi.cpp as a
+// native-only golden.
+// ============================================================================
+if (AstraWorldAbi.IsAvailable)
+{
+    // CheckRebase: native vs managed parity + spec golden.
+    (AstraWorldSectorCoord Origin, Vector3 Anchor, int Threshold)[] rebaseCases =
+    {
+        (new AstraWorldSectorCoord { Sx = 0, Sy = 0, Sz = 0 }, new Vector3(100, 0, -50), 2),
+        (new AstraWorldSectorCoord { Sx = 0, Sy = 0, Sz = 0 }, new Vector3(300, 0, -260), 2),
+        (new AstraWorldSectorCoord { Sx = 5, Sy = -1, Sz = 0 }, new Vector3(-700, 400, 61), 3),
+        (new AstraWorldSectorCoord { Sx = -2, Sy = 0, Sz = 7 }, new Vector3(0.5f, -0.5f, 0.5f), 1),
+    };
+    foreach (var (o, anchor, threshold) in rebaseCases)
+    {
+        var rn = AstraWorldSystem.CheckRebase(o, anchor, 128.0, threshold);
+        var rm = AstraWorldSystem.CheckRebaseManaged(o, anchor.X, anchor.Y, anchor.Z, 128.0, threshold);
+        Assert(rn.Rebased == rm.Rebased && SameCoord(rn.NewOrigin, rm.NewOrigin) &&
+               rn.ShiftX == rm.ShiftX && rn.ShiftY == rm.ShiftY && rn.ShiftZ == rm.ShiftZ,
+               $"CheckRebase native/managed mismatch for anchor {anchor}");
+    }
+    // Spec golden for the 300/-260 case (must hold in native mode too).
+    var golden = AstraWorldSystem.CheckRebase(new AstraWorldSectorCoord(), new Vector3(300, 0, -260), 128.0, 2);
+    Assert(golden.Rebased == 1 && golden.NewOrigin.Sx == 2 && golden.NewOrigin.Sy == 0 && golden.NewOrigin.Sz == -3,
+        "CheckRebase native golden origin mismatch");
+    // dx = floor(300/128) = 2, dz = floor(-260/128) = -3 -> shifts -2*dx*sec, -2*dz*sec.
+    Assert(MathF.Abs(golden.ShiftX + 256f) < 0.01f && MathF.Abs(golden.ShiftZ - 384f) < 0.01f,
+        "CheckRebase native golden shift mismatch");
+
+    // AbsToLocal: native vs managed parity.
+    (AstraWorldSectorCoord Origin, double X, double Y, double Z)[] absCases =
+    {
+        (new AstraWorldSectorCoord { Sx = 0, Sy = 0, Sz = 0 }, 10.0, 20.0, 30.0),
+        (new AstraWorldSectorCoord { Sx = 3, Sy = -1, Sz = 2 }, 512.75, -128.25, 384.5),
+        (new AstraWorldSectorCoord { Sx = -10, Sy = 0, Sz = 10 }, -1280.0, 0.0, 1280.0),
+    };
+    foreach (var (o, x, y, z) in absCases)
+    {
+        Vector3 ln = AstraWorldSystem.AbsToLocal(o, 128.0, x, y, z);
+        Vector3 lm = AstraWorldSystem.AbsToLocalManaged(o, 128.0, x, y, z);
+        Assert(ln == lm, $"AbsToLocal native/managed mismatch for ({x},{y},{z}): {ln} vs {lm}");
+    }
+
+    // ScatterSector + GenerateUndergroundPoints: native vs managed bit-exact.
+    (long, long, double, int, float, uint)[] scatterCases =
+    {
+        (3, -5, 128.0, 4, 0.8f, 42),
+        (0, 0, 64.0, 8, 0.0f, 7),
+        (-17, 999, 256.0, 16, 0.95f, 0xA5A5U),
+    };
+    AstraWorldPcgPoint[] pn = new AstraWorldPcgPoint[64];
+    AstraWorldPcgPoint[] pm = new AstraWorldPcgPoint[64];
+    foreach (var (sx, sz, sec, dim, jit, seed) in scatterCases)
+    {
+        int nn = AstraWorldSystem.ScatterSector(sx, sz, sec, dim, jit, seed, pn);
+        int nm = AstraWorldSystem.ScatterSectorManaged(sx, sz, sec, dim, jit, seed, pm);
+        Assert(nn == nm, $"ScatterSector native/managed count mismatch ({nn} vs {nm})");
+        for (int i = 0; i < nn; i++)
+            Assert(SamePcgPoint(pn[i], pm[i]), $"ScatterSector native/managed point mismatch at {i}");
+    }
+    (long, long, double, float, float, int, uint)[] ugCases =
+    {
+        (1, 2, 128.0, 4f, 30f, 8, 99),
+        (-3, 7, 64.0, 0f, 10f, 4, 5),
+        (12345, -12345, 4096.0, 10f, 200f, 16, 0xCAFEBABEU),
+    };
+    foreach (var (sx, sz, sec, dmin, dmax, count, seed) in ugCases)
+    {
+        int nn = AstraWorldSystem.GenerateUndergroundPoints(sx, sz, sec, dmin, dmax, count, seed, pn);
+        int nm = AstraWorldSystem.GenerateUndergroundPointsManaged(sx, sz, sec, dmin, dmax, count, seed, pm);
+        Assert(nn == nm, $"GenerateUndergroundPoints native/managed count mismatch");
+        for (int i = 0; i < nn; i++)
+            Assert(SamePcgPoint(pn[i], pm[i]), $"GenerateUndergroundPoints native/managed point mismatch at {i}");
+    }
+
+    // ParseSeed: native vs managed parity.
+    string[] seedInputs = { "133742", "-42", "astra-world", "", "   7  ", "9223372036854775807", "18446744073709551615", "no-mans-sky 42" };
+    foreach (string s in seedInputs)
+    {
+        ulong sn = AstraWorldSystem.ParseSeed(s);
+        ulong sm = AstraWorldSystem.ParseSeedManaged(s);
+        Assert(sn == sm, $"ParseSeed native/managed mismatch for \"{s}\": {sn:X16} vs {sm:X16}");
+    }
+
+    // DeriveSeed + HashPlanetAddress: native vs managed parity.
+    (ulong, ulong, ulong, ulong)[] deriveCases =
+    {
+        (12345UL, 1UL, 2UL, 3UL),
+        (0xDEADBEEFCAFEF00DUL, 0, 0, 0),
+        (0x9e3779b97f4a7c15UL, 1 << 40, 2 << 32, 3 << 24),
+    };
+    foreach (var (parent, a, b, c) in deriveCases)
+    {
+        ulong dn = AstraWorldSystem.DeriveSeed(parent, a, b, c);
+        ulong dm = AstraWorldSystem.DeriveSeedManaged(parent, a, b, c);
+        Assert(dn == dm, $"DeriveSeed native/managed mismatch");
+    }
+
+    AstraWorldPlanetAddress[] addrs =
+    {
+        new AstraWorldPlanetAddress { UniverseSeed = txtA, GalaxyId = 3, SysX = -12, SysY = 4, SysZ = 99, PlanetIndex = 2 },
+        new AstraWorldPlanetAddress { UniverseSeed = 0, GalaxyId = 0, SysX = 0, SysY = 0, SysZ = 0, PlanetIndex = 0 },
+        new AstraWorldPlanetAddress { UniverseSeed = 0xFFFFFFFFFFFFFFFFUL, GalaxyId = 0xFFFFFFFFU, SysX = -2147483648, SysY = 2147483647, SysZ = -1, PlanetIndex = 0xDEADBEEFU },
+    };
+    foreach (var a in addrs)
+    {
+        ulong hn = AstraWorldSystem.HashPlanetAddress(a);
+        ulong hm = AstraWorldSystem.HashPlanetAddressManaged(a);
+        Assert(hn == hm, $"HashPlanetAddress native/managed mismatch");
+        // Native-only golden: in-test port of planet_address_hash / derive_seed.
+        ulong refS = SplitMix64Ref(a.UniverseSeed ^ ((ulong)a.GalaxyId * 0x517cc1b727220a95UL));
+        refS = DeriveSeedRef(refS, (uint)(int)a.SysX, (uint)(int)a.SysY, (uint)(int)a.SysZ);
+        ulong refHash = SplitMix64Ref(refS ^ ((ulong)a.PlanetIndex * 0xd6e8feb86659fd93UL));
+        Assert(hn == refHash, $"HashPlanetAddress native golden mismatch: {hn:X16} vs {refHash:X16}");
+    }
+
+    // FormatPortalCode + TryParsePortalCode: native vs managed parity.
+    foreach (var a in addrs)
+    {
+        string cn = AstraWorldSystem.FormatPortalCode(a);
+        string cm = AstraWorldSystem.FormatPortalCodeManaged(a);
+        Assert(cn == cm, $"FormatPortalCode native/managed mismatch: {cn} vs {cm}");
+        Assert(AstraWorldSystem.TryParsePortalCode(cn, a.UniverseSeed, out var pnAddr) &&
+               pnAddr.GalaxyId == (a.GalaxyId & 0xFFFFU) &&
+               pnAddr.SysX == Math.Clamp(a.SysX, -32768, 32767) &&
+               pnAddr.SysY == Math.Clamp(a.SysY, -32768, 32767) &&
+               pnAddr.SysZ == Math.Clamp(a.SysZ, -32768, 32767) &&
+               pnAddr.PlanetIndex == (a.PlanetIndex & 0xFFU),
+               $"TryParsePortalCode native roundtrip failed for {cn}");
+        Assert(AstraWorldSystem.TryParsePortalCodeManaged(cn, a.UniverseSeed, out var pmAddr) && SameAddress(pnAddr, pmAddr),
+               $"TryParsePortalCode native/managed mismatch for {cn}");
+    }
+    Assert(!AstraWorldSystem.TryParsePortalCode("not-a-code", txtA, out _), "Invalid portal code must be rejected (native)");
+    Assert(!AstraWorldSystem.TryParsePortalCode("000300D400040063012", txtA, out _), "19-hex portal code must be rejected (native)");
+
+    // GeneratePlanetDna: native-only golden (in-test port of astra_world_abi.cpp).
+    for (int trial = 0; trial < 32; trial++)
+    {
+        var taddr = new AstraWorldPlanetAddress
+        {
+            UniverseSeed = SplitMix64Ref(0xF00D000000000000UL ^ (ulong)trial),
+            GalaxyId = (uint)trial,
+            SysX = (trial % 7 == 0) ? -1000 : trial * 17,
+            SysY = (trial % 11 == 0) ? 2147483647 : -trial * 3,
+            SysZ = trial * 5,
+            PlanetIndex = (uint)(trial * 31),
+        };
+        var dna = AstraWorldSystem.GeneratePlanetDna(taddr);
+        var refDna = ReferencePlanetDna(taddr);
+        Assert(dna.PlanetSeed == refDna.PlanetSeed && dna.TerrainSeed == refDna.TerrainSeed &&
+               dna.BiomeSeed == refDna.BiomeSeed && dna.CaveSeed == refDna.CaveSeed &&
+               dna.ScatterSeed == refDna.ScatterSeed && dna.PoiSeed == refDna.PoiSeed,
+               $"GeneratePlanetDna native golden seed mismatch (trial {trial})");
+        Assert(dna.Archetype == refDna.Archetype, $"GeneratePlanetDna native golden archetype mismatch (trial {trial})");
+        Assert(Math.Abs(dna.RadiusM - refDna.RadiusM) < 0.01, $"GeneratePlanetDna native golden radius mismatch (trial {trial})");
+        float[] nf = { dna.TerrainAmplitudeM, dna.MacroFrequency, dna.CaveStrength, dna.OverhangStrength, dna.SeaLevelOffsetM, dna.GravityMps2, dna.AtmosphereDensity, dna.HazardIntensity };
+        float[] rf = { refDna.TerrainAmplitudeM, refDna.MacroFrequency, refDna.CaveStrength, refDna.OverhangStrength, refDna.SeaLevelOffsetM, refDna.GravityMps2, refDna.AtmosphereDensity, refDna.HazardIntensity };
+        for (int f = 0; f < nf.Length; f++)
+            Assert(Math.Abs(nf[f] - rf[f]) < 1e-6f, $"GeneratePlanetDna native golden field {f} mismatch (trial {trial}): {nf[f]} vs {rf[f]}");
+        (float, float, float)[] nrgb = { (dna.SkyR, dna.SkyG, dna.SkyB), (dna.FogR, dna.FogG, dna.FogB), (dna.WaterR, dna.WaterG, dna.WaterB), (dna.PrimaryR, dna.PrimaryG, dna.PrimaryB), (dna.SecondaryR, dna.SecondaryG, dna.SecondaryB), (dna.DeepR, dna.DeepG, dna.DeepB) };
+        (float, float, float)[] rrgb = { (refDna.SkyR, refDna.SkyG, refDna.SkyB), (refDna.FogR, refDna.FogG, refDna.FogB), (refDna.WaterR, refDna.WaterG, refDna.WaterB), (refDna.PrimaryR, refDna.PrimaryG, refDna.PrimaryB), (refDna.SecondaryR, refDna.SecondaryG, refDna.SecondaryB), (refDna.DeepR, refDna.DeepG, refDna.DeepB) };
+        for (int f = 0; f < 6; f++)
+            Assert(nrgb[f] == rrgb[f], $"GeneratePlanetDna native golden color {f} mismatch (trial {trial})");
+    }
+
+    Console.WriteLine("AstraWorldNative: parity OK (CheckRebase, AbsToLocal, Scatter, Underground, Seed, Derive, AddressHash, PortalCode) + PlanetDNA golden x32");
+}
+
+Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA" +
+    (AstraWorldAbi.IsAvailable ? ", Native Parity + Golden)" : ")"));
+
+// ============================================================================
+// Reference port of astra_world_abi.cpp (native golden, test-local only).
+// ============================================================================
+static ulong SplitMix64Ref(ulong x)
+{
+    x += 0x9e3779b97f4a7c15UL;
+    x = (x ^ (x >> 30)) * 0xbf58476d1ce4e5b9UL;
+    x = (x ^ (x >> 27)) * 0x94d049bb133111ebUL;
+    return x ^ (x >> 31);
+}
+
+static bool SameCoord(AstraWorldSectorCoord a, AstraWorldSectorCoord b)
+    => a.Sx == b.Sx && a.Sy == b.Sy && a.Sz == b.Sz;
+
+static bool SamePcgPoint(AstraWorldPcgPoint a, AstraWorldPcgPoint b)
+    => a.AbsX == b.AbsX && a.AbsY == b.AbsY && a.AbsZ == b.AbsZ
+        && a.YawRad == b.YawRad && a.Scale == b.Scale && a.Variant == b.Variant && a.Seed == b.Seed;
+
+static bool SameAddress(AstraWorldPlanetAddress a, AstraWorldPlanetAddress b)
+    => a.UniverseSeed == b.UniverseSeed && a.GalaxyId == b.GalaxyId && a.SysX == b.SysX
+        && a.SysY == b.SysY && a.SysZ == b.SysZ && a.PlanetIndex == b.PlanetIndex;
+
+static ulong DeriveSeedRef(ulong parentSeed, ulong saltA, ulong saltB, ulong saltC)
+{
+    ulong s = SplitMix64Ref(parentSeed ^ (saltA * 0x9e3779b97f4a7c15UL));
+    s = SplitMix64Ref(s ^ (saltB * 0xbf58476d1ce4e5b9UL));
+    return SplitMix64Ref(s ^ (saltC * 0x94d049bb133111ebUL));
+}
+
+static float RandRangeRef(ref ulong rng, float lo, float hi)
+{
+    rng = SplitMix64Ref(rng);
+    float t = (float)((rng >> 40) & 0xFFFFFFUL) / (float)0x1000000UL;
+    return lo + t * (hi - lo);
+}
+
+static AstraWorldPlanetDna ReferencePlanetDna(in AstraWorldPlanetAddress addr)
+{
+    AstraWorldPlanetDna dna = default;
+    ulong pseed = SplitMix64Ref(addr.UniverseSeed ^ ((ulong)addr.GalaxyId * 0x517cc1b727220a95UL));
+    pseed = DeriveSeedRef(pseed, (uint)(int)addr.SysX, (uint)(int)addr.SysY, (uint)(int)addr.SysZ);
+    pseed = SplitMix64Ref(pseed ^ ((ulong)addr.PlanetIndex * 0xd6e8feb86659fd93UL));
+    dna.PlanetSeed = pseed;
+    dna.TerrainSeed = (uint)(DeriveSeedRef(pseed, 1, 0, 0) & 0xFFFFFFFFUL);
+    dna.BiomeSeed = (uint)(DeriveSeedRef(pseed, 2, 0, 0) & 0xFFFFFFFFUL);
+    dna.CaveSeed = (uint)(DeriveSeedRef(pseed, 3, 0, 0) & 0xFFFFFFFFUL);
+    dna.ScatterSeed = (uint)(DeriveSeedRef(pseed, 4, 0, 0) & 0xFFFFFFFFUL);
+    dna.PoiSeed = (uint)(DeriveSeedRef(pseed, 5, 0, 0) & 0xFFFFFFFFUL);
+
+    ulong rng = SplitMix64Ref(pseed ^ 0xA1B2C3D4E5F60718UL);
+    dna.Archetype = (int)((rng >> 16) % 8UL);
+    dna.RadiusM = RandRangeRef(ref rng, 1600.0f, 5200.0f);
+    if (dna.Archetype == 6) dna.RadiusM *= 0.65;
+    dna.TerrainAmplitudeM = RandRangeRef(ref rng, 85.0f, 340.0f);
+    dna.MacroFrequency = RandRangeRef(ref rng, 0.00035f, 0.0014f);
+    dna.CaveStrength = RandRangeRef(ref rng, 0.25f, 0.85f);
+    dna.OverhangStrength = RandRangeRef(ref rng, 0.15f, 0.75f);
+    dna.SeaLevelOffsetM = dna.Archetype == 7 ? RandRangeRef(ref rng, 12.0f, 45.0f)
+        : (dna.Archetype == 1 || dna.Archetype == 6) ? -250.0f
+        : RandRangeRef(ref rng, -25.0f, 15.0f);
+    dna.GravityMps2 = dna.Archetype == 6 ? RandRangeRef(ref rng, 2.5f, 5.5f) : RandRangeRef(ref rng, 7.5f, 13.5f);
+    dna.AtmosphereDensity = dna.Archetype == 6 ? RandRangeRef(ref rng, 0.02f, 0.15f) : RandRangeRef(ref rng, 0.65f, 1.35f);
+    dna.HazardIntensity = dna.Archetype == 0 || dna.Archetype == 5 ? RandRangeRef(ref rng, 0.0f, 0.25f) : RandRangeRef(ref rng, 0.35f, 1.0f);
+
+    switch (dna.Archetype)
+    {
+        case 0: dna = SetRgb(dna, (0.28f, 0.62f, 0.96f), (0.55f, 0.78f, 0.95f), (0.08f, 0.42f, 0.72f), (0.24f, 0.64f, 0.30f), (0.46f, 0.34f, 0.22f), (0.28f, 0.30f, 0.34f)); break;
+        case 1: dna = SetRgb(dna, (0.92f, 0.68f, 0.42f), (0.95f, 0.78f, 0.56f), (0.18f, 0.55f, 0.58f), (0.86f, 0.66f, 0.36f), (0.68f, 0.36f, 0.22f), (0.36f, 0.24f, 0.20f)); break;
+        case 2: dna = SetRgb(dna, (0.52f, 0.80f, 0.98f), (0.78f, 0.90f, 0.99f), (0.15f, 0.55f, 0.78f), (0.88f, 0.94f, 0.99f), (0.46f, 0.68f, 0.86f), (0.22f, 0.32f, 0.46f)); break;
+        case 3: dna = SetRgb(dna, (0.42f, 0.16f, 0.12f), (0.58f, 0.24f, 0.16f), (0.98f, 0.32f, 0.05f), (0.18f, 0.16f, 0.18f), (0.42f, 0.18f, 0.12f), (0.85f, 0.26f, 0.08f)); break;
+        case 4: dna = SetRgb(dna, (0.48f, 0.74f, 0.24f), (0.60f, 0.82f, 0.32f), (0.42f, 0.85f, 0.18f), (0.45f, 0.68f, 0.24f), (0.34f, 0.40f, 0.28f), (0.22f, 0.28f, 0.20f)); break;
+        case 5: dna = SetRgb(dna, (0.34f, 0.78f, 0.86f), (0.66f, 0.52f, 0.88f), (0.12f, 0.72f, 0.68f), (0.22f, 0.76f, 0.62f), (0.58f, 0.32f, 0.74f), (0.24f, 0.26f, 0.38f)); break;
+        case 6: dna = SetRgb(dna, (0.04f, 0.05f, 0.08f), (0.12f, 0.13f, 0.16f), (0.20f, 0.22f, 0.26f), (0.54f, 0.54f, 0.56f), (0.36f, 0.36f, 0.40f), (0.22f, 0.22f, 0.25f)); break;
+        default: dna = SetRgb(dna, (0.18f, 0.66f, 0.98f), (0.46f, 0.82f, 0.96f), (0.04f, 0.54f, 0.82f), (0.84f, 0.78f, 0.56f), (0.26f, 0.62f, 0.44f), (0.16f, 0.26f, 0.36f)); break;
+    }
+    return dna;
+}
+
+static AstraWorldPlanetDna SetRgb(in AstraWorldPlanetDna d, (float, float, float) sky, (float, float, float) fog, (float, float, float) water, (float, float, float) primary, (float, float, float) secondary, (float, float, float) deep)
+{
+    var r = d;
+    r.SkyR = sky.Item1; r.SkyG = sky.Item2; r.SkyB = sky.Item3;
+    r.FogR = fog.Item1; r.FogG = fog.Item2; r.FogB = fog.Item3;
+    r.WaterR = water.Item1; r.WaterG = water.Item2; r.WaterB = water.Item3;
+    r.PrimaryR = primary.Item1; r.PrimaryG = primary.Item2; r.PrimaryB = primary.Item3;
+    r.SecondaryR = secondary.Item1; r.SecondaryG = secondary.Item2; r.SecondaryB = secondary.Item3;
+    r.DeepR = deep.Item1; r.DeepG = deep.Item2; r.DeepB = deep.Item3;
+    return r;
+}

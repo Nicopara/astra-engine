@@ -104,6 +104,12 @@ public static unsafe class AstraAnimationKinematics
                 return PublishPoseFn(actorId, pp, pr, count);
             }
         }
+        return PublishPoseBufferManaged(actorId, positions, rotations);
+    }
+
+    internal static int PublishPoseBufferManaged(ulong actorId, ReadOnlySpan<Vector3> positions, ReadOnlySpan<Quaternion> rotations)
+    {
+        int count = Math.Min(positions.Length, rotations.Length);
         lock (PoseLock)
         {
             ManagedPoses[actorId] = (positions.Slice(0, count).ToArray(), rotations.Slice(0, count).ToArray());
@@ -123,6 +129,12 @@ public static unsafe class AstraAnimationKinematics
                 return ReadPoseFn(actorId, pp, pr, max);
             }
         }
+        return ReadPoseBufferManaged(actorId, outPositions, outRotations);
+    }
+
+    internal static int ReadPoseBufferManaged(ulong actorId, Span<Vector3> outPositions, Span<Quaternion> outRotations)
+    {
+        int max = Math.Min(outPositions.Length, outRotations.Length);
         lock (PoseLock)
         {
             if (!ManagedPoses.TryGetValue(actorId, out var entry)) return 0;
@@ -136,6 +148,11 @@ public static unsafe class AstraAnimationKinematics
     public static void ClearPoseBuffers()
     {
         if (IsNativeAvailable) { ClearPosesFn(); return; }
+        ClearPoseBuffersManaged();
+    }
+
+    internal static void ClearPoseBuffersManaged()
+    {
         lock (PoseLock) { ManagedPoses.Clear(); }
     }
 
@@ -156,6 +173,17 @@ public static unsafe class AstraAnimationKinematics
             return;
         }
 
+        SolveSpringChainManaged(nodes, rootPos, rootRot, dt, windAccel);
+    }
+
+    internal static void SolveSpringChainManaged(
+        Span<AstraSpringNodeState> nodes,
+        Vector3 rootPos,
+        Quaternion rootRot,
+        float dt,
+        Vector3 windAccel)
+    {
+        if (nodes.IsEmpty || dt <= 1e-5f) return;
         float cdt = MathF.Min(dt, 0.05f);
         Quaternion qRoot = Quaternion.Normalize(rootRot);
         nodes[0].Pos = rootPos;
@@ -190,12 +218,24 @@ public static unsafe class AstraAnimationKinematics
             return;
         }
 
+        SolveTwistBonesManaged(sourceRots, weights, outTwistRots, count);
+    }
+
+    internal static void SolveTwistBonesManaged(ReadOnlySpan<Quaternion> sourceRots, ReadOnlySpan<float> weights, Span<Quaternion> outTwistRots, int count)
+    {
         for (int i = 0; i < count; i++)
         {
             Quaternion q = Quaternion.Normalize(sourceRots[i]);
             Quaternion tw = Quaternion.Normalize(new Quaternion(0, q.Y, 0, q.W));
             if (tw.W < 0) tw = new Quaternion(-tw.X, -tw.Y, -tw.Z, -tw.W);
-            outTwistRots[i] = Quaternion.Slerp(Quaternion.Identity, tw, Math.Clamp(weights[i], 0f, 1f));
+            // Mirror the native NLERP (id + (twist - id) * w) exactly so the
+            // fallback matches astra_animation_solve_twist_bones bit-for-bit.
+            float w = Math.Clamp(weights[i], 0f, 1f);
+            outTwistRots[i] = Quaternion.Normalize(new Quaternion(
+                tw.X * w,
+                tw.Y * w,
+                tw.Z * w,
+                1f + (tw.W - 1f) * w));
         }
     }
 
@@ -223,6 +263,18 @@ public static unsafe class AstraAnimationKinematics
             return;
         }
 
+        RetargetFkManaged(srcLocalRots, srcRestRots, dstRestRots, dstToSrcMap, outDstRots, dstCount, srcCount);
+    }
+
+    internal static void RetargetFkManaged(
+        ReadOnlySpan<Quaternion> srcLocalRots,
+        ReadOnlySpan<Quaternion> srcRestRots,
+        ReadOnlySpan<Quaternion> dstRestRots,
+        ReadOnlySpan<int> dstToSrcMap,
+        Span<Quaternion> outDstRots,
+        int dstCount,
+        int srcCount)
+    {
         for (int d = 0; d < dstCount; d++)
         {
             int s = dstToSrcMap[d];
@@ -245,6 +297,13 @@ public static unsafe class AstraAnimationKinematics
             return;
         }
 
+        SolveTwoBoneIkManaged(rootPos, midPos, endPos, targetPos, polePos, out outMidPos, out outEndPos);
+    }
+
+    internal static void SolveTwoBoneIkManaged(
+        Vector3 rootPos, Vector3 midPos, Vector3 endPos, Vector3 targetPos, Vector3 polePos,
+        out Vector3 outMidPos, out Vector3 outEndPos)
+    {
         float l1 = MathF.Max(0.01f, (midPos - rootPos).Length());
         float l2 = MathF.Max(0.01f, (endPos - midPos).Length());
         Vector3 toT = targetPos - rootPos;
@@ -271,6 +330,11 @@ public static unsafe class AstraAnimationKinematics
             return o;
         }
 
+        return SolveTraversalKinematicsManaged(input);
+    }
+
+    internal static AstraTraversalKinematicsOutput SolveTraversalKinematicsManaged(in AstraTraversalKinematicsInput input)
+    {
         float speed = MathF.Sqrt(input.VelX * input.VelX + input.VelY * input.VelY + input.VelZ * input.VelZ);
         float hSpeed = MathF.Sqrt(input.VelX * input.VelX + input.VelZ * input.VelZ);
         return (AstraTraversalMode)input.Mode switch

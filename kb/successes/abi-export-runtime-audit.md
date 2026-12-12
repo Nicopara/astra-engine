@@ -16,12 +16,17 @@ the editor independently resolves the same names through the main program handle
 and checks module versions. The console executable is only a launcher, so the
 audit rejects it as a target.
 
-On the unchanged editor build at commit `6e072e1ded`, the static and in-process
+On the unchanged editor build at commit `2cb68c377`, the static and in-process
 views agreed exactly: 217 of 253 declared exports were present, 36 were missing,
 and no unexpected ABI exports were found. The runtime probe also reported four
 version failures (animation still at 2, with net, PCG and world unavailable),
 for 40 failures in total. Five parser/diff unit tests passed, including a small
 synthetic PE fixture that distinguishes section raw sizes from raw-data pointers.
+
+After adding explicit translation-unit anchors, the rebuilt editor returned 253/253
+in both audits, with animation at version 4, net and PCG at 1, world at 2, and zero
+runtime failures. The gate builds the managed module solution before reflection,
+so a fresh worktree does not depend on assemblies left by an older checkout.
 
 # Reuse
 

@@ -11,4 +11,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\astra_mcp\managed\Astra.Mcp.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AstraAnimationTests" />
+  </ItemGroup>
 </Project>

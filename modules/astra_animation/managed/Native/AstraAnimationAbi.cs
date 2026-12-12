@@ -58,7 +58,7 @@ public static unsafe class AstraAnimationAbi
     public static bool IsAvailable => ApplyPoseV1 != null || ApplyPoseV2 != null;
     public static bool SupportsTransforms => ApplyTransformsV2 != null;
     public static bool SupportsNativeSlerp => SlerpPosesNative != null;
-    public static string AbiMode => IsAvailable ? "native_v2" : "managed_fallback";
+    public static string AbiMode => IsAvailable ? "native_v4" : "managed_fallback";
 
     static AstraAnimationAbi()
     {
@@ -136,6 +136,16 @@ public static unsafe class AstraAnimationAbi
             }
         }
 
+        return SlerpPosesManaged(prevPoses, currPoses, alpha, outPoses);
+    }
+
+    /// <summary>Managed reference implementation used when the native entry point is unavailable.</summary>
+    internal static AstraAnimationResult SlerpPosesManaged(
+        ReadOnlySpan<AstraAnimationTransform> prevPoses,
+        ReadOnlySpan<AstraAnimationTransform> currPoses,
+        float alpha,
+        Span<AstraAnimationTransform> outPoses)
+    {
         float t = Math.Clamp(alpha, 0f, 1f);
         for (int i = 0; i < prevPoses.Length; i++)
         {

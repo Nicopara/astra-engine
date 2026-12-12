@@ -239,11 +239,31 @@ public static unsafe class AstraAnimGraphEvaluator
             return;
         }
 
+        BlendPosesManaged(posA, rotA, posB, rotB, alpha, outPos, outRot, n);
+    }
+
+    /// <summary>Managed reference implementation used when the native entry point is unavailable.</summary>
+    internal static void BlendPosesManaged(
+        ReadOnlySpan<Vector3> posA, ReadOnlySpan<Quaternion> rotA,
+        ReadOnlySpan<Vector3> posB, ReadOnlySpan<Quaternion> rotB,
+        float alpha, Span<Vector3> outPos, Span<Quaternion> outRot, int n)
+    {
         float t = Math.Clamp(alpha, 0f, 1f);
         for (int i = 0; i < n; i++)
         {
             outPos[i] = Vector3.Lerp(posA[i], posB[i], t);
-            outRot[i] = Quaternion.Slerp(rotA[i], rotB[i], t);
+            // Mirror the native NLERP (normalize, sign-flip on negative dot,
+            // linear blend, renormalize) so the fallback matches
+            // astra_animation_blend_poses bit-for-bit.
+            Quaternion a = Quaternion.Normalize(rotA[i]);
+            Quaternion b = Quaternion.Normalize(rotB[i]);
+            float dot = a.X * b.X + a.Y * b.Y + a.Z * b.Z + a.W * b.W;
+            if (dot < 0f) b = new Quaternion(-b.X, -b.Y, -b.Z, -b.W);
+            outRot[i] = Quaternion.Normalize(new Quaternion(
+                a.X + (b.X - a.X) * t,
+                a.Y + (b.Y - a.Y) * t,
+                a.Z + (b.Z - a.Z) * t,
+                a.W + (b.W - a.W) * t));
         }
     }
 
@@ -260,6 +280,12 @@ public static unsafe class AstraAnimGraphEvaluator
             return;
         }
 
+        EvalBlendSpace2DManaged(sx, sy, tx, ty, outWeights, n);
+    }
+
+    /// <summary>Managed reference implementation used when the native entry point is unavailable.</summary>
+    internal static void EvalBlendSpace2DManaged(ReadOnlySpan<float> sx, ReadOnlySpan<float> sy, float tx, float ty, Span<float> outWeights, int n)
+    {
         float sum = 0f;
         for (int i = 0; i < n; i++)
         {

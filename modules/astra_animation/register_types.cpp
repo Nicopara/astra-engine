@@ -7,7 +7,21 @@
 
 void initialize_astra_animation_module(ModuleInitializationLevel p_level) {
     if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-        ERR_FAIL_COND(astra_animation_abi_version() != 2);
+        // Link anchors: the module objects live in libmodule_astra_animation and
+        // the linker only pulls in members that are referenced. Call the ABI
+        // version plus one entry point from each extra translation unit so all
+        // dllexport symbols survive the final link.
+        ERR_FAIL_COND(astra_animation_abi_version() != 4); // astra_animation_abi.cpp
+        astra_animation_clear_pose_buffers(); // astra_animation_kinematics.cpp
+
+        AstraAnimationVector3 abp_pos_a{ 0.0f, 0.0f, 0.0f };
+        AstraAnimationVector3 abp_pos_b{ 0.0f, 0.0f, 0.0f };
+        AstraAnimationQuaternion abp_rot_a{ 0.0f, 0.0f, 0.0f, 1.0f };
+        AstraAnimationQuaternion abp_rot_b{ 0.0f, 0.0f, 0.0f, 1.0f };
+        AstraAnimationVector3 abp_out_pos{};
+        AstraAnimationQuaternion abp_out_rot{};
+        astra_animation_blend_poses(&abp_pos_a, &abp_rot_a, &abp_pos_b, &abp_rot_b, 0.5f, 1, &abp_out_pos, &abp_out_rot); // astra_animation_abp.cpp
+
         GDREGISTER_CLASS(AstraPoseWarping3D);
     }
 }

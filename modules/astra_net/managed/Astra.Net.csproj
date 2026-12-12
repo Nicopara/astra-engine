@@ -15,4 +15,7 @@
     <PackageReference Include="GodotSharp" Version="4.8.0-beta" />
     <ProjectReference Include="..\..\astra_mcp\managed\Astra.Mcp.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="AstraNetTests" />
+  </ItemGroup>
 </Project>
