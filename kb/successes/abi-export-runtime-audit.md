@@ -30,3 +30,10 @@ engine process. Do not treat a successful build or a managed fallback as proof
 that a native entry point exists. Regenerate the probe's embedded expectation
 list from the headers before building it, and require the probe's `TOTAL` marker
 so an unloaded C# script cannot produce a false successful run.
+
+The companion layout audit pins all 80 exported C structs with compile-time
+assertions in one engine translation unit. Its MSVC-measured size manifest is
+shared with a reflection probe over the built module assemblies: all 70 managed
+mirrors, including renamed ones, must be sequential and match their native size.
+The other ten structs have no managed mirror. The runtime runner runs the export,
+native-layout and managed-layout checks before launching the editor probe.

@@ -3,6 +3,7 @@
 ## 2026-12-12 (ABI export and runtime audit)
 
 * **Added**: [ABI export and runtime audit](/successes/abi-export-runtime-audit.md): header-to-PE and in-process checks target the main executable, never the console launcher. Both views measured the unchanged build at 217/253 exports, 36 missing and no unexpected ABI exports; the runtime view also caught four stale or unavailable version entry points.
+* **Added**: Compile-time guards for all 80 exported ABI structs and a reflection audit of all 70 managed mirrors. The runtime runner now fails on missing exports or native/managed layout drift before launching the editor probe.
 
 ## 2026-12-11 (Particle blocks on worker threads)
 

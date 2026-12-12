@@ -16,6 +16,15 @@ $mainExecutable = $Editor -replace '\.console\.exe$', '.exe'
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
 }
+$layoutProbe = Join-Path $PSScriptRoot "astra_abi_managed_layout_probe"
+& python (Join-Path $PSScriptRoot "astra_abi_layout_audit.py") --root $repoRoot
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+& dotnet run --project (Join-Path $layoutProbe "ManagedLayoutAudit.csproj") -c Release -- $repoRoot
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
 & dotnet build (Join-Path $probe "AbiAudit.csproj") -c Debug --nologo
 if ($LASTEXITCODE -ne 0) {
     exit $LASTEXITCODE
