@@ -20,11 +20,20 @@ public static unsafe class AstraWorldSystem
                 currentOrigin, anchorLocalPos.X, anchorLocalPos.Y, anchorLocalPos.Z, sectorSizeM, thresholdSectors);
         }
 
+        return CheckRebaseManaged(currentOrigin, anchorLocalPos.X, anchorLocalPos.Y, anchorLocalPos.Z, sectorSizeM, thresholdSectors);
+    }
+
+    internal static AstraWorldRebaseResult CheckRebaseManaged(
+        AstraWorldSectorCoord currentOrigin,
+        float anchorLocalX, float anchorLocalY, float anchorLocalZ,
+        double sectorSizeM,
+        int thresholdSectors)
+    {
         double sec = Math.Clamp(sectorSizeM, 16.0, 4096.0);
         double thresh = Math.Max(1, thresholdSectors) * sec;
-        long dx = Math.Abs(anchorLocalPos.X) >= thresh ? (long)Math.Floor(anchorLocalPos.X / sec) : 0;
-        long dy = Math.Abs(anchorLocalPos.Y) >= thresh ? (long)Math.Floor(anchorLocalPos.Y / sec) : 0;
-        long dz = Math.Abs(anchorLocalPos.Z) >= thresh ? (long)Math.Floor(anchorLocalPos.Z / sec) : 0;
+        long dx = Math.Abs(anchorLocalX) >= thresh ? (long)Math.Floor(anchorLocalX / sec) : 0;
+        long dy = Math.Abs(anchorLocalY) >= thresh ? (long)Math.Floor(anchorLocalY / sec) : 0;
+        long dz = Math.Abs(anchorLocalZ) >= thresh ? (long)Math.Floor(anchorLocalZ / sec) : 0;
 
         if (dx == 0 && dy == 0 && dz == 0)
             return new AstraWorldRebaseResult { NewOrigin = currentOrigin };
@@ -47,6 +56,11 @@ public static unsafe class AstraWorldSystem
             AstraWorldAbi.AbsToLocalFn(origin, sectorSizeM, absX, absY, absZ, &lx, &ly, &lz);
             return new Vector3(lx, ly, lz);
         }
+        return AbsToLocalManaged(origin, sectorSizeM, absX, absY, absZ);
+    }
+
+    internal static Vector3 AbsToLocalManaged(AstraWorldSectorCoord origin, double sectorSizeM, double absX, double absY, double absZ)
+    {
         double sec = Math.Clamp(sectorSizeM, 16.0, 4096.0);
         return new Vector3((float)(absX - origin.Sx * sec), (float)(absY - origin.Sy * sec), (float)(absZ - origin.Sz * sec));
     }
@@ -63,6 +77,13 @@ public static unsafe class AstraWorldSystem
             }
         }
 
+        return ScatterSectorManaged(sectorX, sectorZ, sectorSizeM, gridDim, jitter01, worldSeed, outPoints);
+    }
+
+    internal static int ScatterSectorManaged(
+        long sectorX, long sectorZ, double sectorSizeM, int gridDim, float jitter01, uint worldSeed, Span<AstraWorldPcgPoint> outPoints)
+    {
+        if (outPoints.IsEmpty || gridDim <= 0) return 0;
         int dim = Math.Clamp(gridDim, 1, 64);
         double sec = Math.Clamp(sectorSizeM, 16.0, 4096.0);
         double cell = sec / dim;
@@ -105,6 +126,13 @@ public static unsafe class AstraWorldSystem
             }
         }
 
+        return GenerateUndergroundPointsManaged(sectorX, sectorZ, sectorSizeM, minDepthM, maxDepthM, count, worldSeed, outPoints);
+    }
+
+    internal static int GenerateUndergroundPointsManaged(
+        long sectorX, long sectorZ, double sectorSizeM, float minDepthM, float maxDepthM, int count, uint worldSeed, Span<AstraWorldPcgPoint> outPoints)
+    {
+        if (outPoints.IsEmpty || count <= 0) return 0;
         int n = Math.Min(count, outPoints.Length);
         double sec = Math.Clamp(sectorSizeM, 16.0, 4096.0);
         float dMin = MathF.Max(0.5f, minDepthM);
@@ -158,6 +186,11 @@ public static unsafe class AstraWorldSystem
                 return AstraWorldAbi.ParseSeedFn(p);
             }
         }
+        return ParseSeedManaged(text);
+    }
+
+    internal static ulong ParseSeedManaged(string? text)
+    {
         string s = (text ?? string.Empty).Trim();
         if (s.Length == 0) return 0x9e3779b97f4a7c15UL;
         if (long.TryParse(s, out long sv)) return (ulong)sv;
@@ -175,6 +208,11 @@ public static unsafe class AstraWorldSystem
     {
         if (AstraWorldAbi.HasSeedHierarchy)
             return AstraWorldAbi.DeriveSeedFn(parentSeed, saltA, saltB, saltC);
+        return DeriveSeedManaged(parentSeed, saltA, saltB, saltC);
+    }
+
+    internal static ulong DeriveSeedManaged(ulong parentSeed, ulong saltA, ulong saltB, ulong saltC)
+    {
         ulong s = SplitMix64(parentSeed ^ (saltA * 0x9e3779b97f4a7c15UL));
         s = SplitMix64(s ^ (saltB * 0xbf58476d1ce4e5b9UL));
         return SplitMix64(s ^ (saltC * 0x94d049bb133111ebUL));
@@ -187,8 +225,13 @@ public static unsafe class AstraWorldSystem
             fixed (AstraWorldPlanetAddress* p = &addr)
                 return AstraWorldAbi.PlanetAddressHashFn(p);
         }
+        return HashPlanetAddressManaged(addr);
+    }
+
+    internal static ulong HashPlanetAddressManaged(in AstraWorldPlanetAddress addr)
+    {
         ulong s = SplitMix64(addr.UniverseSeed ^ ((ulong)addr.GalaxyId * 0x517cc1b727220a95UL));
-        s = DeriveSeed(s, (uint)addr.SysX, (uint)addr.SysY, (uint)addr.SysZ);
+        s = DeriveSeedManaged(s, (uint)addr.SysX, (uint)addr.SysY, (uint)addr.SysZ);
         return SplitMix64(s ^ ((ulong)addr.PlanetIndex * 0xd6e8feb86659fd93UL));
     }
 
@@ -203,6 +246,11 @@ public static unsafe class AstraWorldSystem
                 if (n > 0) return System.Text.Encoding.UTF8.GetString(buf, n);
             }
         }
+        return FormatPortalCodeManaged(addr);
+    }
+
+    internal static string FormatPortalCodeManaged(in AstraWorldPlanetAddress addr)
+    {
         ushort g = (ushort)(addr.GalaxyId & 0xFFFFU);
         ushort x = (ushort)(short)Math.Clamp(addr.SysX, -32768, 32767);
         ushort y = (ushort)(short)Math.Clamp(addr.SysY, -32768, 32767);
@@ -224,6 +272,13 @@ public static unsafe class AstraWorldSystem
                 return AstraWorldAbi.ParsePortalCodeFn(p, universeSeed, oa) != 0;
             }
         }
+        return TryParsePortalCodeManaged(code, universeSeed, out addr);
+    }
+
+    internal static bool TryParsePortalCodeManaged(string? code, ulong universeSeed, out AstraWorldPlanetAddress addr)
+    {
+        addr = default;
+        if (string.IsNullOrWhiteSpace(code)) return false;
         string clean = code.Replace("-", "").Trim();
         if (clean.Length != 18) return false;
         if (!ushort.TryParse(clean[0..4], System.Globalization.NumberStyles.HexNumber, null, out ushort g) ||

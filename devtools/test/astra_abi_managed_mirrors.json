@@ -1,0 +1,422 @@
+[
+  {
+    "native": "AstraAiUtilityInput",
+    "managed": "AstraAiUtilityInput",
+    "assembly": "Astra.Ai",
+    "size": 20
+  },
+  {
+    "native": "AstraAiStimulus",
+    "managed": "AstraAiStimulus",
+    "assembly": "Astra.Ai",
+    "size": 40
+  },
+  {
+    "native": "AstraAiSensorProfile",
+    "managed": "AstraAiSensorProfile",
+    "assembly": "Astra.Ai",
+    "size": 40
+  },
+  {
+    "native": "AstraAiPerceptResult",
+    "managed": "AstraAiPerceptResult",
+    "assembly": "Astra.Ai",
+    "size": 48
+  },
+  {
+    "native": "AstraAiEqsQuery",
+    "managed": "AstraAiEqsQuery",
+    "assembly": "Astra.Ai",
+    "size": 68
+  },
+  {
+    "native": "AstraAiEqsCandidate",
+    "managed": "AstraAiEqsCandidate",
+    "assembly": "Astra.Ai",
+    "size": 16
+  },
+  {
+    "native": "AstraAiCollectiveState",
+    "managed": "AstraAiCollectiveState",
+    "assembly": "Astra.Ai",
+    "size": 56
+  },
+  {
+    "native": "AstraAnimationTransform",
+    "managed": "AstraAnimationTransform",
+    "assembly": "Astra.Animation",
+    "size": 48
+  },
+  {
+    "native": "AstraSpringNodeState",
+    "managed": "AstraSpringNodeState",
+    "assembly": "Astra.Animation",
+    "size": 52
+  },
+  {
+    "native": "AstraTraversalKinematicsInput",
+    "managed": "AstraTraversalKinematicsInput",
+    "assembly": "Astra.Animation",
+    "size": 48
+  },
+  {
+    "native": "AstraTraversalKinematicsOutput",
+    "managed": "AstraTraversalKinematicsOutput",
+    "assembly": "Astra.Animation",
+    "size": 24
+  },
+  {
+    "native": "AstraPlanetAtmoDesc",
+    "managed": "AstraPlanetAtmoDesc",
+    "assembly": "Astra.Atmosphere",
+    "size": 72
+  },
+  {
+    "native": "AstraAtmoSample",
+    "managed": "AstraAtmoSample",
+    "assembly": "Astra.Atmosphere",
+    "size": 64
+  },
+  {
+    "native": "AstraAeroInput",
+    "managed": "AstraAeroInput",
+    "assembly": "Astra.Atmosphere",
+    "size": 36
+  },
+  {
+    "native": "AstraAeroOutput",
+    "managed": "AstraAeroOutput",
+    "assembly": "Astra.Atmosphere",
+    "size": 32
+  },
+  {
+    "native": "AstraDspBubbleParams",
+    "managed": "AstraBubbleGunParams",
+    "assembly": "Astra.Dsp",
+    "size": 48
+  },
+  {
+    "native": "AstraDspDoomParams",
+    "managed": "AstraDoomRigParams",
+    "assembly": "Astra.Dsp",
+    "size": 68
+  },
+  {
+    "native": "AstraDspToneFilterParams",
+    "managed": "AstraToneFilterParams",
+    "assembly": "Astra.Dsp",
+    "size": 20
+  },
+  {
+    "native": "AstraDspRenderStats",
+    "managed": "AstraDspRenderStats",
+    "assembly": "Astra.Dsp",
+    "size": 24
+  },
+  {
+    "native": "AstraEuphoriaVec3",
+    "managed": "AstraEuphoriaVec3",
+    "assembly": "Astra.Euphoria",
+    "size": 12
+  },
+  {
+    "native": "AstraEuphoriaQuat",
+    "managed": "AstraEuphoriaQuat",
+    "assembly": "Astra.Euphoria",
+    "size": 16
+  },
+  {
+    "native": "AstraEuphoriaJointSpec",
+    "managed": "AstraEuphoriaJointSpecNative",
+    "assembly": "Astra.Euphoria",
+    "size": 36
+  },
+  {
+    "native": "AstraEuphoriaJointDriveInput",
+    "managed": "AstraEuphoriaJointDriveInput",
+    "assembly": "Astra.Euphoria",
+    "size": 124
+  },
+  {
+    "native": "AstraEuphoriaJointDriveOutput",
+    "managed": "AstraEuphoriaJointDriveOutput",
+    "assembly": "Astra.Euphoria",
+    "size": 64
+  },
+  {
+    "native": "AstraEuphoriaKinestheticsOut",
+    "managed": "AstraEuphoriaKinestheticsOut",
+    "assembly": "Astra.Euphoria",
+    "size": 44
+  },
+  {
+    "native": "AstraFeelStepOutput",
+    "managed": "AstraFeelStepOutput",
+    "assembly": "Astra.Feel",
+    "size": 64
+  },
+  {
+    "native": "AstraFeelBlastTarget",
+    "managed": "AstraFeelBlastTarget",
+    "assembly": "Astra.Feel",
+    "size": 12
+  },
+  {
+    "native": "AstraFeelBlastImpulse",
+    "managed": "AstraFeelBlastImpulse",
+    "assembly": "Astra.Feel",
+    "size": 16
+  },
+  {
+    "native": "AstraFireTelemetryPod",
+    "managed": "FireTelemetry",
+    "assembly": "Astra.Fire",
+    "size": 40
+  },
+  {
+    "native": "AstraHordeFlowInfo",
+    "managed": "AstraHordeFlowInfoNative",
+    "assembly": "Astra.HordeNav",
+    "size": 32
+  },
+  {
+    "native": "AstraHordeChannelInfo",
+    "managed": "AstraHordeChannelInfoNative",
+    "assembly": "Astra.HordeNav",
+    "size": 40
+  },
+  {
+    "native": "AstraHordeAgentStepIn",
+    "managed": "AstraHordeAgentStepIn",
+    "assembly": "Astra.HordeNav",
+    "size": 80
+  },
+  {
+    "native": "AstraHordeAgentStepOut",
+    "managed": "AstraHordeAgentStepOut",
+    "assembly": "Astra.HordeNav",
+    "size": 48
+  },
+  {
+    "native": "AstraLodEvalInput",
+    "managed": "AstraLodEvalInput",
+    "assembly": "Astra.Lod",
+    "size": 24
+  },
+  {
+    "native": "AstraLodEvalOutput",
+    "managed": "AstraLodEvalOutput",
+    "assembly": "Astra.Lod",
+    "size": 16
+  },
+  {
+    "native": "AstraLodEvalParams",
+    "managed": "AstraLodEvalParams",
+    "assembly": "Astra.Lod",
+    "size": 48
+  },
+  {
+    "native": "AstraLodBudgetParams",
+    "managed": "AstraLodBudgetParams",
+    "assembly": "Astra.Lod",
+    "size": 40
+  },
+  {
+    "native": "AstraLodBudgetState",
+    "managed": "AstraLodBudgetState",
+    "assembly": "Astra.Lod",
+    "size": 20
+  },
+  {
+    "native": "AstraImpostorPackInput",
+    "managed": "AstraImpostorPackInput",
+    "assembly": "Astra.Lod",
+    "size": 36
+  },
+  {
+    "native": "AstraImpostorPackParams",
+    "managed": "AstraImpostorPackParams",
+    "assembly": "Astra.Lod",
+    "size": 108
+  },
+  {
+    "native": "AstraGroundSnapInput",
+    "managed": "AstraGroundSnapInput",
+    "assembly": "Astra.Lod",
+    "size": 28
+  },
+  {
+    "native": "AstraGroundSnapOutput",
+    "managed": "AstraGroundSnapOutput",
+    "assembly": "Astra.Lod",
+    "size": 28
+  },
+  {
+    "native": "AstraMcpTelemetrySnapshot",
+    "managed": "AstraMcpTelemetrySnapshot",
+    "assembly": "Astra.Mcp",
+    "size": 120
+  },
+  {
+    "native": "AstraMcpClassHistogramEntry",
+    "managed": "AstraMcpClassHistogramEntry",
+    "assembly": "Astra.Mcp",
+    "size": 72
+  },
+  {
+    "native": "AstraMcpViewportCaptureInfo",
+    "managed": "AstraMcpViewportCaptureInfo",
+    "assembly": "Astra.Mcp",
+    "size": 24
+  },
+  {
+    "native": "AstraParticlesTelemetryPod",
+    "managed": "ParticleTelemetry",
+    "assembly": "Astra.Particles",
+    "size": 88
+  },
+  {
+    "native": "AstraParticlesEmitterAuditPod",
+    "managed": "ParticleEmitterAuditPod",
+    "assembly": "Astra.Particles",
+    "size": 144
+  },
+  {
+    "native": "AstraPcgSurfaceSample",
+    "managed": "AstraPcgSurfaceSample",
+    "assembly": "Astra.Pcg",
+    "size": 48
+  },
+  {
+    "native": "AstraPcgLayerRule",
+    "managed": "AstraPcgLayerRule",
+    "assembly": "Astra.Pcg",
+    "size": 60
+  },
+  {
+    "native": "AstraPcgOutputPoint",
+    "managed": "AstraPcgOutputPoint",
+    "assembly": "Astra.Pcg",
+    "size": 56
+  },
+  {
+    "native": "AstraUIColor",
+    "managed": "UIColor",
+    "assembly": "Astra.UI",
+    "size": 16
+  },
+  {
+    "native": "AstraUIValue",
+    "managed": "UIValue",
+    "assembly": "Astra.UI",
+    "size": 8
+  },
+  {
+    "native": "AstraUIStyle",
+    "managed": "UIStyleNative",
+    "assembly": "Astra.UI",
+    "size": 388
+  },
+  {
+    "native": "AstraUILayoutRect",
+    "managed": "UILayoutRect",
+    "assembly": "Astra.UI",
+    "size": 32
+  },
+  {
+    "native": "AstraUIEvent",
+    "managed": "UIEventNative",
+    "assembly": "Astra.UI",
+    "size": 48
+  },
+  {
+    "native": "AstraVoxelPlanetDesc",
+    "managed": "AstraVoxelPlanetDesc",
+    "assembly": "Astra.Voxel",
+    "size": 56
+  },
+  {
+    "native": "AstraVoxelPlanetExDesc",
+    "managed": "AstraVoxelPlanetExDesc",
+    "assembly": "Astra.Voxel",
+    "size": 104
+  },
+  {
+    "native": "AstraVoxelEditOp",
+    "managed": "AstraVoxelEditOp",
+    "assembly": "Astra.Voxel",
+    "size": 48
+  },
+  {
+    "native": "AstraVoxelChunkKey",
+    "managed": "AstraVoxelChunkKey",
+    "assembly": "Astra.Voxel",
+    "size": 32
+  },
+  {
+    "native": "AstraVoxelCapsuleEditOp",
+    "managed": "AstraVoxelCapsuleEditOp",
+    "assembly": "Astra.Voxel",
+    "size": 72
+  },
+  {
+    "native": "AstraVoxelBoxEditOp",
+    "managed": "AstraVoxelBoxEditOp",
+    "assembly": "Astra.Voxel",
+    "size": 72
+  },
+  {
+    "native": "AstraVoxelHeightfieldChunkDesc",
+    "managed": "AstraVoxelHeightfieldChunkDesc",
+    "assembly": "Astra.Voxel",
+    "size": 80
+  },
+  {
+    "native": "AstraVoxelVertex",
+    "managed": "AstraVoxelVertex",
+    "assembly": "Astra.Voxel",
+    "size": 48
+  },
+  {
+    "native": "AstraVoxelGrassInstance",
+    "managed": "AstraVoxelGrassInstance",
+    "assembly": "Astra.Voxel",
+    "size": 36
+  },
+  {
+    "native": "AstraVoxelWaterCell",
+    "managed": "AstraVoxelWaterCell",
+    "assembly": "Astra.Voxel",
+    "size": 16
+  },
+  {
+    "native": "AstraWorldSectorCoord",
+    "managed": "AstraWorldSectorCoord",
+    "assembly": "Astra.World",
+    "size": 24
+  },
+  {
+    "native": "AstraWorldRebaseResult",
+    "managed": "AstraWorldRebaseResult",
+    "assembly": "Astra.World",
+    "size": 48
+  },
+  {
+    "native": "AstraWorldPcgPoint",
+    "managed": "AstraWorldPcgPoint",
+    "assembly": "Astra.World",
+    "size": 40
+  },
+  {
+    "native": "AstraWorldPlanetAddress",
+    "managed": "AstraWorldPlanetAddress",
+    "assembly": "Astra.World",
+    "size": 32
+  },
+  {
+    "native": "AstraWorldPlanetDna",
+    "managed": "AstraWorldPlanetDna",
+    "assembly": "Astra.World",
+    "size": 144
+  }
+]

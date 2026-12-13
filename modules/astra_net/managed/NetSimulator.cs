@@ -21,10 +21,12 @@ public sealed unsafe class NetSimulator : IDisposable
     private uint _rng;
     private NetSimProfile _profile;
 
-    public NetSimulator(uint seed = 0x12345678u)
+    public NetSimulator(uint seed = 0x12345678u, bool useNative = true)
     {
         _rng = seed != 0 ? seed : 0xCAFEBABEu;
-        _nativeId = AstraNetNativeAbi.IsAvailable ? AstraNetNativeAbi.SimCreateFn(_rng) : 0;
+        // useNative=false forces the managed queue even when the native sim is
+        // loaded; tests use it to compare native against the managed fallback.
+        _nativeId = (AstraNetNativeAbi.IsAvailable && useNative) ? AstraNetNativeAbi.SimCreateFn(_rng) : 0;
     }
 
     public void Configure(NetSimProfile profile)

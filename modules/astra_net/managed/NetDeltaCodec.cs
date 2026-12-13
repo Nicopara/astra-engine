@@ -36,7 +36,7 @@ public static unsafe class NetDeltaCodec
         return DecodeManaged(baseline, delta, output);
     }
 
-    private static int EncodeManaged(ReadOnlySpan<byte> baseline, ReadOnlySpan<byte> current, Span<byte> output)
+    internal static int EncodeManaged(ReadOnlySpan<byte> baseline, ReadOnlySpan<byte> current, Span<byte> output)
     {
         int len = current.Length;
         int inPos = 0;
@@ -97,7 +97,7 @@ public static unsafe class NetDeltaCodec
         return outPos;
     }
 
-    private static int DecodeManaged(ReadOnlySpan<byte> baseline, ReadOnlySpan<byte> delta, Span<byte> output)
+    internal static int DecodeManaged(ReadOnlySpan<byte> baseline, ReadOnlySpan<byte> delta, Span<byte> output)
     {
         int dPos = 0;
         int outPos = 0;

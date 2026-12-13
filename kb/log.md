@@ -12,6 +12,13 @@
 * **Added**: mistake [headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md). A C# change was not compiled. Check with `dotnet build` and the error count.
 * **Not verified**: cost per query with many planets, and the sum in a windowed scene.
 
+## 2026-12-12 (ABI export and runtime audit)
+
+* **Added**: [ABI export and runtime audit](/successes/abi-export-runtime-audit.md): header-to-PE and in-process checks target the main executable, never the console launcher. Both views measured the unchanged build at 217/253 exports, 36 missing and no unexpected ABI exports; the runtime view also caught four stale or unavailable version entry points.
+* **Added**: Compile-time guards for all 80 exported ABI structs and a reflection audit of all 70 managed mirrors. The runtime runner now fails on missing exports or native/managed layout drift before launching the editor probe.
+* **Added**: Horde flow fields copy cost, integration and flow-vector data into caller buffers instead of exposing native spans. All 76 managed checks pass, and the native and managed paths produce the same scenario digest (`53e37408`), including snapshots taken before a recenter.
+* **Fixed**: Explicit translation-unit link anchors restored all 36 missing exports. The rebuilt editor reports 253/253 in both the PE and in-process audits; animation is version 4 with its older entry points intact. Native/managed animation parity and the net, PCG and world regression suites pass.
+
 ## 2026-12-11 (Particle blocks on worker threads)
 
 * **Added**: The forces and motion of one large Astra particle emitter (4096 particles or more,

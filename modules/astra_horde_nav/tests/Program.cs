@@ -113,5 +113,205 @@ using (var hash = AstraHordeNav.CreateSpatialHash(2.5f, 128))
     Assert(outputs[1].Valid == 1 && outputs[1].ArrivedAtGoal == 1, "Near-goal agent marks ArrivedAtGoal");
 }
 
+// 6. Copy-to-caller-buffer API: full synchronous copy + per-cell parity with the query API
+using (var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 2, Vector2.Zero))
+{
+    int total = grid.Width * grid.Height;
+    grid.SetCellCost(8, 8, AstraFlowField.CostImpassable);
+    grid.SetChannelGoal(0, new Vector3(10f, 0f, 0f), rebuildNow: true);
+
+    var cost = new byte[total];
+    int copiedCost = grid.CopyCostField(cost);
+    Assert(copiedCost == total, "CopyCostField returns full cell count");
+    bool costParity = true;
+    for (int z = 0; z < grid.Height && costParity; z++)
+        for (int x = 0; x < grid.Width; x++)
+            if (cost[z * grid.Width + x] != grid.GetCellCost(x, z)) { costParity = false; break; }
+    Assert(costParity, "CopyCostField buffer matches GetCellCost for every cell");
+
+    var integ = new int[total];
+    int copiedInteg = grid.CopyChannelIntegration(0, integ);
+    Assert(copiedInteg == total, "CopyChannelIntegration returns full cell count");
+    int goalIdx = 16 * grid.Width + 21; // goal (10, 0, 0) -> cell (21, 16)
+    Assert(integ[goalIdx] == 0, "Post-rebuild integration reaches goal cell with cost 0");
+    Assert(integ[8 * grid.Width + 8] == AstraFlowField.IntegrationMax, "Impassable cell keeps IntegrationMax after rebuild");
+    bool integParity = true;
+    for (int z = 0; z < grid.Height && integParity; z++)
+        for (int x = 0; x < grid.Width; x++)
+        {
+            var w = grid.CellToWorldCenter(x, z);
+            if (grid.SampleIntegrationCost(0, w.X, w.Z) != integ[z * grid.Width + x]) { integParity = false; break; }
+        }
+    Assert(integParity, "CopyChannelIntegration matches SampleIntegrationCost at every cell center");
+
+    var vecs = new Vector2[total];
+    int copiedVecs = grid.CopyChannelFlowVectors(0, vecs);
+    Assert(copiedVecs == total, "CopyChannelFlowVectors returns full cell count");
+    Assert(vecs[goalIdx] == Vector2.Zero, "Goal cell flow vector is zero");
+    bool flowParity = true;
+    for (int z = 0; z < grid.Height && flowParity; z++)
+        for (int x = 0; x < grid.Width; x++)
+        {
+            int idx = z * grid.Width + x;
+            if (integ[idx] >= AstraFlowField.IntegrationMax)
+            {
+                if (vecs[idx] != Vector2.Zero) { flowParity = false; break; }
+            }
+            else if (integ[idx] > 0)
+            {
+                if (vecs[idx] == Vector2.Zero) { flowParity = false; break; }
+            }
+        }
+    Assert(flowParity, "Flow vector presence matches finite integration cost per cell");
+}
+
+// 7. Copy API: channel index, destination capacity and null validation
+using (var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 2, Vector2.Zero))
+{
+    int total = grid.Width * grid.Height;
+    var cost = new byte[total];
+    Assert(grid.CopyCostField(cost) == total, "CopyCostField succeeds on fresh field");
+
+    var integ = new int[total];
+    var vecs = new Vector2[total];
+    Assert(grid.CopyChannelIntegration(grid.ChannelCount, integ) == 0, "CopyChannelIntegration rejects index == ChannelCount");
+    Assert(grid.CopyChannelIntegration(-1, integ) == 0, "CopyChannelIntegration rejects negative index");
+    Assert(grid.CopyChannelFlowVectors(grid.ChannelCount, vecs) == 0, "CopyChannelFlowVectors rejects index == ChannelCount");
+    Assert(grid.CopyChannelFlowVectors(-1, vecs) == 0, "CopyChannelFlowVectors rejects negative index");
+    Assert(grid.CopyCostField(null) == 0, "CopyCostField rejects null destination");
+    Assert(grid.CopyChannelIntegration(0, null) == 0, "CopyChannelIntegration rejects null destination");
+    Assert(grid.CopyChannelFlowVectors(0, null) == 0, "CopyChannelFlowVectors rejects null destination");
+
+    var small = new byte[total - 1];
+    Array.Fill(small, (byte)0xAB);
+    Assert(grid.CopyCostField(small) == 0, "CopyCostField rejects undersized destination");
+    bool untouched = true;
+    for (int i = 0; i < small.Length; i++)
+        if (small[i] != (byte)0xAB) { untouched = false; break; }
+    Assert(untouched, "Undersized cost destination left completely untouched");
+
+    var smallInteg = new int[total - 1];
+    Array.Fill(smallInteg, -1);
+    Assert(grid.CopyChannelIntegration(0, smallInteg) == 0, "CopyChannelIntegration rejects undersized destination");
+    bool integUntouched = true;
+    for (int i = 0; i < smallInteg.Length; i++)
+        if (smallInteg[i] != -1) { integUntouched = false; break; }
+    Assert(integUntouched, "Undersized integration destination left completely untouched");
+
+    var smallVecs = new Vector2[total - 1];
+    for (int i = 0; i < smallVecs.Length; i++) smallVecs[i] = new Vector2(-2f, -2f);
+    Assert(grid.CopyChannelFlowVectors(0, smallVecs) == 0, "CopyChannelFlowVectors rejects undersized destination");
+    bool vecsUntouched = true;
+    for (int i = 0; i < smallVecs.Length; i++)
+        if (smallVecs[i] != new Vector2(-2f, -2f)) { vecsUntouched = false; break; }
+    Assert(vecsUntouched, "Undersized flow-vector destination left completely untouched");
+}
+
+// 8. Copy API: use-after-Dispose is a safe no-op (0 elements, destination untouched)
+{
+    var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 2, Vector2.Zero);
+    int total = grid.Width * grid.Height;
+    grid.SetCellCost(3, 3, AstraFlowField.CostImpassable);
+    var cost = new byte[total];
+    var integ = new int[total];
+    var vecs = new Vector2[total];
+    Assert(grid.CopyCostField(cost) == total, "Pre-Dispose copy succeeds");
+    grid.Dispose();
+    Assert(grid.CopyCostField(cost) == 0, "CopyCostField after Dispose returns 0");
+    Assert(grid.CopyChannelIntegration(0, integ) == 0, "CopyChannelIntegration after Dispose returns 0");
+    Assert(grid.CopyChannelFlowVectors(0, vecs) == 0, "CopyChannelFlowVectors after Dispose returns 0");
+    Assert(cost[3 * grid.Width + 3] == AstraFlowField.CostImpassable, "Pre-Dispose cost snapshot still intact");
+}
+
+// 9. Copy API: a pre-recenter copy remains a valid snapshot after the grid recenters
+using (var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 1, Vector2.Zero))
+{
+    int total = grid.Width * grid.Height;
+    grid.SetCellCost(8, 8, AstraFlowField.CostImpassable);
+    var pre = new byte[total];
+    Assert(grid.CopyCostField(pre) == total, "Pre-recenter copy succeeds");
+    Assert(pre[8 * grid.Width + 8] == AstraFlowField.CostImpassable, "Pre-recenter copy contains obstacle at old cell");
+
+    // Shift the grid by exactly one cell in +X (cellSize 2 -> world offset 2)
+    grid.Recenter(new Vector2(2f, 0f), clearObstacles: false);
+
+    Assert(pre[8 * grid.Width + 8] == AstraFlowField.CostImpassable, "Pre-recenter snapshot still has obstacle at old cell");
+    Assert(pre[8 * grid.Width + 7] == AstraFlowField.CostNormal, "Pre-recenter snapshot unaffected by shifted grid");
+}
+
+// 10. Copy API: a post-recenter copy reflects the shifted obstacles and rebuilt channels
+using (var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 1, Vector2.Zero))
+{
+    int total = grid.Width * grid.Height;
+    grid.SetCellCost(8, 8, AstraFlowField.CostImpassable);
+    grid.SetChannelGoal(0, new Vector3(10f, 0f, 0f), rebuildNow: true);
+    Assert(grid.ImpassableCellCount == 1, "Single obstacle stamped before recenter");
+
+    grid.Recenter(new Vector2(2f, 0f), clearObstacles: false);
+    Assert(grid.ImpassableCellCount == 1, "Recenter preserves obstacle count");
+
+    var post = new byte[total];
+    Assert(grid.CopyCostField(post) == total, "Post-recenter cost copy succeeds");
+    Assert(post[8 * grid.Width + 7] == AstraFlowField.CostImpassable, "Post-recenter copy shows obstacle shifted to new cell");
+    Assert(post[8 * grid.Width + 8] == AstraFlowField.CostNormal, "Post-recenter copy: old obstacle cell now normal");
+
+    Assert(grid.RebuildChannel(0), "Channel rebuilds after recenter");
+    var integ = new int[total];
+    Assert(grid.CopyChannelIntegration(0, integ) == total, "Post-recenter integration copy succeeds");
+    int goalIdx = 16 * grid.Width + 20; // goal (10, 0, 0) -> cell (21, 16) pre-recenter, (20, 16) post-recenter
+    Assert(integ[goalIdx] == 0, "Post-recenter integration reaches shifted goal cell with cost 0");
+    Assert(integ[8 * grid.Width + 7] == AstraFlowField.IntegrationMax, "Post-recenter integration treats shifted obstacle as unreachable");
+
+    var vecs = new Vector2[total];
+    Assert(grid.CopyChannelFlowVectors(0, vecs) == total, "Post-recenter flow-vector copy succeeds");
+    Assert(vecs[goalIdx] == Vector2.Zero, "Post-recenter flow: goal cell vector is zero");
+    Assert(vecs[8 * grid.Width + 7] == Vector2.Zero, "Post-recenter flow: obstacle cell vector is zero");
+}
+
+// 11. Native/managed parity digest: deterministic scenario output for cross-mode diffing.
+// The driver runs the same binary once normally and once with ASTRA_DISABLE_HORDE_NATIVE=1
+// and diffs the two ASTRA_HORDE_PARITY_DIGEST lines; identical digests prove parity.
+{
+    uint FnvMix(uint h, int v)
+    {
+        uint u = (uint)v;
+        h = (h ^ u) * 16777619u;
+        h = (h ^ (u >> 16)) * 16777619u;
+        return h;
+    }
+
+    string RunScenario()
+    {
+        using var grid = AstraHordeNav.CreateFlowField(32, 32, 2.0f, 2, Vector2.Zero);
+        grid.StampBoxCost(2f, -4f, 0.5f, 10f, AstraFlowField.CostImpassable);
+        grid.StampCircleCost(4f, 4f, 5f, AstraFlowField.CostImpassable);
+        grid.SetChannelGoal(0, new Vector3(10f, 0f, 0f), rebuildNow: true);
+        grid.SetChannelGoal(1, new Vector3(-12f, 0f, -12f), rebuildNow: true);
+        int total = grid.Width * grid.Height;
+        var cost = new byte[total];
+        var integ = new int[total];
+        var vecs = new Vector2[total];
+        Assert(grid.CopyCostField(cost) == total, "Parity scenario cost copy");
+        Assert(grid.CopyChannelIntegration(0, integ) == total, "Parity scenario integration copy");
+        Assert(grid.CopyChannelIntegration(1, integ) == total, "Parity scenario channel 1 integration copy");
+        Assert(grid.CopyChannelFlowVectors(0, vecs) == total, "Parity scenario flow-vector copy");
+
+        uint h = 2166136261u;
+        for (int i = 0; i < cost.Length; i++) h = (h ^ cost[i]) * 16777619u;
+        for (int i = 0; i < integ.Length; i++) h = FnvMix(h, integ[i]);
+        for (int i = 0; i < vecs.Length; i++) h = FnvMix(h, vecs[i] != Vector2.Zero ? 1 : 0);
+        if (!grid.TryGetChannelInfo(0, out var c0) || !grid.TryGetChannelInfo(1, out var c1)) return "missing-channel-info";
+        h = FnvMix(h, c0.ReachableCellCount);
+        h = FnvMix(h, c1.ReachableCellCount);
+        h = FnvMix(h, grid.ImpassableCellCount);
+        return h.ToString("x8");
+    }
+
+    string digestA = RunScenario();
+    string digestB = RunScenario();
+    Assert(digestA == digestB, "Parity scenario digest is deterministic within a run");
+    Console.WriteLine($"ASTRA_HORDE_PARITY_DIGEST={digestA}");
+}
+
 Console.WriteLine($"ASTRA_HORDE_TEST passed={passed} failed={failed}");
 return failed == 0 ? 0 : 1;

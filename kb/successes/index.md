@@ -1,5 +1,7 @@
 # Successes
 
+* [ABI export and runtime audit](/successes/abi-export-runtime-audit.md) - compare every header declaration with the main executable and confirm it again inside the engine; catches missing exports and stale versions without trusting fallback
+
 * [Control build for code-layout effects](/successes/control-build-for-layout-effects.md) - build the same source with the change switched off; compare against that, not only the old build
 * [Actual-container A/B without checkout switches](/successes/actual-container-ab-bench.md) - isolated HEAD snapshots, correctness and allocation checks, alternating samples; caught numeric-container regressions before publication
 

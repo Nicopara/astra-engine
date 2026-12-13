@@ -31,6 +31,7 @@ public sealed unsafe class AstraFlowField : IDisposable
     private static readonly int[] NeighStepScale = { 10, 10, 10, 10, 14, 14, 14, 14 };
 
     private void* _native;
+    private bool _disposed;
 
     // Managed fallback state (only allocated if native ABI is unavailable)
     private readonly byte[] _costField;
@@ -105,6 +106,7 @@ public sealed unsafe class AstraFlowField : IDisposable
 
     public void Dispose()
     {
+        _disposed = true;
         ReleaseNative();
         GC.SuppressFinalize(this);
     }
@@ -133,44 +135,90 @@ public sealed unsafe class AstraFlowField : IDisposable
         }
     }
 
-    public ReadOnlySpan<byte> CostFieldSpan
+    /// <summary>
+    /// Synchronously copies the full cost field (Width * Height bytes) into <paramref name="destination"/>.
+    /// The entire copy completes before this method returns, so the snapshot stays valid across
+    /// <see cref="Recenter"/> and obstacle edits.
+    /// </summary>
+    /// <returns>
+    /// The number of elements copied, or 0 when the field is disposed, <paramref name="destination"/>
+    /// is null, or the destination is smaller than the field (the destination is left untouched).
+    /// </returns>
+    public int CopyCostField(byte[] destination)
     {
-        get
+        if (_disposed || destination == null) return 0;
+        if (_native != null)
         {
-            if (_native != null)
-            {
-                int count = 0;
-                byte* ptr = AstraHordeNavNativeAbi.FlowCostPtrFn(_native, &count);
-                return ptr != null && count > 0 ? new ReadOnlySpan<byte>(ptr, count) : ReadOnlySpan<byte>.Empty;
-            }
-            return _costField;
+            int count = 0;
+            byte* ptr = AstraHordeNavNativeAbi.FlowCostPtrFn(_native, &count);
+            if (ptr == null || count <= 0 || destination.Length < count) return 0;
+            fixed (byte* pDest = destination)
+                new ReadOnlySpan<byte>(ptr, count).CopyTo(new Span<byte>(pDest, count));
+            return count;
         }
+        if (destination.Length < _costField.Length) return 0;
+        Array.Copy(_costField, 0, destination, 0, _costField.Length);
+        return _costField.Length;
     }
 
-    public ReadOnlySpan<Vector2> GetChannelFlowVectorsSpan(int channelIdx)
+    /// <summary>
+    /// Synchronously copies the full flow-vector field of <paramref name="channelIdx"/>
+    /// (one Vector2 per cell) into <paramref name="destination"/>.
+    /// The entire copy completes before this method returns, so the snapshot stays valid across
+    /// <see cref="Recenter"/> and channel rebuilds.
+    /// </summary>
+    /// <returns>
+    /// The number of elements copied, or 0 when the field is disposed, the channel index is out of
+    /// range, <paramref name="destination"/> is null, or the destination is smaller than the field
+    /// (the destination is left untouched).
+    /// </returns>
+    public int CopyChannelFlowVectors(int channelIdx, Vector2[] destination)
     {
-        if (channelIdx < 0 || channelIdx >= ChannelCount) return ReadOnlySpan<Vector2>.Empty;
+        if (_disposed || destination == null) return 0;
+        if (channelIdx < 0 || channelIdx >= ChannelCount) return 0;
         if (_native != null)
         {
             int count = 0;
             float* ptr = AstraHordeNavNativeAbi.FlowVecPtrFn(_native, channelIdx, &count);
-            return ptr != null && count > 0
-                ? MemoryMarshal.Cast<float, Vector2>(new ReadOnlySpan<float>(ptr, count * 2))
-                : ReadOnlySpan<Vector2>.Empty;
+            if (ptr == null || count <= 0 || destination.Length < count) return 0;
+            fixed (Vector2* pDest = destination)
+                new ReadOnlySpan<Vector2>((void*)ptr, count).CopyTo(new Span<Vector2>(pDest, count));
+            return count;
         }
-        return _channels[channelIdx].FlowVectors;
+        var src = _channels[channelIdx].FlowVectors;
+        if (destination.Length < src.Length) return 0;
+        Array.Copy(src, 0, destination, 0, src.Length);
+        return src.Length;
     }
 
-    public ReadOnlySpan<int> GetChannelIntegrationSpan(int channelIdx)
+    /// <summary>
+    /// Synchronously copies the full integration field of <paramref name="channelIdx"/>
+    /// (one int per cell) into <paramref name="destination"/>.
+    /// The entire copy completes before this method returns, so the snapshot stays valid across
+    /// <see cref="Recenter"/> and channel rebuilds.
+    /// </summary>
+    /// <returns>
+    /// The number of elements copied, or 0 when the field is disposed, the channel index is out of
+    /// range, <paramref name="destination"/> is null, or the destination is smaller than the field
+    /// (the destination is left untouched).
+    /// </returns>
+    public int CopyChannelIntegration(int channelIdx, int[] destination)
     {
-        if (channelIdx < 0 || channelIdx >= ChannelCount) return ReadOnlySpan<int>.Empty;
+        if (_disposed || destination == null) return 0;
+        if (channelIdx < 0 || channelIdx >= ChannelCount) return 0;
         if (_native != null)
         {
             int count = 0;
             int* ptr = AstraHordeNavNativeAbi.FlowIntegPtrFn(_native, channelIdx, &count);
-            return ptr != null && count > 0 ? new ReadOnlySpan<int>(ptr, count) : ReadOnlySpan<int>.Empty;
+            if (ptr == null || count <= 0 || destination.Length < count) return 0;
+            fixed (int* pDest = destination)
+                new ReadOnlySpan<int>(ptr, count).CopyTo(new Span<int>(pDest, count));
+            return count;
         }
-        return _channels[channelIdx].IntegrationField;
+        var src = _channels[channelIdx].IntegrationField;
+        if (destination.Length < src.Length) return 0;
+        Array.Copy(src, 0, destination, 0, src.Length);
+        return src.Length;
     }
 
     public bool TryGetChannelInfo(int channelIdx, out AstraFlowChannelInfo info)

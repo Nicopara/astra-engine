@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Godot;
 using GQuaternion = Godot.Quaternion;
 using GVector3 = Godot.Vector3;
+using Astra.Animation;
 
 public partial class AstraAnimationTests : Node
 {
@@ -44,22 +45,57 @@ public partial class AstraAnimationTests : Node
     public override unsafe void _Ready()
     {
         nint executable = NativeLibrary.GetMainProgramHandle();
-        if (!NativeLibrary.TryGetExport(executable, "astra_animation_abi_version", out nint versionPtr)
-            || !NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_pose_v2", out nint posePtr)
-            || !NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_transforms_v2", out nint transformPtr)
-            || !NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_pose", out nint v1Ptr))
+        // Required exports: v1/v2 preserved, plus the v4 kinematics and ABP entry points.
+        string[] requiredExports =
         {
-            GD.PrintErr("ASTRA_TEST required exports: FAIL");
-            GetTree().Quit(1);
-            return;
+            "astra_animation_abi_version",
+            "astra_animation_apply_skeleton_pose",
+            "astra_animation_apply_skeleton_pose_v2",
+            "astra_animation_apply_skeleton_transforms_v2",
+            "astra_animation_publish_pose_buffer",
+            "astra_animation_read_pose_buffer",
+            "astra_animation_clear_pose_buffers",
+            "astra_animation_solve_spring_chain",
+            "astra_animation_solve_twist_bones",
+            "astra_animation_retarget_fk",
+            "astra_animation_solve_two_bone_ik",
+            "astra_animation_solve_traversal_kinematics",
+            "astra_animation_blend_poses",
+            "astra_animation_layered_blend_per_bone",
+            "astra_animation_eval_blendspace_2d",
+        };
+        foreach (string name in requiredExports)
+        {
+            if (!NativeLibrary.TryGetExport(executable, name, out _))
+            {
+                GD.PrintErr($"ASTRA_TEST required export missing: {name}");
+                GetTree().Quit(1);
+                return;
+            }
         }
+
+        NativeLibrary.TryGetExport(executable, "astra_animation_abi_version", out nint versionPtr);
+        NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_pose_v2", out nint posePtr);
+        NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_transforms_v2", out nint transformPtr);
+        NativeLibrary.TryGetExport(executable, "astra_animation_apply_skeleton_pose", out nint v1Ptr);
 
         var version = Marshal.GetDelegateForFunctionPointer<VersionFn>(versionPtr);
         var apply = Marshal.GetDelegateForFunctionPointer<ApplyPoseFn>(posePtr);
         var transforms = Marshal.GetDelegateForFunctionPointer<ApplyTransformsFn>(transformPtr);
         var legacy = Marshal.GetDelegateForFunctionPointer<ApplyPoseFn>(v1Ptr);
-        Check(version() == 2, "ABI version");
+        Check(version() == 4, "ABI version is v4");
         Check(sizeof(Vector3) == 12 && sizeof(Quaternion) == 16 && sizeof(NativeTransform) == 48, "ABI layout");
+
+        // The repaired managed loaders must resolve to native in this host,
+        // never silently fall back to managed.
+        Check(AstraAnimationAbi.Version == 4 && AstraAnimationAbi.IsAvailable, "managed loader: v4 native available");
+        Check(AstraAnimationAbi.AbiMode == "native_v4", $"managed loader reports native_v4 (got {AstraAnimationAbi.AbiMode})");
+        Check(AstraAnimationAbi.SupportsTransforms, "managed loader: v2 transforms native");
+        Check(AstraAnimationAbi.SupportsNativeSlerp, "managed loader: native SLERP");
+        Check(AstraAnimationKinematics.IsNativeAvailable, "managed loader: kinematics native");
+        Check(AstraAnimGraphEvaluator.IsNativeAbpAvailable, "managed loader: ABP native");
+        if (AstraAnimationKinematics.IsNativeAvailable)
+            RunNativeParity();
 
         var skeleton = new Skeleton3D();
         var reference = new Skeleton3D();
@@ -136,6 +172,229 @@ public partial class AstraAnimationTests : Node
 
         GD.Print($"ASTRA_TEST failures={_failures}");
         GetTree().Quit(_failures == 0 ? 0 : 1);
+    }
+
+    // Native vs managed parity for the v4 kinematics and ABP surfaces.
+    // Runs only when the native entry points are loaded; otherwise the
+    // managed fallbacks are exercised by the module's own usage.
+    private void RunNativeParity()
+    {
+        const float Tolerance = 1e-5f;
+        uint state = 0x5EED5EEDu;
+        float Next()
+        {
+            state = state * 1664525u + 1013904223u;
+            return (float)(state / 4294967295.0) * 2f - 1f;
+        }
+
+        // Pose buffer round-trip: native vs managed.
+        const int Bones = 8;
+        var pubPos = new Vector3[Bones];
+        var pubRot = new Quaternion[Bones];
+        for (int i = 0; i < Bones; i++)
+        {
+            pubPos[i] = new Vector3(Next(), Next(), Next());
+            pubRot[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, (float)i * 0.4f);
+        }
+        const ulong Actor = 0x000000000000A110UL;
+        int pubN = AstraAnimationKinematics.PublishPoseBuffer(Actor, pubPos, pubRot);
+        int pubM = AstraAnimationKinematics.PublishPoseBufferManaged(Actor, pubPos, pubRot);
+        Check(pubN == pubM && pubN == Bones, "kinematics: pose buffer publish");
+        var readPosN = new Vector3[Bones];
+        var readRotN = new Quaternion[Bones];
+        var readPosM = new Vector3[Bones];
+        var readRotM = new Quaternion[Bones];
+        int readN = AstraAnimationKinematics.ReadPoseBuffer(Actor, readPosN, readRotN);
+        int readM = AstraAnimationKinematics.ReadPoseBufferManaged(Actor, readPosM, readRotM);
+        bool poseParity = readN == readM && readN == Bones;
+        for (int i = 0; poseParity && i < Bones; i++)
+        {
+            if (readPosN[i] != readPosM[i] || readRotN[i] != readRotM[i]) poseParity = false;
+            if (readPosN[i] != pubPos[i] || readRotN[i] != pubRot[i]) poseParity = false;
+        }
+        Check(poseParity, "kinematics: pose buffer native/managed parity");
+        AstraAnimationKinematics.ClearPoseBuffers();
+        AstraAnimationKinematics.ClearPoseBuffersManaged();
+
+        // Spring chain: native vs managed on identical inputs.
+        for (int trial = 0; trial < 4; trial++)
+        {
+            int nodes = 3 + trial;
+            var springN = new AstraSpringNodeState[nodes];
+            var springM = new AstraSpringNodeState[nodes];
+            for (int i = 0; i < nodes; i++)
+            {
+                springN[i] = new AstraSpringNodeState
+                {
+                    Pos = new Vector3(0f, 1.0f - i * 0.3f, 0f),
+                    PrevPos = new Vector3(0f, 1.0f - i * 0.3f, 0f),
+                    RestLocalDir = new Vector3(0f, -1f, 0f),
+                    Length = 0.3f + 0.01f * i,
+                    Stiffness = 220f + trial * 40f,
+                    Damping = 8f + trial,
+                    GravityScale = 1f,
+                };
+                springM[i] = springN[i];
+            }
+            var rootPos = new Vector3(0f, 1f, 0f);
+            var rootRot = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.1f * trial);
+            var wind = new Vector3(0.5f * trial, 0f, 0.25f * trial);
+            AstraAnimationKinematics.SolveSpringChain(springN, rootPos, rootRot, 1f / 60f, wind);
+            AstraAnimationKinematics.SolveSpringChainManaged(springM, rootPos, rootRot, 1f / 60f, wind);
+            bool ok = true;
+            for (int i = 0; i < nodes && ok; i++)
+            {
+                var dn = springN[i].Pos - springM[i].Pos;
+                ok = dn.Length() < Tolerance;
+            }
+            if (!ok) { Check(false, $"kinematics: spring chain parity trial {trial}"); break; }
+        }
+
+        // Twist bones: native vs managed (compare via dot to ignore double cover).
+        {
+            int count = 6;
+            var srcN = new Quaternion[count];
+            var srcM = new Quaternion[count];
+            var weights = new float[count];
+            var outN = new Quaternion[count];
+            var outM = new Quaternion[count];
+            for (int i = 0; i < count; i++)
+            {
+                srcN[i] = Quaternion.CreateFromAxisAngle(new Vector3(0.2f, 1f, -0.3f), (float)i * 0.35f);
+                srcM[i] = srcN[i];
+                weights[i] = (float)i / (count - 1f);
+            }
+            AstraAnimationKinematics.SolveTwistBones(srcN, weights, outN);
+            AstraAnimationKinematics.SolveTwistBonesManaged(srcM, weights, outM, count);
+            bool ok = true;
+            for (int i = 0; i < count && ok; i++)
+                ok = Math.Abs(Quaternion.Dot(Quaternion.Normalize(outN[i]), Quaternion.Normalize(outM[i]))) > 1f - 1e-6f;
+            Check(ok, "kinematics: twist bones native/managed parity");
+        }
+
+        // FK retarget: native vs managed.
+        {
+            const int Src = 5;
+            const int Dst = 6;
+            var srcLocal = new Quaternion[Src];
+            var srcRest = new Quaternion[Src];
+            var dstRest = new Quaternion[Dst];
+            var map = new int[Dst];
+            for (int i = 0; i < Src; i++)
+            {
+                srcLocal[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.1f + 0.05f * i);
+                srcRest[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.05f * i);
+            }
+            for (int i = 0; i < Dst; i++)
+            {
+                dstRest[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitZ, -0.07f * i);
+                map[i] = i % Src;
+            }
+            var retN = new Quaternion[Dst];
+            var retM = new Quaternion[Dst];
+            AstraAnimationKinematics.RetargetFk(srcLocal, srcRest, dstRest, map, retN);
+            AstraAnimationKinematics.RetargetFkManaged(srcLocal, srcRest, dstRest, map, retM, Dst, Src);
+            bool ok = true;
+            for (int i = 0; i < Dst && ok; i++)
+                ok = Math.Abs(Quaternion.Dot(Quaternion.Normalize(retN[i]), Quaternion.Normalize(retM[i]))) > 1f - 1e-6f;
+            Check(ok, "kinematics: retarget FK native/managed parity");
+        }
+
+        // Two-bone IK: native vs managed.
+        {
+            var root = new Vector3(0f, 0f, 0f);
+            var mid = new Vector3(0f, 0.6f, 0f);
+            var end = new Vector3(0f, 1.1f, 0f);
+            var target = new Vector3(0.5f, 0.9f, 0.1f);
+            var pole = new Vector3(0f, 0.6f, 0.8f);
+            AstraAnimationKinematics.SolveTwoBoneIk(root, mid, end, target, pole, out Vector3 mN, out Vector3 eN);
+            AstraAnimationKinematics.SolveTwoBoneIkManaged(root, mid, end, target, pole, out Vector3 mM, out Vector3 eM);
+            Check((mN - mM).Length() < Tolerance && (eN - eM).Length() < Tolerance, "kinematics: two-bone IK native/managed parity");
+        }
+
+        // Traversal kinematics: all modes, native vs managed.
+        for (int mode = 0; mode < 6; mode++)
+        {
+            var input = new AstraTraversalKinematicsInput
+            {
+                Mode = mode,
+                VelX = 3f + mode * 0.5f,
+                VelY = 0.2f * mode,
+                VelZ = 1.5f,
+                FwdX = 0f,
+                FwdY = 0f,
+                FwdZ = 1f,
+                GroundNx = 0f,
+                GroundNy = 1f,
+                GroundNz = 0f,
+                LedgeHeightM = 0.6f,
+                Dt = 1f / 60f,
+            };
+            var outN = AstraAnimationKinematics.SolveTraversalKinematics(in input);
+            var outM = AstraAnimationKinematics.SolveTraversalKinematicsManaged(in input);
+            bool ok = Math.Abs(outN.PelvisOffsetY - outM.PelvisOffsetY) < Tolerance
+                && Math.Abs(outN.SpinePitchRad - outM.SpinePitchRad) < Tolerance
+                && Math.Abs(outN.SpineRollRad - outM.SpineRollRad) < Tolerance
+                && Math.Abs(outN.EuphoriaStiffnessScale - outM.EuphoriaStiffnessScale) < Tolerance
+                && Math.Abs(outN.EuphoriaDampingScale - outM.EuphoriaDampingScale) < Tolerance
+                && Math.Abs(outN.HitImpulseGain - outM.HitImpulseGain) < Tolerance;
+            if (!ok) { Check(false, $"kinematics: traversal parity mode {mode}"); break; }
+        }
+
+        // ABP pose blending: native vs managed.
+        {
+            const int Bones2 = 6;
+            var posA = new Vector3[Bones2];
+            var posB = new Vector3[Bones2];
+            var rotA = new Quaternion[Bones2];
+            var rotB = new Quaternion[Bones2];
+            for (int i = 0; i < Bones2; i++)
+            {
+                posA[i] = new Vector3(Next(), Next(), Next());
+                posB[i] = new Vector3(Next(), Next(), Next());
+                rotA[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitY, 0.1f * i);
+                rotB[i] = Quaternion.CreateFromAxisAngle(Vector3.UnitX, 0.2f * i);
+            }
+            var outPosN = new Vector3[Bones2];
+            var outRotN = new Quaternion[Bones2];
+            var outPosM = new Vector3[Bones2];
+            var outRotM = new Quaternion[Bones2];
+            const float Alpha = 0.3f;
+            AstraAnimGraphEvaluator.BlendPoses(posA, rotA, posB, rotB, Alpha, outPosN, outRotN);
+            AstraAnimGraphEvaluator.BlendPosesManaged(posA, rotA, posB, rotB, Alpha, outPosM, outRotM, Bones2);
+            bool ok = true;
+            for (int i = 0; i < Bones2 && ok; i++)
+            {
+                if ((outPosN[i] - outPosM[i]).Length() >= Tolerance) ok = false;
+                if (ok) ok = Math.Abs(Quaternion.Dot(Quaternion.Normalize(outRotN[i]), Quaternion.Normalize(outRotM[i]))) > 1f - 1e-6f;
+            }
+            Check(ok, "abp: blend poses native/managed parity");
+        }
+
+        // BlendSpace2D: native vs managed.
+        {
+            const int Cells = 8;
+            var sx = new float[Cells];
+            var sy = new float[Cells];
+            for (int i = 0; i < Cells; i++)
+            {
+                sx[i] = (float)i / (Cells - 1f) - 0.5f;
+                sy[i] = 0.4f * MathF.Sin(i * 1.7f);
+            }
+            var wN = new float[Cells];
+            var wM = new float[Cells];
+            AstraAnimGraphEvaluator.EvalBlendSpace2D(sx, sy, 0.15f, 0.2f, wN);
+            AstraAnimGraphEvaluator.EvalBlendSpace2DManaged(sx, sy, 0.15f, 0.2f, wM, Cells);
+            bool ok = true;
+            float sumN = 0f, sumM = 0f;
+            for (int i = 0; i < Cells && ok; i++)
+            {
+                if (Math.Abs(wN[i] - wM[i]) >= 1e-4f) ok = false;
+                sumN += wN[i];
+                sumM += wM[i];
+            }
+            Check(ok && Math.Abs(sumN - 1f) < 1e-3f && Math.Abs(sumM - 1f) < 1e-3f, "abp: blendspace2d native/managed parity");
+        }
     }
 
     private unsafe void RunBenchmark(ApplyPoseFn apply)

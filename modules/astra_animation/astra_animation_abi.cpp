@@ -31,7 +31,9 @@ static bool finite_vector(const AstraAnimationVector3 &v) {
 }
 
 uint32_t astra_animation_abi_version() {
-    return 2;
+    // Version 4 adds the ABP pose-blending and blend-space evaluators.
+    // Versions 1-3 entry points remain exported for existing clients.
+    return 4;
 }
 
 int32_t astra_animation_apply_skeleton_pose_v2(uint64_t id,
