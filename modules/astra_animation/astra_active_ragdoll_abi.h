@@ -118,6 +118,8 @@ ASTRA_ACTIVE_RAGDOLL_EXPORT int32_t astra_active_ragdoll_actuate(
 //   - while supported, a force against sideways drift, which stands in for the
 //     friction of planted feet;
 //   - a torque on the torso that turns it upright and damps its tumble.
+//   - nothing at all once the torso is tipped past 60 degrees: a character that is
+//     down stays down until the game stands it up.
 //
 // Returns 0 on success, 1 for null pointers and 2 for an input that is not a
 // finite number, in which case the output is zero.

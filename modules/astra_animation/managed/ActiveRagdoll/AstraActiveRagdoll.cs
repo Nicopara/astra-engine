@@ -90,6 +90,41 @@ public sealed partial class AstraActiveRagdoll : Node
     /// <summary>Link the upright torque acts on. The first link above the pelvis unless changed.</summary>
     public int TorsoLinkIndex { get; set; } = 1;
 
+    /// <summary>
+    /// How much of the commanded pose strength a falling character keeps. The default leaves the
+    /// body limp, so it drops and folds on the ground; raise it while a fall animation steers the pose.
+    /// </summary>
+    public float FallingPoseStrength { get; set; } = 0.02f;
+
+    private bool _falling;
+    private AstraRagdollJointCommand[] _fallCommands = Array.Empty<AstraRagdollJointCommand>();
+
+    /// <summary>
+    /// True while the game has this character falling. Falls are the game's decision, not an
+    /// outcome of physics: balance switches off and the joints keep only
+    /// <see cref="FallingPoseStrength"/> of their commanded pose strength. Clear it when the game
+    /// blends into a get-up or places the character on its feet.
+    /// </summary>
+    public bool Falling
+    {
+        get => _falling;
+        set => _falling = value;
+    }
+
+    /// <summary>
+    /// Makes the character fall and sends it on its way: <paramref name="impulse"/> is applied to
+    /// the pelvis in newton seconds, so the whole body carries the push instead of only the link
+    /// that was hit. Pass zero for a fall in place.
+    /// </summary>
+    public void BeginFall(Vector3 impulse)
+    {
+        Falling = true;
+        if (impulse.LengthSquared() > 0f)
+        {
+            ApplyImpulse(0, impulse);
+        }
+    }
+
     private float _restHeight;
 
     public bool IsSpawned => _articulation > 0;
@@ -174,6 +209,7 @@ public sealed partial class AstraActiveRagdoll : Node
         _joints = new AstraRagdollJoint[jointCount];
         _commands = new AstraRagdollJointCommand[jointCount];
         Array.Fill(_commands, AstraRagdollJointCommand.Hold);
+        _fallCommands = new AstraRagdollJointCommand[jointCount];
         _jointStates = new AstraRagdollJointState[jointCount];
         _drives = new AstraRagdollDrive[jointCount];
         _driveCommands = new AstraJointDriveCommand[jointCount];
@@ -272,7 +308,20 @@ public sealed partial class AstraActiveRagdoll : Node
                 new Numerics.Vector3(spin.X, spin.Y, spin.Z));
         }
 
-        AstraAnimationResult result = AstraActiveRagdollAbi.Actuate(_joints, _jointIds, _jointStates, _commands, _drives, _brakeTorque);
+        // A falling character keeps only part of its commanded pose strength.
+        ReadOnlySpan<AstraRagdollJointCommand> commands = _commands;
+        if (_falling)
+        {
+            for (int joint = 0; joint < _commands.Length; joint++)
+            {
+                AstraRagdollJointCommand command = _commands[joint];
+                _fallCommands[joint] = new AstraRagdollJointCommand(command.TargetRotation, command.StiffnessScale * FallingPoseStrength, command.DampingScale * FallingPoseStrength);
+            }
+
+            commands = _fallCommands;
+        }
+
+        AstraAnimationResult result = AstraActiveRagdollAbi.Actuate(_joints, _jointIds, _jointStates, commands, _drives, _brakeTorque);
         if (result != AstraAnimationResult.Success)
         {
             Fail($"The actuation pass failed: {result}.");
@@ -297,7 +346,7 @@ public sealed partial class AstraActiveRagdoll : Node
         _driveCount = _drives.Length;
 
         // Balance: support the pelvis and turn the torso upright while the character stands.
-        if (BalanceEnabled && AstraActiveRagdollAbi.SupportsBalance)
+        if (BalanceEnabled && !_falling && AstraActiveRagdollAbi.SupportsBalance)
         {
             AstraLinkState pelvis = _linkStates[0];
             int torsoIndex = Math.Clamp(TorsoLinkIndex, 0, _linkStates.Length - 1);

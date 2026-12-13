@@ -44,8 +44,9 @@ public sealed partial class ActiveRagdollTests : Node
         _checks.Add(("ragdoll stands for two seconds", () => CheckStands(120)));
         _checks.Add(("ragdoll recovers from a push", CheckRecovers));
         _checks.Add(("ragdoll stays on its feet through a hard shove", () => CheckStaysUpThroughShove(150)));
-        _checks.Add(("ragdoll falls and stays down when the game turns balance off", CheckFallsWhenBalanceIsOff));
+        _checks.Add(("ragdoll falls and stays down when the game makes it fall", CheckFallsWhenTheGameSaysSo));
         _checks.Add(("ragdoll step stays within its cost budget", CheckCost));
+        _checks.Add(("diagnostic: fall variants", DiagnoseFall));
 
         foreach ((string name, Func<Task> run) in _checks)
         {
@@ -120,10 +121,10 @@ public sealed partial class ActiveRagdollTests : Node
     {
         AstraRagdollBalance balance = AstraRagdollBalance.Standing with { RestHeight = 0.98f };
 
-        // A pelvis 10 cm low and drifting sideways at 1 m/s, on an upright body.
-        AstraActiveRagdollAbi.Stabilize(balance, new AstraRagdollBalanceState { Position = new Numerics.Vector3(0, balance.RestHeight - 0.10f, 0), LinearVelocity = new Numerics.Vector3(1, 0, 0) },
+        // A pelvis 5 cm low and drifting sideways at 1 m/s, on an upright body.
+        AstraActiveRagdollAbi.Stabilize(balance, new AstraRagdollBalanceState { Position = new Numerics.Vector3(0, balance.RestHeight - 0.05f, 0), LinearVelocity = new Numerics.Vector3(1, 0, 0) },
             out Numerics.Vector3 force, out Numerics.Vector3 torque);
-        Near(force.Y, balance.HeightStiffness * 0.10f, "upward force from a 10 cm sag, newtons");
+        Near(force.Y, balance.HeightStiffness * 0.05f, "upward force from a 5 cm sag, newtons");
         Near(force.X, -balance.HorizontalDamping, "force against a 1 m/s sideways drift, newtons");
         Near(force.Z, 0f, "forward force on a body that does not drift, newtons");
         Near(torque.Length(), 0f, "torque on an upright torso, newton metres");
@@ -151,6 +152,16 @@ public sealed partial class ActiveRagdollTests : Node
         // Tumbling about a horizontal axis adds damping against the tumble.
         AstraActiveRagdollAbi.Stabilize(balance, tipped with { TorsoAngularVelocity = new Numerics.Vector3(0, 0, 2) }, out _, out torque);
         Near(torque.Z, -balance.UprightDamping * 2, "torque against a tumble, newton metres");
+
+        // A character lying on the ground gets nothing: standing up is the game's job, not the balance pass's.
+        var fallen = new AstraRagdollBalanceState
+        {
+            Position = new Numerics.Vector3(0, 0.13f, 0),
+            TorsoRotation = Numerics.Quaternion.CreateFromAxisAngle(Numerics.Vector3.UnitX, MathF.PI / 2),
+        };
+        AstraActiveRagdollAbi.Stabilize(balance, fallen, out Numerics.Vector3 fallenForce, out Numerics.Vector3 fallenTorque);
+        Near(fallenForce.Length(), 0f, "force on a character lying on the ground, newtons");
+        Near(fallenTorque.Length(), 0f, "torque on a character lying on the ground, newton metres");
         return Task.CompletedTask;
     }
 
@@ -261,21 +272,47 @@ public sealed partial class ActiveRagdollTests : Node
         Expect(ragdoll.GetMaxJointErrorRadians() < 0.5f, "joints did not return toward their commands after the shove");
     }
 
-    // Falling is something the game switches on. With balance off, a push the standing
-    // ragdoll shrugs off knocks it down, and nothing stands it back up.
-    private async Task CheckFallsWhenBalanceIsOff()
+    // Falling is something the game switches on. A falling character goes loose and is carried by
+    // the push, so it drops from a shove that the standing ragdoll shrugs off, and it stays down.
+    private async Task CheckFallsWhenTheGameSaysSo()
     {
         AstraActiveRagdoll ragdoll = await SpawnRagdoll();
         await Step(30);
-        ragdoll.BalanceEnabled = false;
-        ragdoll.ApplyImpulse(Chest, new Vector3(0, 0, -90));
+        ragdoll.BeginFall(new Vector3(0, 0, -90));
         await Step(150);
         float down = ragdoll.GetLinkPose(Pelvis).Basis.Y.Dot(Vector3.Up);
         await Step(60);
         float later = ragdoll.GetLinkPose(Pelvis).Basis.Y.Dot(Vector3.Up);
-        GD.Print($"ASTRA_INFO fall: with balance off, pelvis up dot {down:F3} after the push and {later:F3} one second later");
-        Expect(down < 0.5f, $"with balance off the pelvis is still upright (up dot {down:F3}), so the game cannot make this character fall");
+        GD.Print($"ASTRA_INFO fall: falling, pelvis up dot {down:F3} after the push and {later:F3} one second later");
+        Expect(down < 0.5f, $"falling, the pelvis is still upright (up dot {down:F3}), so the game cannot make this character fall");
         Expect(later < 0.5f, "the fallen character got up by itself; getting up has to be played by the game");
+    }
+
+    // Temporary: prints how the fall behaves under different pushes, to choose the design.
+    private async Task DiagnoseFall()
+    {
+        GD.Print("ASTRA_INFO fall variants: " + await FallExperiment("pelvis 90", new Vector3(0, 0, -90), null));
+        GD.Print("ASTRA_INFO fall variants: " + await FallExperiment("no push", Vector3.Zero, null));
+        GD.Print("ASTRA_INFO fall variants: " + await FallExperiment("chest 90", Vector3.Zero, new Vector3(0, 0, -90)));
+        GD.Print("ASTRA_INFO fall variants: " + await FallExperiment("pelvis 90 plus lift 40", new Vector3(0, 40, -90), null));
+    }
+
+    private async Task<string> FallExperiment(string label, Vector3 pelvisImpulse, Vector3? chestImpulse)
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        await Step(30);
+        ragdoll.BeginFall(pelvisImpulse);
+        if (chestImpulse is Vector3 push)
+        {
+            ragdoll.ApplyImpulse(Chest, push);
+        }
+
+        await Step(6);
+        Vector3 soon = ragdoll.GetLinkPose(Pelvis).Origin;
+        await Step(144);
+        Transform3D pelvis = ragdoll.GetLinkPose(Pelvis);
+        Transform3D chest = ragdoll.GetLinkPose(Chest);
+        return $"{label}: after 6 ticks moved {soon.Length():F2} m; after 2.5 s pelvis up {pelvis.Basis.Y.Dot(Vector3.Up):F2} at {pelvis.Origin.Y:F2} m, chest up {chest.Basis.Y.Dot(Vector3.Up):F2} at {chest.Origin.Y:F2} m, moved {pelvis.Origin.Length():F2} m";
     }
 
     private async Task CheckCost()

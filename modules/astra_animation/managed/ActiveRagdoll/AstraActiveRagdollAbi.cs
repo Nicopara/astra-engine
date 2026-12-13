@@ -107,9 +107,9 @@ public record struct AstraRagdollBalance
     public static AstraRagdollBalance Standing => new()
     {
         RestHeight = 0.98f,
-        HeightStiffness = 4000f,
+        HeightStiffness = 2000f,
         HeightDamping = 400f,
-        MaxSupportForce = 500f,
+        MaxSupportForce = 200f,
         UprightStiffness = 1500f,
         UprightDamping = 200f,
         MaxUprightTorque = 600f,
@@ -143,7 +143,6 @@ public record struct AstraRagdollBalanceState
 /// <summary>Actuation pass of the active ragdoll, exported by Ad Astra Engine. Turns joint commands into drives and brake torques.</summary>
 public static unsafe class AstraActiveRagdollAbi
 {
-    private static readonly delegate* unmanaged[Cdecl]<uint> VersionNative;
     private static readonly delegate* unmanaged[Cdecl]<AstraRagdollJoint*, int*, AstraRagdollJointState*, AstraRagdollJointCommand*, int, AstraRagdollDrive*, float*, int> ActuateNative;
     private static readonly delegate* unmanaged[Cdecl]<AstraRagdollBalance*, AstraRagdollBalanceState*, void*, int> StabilizeNative;
 

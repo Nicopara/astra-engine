@@ -180,6 +180,11 @@ int32_t astra_active_ragdoll_stabilize(
 		rotate_vector(torso_rotation, world_up, up);
 	}
 
+	// A character that is down on the ground is left alone: standing it back up is the game's job.
+	if (up[1] < 0.5f) {
+		return 0;
+	}
+
 	const float sag = s.rest_height - state->position[1];
 	const float support = std::clamp(s.height_stiffness * sag - s.height_damping * state->linear_velocity[1], 0.0f, std::max(0.0f, s.max_support_force))
 			* std::clamp(up[1], 0.0f, 1.0f);
