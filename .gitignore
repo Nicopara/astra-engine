@@ -254,6 +254,8 @@ xcuserdata/
 
 # Build results
 [Dd]ebug/
+# Third-party source folders named debug are real source (yoga's assert header), not build output.
+!thirdparty/yoga/yoga/debug/
 [Dd]ebugPublic/
 [Rr]elease/
 [Rr]eleases/
