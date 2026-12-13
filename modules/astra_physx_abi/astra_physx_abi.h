@@ -108,6 +108,22 @@ static_assert(sizeof(AstraJointDriveCmd) == 36, "AstraJointDriveCmd size mismatc
 static_assert(sizeof(AstraBodyStateSnapshot) == 60, "AstraBodyStateSnapshot size mismatch");
 static_assert(sizeof(AstraArticulationLinkDesc) == 192, "AstraArticulationLinkDesc size mismatch");
 
+// Ray batch flag bits for AstraRayQuery::flags / AstraRayHitResult::flags. Part of the ABI
+// contract: the C# HAL and engine modules (astra_core ballistics) select filters with them.
+enum : uint32_t {
+	ARCH_RAY_INCLUDE_HEIGHTFIELDS = 1u << 0,
+	ARCH_RAY_INCLUDE_SDF_VOLUMES = 1u << 1,
+	ARCH_RAY_INCLUDE_DYNAMIC_BODIES = 1u << 2,
+	ARCH_RAY_COLLIDE_WITH_AREAS = 1u << 3,
+	ARCH_RAY_HIT_FROM_INSIDE = 1u << 4,
+	ARCH_RAY_HIT_BACK_FACES = 1u << 5,
+
+	ARCH_HIT_FLAG_HIT = 1u << 0,
+	ARCH_HIT_FLAG_STATIC_FIELD = 1u << 1,
+	ARCH_HIT_FLAG_DYNAMIC_BODY = 1u << 2,
+	ARCH_HIT_FLAG_AREA = 1u << 3,
+};
+
 // Exported C ABI functions consumed by C# HAL via NativeLibrary.GetMainProgramHandle().
 ARCH_ABI_EXPORT uint32_t astra_physx_abi_version();
 

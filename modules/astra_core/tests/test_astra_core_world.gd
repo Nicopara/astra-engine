@@ -1,6 +1,9 @@
 extends SceneTree
 
-func _init() -> void:
+func _initialize() -> void:
+	run.call_deferred()
+
+func run() -> void:
 	# 1. AstraClock
 	var clock := AstraClock.new()
 	var ticks := clock.advance(0.1) # 100ms -> 6 physics (60Hz), 2 AI (20Hz), 0 streaming (5Hz)
@@ -21,14 +24,58 @@ func _init() -> void:
 	assert(ev.size() == 1 and ev[0]["type"] == 0 and ev[0]["entity_id"] == 101, "Trigger Enter mismatch")
 	print("AstraSpatialHash3D OK")
 
-	# 3. AstraBallisticsServer
+	# 3. AstraBallisticsServer (typed SoA result against a valid physics space)
 	AstraBallisticsServer.configure(128, 128.0)
-	var p_idx := AstraBallisticsServer.add_projectile(Vector3i.ZERO, Vector3(0, 10, 0), Vector3(0, 0, -100))
+	var space := PhysicsServer3D.space_create()
+	PhysicsServer3D.space_set_active(space, true)
+	var box_shape := PhysicsServer3D.box_shape_create()
+	# Box shape data is half-extents: a 2 m cube has half-extents (1, 1, 1).
+	PhysicsServer3D.shape_set_data(box_shape, Vector3(1, 1, 1))
+	var box_body := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_space(box_body, space)
+	PhysicsServer3D.body_set_mode(box_body, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_set_collision_layer(box_body, 1)
+	PhysicsServer3D.body_add_shape(box_body, box_shape, Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	# Direct-space rays see newly created static bodies after one physics frame.
+	await physics_frame
+	# A projectile 10 m in front of the box, flying straight at it, no drag.
+	var p_idx := AstraBallisticsServer.add_projectile(Vector3i.ZERO, Vector3(0, 0, 10), Vector3(0, 0, -100), 0.00762, 0.0, 9.81, 42)
 	assert(p_idx == 0 and AstraBallisticsServer.get_alive_count() == 1, "Ballistics add failed")
-	var impacts := AstraBallisticsServer.step_with_raycasts(RID(), 0.016, Vector3i.ZERO)
-	assert(impacts.is_empty() and AstraBallisticsServer.get_alive_count() == 1, "Ballistics step failed")
+	var res := AstraBallisticsServer.step_with_raycasts(space, 0.016, Vector3i.ZERO, 0xFFFFFFFF, RID(), 1.0, true)
+	assert(res is AstraBallisticsStepResult, "step_with_raycasts must return an AstraBallisticsStepResult")
+	var hit_step := -1
+	for s in range(64):
+		res = AstraBallisticsServer.step_with_raycasts(space, 0.016, Vector3i.ZERO, 0xFFFFFFFF, RID(), 1.0, true)
+		if res.get_impact_count() == 1:
+			hit_step = s
+			break
+	assert(hit_step >= 0, "Projectile never hit the box")
+	assert(res.get_projectile_indices().size() == 1 and res.get_positions().size() == 1
+			and res.get_normals().size() == 1 and res.get_impact_speeds().size() == 1
+			and res.get_user_data().size() == 1, "SoA impact arrays must all carry one entry")
+	assert(res.get_projectile_indices()[0] == 0, "Impact must carry the projectile pool index")
+	var hit_pos: Vector3 = res.get_positions()[0]
+	var hit_normal: Vector3 = res.get_normals()[0]
+	assert(absf(hit_pos.z - 1.0) < 0.05 and absf(hit_pos.x) < 0.01 and absf(hit_pos.y) < 0.05,
+			"Impact position mismatch: " + str(hit_pos))
+	assert(absf(hit_normal.z) > 0.99 and absf(hit_normal.x) < 0.01 and absf(hit_normal.y) < 0.01,
+			"Impact normal mismatch: " + str(hit_normal))
+	assert(hit_normal.dot(Vector3(0, 0, 1)) > 0.0, "Impact normal must face the incoming projectile")
+	var impact_speed: float = res.get_impact_speeds()[0]
+	assert(impact_speed > 99.5 and impact_speed < 100.5, "Impact speed mismatch: " + str(impact_speed))
+	assert(res.get_user_data()[0] == 42, "Impact user_data mismatch")
+	assert(AstraBallisticsServer.get_alive_count() == 0, "Hit projectile must die")
+	# A step without a physics space advances the projectile without querying.
 	AstraBallisticsServer.clear()
-	print("AstraBallisticsServer OK")
+	AstraBallisticsServer.add_projectile(Vector3i.ZERO, Vector3(0, 10, 0), Vector3(0, 0, -100))
+	var free_res := AstraBallisticsServer.step_with_raycasts(RID(), 0.016, Vector3i.ZERO)
+	assert(free_res is AstraBallisticsStepResult and free_res.get_impact_count() == 0, "Ballistics step failed")
+	assert(AstraBallisticsServer.get_alive_count() == 1, "Ballistics step failed")
+	AstraBallisticsServer.clear()
+	PhysicsServer3D.free_rid(box_body)
+	PhysicsServer3D.free_rid(box_shape)
+	PhysicsServer3D.free_rid(space)
+	print("AstraBallisticsServer OK (SoA result, impact at step %d, speed %.2f)" % [hit_step, impact_speed])
 
 	# 4. AstraCameraStack
 	var cam_stack := AstraCameraStack.new()
