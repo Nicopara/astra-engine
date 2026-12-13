@@ -94,29 +94,6 @@ void AstraGalaxyServer::register_celestial_body(
 	bodies[p_body_id] = b;
 }
 
-void AstraGalaxyServer::register_ship_frame(uint64_t p_ship_id, uint64_t p_parent_frame_id, const Vector3 &p_local_pos, const Quaternion &p_rot) {
-	ShipFrame s;
-	s.id = p_ship_id;
-	s.parent_frame_id = p_parent_frame_id;
-	s.lx = p_local_pos.x;
-	s.ly = p_local_pos.y;
-	s.lz = p_local_pos.z;
-	s.rot = p_rot.normalized();
-	ships[p_ship_id] = s;
-}
-
-void AstraGalaxyServer::update_ship_frame(uint64_t p_ship_id, uint64_t p_parent_frame_id, const Vector3 &p_local_pos, const Quaternion &p_rot) {
-	if (ShipFrame *s = ships.getptr(p_ship_id)) {
-		s->parent_frame_id = p_parent_frame_id;
-		s->lx = p_local_pos.x;
-		s->ly = p_local_pos.y;
-		s->lz = p_local_pos.z;
-		s->rot = p_rot.normalized();
-	} else {
-		register_ship_frame(p_ship_id, p_parent_frame_id, p_local_pos, p_rot);
-	}
-}
-
 void AstraGalaxyServer::clear_all() {
 	if (AstraGravityServer *gs = AstraGravityServer::get_singleton()) {
 		for (uint32_t i = 0; i < body_order.size(); i++) {
@@ -127,7 +104,6 @@ void AstraGalaxyServer::clear_all() {
 	}
 	systems.clear();
 	bodies.clear();
-	ships.clear();
 	body_order.clear();
 	active_frame_id = 0;
 }
@@ -240,23 +216,6 @@ void AstraGalaxyServer::get_frame_world_pose(uint64_t p_frame_id, double p_sim_t
 		r_pos = sys->origin;
 		r_vx = r_vy = r_vz = 0.0;
 		r_rot = Quaternion();
-		return;
-	}
-	if (const ShipFrame *s = ships.getptr(p_frame_id)) {
-		GalaxyPos64 ppos;
-		double pvx = 0.0, pvy = 0.0, pvz = 0.0;
-		Quaternion prot;
-		get_frame_world_pose(s->parent_frame_id, p_sim_time, ppos, pvx, pvy, pvz, prot);
-		Vector3 world_off = prot.xform(Vector3((real_t)s->lx, (real_t)s->ly, (real_t)s->lz));
-		r_pos = ppos;
-		r_pos.x += world_off.x;
-		r_pos.y += world_off.y;
-		r_pos.z += world_off.z;
-		r_pos.normalize();
-		r_vx = pvx;
-		r_vy = pvy;
-		r_vz = pvz;
-		r_rot = (prot * s->rot).normalized();
 		return;
 	}
 	r_pos = GalaxyPos64();
@@ -435,8 +394,6 @@ Dictionary AstraGalaxyServer::get_render_proxy(
 void AstraGalaxyServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("register_star_system", "system_id", "galaxy_sector", "local_offset_m"), &AstraGalaxyServer::register_star_system, DEFVAL(Vector3()));
 	ClassDB::bind_method(D_METHOD("register_celestial_body", "body_id", "parent_body_id", "system_id", "radius_m", "soi_radius_m", "surface_gravity", "semi_major_axis_m", "eccentricity", "inclination_rad", "period_sec", "phase0_rad", "axial_tilt_rad", "spin_rate_rad_s"), &AstraGalaxyServer::register_celestial_body, DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0), DEFVAL(0.0));
-	ClassDB::bind_method(D_METHOD("register_ship_frame", "ship_id", "parent_frame_id", "local_pos", "rot"), &AstraGalaxyServer::register_ship_frame, DEFVAL(Quaternion()));
-	ClassDB::bind_method(D_METHOD("update_ship_frame", "ship_id", "parent_frame_id", "local_pos", "rot"), &AstraGalaxyServer::update_ship_frame, DEFVAL(Quaternion()));
 	ClassDB::bind_method(D_METHOD("clear_all"), &AstraGalaxyServer::clear_all);
 	ClassDB::bind_method(D_METHOD("set_active_frame", "frame_id"), &AstraGalaxyServer::set_active_frame);
 	ClassDB::bind_method(D_METHOD("get_active_frame"), &AstraGalaxyServer::get_active_frame);

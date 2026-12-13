@@ -56,20 +56,10 @@ private:
 		double cached_time = -1.0e30;
 	};
 
-	struct ShipFrame {
-		uint64_t id = 0;
-		uint64_t parent_frame_id = 0;
-		double lx = 0.0;
-		double ly = 0.0;
-		double lz = 0.0;
-		Quaternion rot;
-	};
-
 	static AstraGalaxyServer *singleton;
 
 	HashMap<uint64_t, StarSystem> systems;
 	HashMap<uint64_t, CelestialBody> bodies;
-	HashMap<uint64_t, ShipFrame> ships;
 	LocalVector<uint64_t> body_order;
 
 	uint64_t active_frame_id = 0;
@@ -103,8 +93,6 @@ public:
 			double p_phase0_rad = 0.0,
 			double p_axial_tilt_rad = 0.0,
 			double p_spin_rate_rad_s = 0.0);
-	void register_ship_frame(uint64_t p_ship_id, uint64_t p_parent_frame_id, const Vector3 &p_local_pos, const Quaternion &p_rot = Quaternion());
-	void update_ship_frame(uint64_t p_ship_id, uint64_t p_parent_frame_id, const Vector3 &p_local_pos, const Quaternion &p_rot = Quaternion());
 	void clear_all();
 
 	void set_active_frame(uint64_t p_frame_id) { active_frame_id = p_frame_id; }
