@@ -58,6 +58,15 @@ public struct ConstructInfo
 }
 
 /// <summary>
+/// The state of a hatch. A hatch that is open lets air out of the capsule it plugs and lets people through. Only
+/// hatch parts carry it. A hatch starts shut.
+/// </summary>
+public struct HatchState
+{
+    public bool Open;
+}
+
+/// <summary>
 /// Where a held part would go: a free socket of a part of a construct, hit by the aim line. The
 /// position and rotation are the held part's pose in that construct's frame; <see cref="Lateral"/> is
 /// the socket's distance from the aim line and <see cref="Along"/> its distance along it.
@@ -97,11 +106,57 @@ public static class VehicleBuild
     {
         int id = NextConstructId(world);
         world.Create(new ConstructInfo { Id = id, Dirty = true, Revision = 1 });
-        return world.Create(
+        Entity part = world.Create(
             new PartDefComponent { Def = def },
             new PosePart { Position = position, Rotation = rotation },
             new ConstructMember { ConstructId = id });
+
+        // A thruster starts empty and a hatch starts shut.
+        if (def.Kind == VehiclePartKind.Thruster)
+        {
+            world.Add(part, new ThrusterCharge());
+        }
+        if (def.Kind == VehiclePartKind.Hatch)
+        {
+            world.Add(part, new HatchState());
+        }
+
+        return part;
     }
+
+    /// <summary>
+    /// The part stuck to <paramref name="socketName"/> of <paramref name="host"/>, or null when that socket is free.
+    /// </summary>
+    public static Entity? OccupantOf(World world, Entity host, string socketName)
+    {
+        Entity? occupant = null;
+        world.Query(AttachedQuery, (Entity entity, ref AttachedTo link) =>
+        {
+            if (link.Host == host && link.Socket == socketName)
+            {
+                occupant = entity;
+            }
+        });
+        return occupant;
+    }
+
+    /// <summary>Opens or shuts a hatch. A part without a hatch state gets one first.</summary>
+    public static void SetHatchOpen(World world, Entity hatch, bool open)
+    {
+        var state = new HatchState { Open = open };
+        if (world.Has<HatchState>(hatch))
+        {
+            world.Set(hatch, state);
+        }
+        else
+        {
+            world.Add(hatch, state);
+        }
+    }
+
+    /// <summary>True when the hatch is open. A part without a hatch state is shut.</summary>
+    public static bool IsHatchOpen(World world, Entity hatch) =>
+        world.Has<HatchState>(hatch) && world.Get<HatchState>(hatch).Open;
 
     /// <summary>
     /// Sticks the base of a construct to a free socket of a part of another construct. The whole

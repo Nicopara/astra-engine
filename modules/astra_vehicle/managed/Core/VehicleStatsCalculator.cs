@@ -38,6 +38,9 @@ public static class VehicleStatsCalculator
         int wheelCount = 0;
         int seatCount = 0;
         float gripSum = 0f;
+        int thrusterCount = 0;
+        float totalThrust = 0f;
+        int capsuleCount = 0;
         var wheels = new List<PartPlacement>();
 
         foreach (PartPlacement part in parts)
@@ -66,6 +69,13 @@ public static class VehicleStatsCalculator
                     break;
                 case VehiclePartKind.Seat:
                     seatCount++;
+                    break;
+                case VehiclePartKind.Thruster:
+                    thrusterCount++;
+                    totalThrust += part.Def.ThrustForce;
+                    break;
+                case VehiclePartKind.LifeCapsule:
+                    capsuleCount++;
                     break;
             }
         }
@@ -131,6 +141,9 @@ public static class VehicleStatsCalculator
             SteeringWheelCount = steeringWheelCount,
             DrivenWheelCount = drivenWheelCount,
             SeatCount = seatCount,
+            ThrusterCount = thrusterCount,
+            TotalThrust = totalThrust,
+            CapsuleCount = capsuleCount,
             Wheelbase = wheelbase,
             Track = track,
             Grip = grip,

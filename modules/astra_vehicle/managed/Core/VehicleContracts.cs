@@ -79,6 +79,12 @@ public enum VehiclePartKind
     Booster = 4,
     /// <summary>Anything glued on for weight or looks. It adds mass and a collider and nothing else.</summary>
     Payload = 5,
+    /// <summary>Pushes the construct from its mount, away from the mount's face, while it has charge. Works in space and air.</summary>
+    Thruster = 6,
+    /// <summary>A sealed room. It keeps breathing things alive while every one of its openings is closed.</summary>
+    LifeCapsule = 7,
+    /// <summary>A door that plugs an opening of a life capsule. Shut, it seals the capsule; open, it lets air out.</summary>
+    Hatch = 8,
 }
 
 /// <summary>The primitive a part is drawn and collided as.</summary>
@@ -102,6 +108,7 @@ public enum VehicleSocketType
     MotorMount = 2,
     SeatMount = 3,
     BoostMount = 4,
+    ThrusterMount = 5,
 
     PlateBase = 10,
     WheelBase = 11,
@@ -109,6 +116,7 @@ public enum VehicleSocketType
     SeatBase = 13,
     BoostBase = 14,
     PayloadBase = 15,
+    ThrusterBase = 16,
 }
 
 /// <summary>The six directions of a frame: +Y, -Y, +Z, -Z, +X (left), -X (right).</summary>
@@ -205,6 +213,12 @@ public sealed class VehiclePartDef
     /// <summary>Push a booster gives along the vehicle's forward, in newtons. 0 for anything else.</summary>
     public float BoostForce { get; }
 
+    /// <summary>
+    /// Push a thruster gives at full charge and full command, in newtons, along the direction away from its mount's face.
+    /// 0 for anything else.
+    /// </summary>
+    public float ThrustForce { get; }
+
     public VehiclePartDef(
         string id,
         string displayName,
@@ -218,7 +232,8 @@ public sealed class VehiclePartDef
         float wheelGrip = 0f,
         float engineForce = 0f,
         float topSpeed = 0f,
-        float boostForce = 0f)
+        float boostForce = 0f,
+        float thrustForce = 0f)
     {
         Id = id;
         DisplayName = displayName;
@@ -233,6 +248,7 @@ public sealed class VehiclePartDef
         EngineForce = engineForce;
         TopSpeed = topSpeed;
         BoostForce = boostForce;
+        ThrustForce = thrustForce;
     }
 
     public bool IsWheel => Kind == VehiclePartKind.Wheel;
@@ -314,6 +330,15 @@ public readonly record struct VehicleStats
     public int SteeringWheelCount { get; init; }
     public int DrivenWheelCount { get; init; }
     public int SeatCount { get; init; }
+
+    /// <summary>How many thrusters the construct has.</summary>
+    public int ThrusterCount { get; init; }
+
+    /// <summary>The sum of the thrust of every thruster at full charge, in newtons.</summary>
+    public float TotalThrust { get; init; }
+
+    /// <summary>How many life capsules the construct has.</summary>
+    public int CapsuleCount { get; init; }
 
     /// <summary>Distance from the foremost to the rearmost axle, in metres. 0 with fewer than two axles.</summary>
     public float Wheelbase { get; init; }
