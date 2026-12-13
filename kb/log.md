@@ -1,5 +1,17 @@
 # Update log
 
+## 2026-12-13 (Headless scene test pitfall)
+
+* **Added**: mistake [headless SceneTree._initialize runs before the root is in the tree](/mistakes/headless-scenetree-initialize-not-in-tree.md). Setting a global transform there warns from `Node3D::get_global_transform`. Set it from the first physics frame.
+* **Verified**: four headless probes isolated the warning to the global-position write in `_initialize`. The same scene with the write moved to frame 1 runs with an empty stderr.
+
+## 2026-12-13 (Summed planet gravity)
+
+* **Added**: [AstraGravityServer sums planet pulls](/project/gravity-summed-pull.md). `get_gravity` adds the pull of every planet whose sphere of influence contains the point, and boxes still override. Outside every sphere it returns the flat default (0, -9.81, 0), not zero. `get_up` is the normalised negative of the sum.
+* **Verified**: a headless gravity probe at the sample points (midpoint, off-axis, near a planet, beyond every sphere, up) returned the expected vectors, and the engine's `test_world.gd` and `test_galaxy.gd` passed (exit 0). Build: SCons exit 0.
+* **Added**: mistake [headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md). A C# change was not compiled. Check with `dotnet build` and the error count.
+* **Not verified**: cost per query with many planets, and the sum in a windowed scene.
+
 ## 2026-12-11 (Particle blocks on worker threads)
 
 * **Added**: The forces and motion of one large Astra particle emitter (4096 particles or more,

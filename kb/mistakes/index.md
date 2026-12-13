@@ -1,5 +1,9 @@
 # Mistakes
 
+* [Headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md) - build C# changes with dotnet build and read the error count; check the assembly timestamp
+
+* [Headless SceneTree._initialize runs before the root is in the tree](/mistakes/headless-scenetree-initialize-not-in-tree.md) - set global transforms from the first physics frame, not in _initialize
+
 * [Ground snap sent an idle capsule downhill](/mistakes/ground-snap-velocity.md) - use the first downward contact and exclude placement corrections from movement velocity
 
 * [A Worker rejected a Fetch redirect mode at runtime](/mistakes/worker-fetch-redirect-mode.md) - test the pinned Worker runtime and use manual redirects for credentialed loopback calls

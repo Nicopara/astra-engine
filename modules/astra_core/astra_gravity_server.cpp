@@ -116,11 +116,21 @@ Vector3 AstraGravityServer::get_gravity(const Vector3 &p_position) const {
 		}
 	}
 
+	if (found) {
+		// A ship or station box that contains the point overrides every planet.
+		return best_g;
+	}
+
+	// Planets: every planet that reaches the point adds its pull. Each pull fades to zero
+	// across the outer 20% of its sphere of influence, so the sum hands over smoothly as
+	// the player moves between planets.
+	Vector3 total;
+	bool any_planet = false;
 	for (uint32_t i = 0; i < planets.size(); i++) {
 		const PlanetSource &p = planets[i];
 		Vector3 to_pos = p_position - p.center;
 		float dist_sq = to_pos.length_squared();
-		if (dist_sq > p.soi_radius * p.soi_radius || dist_sq < 1e-6f) {
+		if (dist_sq >= p.soi_radius * p.soi_radius || dist_sq < 1e-6f) {
 			continue;
 		}
 		float dist = Math::sqrt(dist_sq);
@@ -130,17 +140,17 @@ Vector3 AstraGravityServer::get_gravity(const Vector3 &p_position) const {
 			float ratio = p.surface_radius / dist;
 			g_mag *= ratio * ratio;
 		}
-		Vector3 g_vec = -radial_dir * g_mag;
-		float m2 = g_vec.length_squared();
-		if (!found || p.priority > best_prio || (p.priority == best_prio && m2 > best_mag_sq)) {
-			found = true;
-			best_prio = p.priority;
-			best_mag_sq = m2;
-			best_g = g_vec;
+		float fade = 1.0f;
+		float fade_start = p.soi_radius * 0.8f;
+		if (dist > fade_start) {
+			float t = (p.soi_radius - dist) / (p.soi_radius - fade_start);
+			fade = t * t * (3.0f - 2.0f * t);
 		}
+		total += -radial_dir * (g_mag * fade);
+		any_planet = true;
 	}
 
-	return best_g;
+	return any_planet ? total : default_gravity;
 }
 
 Vector3 AstraGravityServer::get_up(const Vector3 &p_position) const {
