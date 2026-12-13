@@ -17,6 +17,7 @@ private:
 	RID body_rid;
 	RID shape_rid;
 	HashSet<RID> exclude_bodies;
+	uint32_t collision_mask = 1u;
 
 	Vector3 position;
 	Vector3 velocity;
@@ -61,6 +62,11 @@ public:
 	void teleport(const Vector3 &p_position);
 	void set_suspended(bool p_suspended) { suspended = p_suspended; }
 	bool is_suspended() const { return suspended; }
+
+	// The mask of the solver's own body: what it collides with while it moves. The body keeps the mask it was
+	// set up with until this is called, so a character whose mask changes must push the new mask here.
+	void set_collision_mask(uint32_t p_mask);
+	uint32_t get_collision_mask() const { return collision_mask; }
 
 	Vector3 get_position() const { return position; }
 	Vector3 get_velocity() const { return velocity; }

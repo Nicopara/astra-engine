@@ -37,7 +37,8 @@ bool AstraLocomotionSolver::setup(const RID &p_space_rid, const Vector3 &p_posit
 	}
 	ps->body_set_mode(body_rid, PhysicsServer3DEnums::BODY_MODE_KINEMATIC);
 	ps->body_set_collision_layer(body_rid, 0);
-	ps->body_set_collision_mask(body_rid, p_collision_mask);
+	collision_mask = p_collision_mask;
+	ps->body_set_collision_mask(body_rid, collision_mask);
 	ps->body_add_shape(body_rid, shape_rid, Transform3D());
 	ps->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(Basis(), position));
 	ps->body_set_space(body_rid, space_rid);
@@ -63,6 +64,13 @@ void AstraLocomotionSolver::dispose() {
 	shape_rid = RID();
 	space_rid = RID();
 	exclude_bodies.clear();
+}
+
+void AstraLocomotionSolver::set_collision_mask(uint32_t p_mask) {
+	collision_mask = p_mask;
+	if (body_rid.is_valid() && PhysicsServer3D::get_singleton()) {
+		PhysicsServer3D::get_singleton()->body_set_collision_mask(body_rid, collision_mask);
+	}
 }
 
 void AstraLocomotionSolver::teleport(const Vector3 &p_position) {
@@ -265,6 +273,9 @@ void AstraLocomotionSolver::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("dispose"), &AstraLocomotionSolver::dispose);
 	ClassDB::bind_method(D_METHOD("move_and_slide", "velocity", "delta"), &AstraLocomotionSolver::move_and_slide);
 	ClassDB::bind_method(D_METHOD("teleport", "position"), &AstraLocomotionSolver::teleport);
+
+	ClassDB::bind_method(D_METHOD("set_collision_mask", "mask"), &AstraLocomotionSolver::set_collision_mask);
+	ClassDB::bind_method(D_METHOD("get_collision_mask"), &AstraLocomotionSolver::get_collision_mask);
 
 	ClassDB::bind_method(D_METHOD("set_suspended", "suspended"), &AstraLocomotionSolver::set_suspended);
 	ClassDB::bind_method(D_METHOD("is_suspended"), &AstraLocomotionSolver::is_suspended);
