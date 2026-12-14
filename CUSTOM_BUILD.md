@@ -26,6 +26,7 @@ One row per sync, added in the same commit as the sync.
 | 2026-12-04 | uno `godot_physx` | Ported `4.7-physx-0.3.0-beta` onto the 4.8 base | `cd4aaaf898` | not recorded |
 | 2026-12-04 | uno `godot_physx` | PS3DE/PS3DT enums, `Color[]`, editor viewport includes | `ccc23cca96` | not recorded |
 | 2026-12-12 | uno `godot_physx` | Three-way port of `4.8-physx-0.4.0-beta` (`990501ccc4`). Branch `astra-engine-0.3.0-physx` fast-forwarded from `6e072e1ded` | `0c0c0933a6` | Editor build with no warnings or errors. Mono glue and GodotSharp regenerated. Headless smoke test found all 12 PhysX classes. `_tests` build run with `--test`: 1535 test cases, exit 0. |
+| 2026-12-14 | uno `godot_physx` | Editor icons for `PhysXFlowingWater3D` and `PhysXWaterSource3D` (`88a0bf1485`), cherry-picked | this commit | Editor build (SCons, `-j 16`) exit 0 with no errors. Icons are SVG only and were not checked in the editor UI. |
 
 ## Repeating a sync
 
