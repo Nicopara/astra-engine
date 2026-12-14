@@ -43,7 +43,6 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 | Astra.Dsp | `modules/astra_dsp/` | Native C++17 16-voice BubbleGunSynth, 4-bus DOOM rig, 48-band filter, WAV baker, and `AstraDspMcp` | `Astra.Dsp.csproj` + `astra_dsp_*` |
 | Astra.HordeNav | `modules/astra_horde_nav/` | Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hash, and crowd steering | `Astra.HordeNav.csproj` + `astra_horde_*` |
 | Astra Animation | `modules/astra_animation/` | Batched local `Skeleton3D` pose & transform submission (v1/v2) | `astra_animation_*` |
-| Astra Euphoria | `modules/astra_euphoria/` | Native C++17 active-ragdoll Swing-Twist PD, gravity comp & kinesthetics solver | `Astra.Euphoria.csproj` + `astra_euphoria_*` |
 | Astra UI | `modules/astra_ui/` | *s&box*-style retained UI: Yoga v3.2.2 C++ Flexbox, CSS cascade/gradients/transitions, `RenderingServer` batching, `Astra.UI` + `Astra.UI.Razor`, Frame-Gen HUD isolation | `Astra.UI.csproj` + `astra_ui_*` + `ClassDB` |
 | Arch PhysX ABI | `modules/astra_physx_abi/` | Batched PhysX raycasts, body sync, joint drives, and articulation ragdolls | `astra_physx_*` |
 | Godot PhysX 5 | `modules/godot_physx/` | Wild Ox Studios PhysX 5 integration adapted for Godot 4.8 (`PS3DE::` / `PS3DT::`) | Native C++ + `ClassDB` |

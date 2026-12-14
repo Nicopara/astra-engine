@@ -1,0 +1,10 @@
+config_version=5
+
+[application]
+
+config/name="Astra Animation Stress"
+run/main_scene="res://stress.tscn"
+
+[dotnet]
+
+project/assembly_name="AstraAnimationStress"

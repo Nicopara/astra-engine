@@ -30,7 +30,7 @@ public enum AstraAbpNodeKind
     PoseWarping3D = 12,
     SpringBoneChain = 13,
     TwistBone = 14,
-    EuphoriaActiveRagdoll = 15,
+    ActiveRagdoll = 15,
     TraversalKinematics = 16,
 }
 
@@ -143,13 +143,13 @@ public sealed class AstraAnimBlueprint
         abp.Nodes.Add(new AstraAbpNode { Id = "sm_loco", Kind = AstraAbpNodeKind.StateMachine, Title = "LocomotionSM", X = 80, Y = 120, Props = { ["stateMachineId"] = "sm_main" } });
         abp.Nodes.Add(new AstraAbpNode { Id = "slot_upper", Kind = AstraAbpNodeKind.MontageSlot, Title = "UpperBodySlot", X = 380, Y = 120, Props = { ["slotName"] = "UpperBody" } });
         abp.Nodes.Add(new AstraAbpNode { Id = "warp_3d", Kind = AstraAbpNodeKind.PoseWarping3D, Title = "AstraPoseWarping3D", X = 680, Y = 120 });
-        abp.Nodes.Add(new AstraAbpNode { Id = "euphoria", Kind = AstraAbpNodeKind.EuphoriaActiveRagdoll, Title = "EuphoriaBlend", X = 980, Y = 120 });
+        abp.Nodes.Add(new AstraAbpNode { Id = "active_ragdoll", Kind = AstraAbpNodeKind.ActiveRagdoll, Title = "ActiveRagdollBlend", X = 980, Y = 120 });
         abp.Nodes.Add(new AstraAbpNode { Id = "out_pose", Kind = AstraAbpNodeKind.OutputPose, Title = "OutputPose", X = 1280, Y = 120 });
 
         abp.Connections.Add(new AstraAbpConnection { FromNodeId = "sm_loco", FromPort = 0, ToNodeId = "slot_upper", ToPort = 0 });
         abp.Connections.Add(new AstraAbpConnection { FromNodeId = "slot_upper", FromPort = 0, ToNodeId = "warp_3d", ToPort = 0 });
-        abp.Connections.Add(new AstraAbpConnection { FromNodeId = "warp_3d", FromPort = 0, ToNodeId = "euphoria", ToPort = 0 });
-        abp.Connections.Add(new AstraAbpConnection { FromNodeId = "euphoria", FromPort = 0, ToNodeId = "out_pose", ToPort = 0 });
+        abp.Connections.Add(new AstraAbpConnection { FromNodeId = "warp_3d", FromPort = 0, ToNodeId = "active_ragdoll", ToPort = 0 });
+        abp.Connections.Add(new AstraAbpConnection { FromNodeId = "active_ragdoll", FromPort = 0, ToNodeId = "out_pose", ToPort = 0 });
 
         var sm = new AstraAbpStateMachine
         {
@@ -328,7 +328,8 @@ public static unsafe class AstraAnimGraphEvaluator
             }
             string[] lr = part.Split(matchedOp, 2, StringSplitOptions.TrimEntries);
             double lhs = parameters.TryGetValue(lr[0], out double lv) ? lv : 0.0;
-            if (!double.TryParse(lr[1], out double rhs))
+            // Literal numbers are written with a decimal point whatever the machine culture is.
+            if (!double.TryParse(lr[1], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out double rhs))
                 rhs = parameters.TryGetValue(lr[1], out double rv) ? rv : 0.0;
 
             bool ok = matchedOp switch
@@ -361,8 +362,16 @@ public sealed class AstraAbpRuntimeInstance
         foreach (var p in blueprint.Parameters)
             Parameters[p.Name] = p.DefaultValue;
         foreach (var sm in blueprint.StateMachines)
-            ActiveStates[sm.Id] = sm.EntryStateId;
+            ActiveStates[sm.Id] = HasState(sm, sm.EntryStateId) ? sm.EntryStateId : FirstStateId(sm);
     }
+
+    // A state machine can only be in, or enter, a state that it owns. Without this a
+    // mistyped entry or target id leaves the machine in a state no transition can match.
+    private static bool HasState(AstraAbpStateMachine machine, string id)
+        => !string.IsNullOrEmpty(id) && machine.States is not null && machine.States.Exists(state => state.Id == id);
+
+    private static string FirstStateId(AstraAbpStateMachine machine)
+        => machine.States is { Count: > 0 } ? machine.States[0].Id : string.Empty;
 
     public void SetParam(string name, double value) => Parameters[name] = value;
 
@@ -385,7 +394,7 @@ public sealed class AstraAbpRuntimeInstance
             if (!ActiveStates.TryGetValue(sm.Id, out string? cur)) continue;
             foreach (var tr in sm.Transitions)
             {
-                if (tr.FromStateId == cur && AstraAnimGraphEvaluator.EvalCondition(tr.ConditionExpr, Parameters))
+                if (tr.FromStateId == cur && HasState(sm, tr.ToStateId) && AstraAnimGraphEvaluator.EvalCondition(tr.ConditionExpr, Parameters))
                 {
                     ActiveStates[sm.Id] = tr.ToStateId;
                     break;

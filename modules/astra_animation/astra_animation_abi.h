@@ -66,7 +66,7 @@ ASTRA_ANIMATION_API int32_t ASTRA_ANIMATION_CALL astra_animation_slerp_poses(
         float alpha, int32_t count, AstraAnimationTransform *out_poses);
 
 // ============================================================================
-// Version 3: Shared Animation <-> Euphoria Pose Buffer, Spring/Twist/Retarget/IK,
+// Version 3: Shared Animation Pose Buffer, Spring/Twist/Retarget/IK,
 // and Traversal Kinematics Solvers
 // ============================================================================
 
@@ -93,8 +93,8 @@ typedef struct AstraTraversalKinematicsOutput {
     float pelvis_offset_y;
     float spine_pitch_rad;
     float spine_roll_rad;
-    float euphoria_stiffness_scale;
-    float euphoria_damping_scale;
+    float active_ragdoll_stiffness_scale;
+    float active_ragdoll_damping_scale;
     float hit_impulse_gain;
 } AstraTraversalKinematicsOutput;
 

@@ -19,7 +19,6 @@ SUMMARY: Native C++ & C# animation runtime combining AstraPoseWarping3D (ClassDB
 
 - **Batch Pose & SLERP ABI (`v2`):** `astra_animation_apply_skeleton_pose_v2`, `astra_animation_apply_skeleton_transforms_v2`, and `astra_animation_slerp_poses` avoid per-bone managed-to-native overhead.
 - **Kinematics Solvers (`astra_animation_kinematics.cpp`):**
-  * `astra_animation_publish_pose_buffer` / `read_pose_buffer` for cross-module pose sharing (used by `AstraAnimationEuphoriaBridge`).
   * `solve_spring_chain`, `solve_twist_bones`, `retarget_fk`, `solve_two_bone_ik`, and `solve_traversal_kinematics` (`AstraTraversalMode`).
 - **Animation Blueprints (`Astra.Animation.AstraAnimBlueprint`):**
   * Nodes (`AstraAbpNodeKind`), typed parameters (`AstraAbpParam`), 2D blendspaces (`AstraAbpBlendSpacePoint`, `EvalBlendSpace2D`), state machines (`AstraAbpState`, `AstraAbpTransition`), montage slots (`TriggerMontageSlot`), and notify events (`AstraAbpNotifyEvent`).

@@ -1,0 +1,18 @@
+config_version=5
+
+[application]
+
+config/name="Astra Active Ragdoll Tests"
+run/main_scene="res://test.tscn"
+
+[dotnet]
+
+project/assembly_name="AstraActiveRagdollTests"
+
+[physics]
+
+3d/physics_engine="PhysX"
+
+[threading]
+
+worker_pool/max_threads=2

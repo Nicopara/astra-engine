@@ -46,3 +46,33 @@ calls at 3.294-3.332 microseconds per pose across three alternating samples.
 The build used engine revision dc2694d595 plus the uncommitted ABI module. This
 is a narrow pose-submission test, not a whole-frame or startup benchmark.
 Visual validation and end-to-end startup measurement remain open.
+
+## Active ragdoll ABI (version 1)
+
+`astra_active_ragdoll_abi.h` exports two passes that work on plain arrays, with
+no physics or engine types:
+
+- `astra_active_ragdoll_actuate`: joint rest properties, joint states and
+  commands go in; one drive per joint comes out in the same 36 byte layout as the
+  joint drive command of the PhysX ABI, plus a brake torque per joint in the
+  joint frame.
+- `astra_active_ragdoll_stabilize`: pelvis and torso state go in; a force for the
+  pelvis and a torque for the torso come out.
+
+Struct sizes: joint description 36, joint state 28, command 24, drive 36,
+balance settings 36, balance state 80, balance output 24 bytes, all packed to 4.
+
+Findings from wiring it up:
+
+- A source file that only exports C functions and is not referenced inside the
+  engine is dropped from the editor binary on Windows. The module's
+  `register_types.cpp` calls the version function so the file stays linked.
+- `astra_physx_articulation_sync_and_drive` returns the number of links it read,
+  not zero on success. A caller that treats any non-zero value as failure reads
+  nothing and sees a ragdoll frozen at the origin.
+- `astra_physx_articulation_apply_force_or_impulse` has force, torque and
+  impulse kinds, but no torque impulse kind. A braking torque is applied as a
+  torque force for one tick.
+- Joint drives take effect. Knees asked for one radian reached 1.006 to 1.027
+  radians. A ragdoll with drives and no balance still falls over, because
+  capsule feet cannot keep it upright.

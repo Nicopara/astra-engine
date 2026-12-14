@@ -249,7 +249,7 @@ ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_ki
 	float speed = std::sqrt(input->vel_x * input->vel_x + input->vel_y * input->vel_y + input->vel_z * input->vel_z);
 	float horiz_speed = std::sqrt(input->vel_x * input->vel_x + input->vel_z * input->vel_z);
 
-	// Default locomotion kinematics + Euphoria active ragdoll blend
+	// Default locomotion kinematics + active ragdoll blend
 	float pelvis_y = 0.0f;
 	float pitch = std::clamp(horiz_speed * 0.025f, 0.0f, 0.25f);
 	float roll = 0.0f;
@@ -298,7 +298,7 @@ ASTRA_ANIMATION_API void ASTRA_ANIMATION_CALL astra_animation_solve_traversal_ki
 	output->pelvis_offset_y = pelvis_y;
 	output->spine_pitch_rad = pitch;
 	output->spine_roll_rad = roll;
-	output->euphoria_stiffness_scale = stiff;
-	output->euphoria_damping_scale = damp;
+	output->active_ragdoll_stiffness_scale = stiff;
+	output->active_ragdoll_damping_scale = damp;
 	output->hit_impulse_gain = imp_gain;
 }

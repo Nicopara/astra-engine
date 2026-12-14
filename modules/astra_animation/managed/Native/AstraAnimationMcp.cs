@@ -51,12 +51,12 @@ public static class AstraAnimationMcp
                 ["kinematicsAvailable"] = AstraAnimationKinematics.IsNativeAvailable,
             }),
             category: "animation",
-            tags: new[] { "animation", "kinematics", "retarget", "euphoria", "telemetry" }
+            tags: new[] { "animation", "kinematics", "retarget", "active-ragdoll", "telemetry" }
         ));
 
         registry.RegisterTool(new AstraMcpToolDefinition(
             "anim_solve_traversal",
-            "Evaluate traversal kinematics and Euphoria active-ragdoll stiffness/damping modulation for a given traversal mode.",
+            "Evaluate traversal kinematics and active ragdoll stiffness/damping modulation for a given traversal mode.",
             Schema(new JsonObject
             {
                 ["mode"] = new JsonObject { ["type"] = "string", ["enum"] = new JsonArray { "Locomotion", "LedgeMantle", "WallKick", "SlideRoll", "Shootdodge", "AnthemFlight" } },
@@ -87,38 +87,14 @@ public static class AstraAnimationMcp
                     ["pelvisOffsetY"] = o.PelvisOffsetY,
                     ["spinePitchRad"] = o.SpinePitchRad,
                     ["spineRollRad"] = o.SpineRollRad,
-                    ["euphoriaStiffnessScale"] = o.EuphoriaStiffnessScale,
-                    ["euphoriaDampingScale"] = o.EuphoriaDampingScale,
+                    ["activeRagdollStiffnessScale"] = o.ActiveRagdollStiffnessScale,
+                    ["activeRagdollDampingScale"] = o.ActiveRagdollDampingScale,
                     ["hitImpulseGain"] = o.HitImpulseGain,
                 });
             },
             category: "animation",
-            tags: new[] { "animation", "traversal", "euphoria", "kinematics" }
+            tags: new[] { "animation", "traversal", "active-ragdoll", "kinematics" }
         ));
 
-        registry.RegisterTool(new AstraMcpToolDefinition(
-            "anim_read_pose_buffer",
-            "Read the latest shared Animation <-> Euphoria pose buffer bone count and root bone transform for an actorId.",
-            Schema(new JsonObject
-            {
-                ["actorId"] = new JsonObject { ["type"] = "integer", ["minimum"] = 1 },
-            }, "actorId"),
-            args =>
-            {
-                ulong actorId = (ulong)(args?["actorId"]?.GetValue<long>() ?? 0);
-                Span<Vector3> pos = stackalloc Vector3[128];
-                Span<Quaternion> rot = stackalloc Quaternion[128];
-                int count = AstraAnimationKinematics.ReadPoseBuffer(actorId, pos, rot);
-                return AstraMcpToolResult.Complete(new JsonObject
-                {
-                    ["ok"] = true,
-                    ["actorId"] = (long)actorId,
-                    ["boneCount"] = count,
-                    ["rootPos"] = count > 0 ? new JsonArray { pos[0].X, pos[0].Y, pos[0].Z } : null,
-                });
-            },
-            category: "animation",
-            tags: new[] { "animation", "pose", "euphoria" }
-        ));
     }
 }

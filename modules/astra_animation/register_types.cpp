@@ -1,4 +1,5 @@
 #include "register_types.h"
+#include "astra_active_ragdoll_abi.h"
 #include "astra_animation_abi.h"
 #include "astra_pose_warping_3d.h"
 
@@ -22,6 +23,9 @@ void initialize_astra_animation_module(ModuleInitializationLevel p_level) {
         AstraAnimationQuaternion abp_out_rot{};
         astra_animation_blend_poses(&abp_pos_a, &abp_rot_a, &abp_pos_b, &abp_rot_b, 0.5f, 1, &abp_out_pos, &abp_out_rot); // astra_animation_abp.cpp
 
+        // Referencing the active ragdoll ABI here keeps it in the editor binary, so
+        // scripts can load it by name.
+        ERR_FAIL_COND(astra_active_ragdoll_abi_version() != 1);
         GDREGISTER_CLASS(AstraPoseWarping3D);
     }
 }

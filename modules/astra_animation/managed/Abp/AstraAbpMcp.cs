@@ -134,7 +134,7 @@ public static class AstraAbpMcp
 
         registry.RegisterTool(new AstraMcpToolDefinition(
             "abp_add_node",
-            "Add a node (ClipPlayer, BlendSpace1D, BlendSpace2D, StateMachine, LayeredBlendPerBone, MontageSlot, TwoBoneIK, PoseWarping3D, EuphoriaActiveRagdoll, etc.) to the active ABP.",
+            "Add a node (ClipPlayer, BlendSpace1D, BlendSpace2D, StateMachine, LayeredBlendPerBone, MontageSlot, TwoBoneIK, PoseWarping3D, ActiveRagdoll, etc.) to the active ABP.",
             Schema(new JsonObject
             {
                 ["id"] = new JsonObject { ["type"] = "string" },

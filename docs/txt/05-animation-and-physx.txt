@@ -58,11 +58,10 @@ Integrated from `uno1982/godot` and adapted for Godot 4.8:
 - Lock-Free Spatial Hash: `astra_horde_spatial_create`, `clear`, `insert`, `query_separation` (`8192` open-chained buckets for O(1) neighbor separation and alignment).
 - Fused Crowd Steering: `astra_horde_eval_agent_steer` (`AstraHordeAgentStepIn` 80B / `AstraHordeAgentStepOut` 48B) and `astra_horde_eval_agents_batch` compute arrival, flow, separation, alignment, wall sliding, and yaw integration per tick. Set `ASTRA_DISABLE_HORDE_NATIVE=1` to force the managed fallback.
 
---- 5. Unified Animation, Retargeting, Traversal & Euphoria Bridge (`astra_animation_kinematics.cpp`) ---
+--- 5. Retargeting & Traversal Kinematics (`astra_animation_kinematics.cpp`) ---
 
-`astra_animation` and `astra_euphoria` share zero-copy target pose buffers and procedural kinematics solvers:
+`astra_animation` provides procedural kinematics solvers:
 
-- Shared Pose Buffer: `astra_animation_publish_pose_buffer`, `astra_animation_read_pose_buffer`, `astra_animation_clear_pose_buffers` (`AstraAnimationEuphoriaBridge.SyncAnimationTargetPose` / `ComputeTraversalActiveRagdollState`).
 - Procedural & Retargeting Solvers: `astra_animation_solve_spring_chain`, `astra_animation_solve_twist_bones`, `astra_animation_retarget_fk`, `astra_animation_solve_two_bone_ik`.
-- Traversal & Active-Ragdoll Modulation: `astra_animation_solve_traversal_kinematics` (`Locomotion`, `LedgeMantle`, `WallKick`, `SlideRoll`, `Shootdodge`, `AnthemFlight`) outputs pelvis/spine offsets plus Euphoria stiffness, damping, and hit-impulse scales.
-- MCP 2.0 & Cloudflare Code Mode: `anim_get_telemetry`, `anim_solve_traversal`, `anim_read_pose_buffer` (`animation.telemetry()`, `animation.solveTraversal(...)`, `animation.readPoseBuffer(actorId)`).
+- Traversal & Active-Ragdoll Modulation: `astra_animation_solve_traversal_kinematics` (`Locomotion`, `LedgeMantle`, `WallKick`, `SlideRoll`, `Shootdodge`, `AnthemFlight`) outputs pelvis/spine offsets plus active ragdoll stiffness, damping, and hit-impulse scales.
+- MCP 2.0 & Cloudflare Code Mode: `anim_get_telemetry`, `anim_solve_traversal` (`animation.telemetry()`, `animation.solveTraversal(...)`).

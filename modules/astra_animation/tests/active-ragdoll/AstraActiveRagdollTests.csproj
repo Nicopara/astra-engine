@@ -1,0 +1,13 @@
+<Project Sdk="Godot.NET.Sdk/4.8.0-beta">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Nullable>enable</Nullable>
+    <RootNamespace>Astra.Animation.Tests</RootNamespace>
+    <AssemblyName>AstraActiveRagdollTests</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\managed\Astra.Animation.csproj" />
+  </ItemGroup>
+</Project>
