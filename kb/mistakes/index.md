@@ -84,3 +84,7 @@ What worked is in [successes](/successes/).
 * [Flat-colored test scenes hid that OSC-GI's rays ignored textures and alpha](/mistakes/flat-test-scenes-hid-texture-gap.md) - all views used plain colors; a textured, alpha-scissor view went from 24.9 to 31.3 dB once hits read textures and alpha test
 * [Temporal decisions that depend on the sample they weight bias the result](/mistakes/noise-correlated-history-decisions.md) - resets, history length or guiding driven by noisy values made dark entries drift 15 to 36% bright or dip 14% dark
 * [A low-discrepancy sequence indexed by frame number for items updated every 4th frame](/mistakes/low-discrepancy-index-by-frame.md) - strided R2 creeps; index by the item's own update count
+* [Physics checks left their bodies in the world](/mistakes/physics-checks-shared-one-world.md) - free earlier bodies before each spawn; a second body looks like solver weakness
+* [Impulses on articulation links were never applied](/mistakes/impulse-on-articulation-link.md) - PhysX rejects eIMPULSE on links; measure the push itself
+* [The joint limit brake was applied as an outside torque](/mistakes/limit-brake-applied-as-outside-torque.md) - put damping-like terms in the drive, not addTorque
+* [Claimed raycasts reported links after testing one path](/mistakes/claimed-both-raycasts-after-testing-one.md) - test the query path the caller uses

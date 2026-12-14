@@ -7,6 +7,7 @@
 #include "objects/godot_physx_body_3d.h"
 #include "spaces/godot_physx_space_3d.h"
 
+#include "core/config/engine.h"
 #include "core/os/mutex.h"
 
 #include <PxPhysicsAPI.h>
@@ -130,6 +131,11 @@ public:
 			}
 			const int32_t link_token = (int32_t)(intptr_t)p_shape->userData;
 			if (exclude_body_token > 0 && link_token == exclude_body_token) {
+				return PxQueryHitType::eNONE;
+			}
+			// The link's Godot body can be excluded by RID, like any other body.
+			const GodotPhysXBody3D *link_body = static_cast<const GodotPhysXBody3D *>(p_actor->userData);
+			if (link_body && is_rid_excluded(link_body->get_self().get_id())) {
 				return PxQueryHitType::eNONE;
 			}
 			const uint32_t layer = p_shape->getSimulationFilterData().word0;
@@ -293,6 +299,12 @@ static int32_t run_raycast_batch_impl(
 			if (b.shape && b.shape->getSimulationFilterData().word3 == ARCH_ARTICULATION_MARKER) {
 				body_token = (int32_t)(intptr_t)b.shape->userData;
 				flags |= ARCH_HIT_FLAG_DYNAMIC_BODY;
+				// The token stays the link handle; the RID is the link's Godot body, so hit code can match it.
+				if (b.actor && b.actor->userData) {
+					const GodotPhysXBody3D *body = static_cast<const GodotPhysXBody3D *>(b.actor->userData);
+					hit_rid = body->get_self().get_id();
+					collider_id = (uint64_t)body->get_instance_id();
+				}
 			} else if (b.actor && !GodotPhysXArea3D::is_area_actor(b.actor) && b.actor->userData) {
 				const GodotPhysXBody3D *body = static_cast<const GodotPhysXBody3D *>(b.actor->userData);
 				body_token = (int32_t)body->get_self().get_local_index();
@@ -660,6 +672,9 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_capsule_link(
 		// The link is also a Godot body, so raycasts and body queries resolve to it. The body adopts the link as its
 		// actor; the articulation keeps owning the link.
 		if (GodotPhysXBody3D *body = server->get_body(server->body_create())) {
+			// Set before adopting: a body with no actor only stores them, so the link shape keeps its own filter data.
+			body->set_collision_layer(desc->collision_layer);
+			body->set_collision_mask(desc->collision_mask);
 			body->adopt_articulation_link(link);
 			lrec.body_rid = body->get_self().get_id();
 		}
@@ -861,7 +876,12 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_apply_force_or_impulse(
 		} else if (op_kind == 1) {
 			link->addTorque(v, PxForceMode::eFORCE, true);
 		} else {
-			link->addForce(v, PxForceMode::eIMPULSE, true);
+			// PhysX takes no impulses on articulation links, so it goes in as a force over the next step.
+			const Engine *engine = Engine::get_singleton();
+			const double step = engine->get_time_scale() / engine->get_physics_ticks_per_second();
+			if (step > 0.0) {
+				link->addForce(v * (PxReal)(1.0 / step), PxForceMode::eFORCE, true);
+			}
 		}
 		rc = 0;
 	},

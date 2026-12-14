@@ -44,6 +44,7 @@ public sealed partial class ActiveRagdollTests : Node
         _checks.Add(("stabilize holds a low pelvis up and damps its drift", CheckStabilizeHoldsHeight));
         _checks.Add(("stabilize turns a tilted torso upright", CheckStabilizeRightsTorso));
         _checks.Add(("ragdoll joints follow their commands", CheckJointsFollowCommands));
+        _checks.Add(("an impulse moves the link it is applied to", CheckImpulseMovesLink));
         _checks.Add(("ragdoll stands for two seconds", () => CheckStands(120)));
         _checks.Add(("ragdoll recovers from a push", CheckRecovers));
         _checks.Add(("ragdoll stays on its feet through a hard shove", () => CheckStaysUpThroughShove(150)));
@@ -323,6 +324,18 @@ public sealed partial class ActiveRagdollTests : Node
         Expect(lowestUp > 0.8f, $"pelvis leaned over: up dot {lowestUp:F3}");
     }
 
+    private async Task CheckImpulseMovesLink()
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        await Step(30);
+        float before = ragdoll.GetLinkLinearVelocity(Chest).Z;
+        ragdoll.ApplyImpulse(Chest, new Vector3(0, 0, -40));
+        await Step(1);
+        ragdoll.Refresh();
+        float change = before - ragdoll.GetLinkLinearVelocity(Chest).Z;
+        Expect(change > 0.3f, $"a 40 N.s impulse changed the chest velocity by {change:F2} m/s along the push");
+    }
+
     private async Task CheckRecovers()
     {
         AstraActiveRagdoll ragdoll = await SpawnRagdoll();
@@ -436,6 +449,9 @@ public sealed partial class ActiveRagdollTests : Node
 
     private async Task<AstraActiveRagdoll> SpawnRagdoll(Godot.Quaternion? orientation = null)
     {
+        // One ragdoll at a time: an earlier one still standing at the origin would prop up or trip this one.
+        Retire();
+
         var ground = new StaticBody3D();
         var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(40, 1, 40) }, Position = new Vector3(0, -0.5f, 0) };
         ground.AddChild(shape);

@@ -183,7 +183,8 @@ internal static unsafe class AstraPhysxArticulation
         Vector3 position,
         Quaternion rotation,
         Vector3 parentAnchor,
-        float friction = 0.7f,
+        uint collisionLayer,
+        uint collisionMask,
         float restitution = 0.0f)
     {
         // With the flag set, the solver locks every axis whose two bounds meet.
@@ -191,10 +192,10 @@ internal static unsafe class AstraPhysxArticulation
         return new AstraLinkDescription
         {
             Mode = 0,
-            CollisionLayer = 1,
-            CollisionMask = 1,
+            CollisionLayer = collisionLayer,
+            CollisionMask = collisionMask,
             Mass = link.Mass,
-            Friction = friction,
+            Friction = link.Friction,
             Restitution = restitution,
             LinearDamping = link.LinearDamping,
             AngularDamping = link.AngularDamping,

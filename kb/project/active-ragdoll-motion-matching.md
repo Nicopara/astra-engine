@@ -76,10 +76,19 @@ editor build of that branch (2026-12-10):
   a body that raycasts report, the ragdoll spawns at any orientation and can
   teleport, and the node can apply force or torque to a link and cut its drive. A
   cut drive does not detach the link. Force, torque and the drive cut have no
-  check yet. 13 of 15 checks pass. Standing for two seconds fails (a joint is
-  0.373 rad from its target, limit 0.35), and falling when told fails (the pelvis
-  stays upright). Both also failed before this change, and the cause is not
-  traced. The older checks do not free their ragdolls.
+  check of their own.
+- Game use (2026-12-14, same setup): link states now include velocities, links
+  take the caller's collision layers, the batched native raycast reports link
+  bodies, impulses reach the solver, and the limit brake is drive damping. All
+  15 behaviour checks pass (standing error 0.095 rad). The two earlier failures
+  came from [checks sharing one world](/mistakes/physics-checks-shared-one-world.md)
+  and [impulses being dropped](/mistakes/impulse-on-articulation-link.md).
+- A game project can switch its humanoid to this ragdoll (21 links, its own
+  drive targets, balance off). It stays up for three seconds and takes hits and
+  severs, but drifts 1.0 m and sinks 13 cm, against 0.1 m and 1 cm for its
+  jointed rigid body rig. The cause is not traced, so the old rig stays the
+  default. Joint armature is not set on the articulation and has not been tried
+  on this.
 
 ## Decisions on falling and balance
 

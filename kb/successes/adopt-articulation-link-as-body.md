@@ -22,8 +22,10 @@ body RIDs when it is destroyed.
 
 ## Why it worked
 
-The query code already reads `userData` on the PhysX actor, so raycasts needed
-no change.
+Godot's space queries already read `userData` on the PhysX actor, so they needed
+no change. The engine's batched native raycast did: until it was fixed the same
+day it returned no body RID for a link and ignored RID exclusions
+(see [the mistake](/mistakes/claimed-both-raycasts-after-testing-one.md)).
 
 ## When to reuse
 

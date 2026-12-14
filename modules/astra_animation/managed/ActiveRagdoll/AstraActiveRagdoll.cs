@@ -43,12 +43,21 @@ public sealed record AstraRagdollLink(string Name, int ParentIndex, AstraRagdoll
     public float LinearDamping { get; init; } = 0.05f;
 
     public float AngularDamping { get; init; } = 1.0f;
+
+    /// <summary>Static and dynamic friction of the link's surface.</summary>
+    public float Friction { get; init; } = 0.7f;
 }
 
 /// <summary>The links of a ragdoll. Parents come before the links that hang from them, and exactly one link is the root.</summary>
 public sealed record AstraRagdollDefinition
 {
     public IReadOnlyList<AstraRagdollLink> Links { get; init; } = Array.Empty<AstraRagdollLink>();
+
+    /// <summary>Physics layers every link is on.</summary>
+    public uint CollisionLayer { get; init; } = 1;
+
+    /// <summary>Physics layers every link collides with.</summary>
+    public uint CollisionMask { get; init; } = 1;
 }
 
 /// <summary>
@@ -250,7 +259,7 @@ public sealed partial class AstraActiveRagdoll : Node
             Numerics.Vector3 position = new(origin.X + offset.X, origin.Y + offset.Y, origin.Z + offset.Z);
             Numerics.Quaternion rotation = new(orientation.X, orientation.Y, orientation.Z, orientation.W);
             int handle = AstraPhysxArticulation.AddCapsuleLink(_articulation, i == 0 ? 0 : _linkHandles[link.ParentIndex],
-                AstraPhysxArticulation.Describe(link, position, rotation, parentAnchor));
+                AstraPhysxArticulation.Describe(link, position, rotation, parentAnchor, definition.CollisionLayer, definition.CollisionMask));
             if (handle <= 0)
             {
                 return Fail($"The engine could not add link {link.Name}.");
@@ -363,13 +372,21 @@ public sealed partial class AstraActiveRagdoll : Node
         for (int joint = 0; joint < _drives.Length; joint++)
         {
             AstraRagdollDrive drive = _drives[joint];
+            // The brake near a joint limit goes into the drive's damping, which the solver integrates stably: up to
+            // three times the damping. Applied as an outside torque it overshot on light links, held the pose and
+            // kept a falling character upright.
+            float brake = MathF.Max(MathF.Abs(_brakeTorque[joint * 3]),
+                MathF.Max(MathF.Abs(_brakeTorque[joint * 3 + 1]), MathF.Abs(_brakeTorque[joint * 3 + 2])));
+            float cushion = drive.TorqueLimit > 0f ? brake / drive.TorqueLimit : 0f;
+            // A falling character keeps as little of the cushion as of its pose strength.
+            if (_falling) cushion *= FallingPoseStrength;
             _driveCommands[joint] = new AstraJointDriveCommand
             {
                 Joint = drive.Joint,
                 Enabled = drive.Enabled,
                 TargetRotation = drive.TargetRotation,
                 Stiffness = drive.Stiffness,
-                Damping = drive.Damping,
+                Damping = drive.Damping * (1f + cushion),
                 TorqueLimit = drive.TorqueLimit,
             };
         }
@@ -405,24 +422,32 @@ public sealed partial class AstraActiveRagdoll : Node
             }
         }
 
-        // Brake torques come back in the joint frame, which is the parent link's frame.
-        for (int joint = 0; joint < _jointIds.Length; joint++)
-        {
-            float x = _brakeTorque[joint * 3], y = _brakeTorque[joint * 3 + 1], z = _brakeTorque[joint * 3 + 2];
-            if (x * x + y * y + z * z < 1e-6f)
-            {
-                continue;
-            }
-
-            Godot.Vector3 world = ToGodot(_linkStates[_jointParents[joint]].Rotation) * new Godot.Vector3(x, y, z);
-            AstraPhysxArticulation.Apply(_linkHandles[_jointChildren[joint]], AstraPhysxArticulation.Push.Torque, new Numerics.Vector3(world.X, world.Y, world.Z));
-            AstraPhysxArticulation.Apply(_linkHandles[_jointParents[joint]], AstraPhysxArticulation.Push.Torque, new Numerics.Vector3(-world.X, -world.Y, -world.Z));
-        }
-
         LastStepMilliseconds = (Stopwatch.GetTimestamp() - start) * 1000.0 / Stopwatch.Frequency;
     }
 
-    /// <summary>World pose of a link from the last step.</summary>
+    /// <summary>
+    /// Reads the link states without driving or actuating, so poses and velocities are current after a spawn,
+    /// a teleport or a physics step. <see cref="Tick"/> reads them too.
+    /// </summary>
+    public bool Refresh() =>
+        IsSpawned && !_failed
+        && AstraPhysxArticulation.SyncAndDrive(_articulation, _linkHandles, _linkStates, _driveCommands, 0) == _linkHandles.Length;
+
+    /// <summary>World linear velocity of a link from the last read, in metres per second.</summary>
+    public Vector3 GetLinkLinearVelocity(int linkIndex) => ToGodot(_linkStates[linkIndex].LinearVelocity);
+
+    /// <summary>World angular velocity of a link from the last read, in radians per second.</summary>
+    public Vector3 GetLinkAngularVelocity(int linkIndex) => ToGodot(_linkStates[linkIndex].AngularVelocity);
+
+    /// <summary>The Godot body of one link as a <see cref="Rid"/>, so it can be passed to physics queries.</summary>
+    public Rid GetLinkBodyRid(int linkIndex)
+    {
+        // Rid's id constructor is internal to GodotSharp; the struct holds only that id.
+        ulong id = GetLinkBodyId(linkIndex);
+        return System.Runtime.CompilerServices.Unsafe.As<ulong, Rid>(ref id);
+    }
+
+    /// <summary>World pose of a link from the last read.</summary>
     public Transform3D GetLinkPose(int linkIndex) =>
         new(new Basis(ToGodot(_linkStates[linkIndex].Rotation)), ToGodot(_linkStates[linkIndex].Position));
 

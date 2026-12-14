@@ -1,5 +1,13 @@
 # Update log
 
+## 2026-12-14 (Active ragdoll in a game rig)
+
+* **Fixed**: the batched native raycast reports ragdoll link bodies and honours RID exclusions ([mistake](/mistakes/claimed-both-raycasts-after-testing-one.md)). Impulses on links are applied ([mistake](/mistakes/impulse-on-articulation-link.md)). The joint limit brake is drive damping ([mistake](/mistakes/limit-brake-applied-as-outside-torque.md)).
+* **Added**: link velocities, a state refresh without a drive, link body `Rid`s, per-ragdoll collision layers and per-link friction. Success [run the check on the old path too](/successes/run-the-check-on-the-old-path-too.md), and mistake [checks shared one world](/mistakes/physics-checks-shared-one-world.md).
+* **Updated**: [active ragdoll](/project/active-ragdoll-motion-matching.md) state.
+* **Verified**: Windows editor build, ragdoll suite 15 behaviour checks plus the fall diagnostic pass twice headless at 60 Hz. A game check of the switched character passes 9 of 9, as it does on the game's previous rig.
+* **Not verified**: a windowed run. The switched character drifts 1.0 m in three seconds, cause not traced.
+
 ## 2026-12-14 (Active ragdoll link bodies)
 
 * **Added**: success [give an articulation link a Godot body by adopting it](/successes/adopt-articulation-link-as-body.md). Raycasts report ragdoll links. The ragdoll spawns at any orientation and can teleport, and force, torque and drive cuts are exposed per link. The `godot_physx` patch is listed in `CUSTOM_BUILD.md`.
