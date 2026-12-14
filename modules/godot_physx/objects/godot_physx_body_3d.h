@@ -87,6 +87,8 @@ private:
 	PS3DE::BodyMode mode = PS3DE::BODY_MODE_RIGID;
 	GodotPhysXSpace3D *space = nullptr;
 	physx::PxRigidActor *px_actor = nullptr;
+	// Astra: true when px_actor is an articulation link adopted by adopt_articulation_link(). The articulation owns it.
+	bool adopted_link = false;
 	// set_vehicle_actor(): the PhysX vehicle chassis this body stands for (it has no actor of its own then).
 	physx::PxRigidDynamic *vehicle_actor = nullptr;
 
@@ -201,6 +203,9 @@ private:
 
 public:
 	void set_self(const RID &p_self) { self = p_self; }
+	// Astra: makes an articulation link this body's actor (see the .cpp). The body does not release it.
+	void adopt_articulation_link(physx::PxRigidActor *p_link);
+	bool is_adopted_articulation_link() const { return adopted_link; }
 	RID get_self() const { return self; }
 
 	void add_collision_exception(RID p_body);

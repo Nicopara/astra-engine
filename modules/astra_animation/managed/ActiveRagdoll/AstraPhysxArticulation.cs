@@ -78,6 +78,9 @@ internal static unsafe class AstraPhysxArticulation
     private static readonly delegate* unmanaged[Cdecl]<int, int> DestroyNative;
     private static readonly delegate* unmanaged[Cdecl]<int, int*, AstraLinkState*, int, AstraJointDriveCommand*, int, int> SyncAndDriveNative;
     private static readonly delegate* unmanaged[Cdecl]<int, int, float, float, float, int> ApplyForceOrImpulseNative;
+    private static readonly delegate* unmanaged[Cdecl]<int, ulong> LinkBodyRidNative;
+    private static readonly delegate* unmanaged[Cdecl]<int, Vector3, Quaternion, int, int> TeleportRootNative;
+    private static readonly delegate* unmanaged[Cdecl]<int, int, int> SetLinkSeveredNative;
 
     public static bool IsAvailable { get; }
 
@@ -99,7 +102,10 @@ internal static unsafe class AstraPhysxArticulation
             || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_add_to_scene", out nint addToScene)
             || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_destroy", out nint destroy)
             || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_sync_and_drive", out nint syncAndDrive)
-            || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_apply_force_or_impulse", out nint apply))
+            || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_apply_force_or_impulse", out nint apply)
+            || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_teleport_root", out nint teleport)
+            || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_set_link_severed", out nint sever)
+            || !NativeLibrary.TryGetExport(executable, "astra_physx_articulation_link_body_rid", out nint bodyRid))
         {
             return;
         }
@@ -110,6 +116,9 @@ internal static unsafe class AstraPhysxArticulation
         DestroyNative = (delegate* unmanaged[Cdecl]<int, int>)destroy;
         SyncAndDriveNative = (delegate* unmanaged[Cdecl]<int, int*, AstraLinkState*, int, AstraJointDriveCommand*, int, int>)syncAndDrive;
         ApplyForceOrImpulseNative = (delegate* unmanaged[Cdecl]<int, int, float, float, float, int>)apply;
+        TeleportRootNative = (delegate* unmanaged[Cdecl]<int, Vector3, Quaternion, int, int>)teleport;
+        SetLinkSeveredNative = (delegate* unmanaged[Cdecl]<int, int, int>)sever;
+        LinkBodyRidNative = (delegate* unmanaged[Cdecl]<int, ulong>)bodyRid;
         IsAvailable = true;
     }
 
@@ -157,10 +166,22 @@ internal static unsafe class AstraPhysxArticulation
     public static int Apply(int linkHandle, Push kind, Vector3 amount) =>
         ApplyForceOrImpulseNative != null ? ApplyForceOrImpulseNative(linkHandle, (int)kind, amount.X, amount.Y, amount.Z) : -1;
 
+    /// <summary>The Godot body RID id that a link adopted as its actor, or 0 when it has none.</summary>
+    public static ulong LinkBodyRid(int linkHandle) => LinkBodyRidNative != null ? LinkBodyRidNative(linkHandle) : 0;
+
+    /// <summary>Moves the articulation root to a pose; the rest of the articulation follows through its joints.</summary>
+    public static int TeleportRoot(int articulation, Vector3 position, Quaternion rotation, bool resetVelocities) =>
+        TeleportRootNative != null ? TeleportRootNative(articulation, position, rotation, resetVelocities ? 1 : 0) : -1;
+
+    /// <summary>Severs a link: its drive is cut, so it hangs from its joint limits and stays attached.</summary>
+    public static int SetLinkSevered(int linkHandle, bool severed) =>
+        SetLinkSeveredNative != null ? SetLinkSeveredNative(linkHandle, severed ? 1 : 0) : -1;
+
     /// <summary>Builds the native description of a link. Anchors are expressed in the parent's and the link's own frame; joint frames are not rotated.</summary>
     public static AstraLinkDescription Describe(
         in AstraRagdollLink link,
         Vector3 position,
+        Quaternion rotation,
         Vector3 parentAnchor,
         float friction = 0.7f,
         float restitution = 0.0f)
@@ -180,7 +201,7 @@ internal static unsafe class AstraPhysxArticulation
             CapsuleRadius = link.CapsuleRadius,
             CapsuleHeight = link.CapsuleHeight,
             Position = position,
-            Rotation = Quaternion.Identity,
+            Rotation = rotation,
             ShapeOffset = Vector3.Zero,
             // The engine stands capsules upright; a quarter turn about X lays one along Z.
             ShapeRotation = link.CapsuleLiesForward ? new Quaternion(0.70710677f, 0f, 0f, 0.70710677f) : Quaternion.Identity,

@@ -31,8 +31,24 @@ One row per sync, added in the same commit as the sync.
 ## Repeating a sync
 
 1. Follow section 2 of [ASTRA_BUILD.md](ASTRA_BUILD.md). Vendor only `modules/godot_physx/`.
-2. Keep the 4.8 adaptations: `PS3DE::` and `PS3DT::` enums, and `Color::operator[]`.
+2. Keep the 4.8 adaptations (`PS3DE::` and `PS3DT::` enums, and `Color::operator[]`) and the patches listed under "Local patches to vendored modules".
 3. Build the editor with the runbook command.
 4. Regenerate the Mono glue, then rebuild GodotSharp.
 5. For tests, build with `tests=yes extra_suffix=_tests`. Run `bin/godot.windows.editor.x86_64._tests.mono.console.exe --test`. Exit code 0 means no failures, because passing tests print nothing.
 6. Add a row above.
+
+## Local patches to vendored modules
+
+Astra changes inside a vendored folder. A sync overwrites the files, so re-apply these afterwards.
+
+### Articulation link bodies (`modules/godot_physx/objects/godot_physx_body_3d.h` and `.cpp`)
+
+A `GodotPhysXBody3D` can adopt an articulation link as its actor. This gives each ragdoll link a body RID, so
+raycasts report the link. `modules/astra_physx_abi/astra_physx_abi.cpp` calls it.
+
+- Header: the `adopted_link` flag, `adopt_articulation_link()` and `is_adopted_articulation_link()`.
+- Source: `adopt_articulation_link()`, and an early branch in `_destroy_actor()`, `_build_actor()` and `set_space()`.
+- A lost `adopt_articulation_link()` fails the compile. A lost branch still compiles; without the one in
+  `_destroy_actor()`, the body releases a link that the articulation owns.
+- Check after a sync: run `modules/astra_animation/tests/active-ragdoll` and look for
+  "ASTRA_TEST link bodies answer raycasts: PASS".

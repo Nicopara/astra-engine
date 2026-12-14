@@ -181,6 +181,9 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_teleport_root(
 		ArchQuat rot,
 		int32_t reset_velocities);
 
+// Astra: the Godot body RID of a link (0 when the link has none). The body adopts the link as its actor.
+ARCH_ABI_EXPORT uint64_t astra_physx_articulation_link_body_rid(int32_t link_handle);
+
 ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(
 		int32_t link_handle,
 		int32_t severed);

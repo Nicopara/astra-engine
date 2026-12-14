@@ -44,6 +44,16 @@ using namespace physx;
 
 GodotPhysXBody3D::GodotPhysXBody3D() {}
 
+// Astra: an articulation link becomes this body's actor, so raycasts and body queries resolve to the link. The body
+// never releases, rebuilds or re-spaces an adopted link; the articulation owns it.
+void GodotPhysXBody3D::adopt_articulation_link(PxRigidActor *p_link) {
+	ERR_FAIL_NULL(p_link);
+	ERR_FAIL_COND_MSG(px_actor != nullptr || space != nullptr, "A body can only adopt an articulation link when it has no actor or space.");
+	px_actor = p_link;
+	adopted_link = true;
+	px_actor->userData = this;
+}
+
 GodotPhysXBody3D::~GodotPhysXBody3D() {
 	set_vehicle_actor(nullptr);
 	// Copy: joint->body_removed() mutates our `joints` set.
@@ -88,6 +98,14 @@ bool GodotPhysXBody3D::_is_dynamic() const {
 }
 
 void GodotPhysXBody3D::_destroy_actor() {
+	if (adopted_link) {
+		// The articulation owns the link: detach it from this body, never release it.
+		if (px_actor) {
+			px_actor->userData = nullptr;
+		}
+		px_actor = nullptr;
+		return;
+	}
 	if (!px_actor) {
 		return;
 	}
@@ -214,6 +232,9 @@ void GodotPhysXBody3D::_shapes_edited() {
 }
 
 void GodotPhysXBody3D::_build_actor() {
+	if (adopted_link) {
+		return; // the articulation's link stays the actor; nothing to rebuild
+	}
 	_destroy_actor();
 
 	if (!space) {
@@ -336,6 +357,8 @@ void GodotPhysXBody3D::_apply_dynamic_flags() {
 }
 
 void GodotPhysXBody3D::set_space(GodotPhysXSpace3D *p_space) {
+	// An adopted link lives in its articulation's scene; it never joins a body space of its own.
+	ERR_FAIL_COND_MSG(adopted_link && p_space != nullptr, "An articulation link body cannot join a space.");
 	if (space == p_space) {
 		return;
 	}

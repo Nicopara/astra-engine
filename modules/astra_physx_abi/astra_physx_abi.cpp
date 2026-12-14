@@ -55,6 +55,8 @@ struct ArchLinkRecord {
 	uint32_t collision_layer = 1;
 	float capsule_radius = 0.05f;
 	bool severed = false;
+	// The Godot body that adopted this link as its actor (0 when none).
+	uint64_t body_rid = 0;
 };
 
 Mutex g_arch_abi_mutex;
@@ -655,6 +657,12 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_add_capsule_link(
 		lrec.inbound_joint = inbound;
 		lrec.collision_layer = desc->collision_layer;
 		lrec.capsule_radius = radius;
+		// The link is also a Godot body, so raycasts and body queries resolve to it. The body adopts the link as its
+		// actor; the articulation keeps owning the link.
+		if (GodotPhysXBody3D *body = server->get_body(server->body_create())) {
+			body->adopt_articulation_link(link);
+			lrec.body_rid = body->get_self().get_id();
+		}
 		g_links[link_handle] = lrec;
 		out_link_handle = link_handle;
 	},
@@ -700,6 +708,23 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_destroy(int32_t art_handle) {
 	int32_t rc = -1;
 	GodotPhysXServer3D::run_on_physics_thread([&]() {
 		ArchArticulationRecord rec;
+		// Free the link bodies first: each lets go of its link before the articulation releases it.
+		std::vector<uint64_t> body_rids;
+		{
+			MutexLock lock(g_arch_abi_mutex);
+			auto ait = g_articulations.find(art_handle);
+			if (ait != g_articulations.end()) {
+				for (int32_t lid : ait->second.link_ids) {
+					auto lit = g_links.find(lid);
+					if (lit != g_links.end() && lit->second.body_rid != 0) {
+						body_rids.push_back(lit->second.body_rid);
+					}
+				}
+			}
+		}
+		for (uint64_t body_rid : body_rids) {
+			server->free_rid(RID::from_uint64(body_rid));
+		}
 		{
 			MutexLock lock(g_arch_abi_mutex);
 			auto it = g_articulations.find(art_handle);
@@ -906,6 +931,12 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_teleport_root(
 			true);
 
 	return rc;
+}
+
+ARCH_ABI_EXPORT uint64_t astra_physx_articulation_link_body_rid(int32_t link_handle) {
+	MutexLock lock(g_arch_abi_mutex);
+	auto it = g_links.find(link_handle);
+	return it != g_links.end() ? it->second.body_rid : 0u;
 }
 
 ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(

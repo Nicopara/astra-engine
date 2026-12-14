@@ -36,6 +36,9 @@ public sealed partial class ActiveRagdollTests : Node
         GD.Print($"ASTRA_INFO display server: {DisplayServer.GetName()}, mouse mode: {Input.GetMouseMode()}");
 
         _checks.Add(("active ragdoll ABI is available", CheckAbiIsAvailable));
+        _checks.Add(("link bodies answer raycasts", CheckLinkBodiesAnswerRaycasts));
+        _checks.Add(("spawn turns the ragdoll to its orientation", CheckSpawnFacesOrientation));
+        _checks.Add(("teleport moves the whole ragdoll", CheckTeleportMovesRagdoll));
         _checks.Add(("actuate drives a joint toward its command with scaled gains", CheckActuateDrivesTowardCommand));
         _checks.Add(("actuate brakes a joint that moves into its limit", CheckActuateBrakesNearLimit));
         _checks.Add(("stabilize holds a low pelvis up and damps its drift", CheckStabilizeHoldsHeight));
@@ -202,6 +205,101 @@ public sealed partial class ActiveRagdollTests : Node
         return string.Join(", ", errors.OrderByDescending(entry => entry.Error).Take(count).Select(entry => $"{entry.Name} {entry.Error:F3}"));
     }
 
+    private async Task CheckLinkBodiesAnswerRaycasts()
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        try
+        {
+            var bodies = new HashSet<ulong>();
+            for (int i = 0; i < Humanoid.Links.Count; i++)
+            {
+                ulong body = ragdoll.GetLinkBodyId(i);
+                Expect(body != 0, $"link {Humanoid.Links[i].Name} has no Godot body, so a hit on it cannot resolve to the character");
+                Expect(bodies.Add(body), $"link {Humanoid.Links[i].Name} shares its Godot body with another link");
+            }
+
+            // A ray from the front, at the chest's centre, must report the chest's body as the collider.
+            Vector3 chest = ragdoll.GetLinkPose(Chest).Origin;
+            PhysicsDirectSpaceState3D space = GetViewport().FindWorld3D().DirectSpaceState;
+            Godot.Collections.Dictionary hit = space.IntersectRay(PhysicsRayQueryParameters3D.Create(chest + new Vector3(0, 0, 2f), chest));
+            Expect(hit.Count > 0, "a ray at the chest hit nothing");
+            ulong hitBody = hit["rid"].AsRid().Id;
+            Expect(hitBody == ragdoll.GetLinkBodyId(Chest), $"the ray hit body {hitBody}, expected the chest body {ragdoll.GetLinkBodyId(Chest)}");
+        }
+        finally
+        {
+            Retire();
+        }
+    }
+
+    private async Task CheckSpawnFacesOrientation()
+    {
+        var turn = new Godot.Quaternion(Vector3.Up, MathF.PI / 2f);
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll(turn);
+        try
+        {
+            // Every link must sit where the definition puts it once the whole figure is turned.
+            Godot.Basis basis = new(turn);
+            float worst = 0f;
+            string worstName = string.Empty;
+            for (int i = 0; i < Humanoid.Links.Count; i++)
+            {
+                AstraRagdollVector3 p = Humanoid.Links[i].Position;
+                float error = (ragdoll.GetLinkPose(i).Origin - basis * new Vector3(p.X, p.Y, p.Z)).Length();
+                if (error > worst)
+                {
+                    worst = error;
+                    worstName = Humanoid.Links[i].Name;
+                }
+            }
+
+            Expect(worst < 0.08f, $"link {worstName} is {worst:F3} m from where a quarter turn puts it");
+            Godot.Quaternion pelvisTurn = ragdoll.GetLinkPose(Pelvis).Basis.GetRotationQuaternion();
+            Expect(MathF.Abs(pelvisTurn.Dot(turn)) > 0.99f, "the pelvis does not face the spawn orientation");
+        }
+        finally
+        {
+            Retire();
+        }
+    }
+
+    private async Task CheckTeleportMovesRagdoll()
+    {
+        AstraActiveRagdoll ragdoll = await SpawnRagdoll();
+        try
+        {
+            Expect(ragdoll.Teleport(new Vector3(4f, 0f, 0f), Godot.Quaternion.Identity), "the teleport was refused");
+            await Step(2);
+            Vector3 pelvis = ragdoll.GetLinkPose(Pelvis).Origin;
+            Expect(MathF.Abs(pelvis.X - 4f) < 0.1f && MathF.Abs(pelvis.Z) < 0.1f, $"after the teleport the pelvis is at ({pelvis.X:F2}, {pelvis.Z:F2}), expected (4, 0)");
+            Expect(MathF.Abs(pelvis.Y - StandingHeight) < 0.15f, $"after the teleport the pelvis is at {pelvis.Y:F3} m, expected about {StandingHeight:F2} m");
+        }
+        finally
+        {
+            Retire();
+        }
+    }
+
+    // Frees the ragdolls and grounds a check spawned, so the next check starts from an empty world.
+    private void Retire()
+    {
+        foreach (Node child in GetChildren().ToList())
+        {
+            if (child is not (AstraActiveRagdoll or StaticBody3D))
+            {
+                continue;
+            }
+
+            if (child is AstraActiveRagdoll ragdoll)
+            {
+                ragdoll.Despawn();
+            }
+
+            RemoveChild(child);
+            child.QueueFree();
+        }
+    }
+
     private async Task CheckStands(int ticks)
     {
         AstraActiveRagdoll ragdoll = await SpawnRagdoll();
@@ -336,7 +434,7 @@ public sealed partial class ActiveRagdollTests : Node
         Expect(average < 1.0, $"ragdoll step costs {average:F3} ms, budget is 1.0 ms");
     }
 
-    private async Task<AstraActiveRagdoll> SpawnRagdoll()
+    private async Task<AstraActiveRagdoll> SpawnRagdoll(Godot.Quaternion? orientation = null)
     {
         var ground = new StaticBody3D();
         var shape = new CollisionShape3D { Shape = new BoxShape3D { Size = new Vector3(40, 1, 40) }, Position = new Vector3(0, -0.5f, 0) };
@@ -345,7 +443,7 @@ public sealed partial class ActiveRagdollTests : Node
 
         var ragdoll = new AstraActiveRagdoll { Name = "Ragdoll" };
         AddChild(ragdoll);
-        ragdoll.Spawn(Humanoid, Vector3.Zero);
+        ragdoll.Spawn(Humanoid, Vector3.Zero, orientation ?? Godot.Quaternion.Identity);
         Expect(ragdoll.IsSpawned, "the ragdoll did not spawn: the engine has no PhysX articulation ABI or refused the articulation");
         await Step(2);
         // Guard against a hollow pass: a ragdoll whose links are never read looks perfectly still at the origin.

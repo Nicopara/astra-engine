@@ -156,7 +156,14 @@ public sealed partial class AstraActiveRagdoll : Node
     /// Creates the articulation in the current world at <paramref name="origin"/>, in the rest pose.
     /// Returns false when the engine cannot create it; throws when the definition is not a ragdoll.
     /// </summary>
-    public bool Spawn(AstraRagdollDefinition definition, Vector3 origin)
+    public bool Spawn(AstraRagdollDefinition definition, Vector3 origin) =>
+        Spawn(definition, origin, Godot.Quaternion.Identity);
+
+    /// <summary>
+    /// Spawns the articulation with its root at <paramref name="origin"/>, turned by <paramref name="orientation"/>.
+    /// Every link is turned by the same orientation, so the joint anchors and limits stay in definition space.
+    /// </summary>
+    public bool Spawn(AstraRagdollDefinition definition, Vector3 origin, Godot.Quaternion orientation)
     {
         ArgumentNullException.ThrowIfNull(definition);
         IReadOnlyList<AstraRagdollLink> links = definition.Links;
@@ -199,7 +206,9 @@ public sealed partial class AstraActiveRagdoll : Node
         }
 
         _definition = definition;
-        _restHeight = origin.Y + links[0].Position.Y;
+        Godot.Basis basis = new(orientation);
+        Vector3 rootOffset = basis * new Vector3(links[0].Position.X, links[0].Position.Y, links[0].Position.Z);
+        _restHeight = origin.Y + rootOffset.Y;
         int linkCount = links.Count;
         int jointCount = linkCount - 1;
         _linkHandles = new int[linkCount];
@@ -237,9 +246,11 @@ public sealed partial class AstraActiveRagdoll : Node
                     link.JointPosition.Z - parent.Position.Z);
             }
 
-            Numerics.Vector3 position = new(origin.X + link.Position.X, origin.Y + link.Position.Y, origin.Z + link.Position.Z);
+            Vector3 offset = basis * new Vector3(link.Position.X, link.Position.Y, link.Position.Z);
+            Numerics.Vector3 position = new(origin.X + offset.X, origin.Y + offset.Y, origin.Z + offset.Z);
+            Numerics.Quaternion rotation = new(orientation.X, orientation.Y, orientation.Z, orientation.W);
             int handle = AstraPhysxArticulation.AddCapsuleLink(_articulation, i == 0 ? 0 : _linkHandles[link.ParentIndex],
-                AstraPhysxArticulation.Describe(link, position, parentAnchor));
+                AstraPhysxArticulation.Describe(link, position, rotation, parentAnchor));
             if (handle <= 0)
             {
                 return Fail($"The engine could not add link {link.Name}.");
@@ -262,6 +273,26 @@ public sealed partial class AstraActiveRagdoll : Node
         }
 
         return true;
+    }
+
+    /// <summary>Moves the whole ragdoll so its root sits at <paramref name="origin"/>, turned by <paramref name="orientation"/>. Joint angles are kept.</summary>
+    public bool Teleport(Vector3 origin, Godot.Quaternion orientation)
+    {
+        if (_articulation <= 0 || _definition == null)
+        {
+            return false;
+        }
+
+        Godot.Basis basis = new(orientation);
+        AstraRagdollVector3 rootLocal = _definition.Links[0].Position;
+        Vector3 rootOffset = basis * new Vector3(rootLocal.X, rootLocal.Y, rootLocal.Z);
+        Vector3 rootPosition = origin + rootOffset;
+        _restHeight = rootPosition.Y;
+        return AstraPhysxArticulation.TeleportRoot(
+            _articulation,
+            new Numerics.Vector3(rootPosition.X, rootPosition.Y, rootPosition.Z),
+            new Numerics.Quaternion(orientation.X, orientation.Y, orientation.Z, orientation.W),
+            resetVelocities: true) == 0;
     }
 
     /// <summary>Removes the articulation. The ragdoll can be spawned again afterwards.</summary>
@@ -416,6 +447,21 @@ public sealed partial class AstraActiveRagdoll : Node
 
         return largest;
     }
+
+    /// <summary>Applies a torque to one link in newton metres, in world space.</summary>
+    public void ApplyTorque(int linkIndex, Vector3 torque) =>
+        AstraPhysxArticulation.Apply(_linkHandles[linkIndex], AstraPhysxArticulation.Push.Torque, new Numerics.Vector3(torque.X, torque.Y, torque.Z));
+
+    /// <summary>Pushes one link with a force in newtons, in world space.</summary>
+    public void ApplyForce(int linkIndex, Vector3 force) =>
+        AstraPhysxArticulation.Apply(_linkHandles[linkIndex], AstraPhysxArticulation.Push.Force, new Numerics.Vector3(force.X, force.Y, force.Z));
+
+    /// <summary>Severs or restores one link. A severed link has its drive cut, hangs from its joint limits and stays attached.</summary>
+    public void SetLinkSevered(int linkIndex, bool severed) =>
+        AstraPhysxArticulation.SetLinkSevered(_linkHandles[linkIndex], severed);
+
+    /// <summary>The Godot body RID id of one link, so hit and query code resolves to it. 0 when the ragdoll is not spawned.</summary>
+    public ulong GetLinkBodyId(int linkIndex) => _linkHandles == null ? 0 : AstraPhysxArticulation.LinkBodyRid(_linkHandles[linkIndex]);
 
     /// <summary>Pushes one link with an impulse in newton seconds, in world space.</summary>
     public void ApplyImpulse(int linkIndex, Vector3 impulse) =>

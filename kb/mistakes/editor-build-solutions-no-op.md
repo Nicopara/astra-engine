@@ -25,3 +25,8 @@ The editor's build step does not report failures from the headless run, and its 
 * Build a C# change with `dotnet build` on the project file, and read the `Error(s)` line. A changed assembly should also have a newer timestamp.
 * Treat a headless editor build with no output as unverified until the assembly's timestamp or a `dotnet build` confirms it.
 * Capture build output to a file with `-v:minimal`, and check for `error` lines and the error count, not only the exit code.
+
+## Seen again (2026-12-14)
+
+* A merge dropped three managed pose buffer bindings. The SCons engine build passed, because it does not compile the managed module code. Nine CS0103 errors showed only in `dotnet build` of a test project. After a merge that touches managed code, run `dotnet build`.
+* `--build-solutions` on that test project also rewrote the SDK version in its `.csproj`. Check `git status` after running it.

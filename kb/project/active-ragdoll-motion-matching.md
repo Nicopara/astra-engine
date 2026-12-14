@@ -72,6 +72,15 @@ editor build of that branch (2026-12-10):
   they are computed. Only one ragdoll, the test rig and headless runs were
   tested.
 
+- Link bodies (2026-12-14, Windows editor build, headless, 60 Hz): each link has
+  a body that raycasts report, the ragdoll spawns at any orientation and can
+  teleport, and the node can apply force or torque to a link and cut its drive. A
+  cut drive does not detach the link. Force, torque and the drive cut have no
+  check yet. 13 of 15 checks pass. Standing for two seconds fails (a joint is
+  0.373 rad from its target, limit 0.35), and falling when told fails (the pelvis
+  stays upright). Both also failed before this change, and the cause is not
+  traced. The older checks do not free their ragdolls.
+
 ## Decisions on falling and balance
 
 - The player falls only when the game decides. Ordinary bumps never knock the

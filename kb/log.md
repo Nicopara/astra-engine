@@ -1,5 +1,12 @@
 # Update log
 
+## 2026-12-14 (Active ragdoll link bodies)
+
+* **Added**: success [give an articulation link a Godot body by adopting it](/successes/adopt-articulation-link-as-body.md). Raycasts report ragdoll links. The ragdoll spawns at any orientation and can teleport, and force, torque and drive cuts are exposed per link. The `godot_physx` patch is listed in `CUSTOM_BUILD.md`.
+* **Updated**: [active ragdoll](/project/active-ragdoll-motion-matching.md) state, and mistake [headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md): the engine build does not compile managed code either.
+* **Verified**: Windows editor build with no warnings or errors, `dotnet build` of the ragdoll test project with 0 errors, and 13 of 15 ragdoll checks pass headless at 60 Hz. Standing for two seconds and falling when told fail, as they did before this change.
+* **Not verified**: force, torque and drive cut have no check, and neither do velocity reads or collision exceptions on link bodies.
+
 ## 2026-12-13 (Headless scene test pitfall)
 
 * **Added**: mistake [headless SceneTree._initialize runs before the root is in the tree](/mistakes/headless-scenetree-initialize-not-in-tree.md). Setting a global transform there warns from `Node3D::get_global_transform`. Set it from the first physics frame.

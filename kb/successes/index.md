@@ -23,3 +23,4 @@ works clearly better than what came before. Mistakes are in
 * [Sync points at labels to place a render graph hazard](/successes/sync-point-at-labels.md) - one build, one run per label
 * [A real game level in the test suite](/successes/game-level-test.md) - finds visual problems the synthetic scenes miss
 * [Near-field rays fixed the lagging bounce-light blob](/successes/near-field-rays.md) - short rays with the probe-ray shading, small filter, probes as far field
+* [Give an articulation link a Godot body by adopting it](/successes/adopt-articulation-link-as-body.md) - raycasts report ragdoll links with no query changes; the articulation still owns the actor
