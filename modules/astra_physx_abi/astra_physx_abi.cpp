@@ -992,6 +992,39 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(
 	return rc;
 }
 
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_armature(
+		int32_t link_handle,
+		float armature) {
+	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
+	if (!server || server->is_finishing() || link_handle <= 0 || !std::isfinite(armature) || armature < 0.0f) {
+		return -1;
+	}
+
+	int32_t rc = -1;
+	GodotPhysXServer3D::run_on_physics_thread([&]() {
+		PxArticulationJointReducedCoordinate *joint = nullptr;
+		{
+			MutexLock lock(g_arch_abi_mutex);
+			auto it = g_links.find(link_handle);
+			if (it == g_links.end()) {
+				return;
+			}
+			joint = it->second.inbound_joint;
+		}
+		// The root link has no inbound joint.
+		if (!joint) {
+			return;
+		}
+		joint->setArmature(PxArticulationAxis::eTWIST, armature);
+		joint->setArmature(PxArticulationAxis::eSWING1, armature);
+		joint->setArmature(PxArticulationAxis::eSWING2, armature);
+		rc = 0;
+	},
+			true);
+
+	return rc;
+}
+
 void astra_physx_abi_shutdown() {
 	MutexLock lock(g_arch_abi_mutex);
 	g_links.clear();

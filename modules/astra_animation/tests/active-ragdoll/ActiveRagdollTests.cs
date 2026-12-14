@@ -319,7 +319,8 @@ public sealed partial class ActiveRagdollTests : Node
         GD.Print($"ASTRA_INFO stands: height {final.Origin.Y:F3} m (lowest {lowestHeight:F3}), up {final.Basis.Y.Dot(Vector3.Up):F3} (lowest {lowestUp:F3}), joint error {error:F3} rad, worst joints: {DescribeWorstJoints(ragdoll, 4)}");
         Expect(Math.Abs(final.Origin.Y - StandingHeight) < 0.10f, $"pelvis height {final.Origin.Y:F3} m, expected {StandingHeight:F2} m within 0.10 m");
         Expect(final.Basis.Y.Dot(Vector3.Up) > 0.9f, "pelvis is not upright");
-        Expect(error < 0.35f, $"joints are {error:F3} rad away from their targets");
+        // The tight limit guards the joint armature: without it the ankles sag and this is about 0.095 rad.
+        Expect(error < 0.05f, $"joints are {error:F3} rad away from their targets");
         Expect(lowestHeight > StandingHeight - 0.15f, $"pelvis dipped to {lowestHeight:F3} m");
         Expect(lowestUp > 0.8f, $"pelvis leaned over: up dot {lowestUp:F3}");
     }

@@ -92,35 +92,35 @@ editor build of that branch (2026-12-10):
   drive targets, balance off). It stays up for three seconds and takes hits and
   severs, but drifts 1.0 m and sinks 13 cm, against 0.1 m and 1 cm for its
   jointed rigid body rig, so the old rig stays the default.
-- Cause of that drift (2026-12-14, same setup): the articulation joints have no
-  armature. The ankle sags under the body (20.6 degrees off its target after
-  1.2 s), the character leans, and the game's stepping reaction walks it away.
-  Three and eight times the ankle stiffness changed nothing. The likely reason
-  is that the solver cannot hold a 1.1 kg foot link with the whole body on it;
-  added joint inertia lets it.
+- Joint armature (2026-12-14, Windows editor build, headless, 60 Hz): each
+  link's `JointArmature` (default 0.1) is set on its joint to the parent. In the
+  engine suite the standing joint error goes from 0.095 to 0.004 rad and the
+  error three seconds after two shoves from 0.414 to 0.039 rad.
+- **The drift is not fixed.** Armature cures the soft ankle that caused the
+  drift in the first three seconds (20.6 degrees off its target without it), but
+  from about 2.5 s the game character walks sideways and falls. No armature from
+  0 to 1.0 keeps it up for ten seconds. The old rig stays 0.10 m from its start.
 
-| Joint armature | Ankle off target at 1.2 s | Pelvis drift at 3 s | Pelvis height at 3 s |
+| Joint armature | Ankle off target at 1.2 s | Pelvis drift at 3 s | Falls at |
 | --- | --- | --- | --- |
-| none | 20.6 deg | 1.04 m | 0.82 m |
-| 0.01 | 12.2 deg | 1.11 m | 0.85 m |
-| 0.05 | 2.4 deg | 0.39 m | 0.89 m |
-| 0.1 | not traced | 0.17 m | 0.94 m |
-| 0.2 | 0.9 deg | 0.16 m | 0.94 m |
-| 1.0 | 0.7 deg | 0.49 m | 0.92 m |
-| jointed rigid body rig | 5.4 deg | 0.12 m | 0.94 m |
+| none | 20.6 deg | 1.04 m | 4.0 s |
+| 0.05 | 2.4 deg | 0.39 m | 4.5 s |
+| 0.1 | not traced | 0.17 m | between 6 and 7 s |
+| 0.2 | 0.9 deg | 0.16 m | 6.5 s |
+| 0.3 | not traced | 0.12 m | 6.0 s |
+| 0.5 | not traced | 0.28 m | 4.0 s |
+| 1.0 | 0.7 deg | 0.49 m | 4.5 s |
+| jointed rigid body rig | 5.4 deg | 0.12 m | stays up for 10 s |
 
-- The game check passes 9 of 9 at armature 0.1 and 0.2, and the suite has no
-  failures at 0.05, 0.1 and 0.2. In the suite, the standing joint error goes from
-  0.095 to 0.004 rad at 0.1, and the error three seconds after two shoves from
-  0.414 to 0.039 rad. These runs used a temporary switch: armature is not in the
-  engine yet. Some sideways drift remains (0.15 m at 0.2, against 0.04 m for the
-  old rig) and is not traced.
-- Ruled out as the cause: foot shape (the old rig stands with the same capsule
-  feet, and longer feet do not help the new one), the one step delay before
-  drives apply, the TGS solver, and gravity. In free fall the ragdoll's centre
-  of mass accelerates at 9.6 m/s2 and the old rig's at 9.3 m/s2. Without the
-  game's gravity compensation the old rig stands as before, the ragdoll without
-  armature collapses, and with armature 0.2 it stays up.
+- What is left (armature 0.1): the game's stepping reaction is not the cause,
+  because without it the ragdoll falls at 4.0 s. With the game's whole balance
+  controller off, the ragdoll falls at 5.0 s and the old rig at 7.0 s. So neither
+  stands without it, and it holds the old rig but not this one. Its forces and
+  torques do reach the ragdoll links. The cause is not traced.
+- Ruled out for the first three seconds: foot shape (the old rig stands with the
+  same capsule feet, and longer feet do not help the new one), the one step delay
+  before drives apply, the TGS solver, and gravity. In free fall the ragdoll's
+  centre of mass accelerates at 9.6 m/s2 and the old rig's at 9.3 m/s2.
 - Area gravity does not reach the ragdoll. Inside an area that replaces gravity
   with zero it falls as before, while the old rig floats. Link bodies are not in
   a physics space. This matters for any game with local or radial gravity.

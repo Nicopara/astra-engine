@@ -188,4 +188,10 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_severed(
 		int32_t link_handle,
 		int32_t severed);
 
+// Astra: extra inertia on the axes of a link's inbound joint, in kg*m^2. Without it the solver cannot hold a light
+// link under a heavy chain (a foot under a body), and the joint sags under its drive. Returns 0 on success.
+ARCH_ABI_EXPORT int32_t astra_physx_articulation_set_link_armature(
+		int32_t link_handle,
+		float armature);
+
 void astra_physx_abi_shutdown();

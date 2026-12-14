@@ -30,7 +30,7 @@ checks count physics ticks, so the result does not depend on the pace.
 | stabilize holds a low pelvis up and damps its drift | support rises with the sag, drift is resisted only while supported, and a body above its rest height gets nothing |
 | stabilize turns a tilted torso upright | the torque rights a tipped torso, points the right way and damps a tumble |
 | ragdoll joints follow their commands | in the physics scene, knees asked to bend by one radian bend by one radian |
-| ragdoll stands for two seconds | the pelvis keeps its height and stays upright, with every joint near its command |
+| ragdoll stands for two seconds | the pelvis keeps its height and stays upright, with every joint within 0.05 radians of its command (this is what fails without the joint armature) |
 | ragdoll recovers from a push | after a 90 newton second push to the chest it is upright and near its height again |
 | ragdoll step stays within its cost budget | one ragdoll step costs less than 1 ms |
 

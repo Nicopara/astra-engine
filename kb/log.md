@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-14 (Joint armature in the engine, drift still open)
+
+* **Added**: per-link `JointArmature` (default 0.1) and `astra_physx_articulation_set_link_armature`. The link description struct is unchanged.
+* **Corrected**: armature is not the whole cause of the drift. Over ten seconds the game character still falls at every value tried ([active ragdoll](/project/active-ragdoll-motion-matching.md), mistake [judged over three seconds](/mistakes/drift-judged-over-three-seconds.md)).
+* **Verified**: Windows editor build, ragdoll suite 16 passes headless at 60 Hz, the standing check fails with armature off, ABI harness exit 0 with 254 of 254 exports.
+
 ## 2026-12-14 (ABI harness passes again)
 
 * **Fixed**: the ABI audit knows the active ragdoll ABI: its export macro, seven structs and second version export. Three stale test counts are updated.

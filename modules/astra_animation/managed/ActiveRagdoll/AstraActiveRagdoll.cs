@@ -40,6 +40,12 @@ public sealed record AstraRagdollLink(string Name, int ParentIndex, AstraRagdoll
     /// <summary>Most torque the joint drive may apply, in newton metres.</summary>
     public float TorqueLimit { get; init; } = 300f;
 
+    /// <summary>
+    /// Extra inertia on the joint to the parent, in kg·m². Without it the solver cannot hold a light link under the
+    /// whole body: the ankles sag under their drives and the character leans. The root link has no joint.
+    /// </summary>
+    public float JointArmature { get; init; } = 0.1f;
+
     public float LinearDamping { get; init; } = 0.05f;
 
     public float AngularDamping { get; init; } = 1.0f;
@@ -268,6 +274,11 @@ public sealed partial class AstraActiveRagdoll : Node
             _linkHandles[i] = handle;
             if (i > 0)
             {
+                if (AstraPhysxArticulation.SetLinkArmature(handle, link.JointArmature) != 0)
+                {
+                    return Fail($"The engine could not set the joint armature of link {link.Name}.");
+                }
+
                 int joint = i - 1;
                 _jointIds[joint] = handle;
                 _jointChildren[joint] = i;

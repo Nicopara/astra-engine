@@ -18,8 +18,9 @@ While two ragdoll checks were failing, a joint armature of 0.05 made the
 standing error fall sharply. The real cause turned out to be
 [checks sharing one world](/mistakes/physics-checks-shared-one-world.md), so
 armature was removed as a mask. It was never measured again in a clean world,
-and the drift of a game character was then recorded as "cause not traced". The
-cause was the missing armature.
+and the drift of a game character was then recorded as "cause not traced".
+Missing armature was part of the cause, though
+[not all of it](/mistakes/drift-judged-over-three-seconds.md).
 
 ## Why it was hard to see
 
