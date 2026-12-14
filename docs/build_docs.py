@@ -26,13 +26,8 @@ ASSETS_DIR = DOCS_DIR / "assets"
 
 TAB_MODULE_MAP = {
     "astra-mcp": ["astra_mcp"],
-<<<<<<< HEAD
     "astra-audio": ["astra_audio", "astra_dsp", "interactive_music"],
-    "animation-and-physx": ["astra_animation", "astra_euphoria", "astra_physx_abi", "godot_physx"],
-=======
-    "astra-audio": ["astra_audio", "astra_dsp"],
     "animation-and-physx": ["astra_animation", "astra_physx_abi", "godot_physx"],
->>>>>>> feat/active-ragdoll-motion-matching
     "rendering-and-world": ["osc_gi", "weather", "level_streaming", "texture_streaming"],
     "core-performance": ["objectdb_profiler"],
     "astra-core-and-world": ["astra_core", "astra_world", "astra_horde_nav"],
