@@ -52,11 +52,17 @@ public struct AstraTraversalKinematicsOutput
 
 public static unsafe class AstraAnimationKinematics
 {
+    private static readonly delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int> PublishPoseFn;
+    private static readonly delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int> ReadPoseFn;
+    private static readonly delegate* unmanaged[Cdecl]<void> ClearPosesFn;
     private static readonly delegate* unmanaged[Cdecl]<AstraSpringNodeState*, int, Vector3*, Quaternion*, float, Vector3*, void> SolveSpringFn;
     private static readonly delegate* unmanaged[Cdecl]<Quaternion*, float*, int, Quaternion*, void> SolveTwistFn;
     private static readonly delegate* unmanaged[Cdecl]<Quaternion*, Quaternion*, Quaternion*, int*, int, int, Quaternion*, void> RetargetFkFn;
     private static readonly delegate* unmanaged[Cdecl]<Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, Vector3*, void> SolveTwoBoneIkFn;
     private static readonly delegate* unmanaged[Cdecl]<AstraTraversalKinematicsInput*, AstraTraversalKinematicsOutput*, void> SolveTraversalFn;
+
+    private static readonly object PoseLock = new();
+    private static readonly Dictionary<ulong, (Vector3[] Pos, Quaternion[] Rot)> ManagedPoses = new();
 
     public static bool IsNativeAvailable { get; }
 
@@ -65,13 +71,18 @@ public static unsafe class AstraAnimationKinematics
         nint exe = NativeLibrary.GetMainProgramHandle();
         if (exe == 0) return;
 
-        if (
+        if (NativeLibrary.TryGetExport(exe, "astra_animation_publish_pose_buffer", out nint pub) &&
+            NativeLibrary.TryGetExport(exe, "astra_animation_read_pose_buffer", out nint read) &&
+            NativeLibrary.TryGetExport(exe, "astra_animation_clear_pose_buffers", out nint clr) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_spring_chain", out nint spr) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_twist_bones", out nint tw) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_retarget_fk", out nint ret) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_two_bone_ik", out nint ik) &&
             NativeLibrary.TryGetExport(exe, "astra_animation_solve_traversal_kinematics", out nint trav))
         {
+            PublishPoseFn = (delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int>)pub;
+            ReadPoseFn = (delegate* unmanaged[Cdecl]<ulong, Vector3*, Quaternion*, int, int>)read;
+            ClearPosesFn = (delegate* unmanaged[Cdecl]<void>)clr;
             SolveSpringFn = (delegate* unmanaged[Cdecl]<AstraSpringNodeState*, int, Vector3*, Quaternion*, float, Vector3*, void>)spr;
             SolveTwistFn = (delegate* unmanaged[Cdecl]<Quaternion*, float*, int, Quaternion*, void>)tw;
             RetargetFkFn = (delegate* unmanaged[Cdecl]<Quaternion*, Quaternion*, Quaternion*, int*, int, int, Quaternion*, void>)ret;
