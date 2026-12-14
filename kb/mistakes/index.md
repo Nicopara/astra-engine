@@ -85,6 +85,8 @@ What worked is in [successes](/successes/).
 * [Temporal decisions that depend on the sample they weight bias the result](/mistakes/noise-correlated-history-decisions.md) - resets, history length or guiding driven by noisy values made dark entries drift 15 to 36% bright or dip 14% dark
 * [A low-discrepancy sequence indexed by frame number for items updated every 4th frame](/mistakes/low-discrepancy-index-by-frame.md) - strided R2 creeps; index by the item's own update count
 * [Physics checks left their bodies in the world](/mistakes/physics-checks-shared-one-world.md) - free earlier bodies before each spawn; a second body looks like solver weakness
-* [Impulses on articulation links were never applied](/mistakes/impulse-on-articulation-link.md) - PhysX rejects eIMPULSE on links; measure the push itself
+* [A PhysX header note was recorded as measured behaviour](/mistakes/impulse-on-articulation-link.md) - 5.10 does apply eIMPULSE to links; measure the old path before naming a cause
 * [The joint limit brake was applied as an outside torque](/mistakes/limit-brake-applied-as-outside-torque.md) - put damping-like terms in the drive, not addTorque
 * [Claimed raycasts reported links after testing one path](/mistakes/claimed-both-raycasts-after-testing-one.md) - test the query path the caller uses
+
+* [A real fix was dropped with the bug it had masked](/mistakes/rejected-armature-with-the-bug-it-masked.md) - after fixing the contaminating bug, measure the rejected change again

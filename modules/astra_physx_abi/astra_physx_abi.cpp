@@ -876,7 +876,8 @@ ARCH_ABI_EXPORT int32_t astra_physx_articulation_apply_force_or_impulse(
 		} else if (op_kind == 1) {
 			link->addTorque(v, PxForceMode::eFORCE, true);
 		} else {
-			// PhysX takes no impulses on articulation links, so it goes in as a force over the next step.
+			// PxRigidBody.h rules out impulses on articulation links, so it goes in as a force over the next step.
+			// PhysX 5.10 applies eIMPULSE to a link the same way; this keeps to the documented call.
 			const Engine *engine = Engine::get_singleton();
 			const double step = engine->get_time_scale() / engine->get_physics_ticks_per_second();
 			if (step > 0.0) {

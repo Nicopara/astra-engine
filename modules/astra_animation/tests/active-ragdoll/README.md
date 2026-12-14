@@ -51,6 +51,10 @@ Editor built from the active ragdoll branch, headless, 60 Hz physics:
 | Push of 90 newton seconds to the chest | upright again (0.982), pelvis 0.961 m, moved 0.19 m back |
 | Cost of one ragdoll step | 0.0082 ms over 60 ticks |
 
+The standing and push rows were taken with an earlier check's ragdoll still in
+the world. Since each check starts from an empty world (14 December 2026) the
+standing error is 0.095 rad.
+
 One step reads the links, runs the actuation and balance passes, and hands the
 solver its drives. The drives reach the solver one physics tick after they are
 computed.

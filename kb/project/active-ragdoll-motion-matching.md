@@ -66,7 +66,9 @@ editor build of that branch (2026-12-10):
   it stands for two seconds with the pelvis at 0.979 m and every joint within
   0.19 radians of its command; after a 90 newton second push to the chest it is
   upright again and 0.19 m from where it stood; one ragdoll step costs 0.0082 ms
-  against a 1 ms budget.
+  against a 1 ms budget. The standing and push figures were taken with an
+  earlier check's ragdoll still in the world
+  ([why](/mistakes/physics-checks-shared-one-world.md)).
 - Limits of phase 1: balance comes from external support forces, not from the
   feet, and the ragdoll does not step. Drives reach the solver one tick after
   they are computed. Only one ragdoll, the test rig and headless runs were
@@ -79,16 +81,49 @@ editor build of that branch (2026-12-10):
   check of their own.
 - Game use (2026-12-14, same setup): link states now include velocities, links
   take the caller's collision layers, the batched native raycast reports link
-  bodies, impulses reach the solver, and the limit brake is drive damping. All
-  15 behaviour checks pass (standing error 0.095 rad). The two earlier failures
-  came from [checks sharing one world](/mistakes/physics-checks-shared-one-world.md)
-  and [impulses being dropped](/mistakes/impulse-on-articulation-link.md).
+  bodies, impulses go in as a force over one step, and the limit brake is drive
+  damping. All 15 behaviour checks pass (standing error 0.095 rad). The two
+  earlier failures came from
+  [checks sharing one world](/mistakes/physics-checks-shared-one-world.md).
+  Impulses [had been applied all along](/mistakes/impulse-on-articulation-link.md).
+- In an empty world the hard shove check passes with little to spare: the pelvis
+  dips to 0.730 m (limit 0.70) and tips to up dot 0.790 (limit 0.70).
 - A game project can switch its humanoid to this ragdoll (21 links, its own
   drive targets, balance off). It stays up for three seconds and takes hits and
   severs, but drifts 1.0 m and sinks 13 cm, against 0.1 m and 1 cm for its
-  jointed rigid body rig. The cause is not traced, so the old rig stays the
-  default. Joint armature is not set on the articulation and has not been tried
-  on this.
+  jointed rigid body rig, so the old rig stays the default.
+- Cause of that drift (2026-12-14, same setup): the articulation joints have no
+  armature. The ankle sags under the body (20.6 degrees off its target after
+  1.2 s), the character leans, and the game's stepping reaction walks it away.
+  Three and eight times the ankle stiffness changed nothing. The likely reason
+  is that the solver cannot hold a 1.1 kg foot link with the whole body on it;
+  added joint inertia lets it.
+
+| Joint armature | Ankle off target at 1.2 s | Pelvis drift at 3 s | Pelvis height at 3 s |
+| --- | --- | --- | --- |
+| none | 20.6 deg | 1.04 m | 0.82 m |
+| 0.01 | 12.2 deg | 1.11 m | 0.85 m |
+| 0.05 | 2.4 deg | 0.39 m | 0.89 m |
+| 0.1 | not traced | 0.17 m | 0.94 m |
+| 0.2 | 0.9 deg | 0.16 m | 0.94 m |
+| 1.0 | 0.7 deg | 0.49 m | 0.92 m |
+| jointed rigid body rig | 5.4 deg | 0.12 m | 0.94 m |
+
+- The game check passes 9 of 9 at armature 0.1 and 0.2, and the suite has no
+  failures at 0.05, 0.1 and 0.2. In the suite, the standing joint error goes from
+  0.095 to 0.004 rad at 0.1, and the error three seconds after two shoves from
+  0.414 to 0.039 rad. These runs used a temporary switch: armature is not in the
+  engine yet. Some sideways drift remains (0.15 m at 0.2, against 0.04 m for the
+  old rig) and is not traced.
+- Ruled out as the cause: foot shape (the old rig stands with the same capsule
+  feet, and longer feet do not help the new one), the one step delay before
+  drives apply, the TGS solver, and gravity. In free fall the ragdoll's centre
+  of mass accelerates at 9.6 m/s2 and the old rig's at 9.3 m/s2. Without the
+  game's gravity compensation the old rig stands as before, the ragdoll without
+  armature collapses, and with armature 0.2 it stays up.
+- Area gravity does not reach the ragdoll. Inside an area that replaces gravity
+  with zero it falls as before, while the old rig floats. Link bodies are not in
+  a physics space. This matters for any game with local or radial gravity.
 
 ## Decisions on falling and balance
 

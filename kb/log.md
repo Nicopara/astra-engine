@@ -1,5 +1,17 @@
 # Update log
 
+## 2026-12-14 (Active ragdoll check failures, cause confirmed)
+
+* **Verified**: at the fixed commit all 15 behaviour checks and the fall diagnostic pass, three identical runs, headless at 60 Hz. Control runs tie each failure to its cause: the standing error comes from a [second ragdoll in the world](/mistakes/physics-checks-shared-one-world.md) alone, and the failed fall goes away with an empty world or with the drive-damping brake.
+* **Corrected**: impulses on articulation links were not being dropped. PhysX 5.10 applies `eIMPULSE`, so the earlier entry's impulse change alters no behaviour ([mistake](/mistakes/impulse-on-articulation-link.md)).
+
+## 2026-12-14 (Active ragdoll drift traced)
+
+* **Found**: a game character on the engine ragdoll drifts because the articulation joints have no armature. Gravity, foot shape, drive delay and solver type are ruled out. Figures are in [active ragdoll](/project/active-ragdoll-motion-matching.md).
+* **Found**: gravity set by an area does not reach the ragdoll.
+* **Added**: mistake [a real fix was dropped with the bug it had masked](/mistakes/rejected-armature-with-the-bug-it-masked.md).
+* **Not done**: armature is not in the engine. It was measured through temporary switches that were removed afterwards.
+
 ## 2026-12-14 (Active ragdoll in a game rig)
 
 * **Fixed**: the batched native raycast reports ragdoll link bodies and honours RID exclusions ([mistake](/mistakes/claimed-both-raycasts-after-testing-one.md)). Impulses on links are applied ([mistake](/mistakes/impulse-on-articulation-link.md)). The joint limit brake is drive damping ([mistake](/mistakes/limit-brake-applied-as-outside-torque.md)).
