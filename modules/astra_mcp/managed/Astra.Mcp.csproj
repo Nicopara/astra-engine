@@ -11,6 +11,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="GodotSharp" Version="4.8.0-beta" />
+    <PackageReference Include="GodotSharp" Version="4.8.0-rc" />
   </ItemGroup>
 </Project>

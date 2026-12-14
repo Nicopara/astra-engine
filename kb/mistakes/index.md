@@ -91,5 +91,6 @@ What worked is in [successes](/successes/).
 
 * [A real fix was dropped with the bug it had masked](/mistakes/rejected-armature-with-the-bug-it-masked.md) - after fixing the contaminating bug, measure the rejected change again
 * [A drift fix was judged over three seconds](/mistakes/drift-judged-over-three-seconds.md) - run past the check window and see that the value stopped growing
+* [Builds were only checked in folders that had built before](/mistakes/checked-only-on-a-used-machine.md) - fresh clone, empty package cache, read the CI result
 
 * [A new native ABI was merged without running the ABI harness](/mistakes/new-abi-merged-without-the-abi-harness.md) - run the harness after any ABI change, with the changed assembly built in Release

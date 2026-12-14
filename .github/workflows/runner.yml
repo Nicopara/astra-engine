@@ -5,9 +5,12 @@ concurrency:
   group: ${{ github.workflow }}|${{ github.ref_name }}
   cancel-in-progress: true
 
+# Only what runs on a fresh checkout belongs here. The other managed test projects under modules/ compile
+# against this fork's own GodotSharp, which exists only after the engine has been built, and building the
+# engine needs SDKs that are not in the repository. Run those locally after a build.
 jobs:
   astra-sdk-and-docs:
-    name: Astra .NET SDK Tests & Docs
+    name: Astra.UI Tests & Docs
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -23,21 +26,6 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Run Astra.Atmosphere Tests
-        run: dotnet run --project modules/astra_atmosphere/tests/AstraAtmosphereTests.csproj
-
-      - name: Run Astra.Voxel Tests
-        run: dotnet run --project modules/astra_voxel/tests/AstraVoxelTests.csproj
-
-      - name: Run Astra.Ai Tests
-        run: dotnet run --project modules/astra_ai/tests/AstraAiTests.csproj
-
-      - name: Run Astra.World Tests
-        run: dotnet run --project modules/astra_world/tests/AstraWorldTests.csproj
-
-      - name: Run Astra.Feel Tests
-        run: dotnet run --project modules/astra_feel/tests/AstraFeelTests.csproj
 
       - name: Run Astra.UI Tests
         run: dotnet run --project modules/astra_ui/tests/AstraUITests.csproj

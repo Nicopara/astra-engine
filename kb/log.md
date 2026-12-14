@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-14 (A fresh checkout builds again)
+
+* **Fixed**: eleven managed projects ask for `GodotSharp` 4.8.0-rc, the version the engine builds. Committed conflict markers are out of the docs, which are regenerated. CI runs only the checks a fresh checkout can run.
+* **Added**: mistake [builds were only checked in used folders](/mistakes/checked-only-on-a-used-machine.md).
+* **Verified**: the seven managed libraries build, ragdoll suite passes headless at 60 Hz, ABI harness exit 0 with 254 of 254 exports.
+
 ## 2026-12-14 (Drift handoff)
 
 * **Added**: [what to try next on the ragdoll drift](/project/active-ragdoll-drift-handoff.md). Found by reading, not yet tested: the articulation drives get no velocity target, drives arrive one tick late, and per command torque limits are dropped.

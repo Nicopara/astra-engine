@@ -12,7 +12,7 @@
 
   <ItemGroup>
     <Compile Remove="Astra.Net.Generator\**" />
-    <PackageReference Include="GodotSharp" Version="4.8.0-beta" />
+    <PackageReference Include="GodotSharp" Version="4.8.0-rc" />
     <ProjectReference Include="..\..\astra_mcp\managed\Astra.Mcp.csproj" />
   </ItemGroup>
   <ItemGroup>
