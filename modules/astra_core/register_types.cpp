@@ -1,7 +1,6 @@
 #include "register_types.h"
 
 #include "astra_ballistics_server.h"
-#include "astra_ballistics_step_result.h"
 #include "astra_camera_stack.h"
 #include "astra_clock.h"
 #include "astra_galaxy_server.h"
@@ -26,7 +25,6 @@ void initialize_astra_core_module(ModuleInitializationLevel p_level) {
 		GDREGISTER_CLASS(AstraClock);
 		GDREGISTER_CLASS(AstraSpatialHash3D);
 		GDREGISTER_CLASS(AstraBallisticsServer);
-		GDREGISTER_CLASS(AstraBallisticsStepResult);
 		GDREGISTER_CLASS(AstraGpuUniformBus);
 		GDREGISTER_CLASS(AstraGravityServer);
 		GDREGISTER_CLASS(AstraGalaxyServer);

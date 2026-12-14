@@ -21,7 +21,17 @@ using namespace physx;
 
 namespace {
 
-// Ray/hit flag constants live in astra_physx_abi.h (ABI contract, shared with astra_core).
+constexpr uint32_t ARCH_RAY_INCLUDE_HEIGHTFIELDS = 1u << 0;
+constexpr uint32_t ARCH_RAY_INCLUDE_SDF_VOLUMES = 1u << 1;
+constexpr uint32_t ARCH_RAY_INCLUDE_DYNAMIC_BODIES = 1u << 2;
+constexpr uint32_t ARCH_RAY_COLLIDE_WITH_AREAS = 1u << 3;
+constexpr uint32_t ARCH_RAY_HIT_FROM_INSIDE = 1u << 4;
+constexpr uint32_t ARCH_RAY_HIT_BACK_FACES = 1u << 5;
+
+constexpr uint32_t ARCH_HIT_FLAG_HIT = 1u << 0;
+constexpr uint32_t ARCH_HIT_FLAG_STATIC_FIELD = 1u << 1;
+constexpr uint32_t ARCH_HIT_FLAG_DYNAMIC_BODY = 1u << 2;
+constexpr uint32_t ARCH_HIT_FLAG_AREA = 1u << 3;
 
 constexpr uint32_t ARCH_JOINT_FLAG_ENABLE_ANGULAR_LIMITS = 1u << 1;
 constexpr uint32_t ARCH_ARTICULATION_MARKER = 0x41524348u; // "ARCH"

@@ -10,14 +10,6 @@
 #include "core/templates/rid.h"
 #include "core/variant/variant.h"
 
-// The module macros are only defined by the generated file; it must be included before the guard
-// below is evaluated, or the batch storage of the emitter struct would be silently dropped.
-#include "modules/modules_enabled.gen.h"
-
-#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
-#include "modules/astra_physx_abi/astra_physx_abi.h"
-#endif
-
 #include <atomic>
 
 class WindServer;
@@ -127,29 +119,6 @@ struct AstraParticleEmitter {
 	bool render_resources_created = false;
 	LocalVector<Vector3> ribbon_trail_points;
 
-	// Persistent per-emitter render storage. The multimesh buffer holds 16 floats (a transform and
-	// a color) for every allocated instance, and its unused tail is kept zero-initialized; the
-	// ribbon buffers hold the current frame's vertices, colors and UVs. Both grow only when the
-	// emitter's footprint grows, so a steady-state frame allocates nothing, and they are never
-	// shared between emitters (the rendering API copies them synchronously).
-	PackedFloat32Array multimesh_buffer;
-	PackedVector3Array ribbon_verts;
-	PackedColorArray ribbon_cols;
-	PackedVector2Array ribbon_uvs;
-	// multimesh_set_buffer calls (0 or 1) and ribbon surface uploads (0 or 1) of the last step.
-	uint32_t multimesh_set_buffer_calls_last_frame = 0;
-	uint32_t ribbon_uploads_last_frame = 0;
-#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
-	// Persistent raycast storage of the collision stage: one batch per emitter collision pass.
-	LocalVector<AstraRayQuery> physx_queries;
-	LocalVector<AstraRayHitResult> physx_hits;
-	// Whether the last pass's batch reported any hit at all.
-	bool physx_batch_hit = false;
-#endif
-	// Set when the emitter's simulation stages ran during the last step. The batched collision
-	// stage then runs for the emitter on the calling thread (see step()).
-	bool simulated_this_step = false;
-
 	double spawn_us = 0.0;
 	double force_us = 0.0;
 	double collide_us = 0.0;
@@ -207,13 +176,7 @@ private:
 	AstraParticlesGpuBackend gpu_backend;
 
 	bool particle_blocks_enabled = true;
-	// Legacy collision stage: one astra_physx_raycast_batch call per particle, inline with the
-	// integration (the pre-batching behavior). Off by default: one batch per emitter collision
-	// pass (see _stage_collide_resolve).
-	bool legacy_collision_stage = false;
 	uint32_t last_block_emitters = 0;
-	// Raycast batches the collision stage issued during the last step (0 on the legacy stage).
-	uint32_t physx_batches_last_frame = 0;
 	// Kept as a member so that naming the group task of each step copies no string.
 	String block_task_name = "AstraParticlesBlocks";
 
@@ -232,11 +195,8 @@ private:
 	static void _record_death(AstraParticleEmitter *p_emitter, uint32_t p_index);
 	bool _collide_particle(AstraParticleEmitter *p_emitter, uint32_t p_index, bool p_use_physx_collide, bool p_use_plane_collide, bool p_sub_on_collide);
 	static void _apply_life_curves(AstraParticleEmitter *p_emitter, uint32_t p_index);
-	void _stage_integrate(AstraParticleEmitter *p_emitter, double p_delta);
 	void _stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta);
 	void _stage_resolve(AstraParticleEmitter *p_emitter);
-	void _stage_collide_resolve(AstraParticleEmitter *p_emitter);
-	static void _remove_particle(AstraParticleEmitter *p_emitter, uint32_t p_index);
 	void _stage_sync_render(AstraParticleEmitter *p_emitter);
 	void _ensure_render_resources(AstraParticleEmitter *p_emitter);
 	void _free_render_resources(AstraParticleEmitter *p_emitter);
@@ -292,14 +252,6 @@ public:
 	bool is_particle_blocks_enabled() const { return particle_blocks_enabled; }
 	// Number of emitters whose forces and motion ran on worker threads in the last step.
 	uint32_t get_last_block_emitters() const { return last_block_emitters; }
-	// Step the collision stage per particle, with one raycast per particle, inline with the
-	// integration (the pre-batching behavior). The batched stage is the default: one raycast
-	// batch per emitter collision pass, and the pass always runs on the thread that calls
-	// step(), so the batch is never issued from a WorkerThreadPool thread (see step()).
-	void set_legacy_collision_stage(bool p_enabled) { legacy_collision_stage = p_enabled; }
-	bool is_legacy_collision_stage() const { return legacy_collision_stage; }
-	// Raycast batches the collision stage issued during the last step (0 on the legacy stage).
-	uint32_t get_physx_batches_last_frame() const { return physx_batches_last_frame; }
 
 	void step(double p_delta);
 
