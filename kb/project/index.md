@@ -2,6 +2,8 @@
 
 * [Active ragdoll, reflex stack and motion matching](/project/active-ragdoll-motion-matching.md) - decision record for the always-on player ragdoll: scope, physics, budget
 
+* [Active ragdoll drift, what to try next](/project/active-ragdoll-drift-handoff.md) - what is ruled out, the next experiments in order, and the traps
+
 * [Astra pose warping](/project/astra-pose-warping.md) - native pelvis yaw, spine counter-rotation, and stride IK
 
 * [Astra SoundCue runtime](/project/astra-sound-cue.md) - managed cue graphs, sound classes, and compatible asset migration

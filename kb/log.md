@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-14 (Drift handoff)
+
+* **Added**: [what to try next on the ragdoll drift](/project/active-ragdoll-drift-handoff.md). Found by reading, not yet tested: the articulation drives get no velocity target, drives arrive one tick late, and per command torque limits are dropped.
+
 ## 2026-12-14 (Joint armature in the engine, drift still open)
 
 * **Added**: per-link `JointArmature` (default 0.1) and `astra_physx_articulation_set_link_armature`. The link description struct is unchanged.
