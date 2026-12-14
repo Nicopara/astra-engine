@@ -580,6 +580,23 @@ void AstraParticlesEcsWorld::_apply_life_curves(AstraParticleEmitter *p_emitter,
 	}
 }
 
+// Ages and moves the particles of one emitter, without touching death removal, collision or the
+// curves over life: the first half of the step, split out so the collision stage can run on its
+// own, once every emitter has moved (see _stage_collide_resolve and step()).
+void AstraParticlesEcsWorld::_stage_integrate(AstraParticleEmitter *p_emitter, double p_delta) {
+	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const float dt = float(p_delta);
+	for (uint32_t i = 0; i < soa.count; ++i) {
+		soa.age[i] += dt;
+		if (soa.age[i] < soa.lifetime[i]) {
+			soa.prev_pos[i] = soa.pos[i];
+			soa.pos[i] += soa.vel[i] * dt;
+		}
+	}
+	p_emitter->collide_us = double(Time::get_singleton()->get_ticks_usec() - t0);
+}
+
 void AstraParticlesEcsWorld::_stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta) {
 	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
 	AstraParticleSoABuffer &soa = p_emitter->particles;
@@ -657,6 +674,160 @@ void AstraParticlesEcsWorld::_stage_resolve(AstraParticleEmitter *p_emitter) {
 	p_emitter->collide_us = double(Time::get_singleton()->get_ticks_usec() - t0);
 }
 
+// Removes the particle at p_index, keeping the pass's per-slot physx hit result in place with it,
+// so the sweep keeps reading the hit of whatever particle swap_remove moves into the slot.
+void AstraParticlesEcsWorld::_remove_particle(AstraParticleEmitter *p_emitter, uint32_t p_index) {
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+	const uint32_t last = p_emitter->particles.count - 1;
+	// The hit vector exists only when a PhysX collision batch ran this pass.
+	if (p_index != last && p_emitter->physx_hits.size() > int64_t(last)) {
+		p_emitter->physx_hits[p_index] = p_emitter->physx_hits[last];
+	}
+#endif
+	p_emitter->particles.swap_remove(p_index);
+}
+
+// The collision stage of the step, run by the calling thread: removes the dead particles, applies
+// the collision responses and queues the events and the sub-emitter requests, and applies the
+// curves over life to the survivors.
+//
+// With the batched stage (the default), the PhysX part of the pass is one raycast batch over
+// every particle in the emitter's buffer, issued before the sweep: the N per-particle calls the
+// legacy stage made become one call, and the results are resolved in the same slot order the
+// per-particle stage checked them, so the events come out in the same order.
+//
+// Thread contract: astra_physx_raycast_batch resolves through GodotPhysXServer3D::
+// run_on_physics_thread with the wait flag set, so the call blocks until the physics thread has
+// run the query: the return value and the per-slot results are valid synchronously, from any
+// thread. The batched stage still runs on the calling thread only (step() and the serial tail of
+// the block path): the workers integrate but never wait on the physics thread, and the N
+// per-particle waits of the legacy stage become one wait per emitter per collision pass.
+void AstraParticlesEcsWorld::_stage_collide_resolve(AstraParticleEmitter *p_emitter) {
+	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
+	AstraParticleSoABuffer &soa = p_emitter->particles;
+	const AstraParticleArchetypeDesc &d = p_emitter->desc;
+
+	const bool use_plane_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PLANE) != 0;
+	const bool use_physx_collide = (d.behavior_mask & ASTRA_BEHAVIOR_COLLIDE_PHYSX) != 0 && physics_space_rid_u64 != 0;
+	const bool sub_on_collide = (d.behavior_mask & ASTRA_BEHAVIOR_SUBEMITTER_COLLIDE) != 0 && d.sub_emitter_on_collide_id != 0;
+	const bool any_curve = (d.behavior_mask & (ASTRA_BEHAVIOR_COLOR_OVER_LIFE | ASTRA_BEHAVIOR_SIZE_OVER_LIFE)) != 0;
+
+	bool physx_resolved = false;
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+	// An emitter with no live particle issues no batch and reports zero for the frame.
+	if (use_physx_collide && soa.count > 0) {
+		const uint32_t n = soa.count;
+		// Grow-only: a steady-state pass reuses the same query and result storage.
+		if (p_emitter->physx_queries.size() < int64_t(n)) {
+			p_emitter->physx_queries.resize(n);
+			p_emitter->physx_hits.resize(n);
+		}
+		AstraRayQuery *qs = p_emitter->physx_queries.ptr();
+		AstraRayHitResult *hs = p_emitter->physx_hits.ptr();
+		for (uint32_t i = 0; i < n; ++i) {
+			const Vector3 seg = soa.pos[i] - soa.prev_pos[i];
+			const float seg_len = seg.length();
+			qs[i] = AstraRayQuery{}; // Zeroed, exactly like the per-particle stage's query.
+			qs[i].origin = { (float)soa.prev_pos[i].x, (float)soa.prev_pos[i].y, (float)soa.prev_pos[i].z };
+			const Vector3 dir = seg_len > 0.0f ? seg / seg_len : Vector3(0.0f, 1.0f, 0.0f);
+			qs[i].direction = { (float)dir.x, (float)dir.y, (float)dir.z };
+			// A particle that barely moved queries no distance, like the per-particle stage's
+			// seg_len > 1e-4f gate (the batch skips queries of zero distance and keeps the
+			// zeroed result of that slot, so the stage never collides what the legacy stage
+			// did not query).
+			qs[i].max_distance = seg_len > 1e-4f ? seg_len : 0.0f;
+			qs[i].collision_mask = 0xFFFFFFFFu;
+			qs[i].flags = 0u; // The per-particle stage's query, field for field.
+			hs[i] = AstraRayHitResult{};
+		}
+		// One batch for the whole emitter, once per collision pass.
+		const int32_t batch = astra_physx_raycast_batch(physics_space_rid_u64, qs, hs, int32_t(n));
+		physx_resolved = p_emitter->physx_batch_hit = batch > 0;
+		physx_batches_last_frame++;
+	}
+#endif
+
+	uint32_t i = 0;
+	while (i < soa.count) {
+		if (soa.age[i] >= soa.lifetime[i]) {
+			_record_death(p_emitter, i);
+			_remove_particle(p_emitter, i);
+			continue;
+		}
+
+		bool killed = false;
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+		if (physx_resolved && p_emitter->physx_hits[i].flags != 0) {
+			// The hit response the per-particle stage applied, read from the batch's result.
+			const AstraRayHitResult &hit = p_emitter->physx_hits[i];
+			Vector3 nrm(hit.normal.x, hit.normal.y, hit.normal.z);
+			soa.pos[i] = Vector3(hit.position.x, hit.position.y, hit.position.z) + nrm * 0.01f;
+			if (sub_on_collide) {
+				p_emitter->pending_sub_spawns_collide.push_back(soa.pos[i]);
+			}
+			AstraParticleEvent ev;
+			ev.type = ASTRA_EVENT_COLLIDE;
+			ev.emitter_id = p_emitter->id;
+			ev.position = soa.pos[i];
+			ev.velocity = soa.vel[i];
+			ev.normal = nrm;
+			ev.color = soa.color[i];
+			p_emitter->pending_events.push_back(ev);
+
+			if (d.collision_action == ASTRA_COLLIDE_KILL) {
+				killed = true;
+			} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
+				soa.vel[i] = Vector3();
+			} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
+				const float vn = soa.vel[i].dot(nrm);
+				if (vn < 0.0f) {
+					const Vector3 v_n = nrm * vn;
+					const Vector3 v_t = soa.vel[i] - v_n;
+					soa.vel[i] = v_t * (1.0f - d.collision_friction) - v_n * d.collision_bounce;
+				}
+			}
+		}
+#endif
+		if (!killed && use_plane_collide && soa.pos[i].y <= d.collision_plane_y) {
+			soa.pos[i].y = d.collision_plane_y;
+			if (sub_on_collide) {
+				p_emitter->pending_sub_spawns_collide.push_back(soa.pos[i]);
+			}
+			AstraParticleEvent ev;
+			ev.type = ASTRA_EVENT_COLLIDE;
+			ev.emitter_id = p_emitter->id;
+			ev.position = soa.pos[i];
+			ev.velocity = soa.vel[i];
+			ev.normal = Vector3(0.0f, 1.0f, 0.0f);
+			ev.color = soa.color[i];
+			p_emitter->pending_events.push_back(ev);
+
+			if (d.collision_action == ASTRA_COLLIDE_KILL) {
+				killed = true;
+			} else if (d.collision_action == ASTRA_COLLIDE_STICK) {
+				soa.vel[i] = Vector3();
+			} else if (d.collision_action == ASTRA_COLLIDE_BOUNCE) {
+				if (soa.vel[i].y < 0.0f) {
+					soa.vel[i].y = -soa.vel[i].y * d.collision_bounce;
+					soa.vel[i].x *= (1.0f - d.collision_friction);
+					soa.vel[i].z *= (1.0f - d.collision_friction);
+				}
+			}
+		}
+
+		if (killed) {
+			_remove_particle(p_emitter, i);
+			continue;
+		}
+		if (any_curve) {
+			_apply_life_curves(p_emitter, i);
+		}
+		i++;
+	}
+
+	p_emitter->collide_us += double(Time::get_singleton()->get_ticks_usec() - t0);
+}
+
 void AstraParticlesEcsWorld::_ensure_render_resources(AstraParticleEmitter *p_emitter) {
 	if (headless_render_disabled || p_emitter->render_resources_created) {
 		return;
@@ -704,6 +875,8 @@ void AstraParticlesEcsWorld::_free_render_resources(AstraParticleEmitter *p_emit
 
 void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter) {
 	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
+	p_emitter->multimesh_set_buffer_calls_last_frame = 0;
+	p_emitter->ribbon_uploads_last_frame = 0;
 	if (headless_render_disabled || !p_emitter->scenario_rid.is_valid()) {
 		p_emitter->render_us = 0.0;
 		return;
@@ -728,12 +901,17 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 		}
 		rs->mesh_clear(p_emitter->ribbon_mesh_rid);
 		const AstraParticleSoABuffer &soa = p_emitter->particles;
-		PackedVector3Array verts;
-		PackedColorArray cols;
-		PackedVector2Array uvs;
-		verts.resize(int64_t(n) * 2);
-		cols.resize(int64_t(n) * 2);
-		uvs.resize(int64_t(n) * 2);
+		// The ribbon's vertex, color and UV storage lives in the emitter: it grows only when the
+		// trail grows past its peak, and a frame with a shorter trail reuses the same storage.
+		PackedVector3Array &verts = p_emitter->ribbon_verts;
+		PackedColorArray &cols = p_emitter->ribbon_cols;
+		PackedVector2Array &uvs = p_emitter->ribbon_uvs;
+		const int64_t need = int64_t(n) * 2;
+		if (verts.size() != need) {
+			verts.resize(need);
+			cols.resize(need);
+			uvs.resize(need);
+		}
 		Vector3 *vw = verts.ptrw();
 		Color *cw = cols.ptrw();
 		Vector2 *uw = uvs.ptrw();
@@ -761,6 +939,7 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 		surf[RSE::ARRAY_COLOR] = cols;
 		surf[RSE::ARRAY_TEX_UV] = uvs;
 		rs->mesh_add_surface_from_arrays(p_emitter->ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf);
+		p_emitter->ribbon_uploads_last_frame = 1;
 	}
 
 	// multimesh_set_buffer requires buffer.size() == instances * 16 exactly, where
@@ -769,9 +948,15 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 	const int mm_instances = rs->multimesh_get_instance_count(p_emitter->multimesh_rid);
 	rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, MIN(int(n), mm_instances));
 	if (n > 0 && mm_instances > 0 && int(n) <= mm_instances) {
-		// 12 floats transform + 4 floats color = 16 floats per instance.
-		PackedFloat32Array buf;
-		buf.resize(int64_t(mm_instances) * 16);
+		// 12 floats transform + 4 floats color = 16 floats per instance. The buffer lives in the
+		// emitter and keeps the allocation's full size: it is allocated once, at the emitter's
+		// capacity, and never again. The instances beyond the live particles are invisible, and
+		// their floats are kept zero so the unused tail is always clean.
+		PackedFloat32Array &buf = p_emitter->multimesh_buffer;
+		const int64_t full = int64_t(mm_instances) * 16;
+		if (buf.size() != full) {
+			buf.resize(full);
+		}
 		float *w = buf.ptrw();
 		const AstraParticleSoABuffer &soa = p_emitter->particles;
 		for (uint32_t i = 0; i < n; ++i) {
@@ -784,7 +969,12 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 			dst[8] = 0.0f; dst[9] = 0.0f; dst[10] = s; dst[11] = p.z;
 			dst[12] = c.r; dst[13] = c.g; dst[14] = c.b; dst[15] = c.a;
 		}
+		for (int64_t f = int64_t(n) * 16; f < full; ++f) {
+			w[f] = 0.0f;
+		}
+		// The one and only upload of the frame for this multimesh.
 		rs->multimesh_set_buffer(p_emitter->multimesh_rid, buf);
+		p_emitter->multimesh_set_buffer_calls_last_frame = 1;
 	}
 	p_emitter->render_us = double(Time::get_singleton()->get_ticks_usec() - t0);
 }
@@ -828,12 +1018,19 @@ bool AstraParticlesEcsWorld::_begin_step(AstraParticleEmitter *p_emitter, bool p
 
 void AstraParticlesEcsWorld::_step_emitter(AstraParticleEmitter *p_emitter, double p_delta, bool p_solo_active) {
 	if (!_begin_step(p_emitter, p_solo_active) || p_emitter->paused) {
+		p_emitter->simulated_this_step = false;
 		return;
 	}
 
 	_stage_spawn(p_emitter, p_delta);
 	_stage_forces(p_emitter, p_delta);
-	_stage_integrate_collide(p_emitter, p_delta);
+	if (legacy_collision_stage) {
+		_stage_integrate_collide(p_emitter, p_delta);
+	} else {
+		_stage_integrate(p_emitter, p_delta);
+		// Its collision stage runs on the calling thread after this emitter's stages (see step()).
+		p_emitter->simulated_this_step = true;
+	}
 }
 
 void AstraParticlesEcsWorld::_worker_step_callback(void *p_userdata, uint32_t p_index) {
@@ -933,7 +1130,12 @@ bool AstraParticlesEcsWorld::_step_with_blocks(double p_delta, bool p_solo_activ
 		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
 		_stage_spawn(em, p_delta);
 		_stage_forces(em, p_delta);
-		_stage_integrate_collide(em, p_delta);
+		if (legacy_collision_stage) {
+			_stage_integrate_collide(em, p_delta);
+		} else {
+			_stage_integrate(em, p_delta);
+			em->simulated_this_step = true; // Its collision runs in the tail pass below, on this thread.
+		}
 		em->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
 	}
 
@@ -951,12 +1153,29 @@ bool AstraParticlesEcsWorld::_step_with_blocks(double p_delta, bool p_solo_activ
 			continue;
 		}
 		const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
-		_stage_resolve(em);
+		if (legacy_collision_stage) {
+			_stage_resolve(em);
+		} else {
+			_stage_collide_resolve(em);
+		}
 		const uint64_t tail_us = OS::get_singleton()->get_ticks_usec() - t0;
 		const uint64_t blocks_us = em->block_ctx.last_block_us.load(std::memory_order_relaxed) - em->block_ctx.issue_us;
 		em->force_us = double(blocks_us);
 		em->sim_us += blocks_us + tail_us;
 		last_block_emitters++;
+	}
+
+	// 5. The batched collision stage of the small emitters that ran serially above, on this thread.
+	if (!legacy_collision_stage) {
+		for (uint32_t i = 0; i < emitters.size(); ++i) {
+			AstraParticleEmitter *em = emitters[i];
+			if (!em->simulated_this_step) {
+				continue;
+			}
+			const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+			_stage_collide_resolve(em);
+			em->sim_us += OS::get_singleton()->get_ticks_usec() - t0;
+		}
 	}
 
 	return true;
@@ -965,12 +1184,18 @@ bool AstraParticlesEcsWorld::_step_with_blocks(double p_delta, bool p_solo_activ
 void AstraParticlesEcsWorld::step(double p_delta) {
 	const uint64_t frame_t0 = Time::get_singleton()->get_ticks_usec();
 	sim_time += p_delta;
+	physx_batches_last_frame = 0;
 
 	bool solo_active = false;
 	for (uint32_t i = 0; i < emitters.size(); ++i) {
+		emitters[i]->simulated_this_step = false;
+		// Every audit timing is one step, including paused and culled emitters.
+		emitters[i]->spawn_us = 0.0;
+		emitters[i]->force_us = 0.0;
+		emitters[i]->collide_us = 0.0;
+		emitters[i]->render_us = 0.0;
 		if (emitters[i]->solo) {
 			solo_active = true;
-			break;
 		}
 	}
 
@@ -988,6 +1213,21 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 				const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
 				_step_emitter(emitters[i], p_delta, solo_active);
 				emitters[i]->sim_us = OS::get_singleton()->get_ticks_usec() - t0;
+			}
+		}
+
+		// The batched collision stage of this step, for every emitter that ran its simulation
+		// stages above: one raycast batch per emitter, always on this thread. The workers never
+		// issue the batch (see the thread contract of _stage_collide_resolve).
+		if (!legacy_collision_stage) {
+			for (uint32_t i = 0; i < emitters.size(); ++i) {
+				AstraParticleEmitter *em = emitters[i];
+				if (!em->simulated_this_step) {
+					continue;
+				}
+				const uint64_t t0 = OS::get_singleton()->get_ticks_usec();
+				_stage_collide_resolve(em);
+				em->sim_us += OS::get_singleton()->get_ticks_usec() - t0;
 			}
 		}
 	}
@@ -1081,6 +1321,13 @@ bool AstraParticlesEcsWorld::get_emitter_audit(uint32_t p_id, AstraParticleEmitt
 	r_out.render_us = em->render_us;
 	r_out.total_us = em->spawn_us + em->force_us + em->collide_us + em->render_us;
 	r_out.memory_bytes = em->particles.get_memory_bytes();
+	r_out.multimesh_buffer_bytes = uint64_t(em->multimesh_buffer.size()) * sizeof(float);
+	r_out.multimesh_set_buffer_calls_last_frame = em->multimesh_set_buffer_calls_last_frame;
+	r_out.ribbon_buffer_bytes =
+			uint64_t(em->ribbon_verts.size()) * sizeof(Vector3) +
+			uint64_t(em->ribbon_cols.size()) * sizeof(Color) +
+			uint64_t(em->ribbon_uvs.size()) * sizeof(Vector2);
+	r_out.ribbon_uploads_last_frame = em->ribbon_uploads_last_frame;
 	return true;
 }
 

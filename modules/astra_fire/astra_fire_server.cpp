@@ -314,13 +314,15 @@ uint32_t AstraFireServer::process_particle_ember_events() {
 	if (!ps || cells.count == 0) {
 		return 0u;
 	}
-	TypedArray<Dictionary> evs = ps->poll_events(64);
+	// The typed drain reads at most 64 events in order, from the caller's own stack buffer: no
+	// Dictionary per event. The 64-event cap of one call is preserved: whatever the particles
+	// world still holds unread stays queued for the next call and is not dropped.
+	AstraParticleEvent evs[64];
+	const uint32_t drained = ps->drain_events_typed(evs, 64);
 	uint32_t ignited = 0;
-	for (int i = 0; i < evs.size(); ++i) {
-		Dictionary d = evs[i];
-		if (int(d["type"]) == int(ASTRA_EVENT_COLLIDE)) {
-			Vector3 pos = d["position"];
-			uint32_t n = ignite_radius(pos, 1.25f, 180.0f);
+	for (uint32_t i = 0; i < drained; ++i) {
+		if (evs[i].type == ASTRA_EVENT_COLLIDE) {
+			const uint32_t n = ignite_radius(evs[i].position, 1.25f, 180.0f);
 			ignited += n;
 			pending_ember_ignitions += n;
 		}
@@ -335,8 +337,10 @@ void AstraFireServer::_step_fixed(double p_dt) {
 
 	process_particle_ember_events();
 
-	LocalVector<float> heat_delta;
-	heat_delta.resize(cells.count);
+	// Reuse the server's heat buffer across fixed steps, zeroing it each step as before.
+	if (heat_delta.size() < (int64_t)cells.count) {
+		heat_delta.resize(cells.count);
+	}
 	for (uint32_t i = 0; i < cells.count; ++i) {
 		heat_delta[i] = 0.0f;
 	}

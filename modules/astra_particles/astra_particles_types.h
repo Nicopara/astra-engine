@@ -153,6 +153,13 @@ struct AstraParticleEmitterAudit {
 	double render_us = 0.0;
 	double total_us = 0.0;
 	uint64_t memory_bytes = 0;
+	// Persistent per-emitter render storage (see _stage_sync_render): bytes of the multimesh
+	// transform+color buffer and of the ribbon vertex/color/UV buffers, and the upload calls they
+	// took during the last step. A steady-state frame keeps the bytes constant.
+	uint64_t multimesh_buffer_bytes = 0;
+	uint32_t multimesh_set_buffer_calls_last_frame = 0;
+	uint64_t ribbon_buffer_bytes = 0;
+	uint32_t ribbon_uploads_last_frame = 0;
 };
 
 struct AstraParticleTelemetry {

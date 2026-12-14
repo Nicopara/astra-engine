@@ -12,6 +12,9 @@ class AstraParticlesServer : public Object {
 private:
 	static AstraParticlesServer *singleton;
 	AstraParticlesEcsWorld ecs_world;
+	// Reused by poll_events(): grown to the largest requested batch once, never shrunk, so steady-
+	// state polling allocates no event buffer.
+	LocalVector<AstraParticleEvent> event_scratch;
 
 protected:
 	static void _bind_methods();
@@ -58,6 +61,11 @@ public:
 	Dictionary get_emitter_timing(uint32_t p_id) const;
 	TypedArray<Dictionary> get_all_emitter_timings() const;
 	String get_all_emitter_timings_json() const;
+	// The native, allocation-free event drain: copies up to p_max_events events, oldest first,
+	// into the caller's buffer and returns how many. Whatever is left unread stays queued for the
+	// next call, it is not dropped. poll_events() is the Dictionary wrapper of the same queue,
+	// for scripts.
+	uint32_t drain_events_typed(AstraParticleEvent *p_out, uint32_t p_max_events);
 	TypedArray<Dictionary> poll_events(int p_max_events = 64);
 
 	static AstraParticleArchetypeDesc dict_to_desc(const Dictionary &p_config, const AstraParticleArchetypeDesc &p_base = AstraParticleArchetypeDesc());

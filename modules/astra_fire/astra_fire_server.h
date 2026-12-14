@@ -57,6 +57,9 @@ private:
 	bool spawn_visual_emitters = true;
 
 	AstraFireTelemetry last_telemetry;
+	// Per-cell heat added during the fixed step in progress. Reused across steps: grown only when
+	// the cell count grows, zeroed at the start of each step.
+	LocalVector<float> heat_delta;
 	uint32_t pending_fluid_extinguishes = 0;
 	uint32_t pending_fluid_fuel_ignitions = 0;
 	uint32_t pending_ember_ignitions = 0;

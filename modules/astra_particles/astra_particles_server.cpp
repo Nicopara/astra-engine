@@ -284,6 +284,10 @@ Dictionary AstraParticlesServer::get_emitter_audit(uint32_t p_id) const {
 	d["render_us"] = a.render_us;
 	d["total_us"] = a.total_us;
 	d["memory_bytes"] = a.memory_bytes;
+	d["multimesh_buffer_bytes"] = a.multimesh_buffer_bytes;
+	d["multimesh_set_buffer_calls_last_frame"] = a.multimesh_set_buffer_calls_last_frame;
+	d["ribbon_buffer_bytes"] = a.ribbon_buffer_bytes;
+	d["ribbon_uploads_last_frame"] = a.ribbon_uploads_last_frame;
 	return d;
 }
 
@@ -340,20 +344,25 @@ String AstraParticlesServer::get_all_emitter_timings_json() const {
 	return JSON::stringify(timings);
 }
 
+uint32_t AstraParticlesServer::drain_events_typed(AstraParticleEvent *p_out, uint32_t p_max_events) {
+	return ecs_world.poll_events(p_out, p_max_events);
+}
+
 TypedArray<Dictionary> AstraParticlesServer::poll_events(int p_max_events) {
 	const uint32_t cap = uint32_t(CLAMP(p_max_events, 1, 1024));
-	LocalVector<AstraParticleEvent> buf;
-	buf.resize(cap);
-	const uint32_t count = ecs_world.poll_events(buf.ptr(), cap);
+	if (event_scratch.size() < int64_t(cap)) {
+		event_scratch.resize(cap);
+	}
+	const uint32_t count = ecs_world.poll_events(event_scratch.ptr(), cap);
 	TypedArray<Dictionary> out;
 	for (uint32_t i = 0; i < count; ++i) {
 		Dictionary d;
-		d["type"] = int(buf[i].type);
-		d["emitter_id"] = buf[i].emitter_id;
-		d["position"] = buf[i].position;
-		d["velocity"] = buf[i].velocity;
-		d["normal"] = buf[i].normal;
-		d["color"] = buf[i].color;
+		d["type"] = int(event_scratch[i].type);
+		d["emitter_id"] = event_scratch[i].emitter_id;
+		d["position"] = event_scratch[i].position;
+		d["velocity"] = event_scratch[i].velocity;
+		d["normal"] = event_scratch[i].normal;
+		d["color"] = event_scratch[i].color;
 		out.push_back(d);
 	}
 	return out;
