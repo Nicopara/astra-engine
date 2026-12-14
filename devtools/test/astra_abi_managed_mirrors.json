@@ -114,42 +114,6 @@
     "size": 24
   },
   {
-    "native": "AstraEuphoriaVec3",
-    "managed": "AstraEuphoriaVec3",
-    "assembly": "Astra.Euphoria",
-    "size": 12
-  },
-  {
-    "native": "AstraEuphoriaQuat",
-    "managed": "AstraEuphoriaQuat",
-    "assembly": "Astra.Euphoria",
-    "size": 16
-  },
-  {
-    "native": "AstraEuphoriaJointSpec",
-    "managed": "AstraEuphoriaJointSpecNative",
-    "assembly": "Astra.Euphoria",
-    "size": 36
-  },
-  {
-    "native": "AstraEuphoriaJointDriveInput",
-    "managed": "AstraEuphoriaJointDriveInput",
-    "assembly": "Astra.Euphoria",
-    "size": 124
-  },
-  {
-    "native": "AstraEuphoriaJointDriveOutput",
-    "managed": "AstraEuphoriaJointDriveOutput",
-    "assembly": "Astra.Euphoria",
-    "size": 64
-  },
-  {
-    "native": "AstraEuphoriaKinestheticsOut",
-    "managed": "AstraEuphoriaKinestheticsOut",
-    "assembly": "Astra.Euphoria",
-    "size": 44
-  },
-  {
     "native": "AstraFeelStepOutput",
     "managed": "AstraFeelStepOutput",
     "assembly": "Astra.Feel",

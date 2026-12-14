@@ -15,7 +15,6 @@ public partial class AbiAudit : Node
         ["astra_animation"] = 4,
         ["astra_atmosphere"] = 1,
         ["astra_dsp"] = 1,
-        ["astra_euphoria"] = 1,
         ["astra_feel"] = 1,
         ["astra_fire"] = 1,
         ["astra_horde_nav"] = 1,

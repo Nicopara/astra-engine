@@ -4,7 +4,6 @@
 #include "../astra_animation/astra_animation_abi.h"
 #include "../astra_atmosphere/astra_atmosphere_abi.h"
 #include "../astra_dsp/astra_dsp_abi.h"
-#include "../astra_euphoria/astra_euphoria_abi.h"
 #include "../astra_feel/astra_feel_abi.h"
 #include "../astra_fire/astra_fire_abi.h"
 #include "../astra_horde_nav/astra_horde_nav_abi.h"
@@ -39,12 +38,6 @@ static_assert(sizeof(AstraDspBubbleParams) == 48, "AstraDspBubbleParams ABI layo
 static_assert(sizeof(AstraDspDoomParams) == 68, "AstraDspDoomParams ABI layout");
 static_assert(sizeof(AstraDspToneFilterParams) == 20, "AstraDspToneFilterParams ABI layout");
 static_assert(sizeof(AstraDspRenderStats) == 24, "AstraDspRenderStats ABI layout");
-static_assert(sizeof(AstraEuphoriaVec3) == 12, "AstraEuphoriaVec3 ABI layout");
-static_assert(sizeof(AstraEuphoriaQuat) == 16, "AstraEuphoriaQuat ABI layout");
-static_assert(sizeof(AstraEuphoriaJointSpec) == 36, "AstraEuphoriaJointSpec ABI layout");
-static_assert(sizeof(AstraEuphoriaJointDriveInput) == 124, "AstraEuphoriaJointDriveInput ABI layout");
-static_assert(sizeof(AstraEuphoriaJointDriveOutput) == 64, "AstraEuphoriaJointDriveOutput ABI layout");
-static_assert(sizeof(AstraEuphoriaKinestheticsOut) == 44, "AstraEuphoriaKinestheticsOut ABI layout");
 static_assert(sizeof(AstraFeelStepOutput) == 64, "AstraFeelStepOutput ABI layout");
 static_assert(sizeof(AstraFeelBlastTarget) == 12, "AstraFeelBlastTarget ABI layout");
 static_assert(sizeof(AstraFeelBlastImpulse) == 16, "AstraFeelBlastImpulse ABI layout");
