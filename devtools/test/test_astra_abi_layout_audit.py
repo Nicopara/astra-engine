@@ -20,10 +20,10 @@ class AstraAbiLayoutAuditTests(unittest.TestCase):
         self.assertEqual({}, result["missing_manifest"])
         self.assertEqual({}, result["unexpected_manifest"])
 
-    def test_header_inventory_contains_80_structs(self):
+    def test_header_inventory_contains_81_structs(self):
         declarations = audit.declared_structs(ROOT)
 
-        self.assertEqual(80, len(declarations))
+        self.assertEqual(81, len(declarations))
         self.assertEqual("astra_animation", declarations["AstraSpringNodeState"])
         self.assertEqual("astra_voxel", declarations["AstraVoxelHeightfieldChunkDesc"])
 

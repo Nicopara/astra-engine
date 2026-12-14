@@ -382,5 +382,41 @@
     "managed": "AstraWorldPlanetDna",
     "assembly": "Astra.World",
     "size": 144
+  },
+  {
+    "native": "AstraActiveRagdollJointDesc",
+    "managed": "AstraRagdollJoint",
+    "assembly": "Astra.Animation",
+    "size": 36
+  },
+  {
+    "native": "AstraActiveRagdollJointState",
+    "managed": "AstraRagdollJointState",
+    "assembly": "Astra.Animation",
+    "size": 28
+  },
+  {
+    "native": "AstraActiveRagdollCommand",
+    "managed": "AstraRagdollJointCommand",
+    "assembly": "Astra.Animation",
+    "size": 24
+  },
+  {
+    "native": "AstraActiveRagdollDrive",
+    "managed": "AstraRagdollDrive",
+    "assembly": "Astra.Animation",
+    "size": 36
+  },
+  {
+    "native": "AstraActiveRagdollBalanceSettings",
+    "managed": "AstraRagdollBalance",
+    "assembly": "Astra.Animation",
+    "size": 36
+  },
+  {
+    "native": "AstraActiveRagdollBalanceState",
+    "managed": "AstraRagdollBalanceState",
+    "assembly": "Astra.Animation",
+    "size": 80
   }
 ]

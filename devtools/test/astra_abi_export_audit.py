@@ -16,7 +16,7 @@ from typing import Iterable
 
 
 ABI_DECLARATION = re.compile(
-    r"\b(?:ASTRA_[A-Z0-9_]+_API|ARCH_ABI_EXPORT)\b[^;{}]*?\b(astra_[a-z0-9_]+)\s*\(",
+    r"\b(?:ASTRA_[A-Z0-9_]+_(?:API|EXPORT)|ARCH_ABI_EXPORT)\b[^;{}]*?\b(astra_[a-z0-9_]+)\s*\(",
     re.DOTALL,
 )
 
@@ -28,7 +28,7 @@ def declared_exports(root: Path) -> dict[str, list[str]]:
         module = header.parent.name
         names = ABI_DECLARATION.findall(header.read_text(encoding="utf-8"))
         if names:
-            declarations[module] = sorted(set(names))
+            declarations[module] = sorted(set(declarations.get(module, [])) | set(names))
     return declarations
 
 

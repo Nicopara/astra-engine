@@ -1,6 +1,7 @@
 // Compile-time layout contract for every exported Astra C ABI struct.
 // Keep in sync with devtools/test/astra_abi_layout_audit.py and its size manifest.
 #include "../astra_ai/astra_ai_abi.h"
+#include "../astra_animation/astra_active_ragdoll_abi.h"
 #include "../astra_animation/astra_animation_abi.h"
 #include "../astra_atmosphere/astra_atmosphere_abi.h"
 #include "../astra_dsp/astra_dsp_abi.h"
@@ -24,6 +25,13 @@ static_assert(sizeof(AstraAiPerceptResult) == 48, "AstraAiPerceptResult ABI layo
 static_assert(sizeof(AstraAiEqsQuery) == 68, "AstraAiEqsQuery ABI layout");
 static_assert(sizeof(AstraAiEqsCandidate) == 16, "AstraAiEqsCandidate ABI layout");
 static_assert(sizeof(AstraAiCollectiveState) == 56, "AstraAiCollectiveState ABI layout");
+static_assert(sizeof(AstraActiveRagdollJointDesc) == 36, "AstraActiveRagdollJointDesc ABI layout");
+static_assert(sizeof(AstraActiveRagdollJointState) == 28, "AstraActiveRagdollJointState ABI layout");
+static_assert(sizeof(AstraActiveRagdollCommand) == 24, "AstraActiveRagdollCommand ABI layout");
+static_assert(sizeof(AstraActiveRagdollDrive) == 36, "AstraActiveRagdollDrive ABI layout");
+static_assert(sizeof(AstraActiveRagdollBalanceSettings) == 36, "AstraActiveRagdollBalanceSettings ABI layout");
+static_assert(sizeof(AstraActiveRagdollBalanceState) == 80, "AstraActiveRagdollBalanceState ABI layout");
+static_assert(sizeof(AstraActiveRagdollBalanceOutput) == 24, "AstraActiveRagdollBalanceOutput ABI layout");
 static_assert(sizeof(AstraAnimationVector3) == 12, "AstraAnimationVector3 ABI layout");
 static_assert(sizeof(AstraAnimationQuaternion) == 16, "AstraAnimationQuaternion ABI layout");
 static_assert(sizeof(AstraAnimationTransform) == 48, "AstraAnimationTransform ABI layout");

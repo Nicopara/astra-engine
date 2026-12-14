@@ -69,7 +69,9 @@ public partial class AbiAudit : Node
             totalFound += found;
             failures += missing.Count;
 
-            string versionName = group.Select(part => part[1]).Single(name => name.EndsWith("_abi_version"));
+            // A module can hold a second ABI, such as the active ragdoll in astra_animation; report the module's own.
+            string[] versions = group.Select(part => part[1]).Where(name => name.EndsWith("_abi_version")).ToArray();
+            string versionName = versions.Length == 1 ? versions[0] : versions.Single(name => name == group.Key + "_abi_version");
             string version = "unavailable";
             uint actualVersion = 0;
             if (NativeLibrary.TryGetExport(executable, versionName, out nint versionAddress))

@@ -12,10 +12,10 @@ ROOT = MODULE_PATH.parents[2]
 
 
 class AstraAbiExportAuditTests(unittest.TestCase):
-    def test_headers_declare_253_exports_across_17_modules(self):
+    def test_headers_declare_253_exports_across_16_modules(self):
         declarations = audit.declared_exports(ROOT)
 
-        self.assertEqual(17, len(declarations))
+        self.assertEqual(16, len(declarations))
         self.assertEqual(253, sum(map(len, declarations.values())))
         self.assertIn("astra_animation_abi_version", declarations["astra_animation"])
         self.assertIn("astra_animation_blend_poses", declarations["astra_animation"])

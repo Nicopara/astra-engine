@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-14 (ABI harness passes again)
+
+* **Fixed**: the ABI audit knows the active ragdoll ABI: its export macro, seven structs and second version export. Three stale test counts are updated.
+* **Added**: mistake [a new native ABI was merged without running the ABI harness](/mistakes/new-abi-merged-without-the-abi-harness.md).
+* **Verified**: Windows editor build with no warnings or errors, harness exit 0 with 253 of 253 exports and 70 managed layouts, audit tests pass, ragdoll suite passes headless at 60 Hz.
+
 ## 2026-12-14 (Active ragdoll check failures, cause confirmed)
 
 * **Verified**: at the fixed commit all 15 behaviour checks and the fall diagnostic pass, three identical runs, headless at 60 Hz. Control runs tie each failure to its cause: the standing error comes from a [second ragdoll in the world](/mistakes/physics-checks-shared-one-world.md) alone, and the failed fall goes away with an empty world or with the drive-damping brake.
