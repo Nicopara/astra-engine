@@ -1615,9 +1615,9 @@ Error RenderingDeviceDriverVulkan::_initialize_device(const LocalVector<VkDevice
 		}
 	}
 
-	void *create_info_next_without_xess = create_info_next;
 	bool xess_features_active = false;
 #ifdef XESS_ENABLED
+	void *create_info_next_without_xess = create_info_next;
 	// XeSS patches the pNext chain with the features it needs. It must be the
 	// VkPhysicalDeviceFeatures2 chain (pEnabledFeatures has to be null), so
 	// the core features go there too. Duplicated sTypes are avoided by

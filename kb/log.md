@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-14 (Linux editor build)
+
+* Fixed [two Linux ABI build assumptions](/mistakes/linux-abi-compiler-assumptions.md). Seed parsing and parallel LOD evaluation passed standalone checks with and without C++ exceptions.
+
 ## 2026-12-14 (A fresh checkout builds again)
 
 * **Fixed**: eleven managed projects ask for `GodotSharp` 4.8.0-rc, the version the engine builds. Committed conflict markers are out of the docs, which are regenerated. CI runs only the checks a fresh checkout can run.

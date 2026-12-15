@@ -44,6 +44,19 @@ var heroRule = new AstraPcgLayerRule
     AlignToNormal = 1,
 };
 
+var slopeRule = heroRule;
+slopeRule.Density01 = 1f;
+slopeRule.SelfPruneRadiusM = 0f;
+slopeRule.MinUpDot = 0.8f;
+Span<AstraPcgSurfaceSample> slopes = stackalloc AstraPcgSurfaceSample[]
+{
+    new() { Px = 1f, Nx = 4f, Ny = 3f, MaterialId = 1 },
+    new() { Px = 2f, Nx = 3f, Ny = 4f, MaterialId = 1 },
+};
+Span<AstraPcgOutputPoint> slopePoints = stackalloc AstraPcgOutputPoint[2];
+int slopeCount = AstraPcgSystem.ExecuteLayer(slopes, slopeRule, 133742UL, ReadOnlySpan<AstraPcgOutputPoint>.Empty, 0f, slopePoints);
+Assert(slopeCount == 1 && slopePoints[0].Px == 2f, "MinUpDot should reject the steep slope and include the threshold");
+
 Span<AstraPcgOutputPoint> heroes = stackalloc AstraPcgOutputPoint[32];
 int heroCount = AstraPcgSystem.ExecuteLayer(samples, heroRule, 133742UL, ReadOnlySpan<AstraPcgOutputPoint>.Empty, 0f, heroes);
 Assert(heroCount > 0 && heroCount < 20, $"Expected pruned hero count in (0,20), got {heroCount}");

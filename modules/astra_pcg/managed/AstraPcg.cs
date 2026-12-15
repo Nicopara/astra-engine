@@ -36,6 +36,8 @@ public static unsafe class AstraPcgSystem
             ref readonly var s = ref samples[i];
             if (rule.MaterialMask != 0 && (rule.MaterialMask & (1 << Math.Clamp(s.MaterialId, 0, 30))) == 0) continue;
             if (s.AltitudeM < rule.MinAltM || s.AltitudeM > rule.MaxAltM) continue;
+            float nlen = MathF.Sqrt(s.Nx * s.Nx + s.Ny * s.Ny + s.Nz * s.Nz);
+            if (nlen <= 1e-5f || s.Ny / nlen < rule.MinUpDot) continue;
             ulong h = SplitMix64(planetSeed ^ ((ulong)rule.SeedSalt * 0x517cc1b727220a95UL) ^ (ulong)i);
             if (((h & 0xFFFFFFUL) / (float)0x1000000UL) > Math.Clamp(rule.Density01, 0f, 1f)) continue;
 
@@ -60,14 +62,13 @@ public static unsafe class AstraPcgSystem
                 if (blocked) continue;
             }
 
-            float nlen = MathF.Sqrt(s.Nx * s.Nx + s.Ny * s.Ny + s.Nz * s.Nz);
             float lo = MathF.Max(0.05f, rule.MinScale), hi = MathF.Max(lo, rule.MaxScale);
             outPoints[count++] = new AstraPcgOutputPoint
             {
                 Px = s.Px, Py = s.Py, Pz = s.Pz,
-                Nx = rule.AlignToNormal != 0 && nlen > 1e-5f ? s.Nx / nlen : 0f,
-                Ny = rule.AlignToNormal != 0 && nlen > 1e-5f ? s.Ny / nlen : 1f,
-                Nz = rule.AlignToNormal != 0 && nlen > 1e-5f ? s.Nz / nlen : 0f,
+                Nx = rule.AlignToNormal != 0 ? s.Nx / nlen : 0f,
+                Ny = rule.AlignToNormal != 0 ? s.Ny / nlen : 1f,
+                Nz = rule.AlignToNormal != 0 ? s.Nz / nlen : 0f,
                 YawRad = ((h >> 8) & 0xFFFFUL) / 65535f * (MathF.PI * 2f),
                 Scale = lo + (((h >> 24) & 0xFFFFUL) / 65535f) * (hi - lo),
                 Tint01 = ((h >> 40) & 0xFFFFUL) / 65535f,

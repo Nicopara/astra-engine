@@ -351,10 +351,14 @@ void run_ranges(int32_t range_count, Fn &&fn) {
 		pool.context = &fn;
 		// The entry points never throw. The guard only keeps the pending count consistent if one ever does.
 		pool.invoke = [](void *context, int32_t range) {
+#ifdef __cpp_exceptions
 			try {
 				(*static_cast<Fn *>(context))(range);
 			} catch (...) {
 			}
+#else
+			(*static_cast<Fn *>(context))(range);
+#endif
 		};
 		pool.next.store(0);
 		pool.pending.store(range_count);
