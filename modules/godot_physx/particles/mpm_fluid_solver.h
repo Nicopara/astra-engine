@@ -137,6 +137,7 @@ public:
 
 	bool block_sparse = false; // this build uses the mpm_bs_* passes (fluid, boundless-capable)
 	int capacity = 0;
+	int mm_stride = 12; // 12 (transforms only) or 16 (transforms + INSTANCE_CUSTOM DMM data)
 	int node_count = 0; // dense: grid cells. block-sparse: cells in the M-b1 box (BC reference)
 	int max_blocks = 0; // block-sparse: block-pool capacity
 	int hash_slots = 0; // block-sparse: hash table size (pow2)
@@ -172,7 +173,7 @@ public:
 	// Every call binds a Ref to this object (p_self) so it outlives work in
 	// flight; args are individually Variant-marshalled (no struct payloads).
 	void rt_compile(Ref<MPMFluidSolverGPU> p_self);
-	void rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf);
+	void rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_mm_stride, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf);
 	void rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench);
 	void rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, int p_head_bytes, int p_first_bytes);
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
@@ -220,6 +221,15 @@ private:
 
 class MPMFluidSolver {
 public:
+	enum MaterialModel {
+		MATERIAL_FLUID = 0,
+		MATERIAL_GRANULAR = 1,
+		MATERIAL_ELASTIC = 2,
+		MATERIAL_METAL = 3,
+		MATERIAL_BRITTLE = 4,
+		MATERIAL_WOOD = 5,
+	};
+
 	struct Settings {
 		int particle_target = 60000;
 		int substeps = 5;
@@ -232,11 +242,28 @@ public:
 		float surface_iso = 0.5f; // isosurface level as a fraction of the native packed kernel density
 		float surface_kernel = 0.06f; // isosurface SPH kernel radius, world meters (from particle_size)
 		float surface_boost = 1.0f; // per-particle mass multiplier in the surface scatter -- inflates the mesh
-		// Granular (Drucker-Prager sand / snow) instead of a fluid EOS.
+		MaterialModel material_model = MATERIAL_FLUID;
+		// Granular (Drucker-Prager sand / snow) instead of a fluid EOS (retained for compat).
 		bool granular = false;
 		float granular_hardness = 1.5e5f; // Young's modulus (Pa); softer = more stable, mushier
 		float granular_friction_deg = 35.0f; // internal friction angle -> angle of repose
 		float granular_cohesion = 0.0f; // 0 = dry sand; small values -> wet sand / packing snow
+		// DMM solid parameters (used when material_model >= MATERIAL_ELASTIC).
+		float youngs_modulus = 150000.0f;
+		float poissons_ratio = 0.30f;
+		float yield_stress = 180000.0f;
+		float fracture_stress = 55000.0f;
+		float hardening_modulus = 250000.0f;
+		float damage_rate = 12.0f;
+		float damage_floor = 0.01f;
+		Vector3 fiber_direction = Vector3(1.0f, 0.0f, 0.0f);
+		float fiber_stiffness = 200000.0f;
+		float cross_grain_ratio = 0.25f;
+		float solid_damping = 0.25f;
+		float toughness_jitter = 0.15f;
+		bool orient_particles = false;
+		bool pack_custom_data = false;
+		LocalVector<Vector3> custom_seed_positions;
 		Vector3 gravity = Vector3(0, -9.8f, 0);
 		Vector3 domain = Vector3(3, 3, 3); // MPM sim box / boundary, centered on the solver transform
 		Vector3 spawn_region = Vector3(1, 1, 1); // prefill fills this, centered on the transform (clamped to the domain)
@@ -336,6 +363,7 @@ public:
 
 	int get_particle_count() const { return pcount; } // live particles
 	int get_capacity() const { return capacity; } // buffer / MultiMesh size
+	int get_multimesh_stride() const { return mm_stride_floats; }
 	double get_last_step_msec() const;
 
 	// 12 floats / particle: MultiMesh TRANSFORM_3D rows (origin at 3, 7, 11), from
@@ -363,6 +391,7 @@ private:
 
 	int pcount = 0; // live particles (== capacity when prefilled)
 	int capacity = 0; // particle-buffer slots
+	int mm_stride_floats = 12; // 12 or 16 floats per MultiMesh instance
 	int write_head = 0; // next slot emit() overwrites once full
 	int node_count = 0;
 	int max_blocks = 0; // block-sparse fluid path

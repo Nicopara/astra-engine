@@ -36,7 +36,7 @@
 #include "scene/3d/visual_instance_3d.h"
 #include "scene/resources/mesh.h"
 
-class MPMFluidSolver;
+#include "../particles/mpm_fluid_solver.h"
 
 // A GPU fluid volume. Two backends:
 //   * PBD  -- PhysX 5 PxPBDParticleSystem, GPU (CUDA) only. Foam and a GPU
@@ -77,6 +77,13 @@ protected:
 	virtual float _granular_hardness() const { return 150000.0f; }
 	virtual float _granular_cohesion() const { return 0.0f; }
 	virtual float _granular_density() const { return 1000.0f; }
+	// PhysXDmmBody3D overrides these to run MPM solids with elasticity,
+	// metal plasticity, brittle fracture, or anisotropic wood constitutive models.
+	virtual bool _is_dmm_solid() const { return false; }
+	bool _uses_dense_mpm() const { return _is_granular() || _is_dmm_solid(); }
+	virtual bool _dmm_pack_custom_data() const { return false; }
+	virtual void _populate_dmm_settings(MPMFluidSolver::Settings &r_s) const {}
+	virtual void _on_mpm_buffer_updated(const PackedFloat32Array &p_buffer, int p_count, int p_stride) {}
 
 private:
 	RID fluid; // GodotPhysXServer3D particle-fluid RID
@@ -144,13 +151,13 @@ protected:
 	PackedFloat32Array _blob_attractors_data;
 	bool _mpm_path() const { return _resolved_solver() == SOLVER_MPM; }
 	void _mpm_configure(bool p_prefill = true);
+	int _mpm_resolved_grid_res() const;
 	LocalVector<Vector3> _mpm_pending_pos;
 	LocalVector<Vector3> _mpm_pending_vel;
 
 private:
 	void _mpm_step(double p_delta);
 	void _mpm_emit_step(double p_delta);
-	int _mpm_resolved_grid_res() const;
 	void _mpm_surface_params(float &r_iso, float &r_kernel, float &r_boost) const;
 	void _mpm_apply_surface_params();
 	Ref<Mesh> particle_mesh;

@@ -66,7 +66,7 @@ namespace {
 constexpr int FLOATS_PER_PARTICLE = 32; // 8 * vec4 (x/v/C x3/F x3)
 constexpr int FLOATS_PER_COLLIDER = 16; // 4 * vec4 (c0..c3)
 constexpr int MAX_COLLIDERS = 32; // analytic colliders per step (rigid bodies + expanded debris chunks)
-constexpr uint32_t PARAMS_BYTES = 160; // 10 * vec4, std140 (dense uses the first 8; block-sparse adds blockp)
+constexpr uint32_t PARAMS_BYTES = 192; // 12 * vec4, std140 (matches mpm_fluid_inc.glsl and mpm_block_inc.glsl)
 constexpr float IMP_FIXED = 1024.0f;
 constexpr float ABSORB_Y_FIXED = 64.0f; // mirrors ABSORB_Y_FIXED in mpm_block_inc.glsl -- keep in sync
 constexpr uint32_t GROUP = 64;
@@ -92,6 +92,20 @@ constexpr float EOS_GAMMA = 7.0f; // mirrors GAMMA in mpm_block_inc.glsl -- keep
 // ~200 boundary with a small margin, at least for this repro; revisit if a
 // future repro at very different particle_size/substeps disagrees.
 constexpr float STIFFNESS_CFL_SAFETY = 0.12f;
+// Explicit P-wave CFL safety factor for DMM elastoplastic / brittle solids.
+constexpr float SOLID_CFL_SAFETY = 0.35f;
+
+static float _seed_toughness_jitter(int p_idx, float p_amp) {
+	if (p_amp <= 0.0f) {
+		return 1.0f;
+	}
+	uint32_t x = (uint32_t)p_idx * 2654435761u;
+	x ^= x >> 16;
+	x *= 2246822519u;
+	x ^= x >> 13;
+	const float u = (float)(x & 0xFFFFu) / 32767.5f - 1.0f; // [-1, 1]
+	return CLAMP(1.0f + CLAMP(p_amp, 0.0f, 0.45f) * u, 0.5f, 1.5f);
+}
 
 uint32_t groups_for(int p_count) {
 	return (uint32_t)((p_count + (int)GROUP - 1) / (int)GROUP);
@@ -429,7 +443,7 @@ void MPMFluidSolverGPU::_rt_rebuild_uniform_sets() {
 	}
 }
 
-void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf) {
+void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_mm_stride, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf) {
 	if (rd == nullptr || !_shaders_ok) {
 		return;
 	}
@@ -441,6 +455,7 @@ void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray 
 	_rt_free_buffers();
 
 	capacity = p_capacity;
+	mm_stride = MAX(p_mm_stride, 12);
 	node_count = p_node_count;
 	tri_budget = p_tri_budget;
 	block_sparse = p_block_sparse;
@@ -496,7 +511,7 @@ void MPMFluidSolverGPU::rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray 
 
 	{
 		PackedByteArray mm_zero;
-		mm_zero.resize(capacity * 12 * sizeof(float));
+		mm_zero.resize(capacity * mm_stride * (int)sizeof(float));
 		memset(mm_zero.ptrw(), 0, mm_zero.size());
 		buf_mm = rd->storage_buffer_create(mm_zero.size(), mm_zero);
 	}
@@ -743,7 +758,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 			_local_reap();
 			return;
 		}
-		rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * 12 * sizeof(float));
+		rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * mm_stride * (int)sizeof(float));
 		if (p_ncol > 0) {
 			rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol), 0, p_ncol * 4 * sizeof(int32_t));
 		}
@@ -831,7 +846,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 	// Shared device: async readback. The callbacks land a few frames later on the
 	// render thread and refresh the caches; each binds a Ref to us so we survive
 	// the wait.
-	rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * 12 * sizeof(float));
+	rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * mm_stride * (int)sizeof(float));
 	if (p_ncol > 0) {
 		rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol), 0, p_ncol * 4 * sizeof(int32_t));
 	}
@@ -861,10 +876,10 @@ void MPMFluidSolverGPU::_local_reap() {
 
 	MutexLock lock(cache_mtx);
 
-	Vector<uint8_t> mm = rd->buffer_get_data(buf_mm, 0, capacity * 12 * sizeof(float));
-	mm_cache.resize(capacity * 12);
+	Vector<uint8_t> mm = rd->buffer_get_data(buf_mm, 0, capacity * mm_stride * (int)sizeof(float));
+	mm_cache.resize(capacity * mm_stride);
 	if (mm.size() > 0) {
-		memcpy(mm_cache.ptrw(), mm.ptr(), MIN((int)mm.size(), (int)(capacity * 12 * sizeof(float))));
+		memcpy(mm_cache.ptrw(), mm.ptr(), MIN((int)mm.size(), (int)(capacity * mm_stride * sizeof(float))));
 	}
 
 	imp_cache.clear();
@@ -943,8 +958,8 @@ void MPMFluidSolverGPU::rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_c
 
 void MPMFluidSolverGPU::rt_on_mm(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self) {
 	MutexLock lock(cache_mtx);
-	mm_cache.resize(capacity * 12);
-	const int n = MIN(p_data.size(), (int)(capacity * 12 * sizeof(float)));
+	mm_cache.resize(capacity * mm_stride);
+	const int n = MIN(p_data.size(), (int)(capacity * mm_stride * sizeof(float)));
 	if (n > 0) {
 		memcpy(mm_cache.ptrw(), p_data.ptr(), n);
 	}
@@ -1135,7 +1150,7 @@ void MPMFluidSolver::_compute_scales() {
 	// (~N/6/64 full blocks + partial surface/halo blocks -> N/6 is generous). The
 	// grid is boundless so there is no box to cap against; overflow degrades
 	// gracefully via the probe cap.
-	if (!settings.granular) {
+	if (settings.material_model == MATERIAL_FLUID) {
 		// A compact pool of N particles occupies ~N/512 full 4^3 blocks; a
 		// spread-out sheet or a churned splash reaches several times that, and a
 		// low particle count still spreads over real area -- so keep a generous
@@ -1185,37 +1200,80 @@ void MPMFluidSolver::_recompute_surface_iso() {
 
 LocalVector<float> MPMFluidSolver::_seed_block(int &r_count) const {
 	const float spacing = dx * 0.5f;
+	const bool is_dmm = settings.material_model >= MATERIAL_ELASTIC;
 
 	const Vector3 margin = Vector3(dx, dx, dx) * 2.0f;
+	const Vector3 center = domain_xform.origin;
+	const Vector3 bmin = center - settings.domain * 0.5f + margin;
+	const Vector3 bmax = center + settings.domain * 0.5f - margin;
+
+	LocalVector<float> data;
+	int idx = 0;
+
+	if (!settings.custom_seed_positions.is_empty()) {
+		const int src_n = (int)settings.custom_seed_positions.size();
+		const int cap = MIN(src_n, MAX(settings.particle_target, 1));
+		data.resize((int64_t)cap * FLOATS_PER_PARTICLE);
+		memset(data.ptr(), 0, data.size() * sizeof(float));
+		for (int i = 0; i < cap; i++) {
+			const Vector3 p = settings.custom_seed_positions[i];
+			if (p.x < bmin.x || p.y < bmin.y || p.z < bmin.z || p.x > bmax.x || p.y > bmax.y || p.z > bmax.z) {
+				continue;
+			}
+			float *o = &data[idx * FLOATS_PER_PARTICLE];
+			o[0] = p.x;
+			o[1] = p.y;
+			o[2] = p.z;
+			o[3] = settings.rest_density;
+			o[15] = _seed_toughness_jitter(idx, is_dmm ? settings.toughness_jitter : 0.0f);
+			o[20] = o[25] = o[30] = 1.0f; // deformation gradient F = identity
+			o[23] = 1.0f; // alive (f0.w)
+			o[27] = 0.0f; // age_sec (f1.w)
+			o[31] = 0.0f; // settled_sec (f2.w)
+			idx++;
+		}
+		if (idx > 0) {
+			data.resize((int64_t)idx * FLOATS_PER_PARTICLE);
+			r_count = idx;
+			return data;
+		}
+		data.clear();
+	}
+
 	const Vector3 region = settings.spawn_region.clamp(Vector3(spacing, spacing, spacing), settings.domain - margin * 2.0f);
 	const int sx = MAX(1, (int)(region.x / spacing));
 	const int sy = MAX(1, (int)(region.y / spacing));
 	const int sz = MAX(1, (int)(region.z / spacing));
 
-	const Vector3 center = domain_xform.origin;
-	const Vector3 start = center - Vector3(sx, sy, sz) * (spacing * 0.5f);
+	const Vector3 local_start = -Vector3(sx - 1, sy - 1, sz - 1) * (spacing * 0.5f);
+	const Basis rot_basis = is_dmm ? domain_xform.basis.orthonormalized() : Basis();
 
-	LocalVector<float> data;
 	data.resize((int64_t)MIN((int64_t)sx * sy * sz, (int64_t)settings.particle_target) * FLOATS_PER_PARTICLE);
 	memset(data.ptr(), 0, data.size() * sizeof(float));
-	int idx = 0;
 	const int cap = (int)(data.size() / FLOATS_PER_PARTICLE);
 	for (int yi = 0; yi < sy && idx < cap; yi++) {
 		for (int zi = 0; zi < sz && idx < cap; zi++) {
 			for (int xi = 0; xi < sx && idx < cap; xi++) {
-				Vector3 p = start + Vector3(xi, yi, zi) * spacing;
-				if (settings.granular) {
-					p.x += (float((yi + zi) & 1) - 0.5f) * spacing * 0.5f;
-					p.z += (float(yi & 1) - 0.5f) * spacing * 0.5f;
-					p += Vector3(Math::randf() - 0.5f, Math::randf() - 0.5f, Math::randf() - 0.5f) * spacing;
+				Vector3 local = local_start + Vector3(xi, yi, zi) * spacing;
+				if (settings.material_model == MATERIAL_GRANULAR) {
+					local.x += (float((yi + zi) & 1) - 0.5f) * spacing * 0.5f;
+					local.z += (float(yi & 1) - 0.5f) * spacing * 0.5f;
+					local += Vector3(Math::randf() - 0.5f, Math::randf() - 0.5f, Math::randf() - 0.5f) * spacing;
+				} else if (is_dmm) {
+					local += Vector3(Math::randf() - 0.5f, Math::randf() - 0.5f, Math::randf() - 0.5f) * spacing * 0.05f;
 				} else {
-					p += Vector3(Math::randf(), Math::randf(), Math::randf()) * spacing * 0.3f;
+					local += Vector3(Math::randf(), Math::randf(), Math::randf()) * spacing * 0.3f;
+				}
+				const Vector3 p = center + (is_dmm ? rot_basis.xform(local) : local);
+				if (is_dmm && (p.x < bmin.x || p.y < bmin.y || p.z < bmin.z || p.x > bmax.x || p.y > bmax.y || p.z > bmax.z)) {
+					continue;
 				}
 				float *o = &data[idx * FLOATS_PER_PARTICLE];
 				o[0] = p.x;
 				o[1] = p.y;
 				o[2] = p.z;
 				o[3] = settings.rest_density;
+				o[15] = _seed_toughness_jitter(idx, is_dmm ? settings.toughness_jitter : 0.0f);
 				o[20] = o[25] = o[30] = 1.0f; // deformation gradient F = identity
 				o[23] = 1.0f; // alive (f0.w)
 				o[27] = 0.0f; // age_sec (f1.w)
@@ -1223,6 +1281,9 @@ LocalVector<float> MPMFluidSolver::_seed_block(int &r_count) const {
 				idx++;
 			}
 		}
+	}
+	if (is_dmm && idx < cap) {
+		data.resize((int64_t)idx * FLOATS_PER_PARTICLE);
 	}
 	r_count = idx;
 	return data;
@@ -1234,9 +1295,11 @@ void MPMFluidSolver::_pack_params(double p_dt, int p_ncol, PackedByteArray &r_by
 	const Vector3 center = domain_xform.origin;
 	const Vector3 bmin = center - settings.domain * 0.5f;
 	const Vector3 bmax = center + settings.domain * 0.5f;
-	// Dense/granular: ORIGIN is the live domain-min corner (the box BC needs it).
+	const bool uses_dense = (settings.material_model != MATERIAL_FLUID);
+	const bool is_dmm = (settings.material_model >= MATERIAL_ELASTIC);
+	// Dense/granular/DMM: ORIGIN is the live domain-min corner (the box BC needs it).
 	// Block-sparse: ORIGIN is the anchor frozen at configure() (boundless keys).
-	const Vector3 origin = settings.granular ? bmin : grid_anchor;
+	const Vector3 origin = uses_dense ? bmin : grid_anchor;
 	auto put_f = [&](uint32_t off, float v) { encode_float(v, b + off); };
 	auto put_i = [&](uint32_t off, int32_t v) { encode_uint32((uint32_t)v, b + off); };
 
@@ -1253,24 +1316,8 @@ void MPMFluidSolver::_pack_params(double p_dt, int p_ncol, PackedByteArray &r_by
 	put_i(40, grid_dims.z);
 	put_i(44, pcount);
 	put_f(48, settings.rest_density);
-	// The fluid EOS's pressure response is only explicitly stable if a
-	// substep can't outrun the material's own sound speed over one grid
-	// cell -- otherwise dense pileup (continuous emission against a nearby
-	// collider, the common case for a flamethrower/hose-style stream)
-	// overshoots the pressure correction every substep instead of damping
-	// toward equilibrium, and the fluid explodes. Confirmed with a real
-	// repro: mpm_stiffness=6000 (this class's own default) against a
-	// close-range collider blew particles out in every direction and the
-	// isosurface march choked trying to mesh the resulting chaos; the same
-	// scene with stiffness clamped by this formula stayed a coherent,
-	// contained splash. Same shape as any explicit elastic-wave CFL
-	// condition: c_sound = sqrt(EOS_GAMMA * stiffness / rest_density),
-	// dt_sub * c_sound <= STIFFNESS_CFL_SAFETY * cell_size -- solved for the
-	// largest stiffness that still satisfies it at this dt_sub/cell_size.
-	// Granular runs a completely different (Drucker-Prager) constitutive
-	// model, not this EOS, so it's excluded.
 	float effective_stiffness = settings.stiffness;
-	if (!settings.granular) {
+	if (!uses_dense) {
 		const double dt_sub = MAX(p_dt, 1e-6);
 		const float max_c = (float)(STIFFNESS_CFL_SAFETY * (double)dx / dt_sub);
 		const float max_stiffness = (max_c * max_c) * MAX(settings.rest_density, 1.0f) / EOS_GAMMA;
@@ -1289,28 +1336,84 @@ void MPMFluidSolver::_pack_params(double p_dt, int p_ncol, PackedByteArray &r_by
 	put_f(80, bmax.x);
 	put_f(84, bmax.y);
 	put_f(88, bmax.z);
-	put_f(92, settings.granular ? 1.0f : 0.0f);
+	put_f(92, (float)settings.material_model);
 	put_f(96, (float)p_ncol);
 	put_f(100, settings.collider_friction);
 	put_f(104, surf_iso_density);
 	put_f(108, settings.surface_kernel);
 
-	const float sinp = Math::sin(Math::deg_to_rad(CLAMP(settings.granular_friction_deg, 1.0f, 55.0f)));
-	const float alpha = Math::sqrt(2.0f / 3.0f) * (2.0f * sinp) / (3.0f - sinp);
-	const float E = MAX(settings.granular_hardness, 1.0f);
-	const float nu = 0.3f;
-	const float mu = E / (2.0f * (1.0f + nu));
-	const float lambda = E * nu / ((1.0f + nu) * (1.0f - 2.0f * nu));
-	put_f(112, alpha);
-	put_f(116, MAX(settings.granular_cohesion, 0.0f));
-	put_f(120, mu);
-	put_f(124, lambda);
+	if (is_dmm) {
+		const float nu = CLAMP(settings.poissons_ratio, 0.05f, 0.46f);
+		float E = MAX(settings.youngs_modulus, 100.0f);
+		float E_fib = (settings.material_model == MATERIAL_WOOD) ? MAX(settings.fiber_stiffness, 0.0f) : 0.0f;
 
-	// blockp (block-sparse fluid path; 0 for dense/granular)
-	put_f(128, (float)hash_slots);
-	put_f(132, (float)max_blocks);
-	put_f(136, 0.0f);
-	put_f(140, 0.0f);
+		const double dt_sub = MAX(p_dt, 1e-6);
+		const float max_cp = (float)(SOLID_CFL_SAFETY * (double)dx / dt_sub);
+		const float nu_fac = ((1.0f + nu) * (1.0f - 2.0f * nu)) / MAX(1.0f - nu, 0.05f);
+		const float max_E = (max_cp * max_cp) * MAX(settings.rest_density, 1.0f) * nu_fac;
+		const float E_tot = E + E_fib;
+		if (E_tot > max_E && max_E > 100.0f) {
+			const float scale = max_E / E_tot;
+			WARN_PRINT_ONCE(vformat("PhysX MPM DMM: Young's modulus (%.0f Pa) exceeds explicit P-wave CFL ceiling (%.0f Pa) at current cell_size/substeps -- clamped. Raise mpm_substeps or increase particle_size to use stiffer moduli.", E_tot, max_E));
+			E *= scale;
+			E_fib *= scale;
+		}
+
+		const float mu = E / (2.0f * (1.0f + nu));
+		const float lambda = E * nu / ((1.0f + nu) * (1.0f - 2.0f * nu));
+		put_f(112, 0.0f);
+		put_f(116, 0.0f);
+		put_f(120, mu);
+		put_f(124, lambda);
+
+		// blockp (0 for dense)
+		put_f(128, 0.0f);
+		put_f(132, 0.0f);
+		put_f(136, 0.0f);
+		put_f(140, 0.0f);
+
+		// dmm0: x yield, y fracture, z hardening_or_dmg_rate, w damage_floor
+		put_f(144, MAX(settings.yield_stress, 100.0f));
+		put_f(148, MAX(settings.fracture_stress, 100.0f));
+		put_f(152, (settings.material_model == MATERIAL_METAL) ? MAX(settings.hardening_modulus, 0.0f) : MAX(settings.damage_rate, 0.1f));
+		put_f(156, CLAMP(settings.damage_floor, 0.0001f, 0.25f));
+
+		// dmm1: xyz fiber_direction (unit), w E_fib
+		const Vector3 fdir = (settings.fiber_direction.length_squared() > 1e-6f) ? settings.fiber_direction.normalized() : Vector3(1.0f, 0.0f, 0.0f);
+		put_f(160, fdir.x);
+		put_f(164, fdir.y);
+		put_f(168, fdir.z);
+		put_f(172, E_fib);
+
+		// dmm2: x cross_grain_ratio, y solid_damping, z render_flags, w toughness_jitter
+		const int rflags = (settings.orient_particles ? 1 : 0) | (settings.pack_custom_data ? 2 : 0);
+		put_f(176, CLAMP(settings.cross_grain_ratio, 0.05f, 1.0f));
+		put_f(180, MAX(settings.solid_damping, 0.0f));
+		put_f(184, (float)rflags);
+		put_f(188, CLAMP(settings.toughness_jitter, 0.0f, 0.45f));
+	} else {
+		const float sinp = Math::sin(Math::deg_to_rad(CLAMP(settings.granular_friction_deg, 1.0f, 55.0f)));
+		const float alpha = Math::sqrt(2.0f / 3.0f) * (2.0f * sinp) / (3.0f - sinp);
+		const float E = MAX(settings.granular_hardness, 1.0f);
+		const float nu = 0.3f;
+		const float mu = E / (2.0f * (1.0f + nu));
+		const float lambda = E * nu / ((1.0f + nu) * (1.0f - 2.0f * nu));
+		put_f(112, alpha);
+		put_f(116, MAX(settings.granular_cohesion, 0.0f));
+		put_f(120, mu);
+		put_f(124, lambda);
+
+		// blockp (block-sparse fluid path; 0 for dense/granular)
+		put_f(128, (float)hash_slots);
+		put_f(132, (float)max_blocks);
+		put_f(136, 0.0f);
+		put_f(140, 0.0f);
+
+		// Zero dmm0..dmm2
+		for (uint32_t off = 144; off < PARAMS_BYTES; off += 4) {
+			put_f(off, 0.0f);
+		}
+	}
 }
 
 void MPMFluidSolver::_pack_colliders(const LocalVector<SphereCollider> &p_colliders, PackedByteArray &r_bytes) const {
@@ -1350,13 +1453,20 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 		return;
 	}
 	settings = p_settings;
+	if (settings.granular && settings.material_model == MATERIAL_FLUID) {
+		settings.material_model = MATERIAL_GRANULAR;
+	}
 	settings.grid_res = CLAMP(settings.grid_res, 8, 128);
 	settings.substeps = CLAMP(settings.substeps, 1, 40);
 	domain_xform = p_xform;
 
-	if (settings.granular) {
+	const bool is_dmm = settings.material_model >= MATERIAL_ELASTIC;
+	if (settings.material_model == MATERIAL_GRANULAR) {
 		settings.substeps = MAX(settings.substeps, 12);
 		settings.collider_friction = MAX(settings.collider_friction, 0.85f);
+	} else if (is_dmm) {
+		settings.substeps = MAX(settings.substeps, 16);
+		settings.collider_friction = CLAMP(settings.collider_friction, 0.0f, 1.0f);
 	} else {
 		// MLS-MPM fluid needs >= 3 substeps to stay stable (the grid-density EOS
 		// wants a small enough dt). The old dense box hid a too-low value by
@@ -1364,6 +1474,8 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 		// fluid at 2 substeps sprays across the scene. Floor it.
 		settings.substeps = MAX(settings.substeps, 3);
 	}
+
+	mm_stride_floats = (is_dmm && settings.pack_custom_data) ? 16 : 12;
 
 	_compute_scales();
 	// Block-sparse: freeze the cell-key origin at configure so keys are stable
@@ -1375,11 +1487,14 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 	if (p_prefill) {
 		int seeded = 0;
 		LocalVector<float> pdata = _seed_block(seeded);
-		capacity = seeded;
+		capacity = MAX(seeded, 1);
 		pcount = seeded;
-		job_particles.resize(pdata.size() * sizeof(float));
 		if (pdata.size() > 0) {
+			job_particles.resize(pdata.size() * sizeof(float));
 			memcpy(job_particles.ptrw(), pdata.ptr(), pdata.size() * sizeof(float));
+		} else {
+			job_particles.resize((int64_t)capacity * FLOATS_PER_PARTICLE * sizeof(float));
+			memset(job_particles.ptrw(), 0, job_particles.size());
 		}
 	} else {
 		capacity = MAX(settings.particle_target, 1);
@@ -1392,9 +1507,9 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 	_pack_params(1.0 / 60.0 / settings.substeps, 0, params);
 
 	gpu->built.set_to(false);
-	const bool bs = !settings.granular;
+	const bool bs = (settings.material_model == MATERIAL_FLUID);
 	PackedByteArray sdf_blob = _build_combined_sdf();
-	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_build).bind(gpu, params, job_particles, capacity, node_count, (int)TRI_BUDGET, bs, max_blocks, hash_slots, sdf_blob));
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_build).bind(gpu, params, job_particles, capacity, mm_stride_floats, node_count, (int)TRI_BUDGET, bs, max_blocks, hash_slots, sdf_blob));
 	if (has_absorb_field) {
 		// rt_build recreated the field as a disabled dummy; restore the last
 		// uploaded field on the same render-thread queue.
@@ -1424,6 +1539,7 @@ void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
 		o[4] = p_new[i].velocity.x;
 		o[5] = p_new[i].velocity.y;
 		o[6] = p_new[i].velocity.z;
+		o[15] = _seed_toughness_jitter(i, (settings.material_model >= MATERIAL_ELASTIC) ? settings.toughness_jitter : 0.0f);
 		o[20] = o[25] = o[30] = 1.0f;
 		o[23] = 1.0f; // alive (f0.w)
 		o[27] = 0.0f; // age_sec (f1.w)

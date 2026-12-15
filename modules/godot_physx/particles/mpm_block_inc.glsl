@@ -51,6 +51,9 @@ layout(set = 0, binding = 0, std140) uniform Params {
 	vec4 extra; // x collider count, y collider friction, z surface iso density, w surface kernel
 	vec4 gran; // unused on this path
 	vec4 blockp; // x = hash slot count (pow2), y = block-pool capacity (MAX_BLOCKS)
+	vec4 dmm0; // unused on block-sparse fluid path; keeps 192-byte UBO parity
+	vec4 dmm1;
+	vec4 dmm2;
 };
 
 layout(set = 0, binding = 1, std430) restrict buffer Particles {
