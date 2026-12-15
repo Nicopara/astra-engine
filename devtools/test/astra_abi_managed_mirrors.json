@@ -294,6 +294,18 @@
     "size": 48
   },
   {
+    "native": "AstraVfxSandboxTelemetryPod",
+    "managed": "VfxSandboxTelemetry",
+    "assembly": "Astra.VfxSandbox",
+    "size": 64
+  },
+  {
+    "native": "AstraVfxSandboxBakeConfigPod",
+    "managed": "VfxSandboxBakeConfig",
+    "assembly": "Astra.VfxSandbox",
+    "size": 48
+  },
+  {
     "native": "AstraVoxelPlanetDesc",
     "managed": "AstraVoxelPlanetDesc",
     "assembly": "Astra.Voxel",
