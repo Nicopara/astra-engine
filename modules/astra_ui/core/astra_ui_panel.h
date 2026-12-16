@@ -108,6 +108,14 @@ public:
 	float drag_scroll_start_y = 0.0f;
 	float drag_scroll_start_offset_y = 0.0f;
 
+	// Touch drag scrolling: a finger that lands inside a scrollable panel scrolls it after a small vertical slop,
+	// and the release then does not count as a click.
+	int64_t touch_scroll_panel_id = 0;
+	float touch_scroll_start_x = 0.0f;
+	float touch_scroll_start_y = 0.0f;
+	float touch_scroll_last_y = 0.0f;
+	bool touch_scroll_moved = false;
+
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
 	HashMap<String, Ref<Font>> font_cache;

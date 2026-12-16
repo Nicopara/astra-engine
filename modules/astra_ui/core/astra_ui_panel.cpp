@@ -1033,6 +1033,31 @@ void AstraUIRootState::feed_mouse_move(float p_x, float p_y, int32_t p_modifiers
 		}
 		dragging_scroll_panel_id = 0;
 	}
+	if (pointer_pressed && touch_scroll_panel_id != 0) {
+		if (AstraUIPanel *sp = get_panel(touch_scroll_panel_id)) {
+			if (!touch_scroll_moved) {
+				float dx = p_x - touch_scroll_start_x;
+				float dy = p_y - touch_scroll_start_y;
+				if (std::abs(dy) > 14.0f && std::abs(dy) > std::abs(dx) * 1.15f) {
+					touch_scroll_moved = true;
+					touch_scroll_last_y = touch_scroll_start_y;
+				}
+			}
+			if (touch_scroll_moved) {
+				float delta_y = p_y - touch_scroll_last_y;
+				touch_scroll_last_y = p_y;
+				float old_sy = sp->scroll_y;
+				set_scroll(sp->id, sp->scroll_x, sp->scroll_y - delta_y);
+				if (sp->scroll_y != old_sy) {
+					push_event(ASTRA_UI_EVENT_SCROLL, sp->id, p_x, p_y, 0, 0, 0, p_modifiers, sp->scroll_x, sp->scroll_y);
+				}
+				return;
+			}
+		} else {
+			touch_scroll_panel_id = 0;
+			touch_scroll_moved = false;
+		}
+	}
 	int64_t hit = hit_test(p_x, p_y);
 	set_hovered_panel(hit, p_x, p_y, p_modifiers);
 }
@@ -1048,8 +1073,16 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 		}
 	}
 	step_layout();
+	bool was_touch_scroll = touch_scroll_moved;
 	if (!p_pressed && dragging_scroll_panel_id != 0) {
 		dragging_scroll_panel_id = 0;
+	}
+	if (p_pressed) {
+		touch_scroll_panel_id = 0;
+		touch_scroll_moved = false;
+	} else {
+		touch_scroll_panel_id = 0;
+		touch_scroll_moved = false;
 	}
 	int64_t hit = hit_test(p_x, p_y);
 	set_hovered_panel(hit, p_x, p_y, p_modifiers);
@@ -1069,6 +1102,21 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 				}
 			}
 			cur = sp->parent_id;
+		}
+		if (p_button == 1) {
+			int64_t cur_scroll = hit;
+			while (cur_scroll != 0) {
+				AstraUIPanel *sp = get_panel(cur_scroll);
+				if (!sp) break;
+				if (sp->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && sp->content_height > sp->height + 1.0f) {
+					touch_scroll_panel_id = sp->id;
+					touch_scroll_start_x = p_x;
+					touch_scroll_start_y = p_y;
+					touch_scroll_last_y = p_y;
+					break;
+				}
+				cur_scroll = sp->parent_id;
+			}
 		}
 		active_panel_id = hit;
 		if (AstraUIPanel *p = get_panel(hit)) {
@@ -1090,7 +1138,7 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 		}
 		if (hit != 0) {
 			push_event(ASTRA_UI_EVENT_POINTER_UP, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
-			if (hit == prev_active && p_button == 1) {
+			if (hit == prev_active && p_button == 1 && !was_touch_scroll) {
 				push_event(ASTRA_UI_EVENT_CLICK, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
 			}
 		}

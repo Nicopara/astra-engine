@@ -766,11 +766,12 @@ void RenderingDeviceDriverVulkan::_check_driver_workarounds(const VkPhysicalDevi
 			p_device_properties.driverVersion < VK_MAKE_VERSION(512, 503, 0) &&
 			strstr(p_device_properties.deviceName, "Turnip") == nullptr;
 
-	// Don't print pipeline compilation errors on Adreno 660, as they are expected to happen on this device with ubershaders.
-	// Unhandled error cases will still pop up elsewhere in RD. (eg. when attempting to bind an invalid pipeline.)
+	// Don't print pipeline compilation errors on Adreno 6xx, as they are expected to happen on these devices with
+	// ubershaders (seen on Adreno 618 as well as 660). Unhandled error cases will still pop up elsewhere in RD
+	// (e.g. when attempting to bind an invalid pipeline).
 	driver_workarounds.dont_print_on_render_pipeline_creation_failure =
 			p_device_properties.vendorID == RenderingContextDriver::Vendor::VENDOR_QUALCOMM &&
-			p_device_properties.deviceID == 0x6060001 && // Adreno 660
+			p_device_properties.deviceID >= 0x6000000 && p_device_properties.deviceID < 0x7000000 &&
 			strstr(p_device_properties.deviceName, "Turnip") == nullptr;
 
 	// Workaround a driver bug on Adreno 730 GPUs that keeps leaking memory on each call to vkResetDescriptorPool.
