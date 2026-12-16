@@ -27,6 +27,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Astra.Pcg", "..\..\modules\
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Astra.UI", "..\..\modules\astra_ui\managed\Astra.UI.csproj", "{DF9F8A9C-3673-4181-8D52-B29360379D94}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Astra.VfxSandbox", "..\..\modules\astra_vfx_sandbox\managed\Astra.VfxSandbox.csproj", "{B7E2A410-8C3B-4E91-9A2D-4C8F0E1D53A9}"
+EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Astra.Voxel", "..\..\modules\astra_voxel\managed\Astra.Voxel.csproj", "{CE8721E1-DE44-4DAD-9B9C-CCD96A84BD20}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Astra.World", "..\..\modules\astra_world\managed\Astra.World.csproj", "{ABE3A89C-8E71-4867-9351-59A2137771A4}"

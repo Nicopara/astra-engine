@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "arc_slash",
+  "max_particles": 512,
+  "workgroup_size": 64,
+  "vertices_per_instance": 6,
+  "blend_mode": "additive",
+  "depth_test": true,
+  "soft_depth_fade": 0.35,
+  "scratch_buffer_bytes": 0,
+  "compute_shader": "sim.comp.glsl",
+  "vertex_shader": "draw.vert.glsl",
+  "fragment_shader": "draw.frag.glsl",
+  "user_params": [
+    [1.35, 2.2, 2.8, 0.0],
+    [0.25, 0.78, 1.0, 2.4],
+    [1.0, 0.42, 0.12, 1.0],
+    [0.08, 0.16, 0.0, 0.0]
+  ]
+}

@@ -11,6 +11,10 @@
 * **Added**: [Astra UI native library handle fallback](/project/astra-ui-android-library-handle.md). When the main program handle lacks `astra_ui_abi_version`, try `libgodot_android.so` and `libgodot_linuxbsd.so` before marking the UI unavailable.
 * **Verified**: `dotnet build` of `Astra.UI.csproj` (Debug, Release) and `AstraUITests.csproj` (Debug) passes with 0 warnings and 0 errors. Device verification was reported separately.
 
+## 2026-12-14 (Linux editor build)
+
+* Fixed [two Linux ABI build assumptions](/mistakes/linux-abi-compiler-assumptions.md). Seed parsing and parallel LOD evaluation passed standalone checks with and without C++ exceptions.
+
 ## 2026-12-14 (A fresh checkout builds again)
 
 * **Fixed**: eleven managed projects ask for `GodotSharp` 4.8.0-rc, the version the engine builds. Committed conflict markers are out of the docs, which are regenerated. CI runs only the checks a fresh checkout can run.

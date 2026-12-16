@@ -15,6 +15,7 @@
 #include "../astra_pcg/astra_pcg_abi.h"
 #include "../astra_physx_abi/astra_physx_abi.h"
 #include "../astra_ui/astra_ui_abi.h"
+#include "../astra_vfx_sandbox/astra_vfx_sandbox_abi.h"
 #include "../astra_voxel/astra_voxel_abi.h"
 #include "../astra_world/astra_world_abi.h"
 
@@ -84,6 +85,8 @@ static_assert(sizeof(AstraUIValue) == 8, "AstraUIValue ABI layout");
 static_assert(sizeof(AstraUIStyle) == 388, "AstraUIStyle ABI layout");
 static_assert(sizeof(AstraUILayoutRect) == 32, "AstraUILayoutRect ABI layout");
 static_assert(sizeof(AstraUIEvent) == 48, "AstraUIEvent ABI layout");
+static_assert(sizeof(AstraVfxSandboxTelemetryPod) == 64, "AstraVfxSandboxTelemetryPod ABI layout");
+static_assert(sizeof(AstraVfxSandboxBakeConfigPod) == 48, "AstraVfxSandboxBakeConfigPod ABI layout");
 static_assert(sizeof(AstraVoxelPlanetDesc) == 56, "AstraVoxelPlanetDesc ABI layout");
 static_assert(sizeof(AstraVoxelPlanetExDesc) == 104, "AstraVoxelPlanetExDesc ABI layout");
 static_assert(sizeof(AstraVoxelEditOp) == 48, "AstraVoxelEditOp ABI layout");

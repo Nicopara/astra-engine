@@ -1,5 +1,7 @@
 # Mistakes
 
+* [Linux ABI builds assumed implicit headers and exception support](/mistakes/linux-abi-compiler-assumptions.md) - include `<cerrno>` directly and guard C++ exception handlers
+
 * [Headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md) - build C# changes with dotnet build and read the error count; check the assembly timestamp
 
 * [Headless SceneTree._initialize runs before the root is in the tree](/mistakes/headless-scenetree-initialize-not-in-tree.md) - set global transforms from the first physics frame, not in _initialize

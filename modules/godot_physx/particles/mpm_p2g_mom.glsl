@@ -55,6 +55,45 @@ void main() {
 		affine = PMASS * C - (DT * vol * 4.0 / (DX * DX)) * cauchy;
 
 		particles[id].x_d.w = RHO0 / max(J, 1e-4);
+	} else if (IS_DMM_SOLID) {
+		mat3 F = mat3(p.f0.xyz, p.f1.xyz, p.f2.xyz);
+		F = (mat3(1.0) + DT * C) * F;
+
+		float dmg = p.v.w;
+		float aux = p.c0.w;
+		float jitter = (p.c1.w > 0.05) ? p.c1.w : 1.0;
+		float tag = p.c2.w;
+		float J = 1.0;
+		mat3 tau = mat3(0.0);
+
+		int model = MAT_MODEL;
+		if (model == MAT_ELASTIC) {
+			tau = dmm_stress_elastic(F, GMU, GLAMBDA, J);
+		} else if (model == MAT_METAL) {
+			tau = dmm_stress_metal(F, aux, jitter, GMU, GLAMBDA, DMM_YIELD, DMM_HARD_RATE, J);
+		} else if (model == MAT_BRITTLE) {
+			tau = dmm_stress_brittle(F, dmg, tag, jitter, GMU, GLAMBDA, DMM_FRACTURE, DMM_HARD_RATE, DMM_DMG_FLOOR, J);
+		} else {
+			tau = dmm_stress_wood(F, dmg, aux, tag, jitter, GMU, GLAMBDA, DMM_FIBER_DIR, DMM_FIBER_E, DMM_FRACTURE, DMM_CROSS_RATIO, DMM_HARD_RATE, DMM_DMG_FLOOR, J);
+		}
+
+		if (any(isnan(tau[0])) || any(isnan(tau[1])) || any(isnan(tau[2])) ||
+				any(isinf(tau[0])) || any(isinf(tau[1])) || any(isinf(tau[2]))) {
+			tau = mat3(0.0);
+			F = mat3(1.0);
+			J = 1.0;
+		}
+
+		particles[id].f0.xyz = F[0];
+		particles[id].f1.xyz = F[1];
+		particles[id].f2.xyz = F[2];
+		particles[id].v.w = dmg;
+		particles[id].c0.w = aux;
+		particles[id].c2.w = tag;
+		particles[id].x_d.w = RHO0 / max(J, 1e-4);
+
+		float vol0 = PMASS / max(RHO0, 1.0);
+		affine = PMASS * C - (DT * vol0 * 4.0 / (DX * DX)) * tau;
 	} else {
 		// gather grid mass back to a local density estimate
 		float mass_here = 0.0;

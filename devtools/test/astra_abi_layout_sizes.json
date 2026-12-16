@@ -65,6 +65,8 @@
   "AstraUIStyle": 388,
   "AstraUILayoutRect": 32,
   "AstraUIEvent": 48,
+  "AstraVfxSandboxTelemetryPod": 64,
+  "AstraVfxSandboxBakeConfigPod": 48,
   "AstraVoxelPlanetDesc": 56,
   "AstraVoxelPlanetExDesc": 104,
   "AstraVoxelEditOp": 48,

@@ -39,7 +39,6 @@ constexpr int OAL_AL_MAX_DISTANCE = 0x1023;
 constexpr int OAL_AL_SOURCE_SPATIALIZE_SOFT = 0x1214;
 constexpr int OAL_AL_FORMAT_MONO16 = 0x1101;
 constexpr int OAL_AL_FORMAT_STEREO16 = 0x1103;
-constexpr int OAL_AL_DISTANCE_MODEL = 0xD000;
 constexpr int OAL_AL_INVERSE_DISTANCE = 0xD001;
 constexpr int OAL_AL_METERS_PER_UNIT = 0x20004;
 

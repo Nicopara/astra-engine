@@ -14,39 +14,6 @@ inline Color to_godot_color(const AstraUIColor &c, float p_opacity) {
 	return Color(c.r, c.g, c.b, c.a * p_opacity);
 }
 
-void build_rounded_rect_points(const Rect2 &p_rect, const float p_radii[4], Vector<Vector2> &r_pts) {
-	r_pts.clear();
-	float x = p_rect.position.x;
-	float y = p_rect.position.y;
-	float w = p_rect.size.x;
-	float h = p_rect.size.y;
-	float max_r = std::min(w, h) * 0.5f;
-
-	float rtl = std::clamp(p_radii[0], 0.0f, max_r);
-	float rtr = std::clamp(p_radii[1], 0.0f, max_r);
-	float rbr = std::clamp(p_radii[2], 0.0f, max_r);
-	float rbl = std::clamp(p_radii[3], 0.0f, max_r);
-
-	const int segs = 6;
-	auto add_arc = [&](float cx, float cy, float r, float start_ang, float end_ang) {
-		if (r <= 0.5f) {
-			r_pts.push_back(Vector2(cx, cy));
-			return;
-		}
-		for (int i = 0; i <= segs; ++i) {
-			float t = static_cast<float>(i) / static_cast<float>(segs);
-			float a = start_ang + (end_ang - start_ang) * t;
-			r_pts.push_back(Vector2(cx + std::cos(a) * r, cy + std::sin(a) * r));
-		}
-	};
-
-	constexpr float PI_F = 3.14159265358979323846f;
-	add_arc(x + rtl, y + rtl, rtl, PI_F, PI_F * 1.5f);
-	add_arc(x + w - rtr, y + rtr, rtr, -PI_F * 0.5f, 0.0f);
-	add_arc(x + w - rbr, y + h - rbr, rbr, 0.0f, PI_F * 0.5f);
-	add_arc(x + rbl, y + h - rbl, rbl, PI_F * 0.5f, PI_F);
-}
-
 void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, bool p_inside_content_group = false) {
 	if (!p_panel) {
 		return;

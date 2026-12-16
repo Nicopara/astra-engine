@@ -39,7 +39,12 @@ void main() {
 
 	// Gentle global damping. Granular material creeps at an unconfined free
 	// surface (continuum MPM sand always does); a touch more damping settles it.
-	new_v *= GRANULAR ? 0.992 : 0.996;
+	// DMM solids use dt-invariant exponential damping so rubber retains bounce.
+	if (IS_DMM_SOLID) {
+		new_v *= exp(-max(DMM_DAMPING, 0.0) * DT);
+	} else {
+		new_v *= GRANULAR ? 0.992 : 0.996;
+	}
 
 	// safety clamp: nothing in a plausible fluid moves faster than this, and it
 	// stops a bad grid velocity (coupling spike, coarse-grid aliasing) from
@@ -94,8 +99,8 @@ void main() {
 	}
 
 	particles[id].x_d = vec4(x, p.x_d.w);
-	particles[id].v = vec4(new_v, 0.0);
-	particles[id].c0 = vec4(new_C[0], 0.0);
-	particles[id].c1 = vec4(new_C[1], 0.0);
-	particles[id].c2 = vec4(new_C[2], 0.0);
+	particles[id].v = vec4(new_v, p.v.w);
+	particles[id].c0 = vec4(new_C[0], p.c0.w);
+	particles[id].c1 = vec4(new_C[1], p.c1.w);
+	particles[id].c2 = vec4(new_C[2], p.c2.w);
 }

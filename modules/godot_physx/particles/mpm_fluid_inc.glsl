@@ -18,11 +18,11 @@
 
 struct Particle {
 	vec4 x_d; // xyz = position (world), w = last sampled density (debug/readback)
-	vec4 v; // xyz = velocity, w unused
-	vec4 c0; // affine velocity matrix C, column 0 (w unused)
-	vec4 c1;
-	vec4 c2;
-	vec4 f0; // deformation gradient F, column 0 -- granular mode only (identity otherwise)
+	vec4 v; // xyz = velocity, w = DMM damage (brittle d / wood cross-grain d_perp)
+	vec4 c0; // affine velocity matrix C, column 0; w = DMM aux (metal alpha_p / wood fiber d_par)
+	vec4 c1; // affine velocity matrix C, column 1; w = DMM per-particle toughness jitter
+	vec4 c2; // affine velocity matrix C, column 2; w = DMM fracture event tag (0 intact / 1 fractured)
+	vec4 f0; // deformation gradient F, column 0 -- granular/DMM (w = alive flag in block-sparse)
 	vec4 f1;
 	vec4 f2;
 };
@@ -45,9 +45,13 @@ layout(set = 0, binding = 0, std140) uniform Params {
 	ivec4 res_count; // xyz grid resolution (nodes), w particle count
 	vec4 fluid; // x rest_density, y stiffness, z dynamic_viscosity, w particle_mass
 	vec4 bmin; // xyz domain min (world), w = surface mass boost
-	vec4 bmax; // xyz domain max (world), w = granular flag (0 fluid / 1 granular)
+	vec4 bmax; // xyz domain max (world), w = material model (0 fluid, 1 granular, 2 elastic, 3 metal, 4 brittle, 5 wood)
 	vec4 extra; // x collider count, y collider friction, z surface iso density, w surface kernel
-	vec4 gran; // granular: x = Drucker-Prager alpha (friction), y = cohesion, z = shear modulus mu, w = Lame lambda
+	vec4 gran; // granular/DMM: x = Drucker-Prager alpha, y = cohesion, z = shear modulus mu, w = Lame lambda
+	vec4 blockp; // unused in dense path; aligns std140 UBO layout with block-sparse (192 bytes)
+	vec4 dmm0; // DMM: x = yield_stress, y = fracture_stress, z = hardening_or_dmg_rate, w = damage_floor
+	vec4 dmm1; // DMM: xyz = rest_fiber_dir, w = fiber_stiffness_pa
+	vec4 dmm2; // DMM: x = cross_grain_ratio, y = solid_damping, z = render_flags, w = toughness_jitter
 };
 
 layout(set = 0, binding = 1, std430) restrict buffer Particles {
@@ -87,11 +91,28 @@ layout(set = 0, binding = 8, std430) restrict readonly buffer SDFVoxels {
 #define PMASS (fluid.w)
 #define NCOL (int(extra.x))
 #define CFRIC (extra.y)
-#define GRANULAR (bmax.w > 0.5)
+#define MAT_FLUID 0
+#define MAT_GRANULAR 1
+#define MAT_ELASTIC 2
+#define MAT_METAL 3
+#define MAT_BRITTLE 4
+#define MAT_WOOD 5
+#define MAT_MODEL (int(bmax.w + 0.5))
+#define GRANULAR (MAT_MODEL == MAT_GRANULAR)
+#define IS_DMM_SOLID (MAT_MODEL >= MAT_ELASTIC)
 #define DP_ALPHA (gran.x)
 #define DP_COH (gran.y)
 #define GMU (gran.z)
 #define GLAMBDA (gran.w)
+#define DMM_YIELD (dmm0.x)
+#define DMM_FRACTURE (dmm0.y)
+#define DMM_HARD_RATE (dmm0.z)
+#define DMM_DMG_FLOOR (dmm0.w)
+#define DMM_FIBER_DIR (dmm1.xyz)
+#define DMM_FIBER_E (dmm1.w)
+#define DMM_CROSS_RATIO (dmm2.x)
+#define DMM_DAMPING (dmm2.y)
+#define DMM_RENDER_FLAGS (int(dmm2.z + 0.5))
 
 int node_index(ivec3 c) {
 	return (c.z * RES.y + c.y) * RES.x + c.x;
@@ -187,6 +208,8 @@ vec3 dp_project(vec3 sig, float mu, float lambda, float alpha, float coh) {
 	// project radially back onto the cone
 	return exp(eps - dg * eps_hat / ehn);
 }
+
+#include "mpm_dmm_inc.glsl"
 
 // --- baked collider: a field baked by GPUParticlesCollisionSDF3D, in sdf_voxels ---
 // Its grid starts with its size (three floats), then x, then y, then z. p is local to

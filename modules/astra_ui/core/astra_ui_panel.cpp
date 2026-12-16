@@ -1025,7 +1025,6 @@ void AstraUIRootState::feed_mouse_move(float p_x, float p_y, int32_t p_modifiers
 	step_layout();
 	if (dragging_scroll_panel_id != 0) {
 		if (AstraUIPanel *sp = get_panel(dragging_scroll_panel_id)) {
-			float max_scroll = std::max(0.0f, sp->content_height - sp->height);
 			float track_h = std::max(1.0f, sp->height);
 			float delta_ratio = (p_y - drag_scroll_start_y) / track_h;
 			set_scroll(sp->id, sp->scroll_x, drag_scroll_start_offset_y + delta_ratio * sp->content_height);

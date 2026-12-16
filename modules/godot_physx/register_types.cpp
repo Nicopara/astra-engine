@@ -52,6 +52,7 @@
 #endif
 #include "nodes/physx_chunk_emitter_3d.h"
 #include "nodes/physx_cloth_3d.h"
+#include "nodes/physx_dmm_body_3d.h"
 #include "nodes/physx_fluid_render_effect.h"
 #include "nodes/physx_gi_effect.h"
 #include "nodes/physx_granular_3d.h"
@@ -141,6 +142,7 @@ void initialize_godot_physx_module(ModuleInitializationLevel p_level) {
 		GDREGISTER_CLASS(PhysXParticleFluid3D);
 		GDREGISTER_INTERNAL_CLASS(PhysXFluidRenderEffect);
 		GDREGISTER_CLASS(PhysXGranular3D);
+		GDREGISTER_CLASS(PhysXDmmBody3D);
 		GDREGISTER_CLASS(PhysXCloth3D);
 		GDREGISTER_CLASS(PhysXSkinnedCloth3D);
 		GDREGISTER_CLASS(PhysXChunkEmitter3D);

@@ -69,12 +69,12 @@
 // a node is retargeted, or a preview multimesh is reused), which used to spam
 // "p_buffer.size() != instances * stride_cache" every frame. Trim to the
 // allocation and skip the upload when there is not enough data.
-static bool _fit_multimesh_buffer(RenderingServer *rs, RID p_multimesh, PackedFloat32Array &r_buffer) {
+static bool _fit_multimesh_buffer(RenderingServer *rs, RID p_multimesh, PackedFloat32Array &r_buffer, int p_stride = 12) {
 	if (!rs || !p_multimesh.is_valid()) {
 		return false;
 	}
 	const int instances = rs->multimesh_get_instance_count(p_multimesh);
-	const int expected = instances * 12;
+	const int expected = instances * MAX(p_stride, 12);
 	if (expected <= 0) {
 		return false;
 	}
@@ -96,7 +96,8 @@ PhysXParticleFluid3D::SolverBackend PhysXParticleFluid3D::_resolved_solver() con
 	// (PhysX PBD friction cannot), so Auto prefers it even when CUDA is present.
 	// Pick PBD granular explicitly for a pure pour / cascade where the grains
 	// stay in motion.
-	if (_is_granular()) {
+	// Granular and DMM solids require the dense MPM compute path.
+	if (_uses_dense_mpm()) {
 		return SOLVER_MPM;
 	}
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
@@ -119,7 +120,7 @@ void PhysXParticleFluid3D::_mpm_surface_params(float &r_iso, float &r_kernel, fl
 	// With the auto grid the particle spacing tracks particle_size, so the SPH
 	// scatter mostly just needs a kernel a few cells wide; a small residual boost
 	// covers a pinned grid that is finer than particle_size wants.
-	const float spacing = _is_granular()
+	const float spacing = _uses_dense_mpm()
 			? MAX(mpm_domain_size.x / MAX(_mpm_resolved_grid_res(), 1), 0.001f) * 0.5f
 			: MAX(particle_size, 0.001f); // fluid: dx = 2 * particle_size, so spacing = particle_size
 	const float rel = particle_size / spacing;
@@ -166,20 +167,17 @@ void PhysXParticleFluid3D::_mpm_configure(bool p_prefill) {
 	s.spawn_region = spawn_region_size;
 	s.granular = _is_granular();
 	if (s.granular) {
+		s.material_model = MPMFluidSolver::MATERIAL_GRANULAR;
 		s.granular_hardness = _granular_hardness();
 		s.granular_friction_deg = _granular_friction_deg();
 		s.granular_cohesion = _granular_cohesion();
 		s.rest_density = _granular_density(); // grain "weight" -- scales the collider coupling
+	} else if (_is_dmm_solid()) {
+		_populate_dmm_settings(s);
 	}
 
-	// The MPM grid and the fluid particle spacing are coupled: too few particles
-	// per cell and the sim is noisy. particle_size sets the particle spacing.
-	// Granular runs a dense box grid, so it takes a resolution (cells across the
-	// box). The fluid path is block-sparse and boundless -- there is no box, so
-	// the cell size is just 2x particle_size and mpm_grid_resolution / the x,z of
-	// mpm_domain_size don't affect the grid.
 	s.grid_res = _mpm_resolved_grid_res();
-	if (!s.granular) {
+	if (!_uses_dense_mpm()) {
 		s.cell_size = MAX(particle_size * 2.0f, 0.001f);
 	}
 	_mpm_surface_params(s.surface_iso, s.surface_kernel, s.surface_boost);
@@ -194,17 +192,11 @@ void PhysXParticleFluid3D::_mpm_configure(bool p_prefill) {
 	if (_has_blob_attractors) {
 		mpm->set_blob_attractors(_blob_attractors_data);
 	}
-	// The GPU build runs on the render thread; is_available() only flips true a
-	// frame or two later. Capacity is known synchronously, so treat "configure
-	// requested" as configured and let the per-step is_available() guards handle
-	// the warm-up.
 	_mpm_configured = mpm->has_device() && mpm->get_capacity() > 0;
 
-	// Size the MultiMesh to the buffer capacity (prefill: the seeded slab count;
-	// emit: particle_count).
 	if (multimesh.is_valid() && mpm->get_capacity() > 0) {
 		RenderingServer *rs = RenderingServer::get_singleton();
-		rs->multimesh_allocate_data(multimesh, mpm->get_capacity(), RSE::MULTIMESH_TRANSFORM_3D);
+		rs->multimesh_allocate_data(multimesh, mpm->get_capacity(), RSE::MULTIMESH_TRANSFORM_3D, false, _dmm_pack_custom_data());
 		rs->multimesh_set_mesh(multimesh, particle_mesh->get_rid());
 		rs->multimesh_set_visible_instances(multimesh, 0);
 	}
@@ -630,12 +622,26 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 			_apply_gi_mode(array_mesh_instance);
 		}
 		rs->multimesh_set_visible_instances(multimesh, 0);
+		if (_is_dmm_solid()) {
+			PackedFloat32Array buffer = mpm->get_multimesh_buffer();
+			const int stride = MAX(mpm->get_multimesh_stride(), 12);
+			if (buffer.size() >= mpm->get_capacity() * stride) {
+				_on_mpm_buffer_updated(buffer, mpm->get_particle_count(), stride);
+			}
+		}
 		return;
 	}
 	if (_iso()) {
 		// Surface path, but this step's re-mesh was skipped for cost -- keep the
 		// mesh from the last update and don't fall through to the sphere buffer.
 		rs->multimesh_set_visible_instances(multimesh, 0);
+		if (_is_dmm_solid()) {
+			PackedFloat32Array buffer = mpm->get_multimesh_buffer();
+			const int stride = MAX(mpm->get_multimesh_stride(), 12);
+			if (buffer.size() >= mpm->get_capacity() * stride) {
+				_on_mpm_buffer_updated(buffer, mpm->get_particle_count(), stride);
+			}
+		}
 		return;
 	}
 
@@ -647,15 +653,19 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 	PackedFloat32Array buffer = mpm->get_multimesh_buffer();
 	const int n = mpm->get_particle_count();
 	const int cap = mpm->get_capacity();
-	if (buffer.size() < cap * 12) {
+	const int stride = MAX(mpm->get_multimesh_stride(), 12);
+	if (buffer.size() < cap * stride) {
 		return;
 	}
-	if (screen_space && !_is_granular()) {
+	if (_is_dmm_solid()) {
+		_on_mpm_buffer_updated(buffer, n, stride);
+	}
+	if (screen_space && !_uses_dense_mpm()) {
 		_screen_space_publish(buffer.ptr(), n);
 		rs->multimesh_set_visible_instances(multimesh, 0);
 		return;
 	}
-	if (_fit_multimesh_buffer(rs, multimesh, buffer)) {
+	if (_fit_multimesh_buffer(rs, multimesh, buffer, stride)) {
 		rs->multimesh_set_buffer(multimesh, buffer);
 		rs->multimesh_set_visible_instances(multimesh, MIN(n, rs->multimesh_get_instance_count(multimesh)));
 	}
@@ -667,27 +677,40 @@ void PhysXParticleFluid3D::_make_fluid() {
 	}
 
 	if (_mpm_path()) {
-		Ref<SphereMesh> sphere;
-		sphere.instantiate();
-		sphere->set_radius(particle_size * 0.5);
-		sphere->set_height(particle_size);
-		sphere->set_radial_segments(6);
-		sphere->set_rings(3);
-		{
-			// The particle spheres get their own opaque material; water_material is
-			// left for the isosurface path below (a shared handle shadowed it).
+		if (_is_dmm_solid()) {
+			Ref<BoxMesh> box;
+			box.instantiate();
+			box->set_size(Vector3(particle_size, particle_size, particle_size));
 			Ref<StandardMaterial3D> pm;
 			pm.instantiate();
-			pm->set_albedo(Color(0.16, 0.44, 0.66));
-			pm->set_metallic(0.0);
-			pm->set_roughness(0.25);
-			sphere->set_material(pm);
+			pm->set_albedo(Color(0.75, 0.78, 0.82));
+			pm->set_metallic(0.15);
+			pm->set_roughness(0.45);
+			box->set_material(pm);
+			particle_mesh = box;
+		} else {
+			Ref<SphereMesh> sphere;
+			sphere.instantiate();
+			sphere->set_radius(particle_size * 0.5);
+			sphere->set_height(particle_size);
+			sphere->set_radial_segments(6);
+			sphere->set_rings(3);
+			{
+				// The particle spheres get their own opaque material; water_material is
+				// left for the isosurface path below (a shared handle shadowed it).
+				Ref<StandardMaterial3D> pm;
+				pm.instantiate();
+				pm->set_albedo(Color(0.16, 0.44, 0.66));
+				pm->set_metallic(0.0);
+				pm->set_roughness(0.25);
+				sphere->set_material(pm);
+			}
+			particle_mesh = sphere;
 		}
-		particle_mesh = sphere;
 
 		RenderingServer *rs = RenderingServer::get_singleton();
 		multimesh = rs->multimesh_create();
-		rs->multimesh_allocate_data(multimesh, particle_count, RSE::MULTIMESH_TRANSFORM_3D);
+		rs->multimesh_allocate_data(multimesh, particle_count, RSE::MULTIMESH_TRANSFORM_3D, false, _dmm_pack_custom_data());
 		rs->multimesh_set_mesh(multimesh, particle_mesh->get_rid());
 		rs->multimesh_set_visible_instances(multimesh, 0);
 		// World-space instance, not set_base(multimesh) -- the solver hands back
@@ -1251,7 +1274,8 @@ void PhysXParticleFluid3D::sample_particle_positions(int p_max, PackedVector3Arr
 		}
 		// 12 floats per particle (identity basis + origin); the origin is at 3, 7, 11.
 		const PackedFloat32Array mm = mpm->get_multimesh_buffer();
-		const int count = MIN(mpm->get_particle_count(), mm.size() / 12);
+		const int mm_stride = MAX(mpm->get_multimesh_stride(), 12);
+		const int count = MIN(mpm->get_particle_count(), mm.size() / mm_stride);
 		if (count <= 0) {
 			return;
 		}
@@ -1261,7 +1285,7 @@ void PhysXParticleFluid3D::sample_particle_positions(int p_max, PackedVector3Arr
 		const float *f = mm.ptr();
 		int j = 0;
 		for (int i = 0; i < count; i += stride) {
-			const float *o = f + i * 12;
+			const float *o = f + i * mm_stride;
 			w[j++] = Vector3(o[3], o[7], o[11]);
 		}
 		r_out.resize(j);
@@ -1297,11 +1321,12 @@ float PhysXParticleFluid3D::get_submersion(const AABB &p_world_aabb) const {
 		// The render buffer the solver already reads back (asynchronously) every step: no GPU wait, a frame or two
 		// behind. 12 floats per particle (identity basis + origin); the origin is at 3, 7, 11.
 		const PackedFloat32Array mm = mpm->get_multimesh_buffer();
-		const int count = MIN(mpm->get_particle_count(), mm.size() / 12);
+		const int mm_stride = MAX(mpm->get_multimesh_stride(), 12);
+		const int count = MIN(mpm->get_particle_count(), mm.size() / mm_stride);
 		const float *f = mm.ptr();
 		uint32_t inside = 0;
 		for (int i = 0; i < count; i++) {
-			const float *o = f + i * 12;
+			const float *o = f + i * mm_stride;
 			if (p_world_aabb.has_point(Vector3(o[3], o[7], o[11]))) {
 				inside++;
 			}
@@ -1356,7 +1381,7 @@ void PhysXParticleFluid3D::_update_render() {
 			t[10] = 1;
 			t[11] = w.z;
 		}
-		if (screen_space && !_is_granular()) {
+		if (screen_space && !_uses_dense_mpm()) {
 			_screen_space_publish(buffer.ptr(), n);
 			rs->multimesh_set_visible_instances(multimesh, 0);
 		} else {
@@ -1372,7 +1397,7 @@ void PhysXParticleFluid3D::_update_render() {
 	}
 	// In screen space the effect draws the foam over the surface (the spheres
 	// would end up under it).
-	if (screen_space && !_is_granular()) {
+	if (screen_space && !_uses_dense_mpm()) {
 		rs->multimesh_set_visible_instances(foam_multimesh, 0);
 		PackedFloat32Array foam_points;
 		if (foam_enabled) {
@@ -1631,21 +1656,14 @@ void PhysXParticleFluid3D::_validate_property(PropertyInfo &p_property) const {
 	// 2 x particle_size and there is no box, so mpm_grid_resolution has no effect.
 	// PhysXGranular3D's dense box grid still uses it (this runs for that subclass
 	// too, via the validate chain, so gate on _is_granular()).
-	if (p_property.name == SNAME("mpm_grid_resolution") && !_is_granular()) {
+	if (p_property.name == SNAME("mpm_grid_resolution") && !_uses_dense_mpm()) {
 		p_property.usage = PROPERTY_USAGE_NO_EDITOR;
 	}
-	// Hide the PBD (CUDA) option when there's no GPU dynamics context --
-	// either this build has no PxPBDParticleSystem support at all (see
-	// objects/godot_physx_particle_fluid_3d.cpp) or it does but no CUDA
-	// device was found. Selecting it explicitly still degrades to MPM at
-	// runtime (with a warning either way), but offering a dead option in
-	// the dropdown is just confusing. "Label:value" syntax keeps
-	// SOLVER_MPM's stored int (2) correct even with SOLVER_PBD (1) skipped.
 	GodotPhysXServer3D *server = GodotPhysXServer3D::get_singleton();
 	if (p_property.name == SNAME("solver")) {
 		const bool gpu = server && server->has_gpu();
-		// Name what Auto picks here (granular always picks MPM).
-		const String auto_label = (gpu && !_is_granular()) ? "Auto (PBD here)" : "Auto (MPM here)";
+		// Name what Auto picks here (granular and DMM solids always pick MPM).
+		const String auto_label = (gpu && !_uses_dense_mpm()) ? "Auto (PBD here)" : "Auto (MPM here)";
 		p_property.hint_string = gpu ? auto_label + ":0,PBD (CUDA):1,MPM (compute):2" : auto_label + ":0,MPM (compute):2";
 	}
 }
@@ -2235,7 +2253,7 @@ PackedStringArray PhysXParticleFluid3D::get_configuration_warnings() const {
 	if (on_mpm && surface_anisotropy) {
 		warnings.push_back(RTR("\"Surface Anisotropy\" only applies to the PBD solver's isosurface; the MPM solver ignores it."));
 	}
-	if (on_mpm && foam_enabled && !_is_granular()) {
+	if (on_mpm && foam_enabled && !_uses_dense_mpm()) {
 		warnings.push_back(RTR("Foam is enabled, but only the PBD solver makes foam; the MPM solver ignores the Foam settings."));
 	}
 	if (surface_anisotropy && emitting) {

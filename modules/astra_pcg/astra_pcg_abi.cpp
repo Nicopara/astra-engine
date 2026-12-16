@@ -160,10 +160,9 @@ ASTRA_PCG_API int32_t ASTRA_PCG_CALL astra_pcg_execute_layer(
 			continue;
 		}
 		float nlen = std::sqrt(s.nx * s.nx + s.ny * s.ny + s.nz * s.nz);
-		float ny = nlen > 1e-5f ? (s.ny / nlen) : 1.0f;
-		// Note: for spherical planets, samples already supply radial up_dot in ny or normal aligned;
-		// if normal is world-space, caller can also pre-filter or pass radial up_dot.
 		if (nlen <= 1e-5f) continue;
+		const float ny = s.ny / nlen;
+		if (ny < rule->min_up_dot) continue;
 
 		if (rule->noise_freq > 0.0f && rule->noise_thresh > 0.0f) {
 			float n = value_noise_3d(s.px * rule->noise_freq, s.py * rule->noise_freq, s.pz * rule->noise_freq, layer_seed ^ 0x13579BDFULL);
@@ -190,7 +189,7 @@ ASTRA_PCG_API int32_t ASTRA_PCG_CALL astra_pcg_execute_layer(
 		op.py = s.py;
 		op.pz = s.pz;
 		op.nx = rule->align_to_normal ? (s.nx / nlen) : 0.0f;
-		op.ny = rule->align_to_normal ? (s.ny / nlen) : 1.0f;
+		op.ny = rule->align_to_normal ? ny : 1.0f;
 		op.nz = rule->align_to_normal ? (s.nz / nlen) : 0.0f;
 		op.yaw_rad = u32_to_01(h0) * TWO_PI;
 		op.tilt_x_rad = (u32_to_01(h1) * 2.0f - 1.0f) * rule->max_tilt_rad;
