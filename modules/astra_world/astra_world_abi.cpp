@@ -1,6 +1,7 @@
 #include "astra_world_abi.h"
 
 #include <algorithm>
+#include <cerrno>
 #include <cctype>
 #include <cmath>
 #include <cstdint>

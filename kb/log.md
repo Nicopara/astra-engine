@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-16 (Linux editor build)
+
+* **Added**: [Linux editor build with Mono and CPU PhysX](/project/linux-editor-build.md). Covers the SCons invocation, out-of-tree CPU PhysX SDK, and the `dev_mode` warning-as-error trap.
+* **Fixed**: `modules/astra_lod/astra_lod_abi.cpp` no longer uses exceptions in the parallel range invoker, and `modules/astra_world/astra_world_abi.cpp` includes `<cerrno>`.
+* **Verified**: Linux editor binary built with Mono and CPU PhysX, Mono glue regenerated, `GodotSharp`/`GodotTools`/`Godot.NET.Sdk` built, and `--headless --quit` exited cleanly.
+
 ## 2026-12-16 (Astra UI library fallback)
 
 * **Added**: [Astra UI native library handle fallback](/project/astra-ui-android-library-handle.md). When the main program handle lacks `astra_ui_abi_version`, try `libgodot_android.so` and `libgodot_linuxbsd.so` before marking the UI unavailable.

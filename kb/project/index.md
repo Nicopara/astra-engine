@@ -1,5 +1,7 @@
 # Project
 
+* [Linux editor build with Mono and CPU PhysX](/project/linux-editor-build.md) - build prerequisites, SCons flags, GCC portability fixes and Mono glue/assembly steps
+
 * [Astra UI native library handle fallback](/project/astra-ui-android-library-handle.md) - load `libgodot_android.so` or `libgodot_linuxbsd.so` by name when the main handle lacks `astra_ui` exports
 
 * [Active ragdoll, reflex stack and motion matching](/project/active-ragdoll-motion-matching.md) - decision record for the always-on player ragdoll: scope, physics, budget
