@@ -51,13 +51,16 @@ elif env["platform"] == "linuxbsd":
     # No GPU lib to link on Linux, PhysX loads it itself at runtime.
     physx_libs = list(physx_static_libs)
 elif env["platform"] == "android":
-    # CPU only, arm64: PhysX builds Android as its Linux target (misc/build_physx.py --platform android), so the
-    # libraries land in its linux.aarch64 folder.
+    # CPU only: PhysX builds Android as its Linux target, so the libraries land in
+    # linux.aarch64 for arm64 and linux.x86_64 for x86_64.
     if physx_gpu:
         raise SystemExit("godot_physx: physx_gpu=yes is not supported on Android (no CUDA).")
-    if env["arch"] != "arm64":
-        raise SystemExit("godot_physx: Android builds are arm64 only (arch=arm64).")
-    physx_lib = os.path.join(physx_sdk, "bin", "linux.aarch64", "release")
+    if env["arch"] == "arm64":
+        physx_lib = os.path.join(physx_sdk, "bin", "linux.aarch64", "release")
+    elif env["arch"] == "x86_64":
+        physx_lib = os.path.join(physx_sdk, "bin", "linux.x86_64", "release")
+    else:
+        raise SystemExit("godot_physx: Android builds require arch=arm64 or x86_64.")
     physx_libs = list(physx_static_libs)
 else:
     physx_lib = ""
