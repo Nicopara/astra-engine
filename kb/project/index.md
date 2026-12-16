@@ -1,5 +1,7 @@
 # Project
 
+* [Astra UI native library handle fallback](/project/astra-ui-android-library-handle.md) - load `libgodot_android.so` or `libgodot_linuxbsd.so` by name when the main handle lacks `astra_ui` exports
+
 * [Active ragdoll, reflex stack and motion matching](/project/active-ragdoll-motion-matching.md) - decision record for the always-on player ragdoll: scope, physics, budget
 
 * [Active ragdoll drift, what to try next](/project/active-ragdoll-drift-handoff.md) - what is ruled out, the next experiments in order, and the traps

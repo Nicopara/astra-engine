@@ -351,6 +351,18 @@ internal static unsafe class AstraUINativeAbi
         else
         {
             lib = NativeLibrary.GetMainProgramHandle();
+            if (lib == 0 || !NativeLibrary.TryGetExport(lib, "astra_ui_abi_version", out _))
+            {
+                lib = 0;
+                foreach (string candidate in new[] { "libgodot_android.so", "libgodot_linuxbsd.so" })
+                {
+                    if (NativeLibrary.TryLoad(candidate, out nint loadedLib) && loadedLib != 0)
+                    {
+                        lib = loadedLib;
+                        break;
+                    }
+                }
+            }
         }
 
         if (lib == 0 || !NativeLibrary.TryGetExport(lib, "astra_ui_abi_version", out nint verAddr))
