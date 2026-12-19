@@ -1,5 +1,6 @@
 #include "astra_particles_ecs.h"
 
+#include "core/io/resource_loader.h"
 #include "core/math/math_funcs.h"
 #include "core/object/worker_thread_pool.h"
 #include "core/os/os.h"
@@ -673,6 +674,43 @@ void AstraParticlesEcsWorld::_ensure_render_resources(AstraParticleEmitter *p_em
 		rs->instance_set_scenario(p_emitter->instance_rid, p_emitter->scenario_rid);
 	}
 	p_emitter->render_resources_created = true;
+	_apply_render_assets(p_emitter);
+}
+
+// Loads or clears the optional mesh and material named by the emitter descriptor. Called every
+// render sync, but only touches the RenderingServer when a path actually changed, so updating an
+// emitter through update_emitter_config() swaps visuals without rebuilding its particles.
+void AstraParticlesEcsWorld::_apply_render_assets(AstraParticleEmitter *p_emitter) {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs || !p_emitter || !p_emitter->multimesh_rid.is_valid()) {
+		return;
+	}
+
+	if (p_emitter->loaded_mesh_path != p_emitter->desc.render_mesh_path) {
+		p_emitter->loaded_mesh_path = p_emitter->desc.render_mesh_path;
+		p_emitter->render_mesh.unref();
+		if (!p_emitter->loaded_mesh_path.is_empty()) {
+			Ref<Resource> res = ResourceLoader::load(p_emitter->loaded_mesh_path);
+			p_emitter->render_mesh = res;
+			if (p_emitter->render_mesh.is_null()) {
+				WARN_PRINT(vformat("AstraParticles: could not load render_mesh_path '%s'.", p_emitter->loaded_mesh_path));
+			}
+		}
+		rs->multimesh_set_mesh(p_emitter->multimesh_rid, p_emitter->render_mesh.is_valid() ? p_emitter->render_mesh->get_rid() : RID());
+	}
+
+	if (p_emitter->loaded_material_path != p_emitter->desc.render_material_path) {
+		p_emitter->loaded_material_path = p_emitter->desc.render_material_path;
+		p_emitter->render_material.unref();
+		if (!p_emitter->loaded_material_path.is_empty()) {
+			Ref<Resource> res = ResourceLoader::load(p_emitter->loaded_material_path);
+			p_emitter->render_material = res;
+			if (p_emitter->render_material.is_null()) {
+				WARN_PRINT(vformat("AstraParticles: could not load render_material_path '%s'.", p_emitter->loaded_material_path));
+			}
+		}
+		rs->instance_geometry_set_material_override(p_emitter->instance_rid, p_emitter->render_material.is_valid() ? p_emitter->render_material->get_rid() : RID());
+	}
 }
 
 void AstraParticlesEcsWorld::_free_render_resources(AstraParticleEmitter *p_emitter) {
@@ -699,6 +737,10 @@ void AstraParticlesEcsWorld::_free_render_resources(AstraParticleEmitter *p_emit
 	p_emitter->multimesh_rid = RID();
 	p_emitter->ribbon_instance_rid = RID();
 	p_emitter->ribbon_mesh_rid = RID();
+	p_emitter->render_mesh.unref();
+	p_emitter->render_material.unref();
+	p_emitter->loaded_mesh_path = String();
+	p_emitter->loaded_material_path = String();
 	p_emitter->render_resources_created = false;
 }
 
@@ -714,6 +756,7 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 		p_emitter->render_us = 0.0;
 		return;
 	}
+	_apply_render_assets(p_emitter);
 
 	const uint32_t n = p_emitter->particles.count;
 	const bool is_ribbon = (p_emitter->desc.render_mode == ASTRA_RENDER_RIBBON_TRAIL) || ((p_emitter->desc.behavior_mask & ASTRA_BEHAVIOR_TRAIL_RIBBON) != 0);

@@ -128,6 +128,12 @@ AstraParticleArchetypeDesc AstraParticlesServer::dict_to_desc(const Dictionary &
 	if (p_config.has("gpu_preferred")) {
 		d.gpu_preferred = bool(p_config["gpu_preferred"]);
 	}
+	if (p_config.has("render_mesh_path")) {
+		d.render_mesh_path = String(p_config["render_mesh_path"]);
+	}
+	if (p_config.has("render_material_path")) {
+		d.render_material_path = String(p_config["render_material_path"]);
+	}
 	return d;
 }
 

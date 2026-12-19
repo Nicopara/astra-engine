@@ -9,6 +9,8 @@
 #include "core/templates/local_vector.h"
 #include "core/templates/rid.h"
 #include "core/variant/variant.h"
+#include "scene/resources/material.h"
+#include "scene/resources/mesh.h"
 
 #include <atomic>
 
@@ -117,6 +119,12 @@ struct AstraParticleEmitter {
 	RID ribbon_instance_rid;
 	RID scenario_rid;
 	bool render_resources_created = false;
+	// Loaded copies of desc.render_mesh_path / desc.render_material_path. The Ref keeps each
+	// resource alive while its RID is attached to the MultiMesh and instance.
+	Ref<Mesh> render_mesh;
+	Ref<Material> render_material;
+	String loaded_mesh_path;
+	String loaded_material_path;
 	LocalVector<Vector3> ribbon_trail_points;
 
 	double spawn_us = 0.0;
@@ -199,6 +207,7 @@ private:
 	void _stage_resolve(AstraParticleEmitter *p_emitter);
 	void _stage_sync_render(AstraParticleEmitter *p_emitter);
 	void _ensure_render_resources(AstraParticleEmitter *p_emitter);
+	void _apply_render_assets(AstraParticleEmitter *p_emitter);
 	void _free_render_resources(AstraParticleEmitter *p_emitter);
 	void _push_event(const AstraParticleEvent &p_ev);
 

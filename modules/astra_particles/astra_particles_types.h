@@ -3,6 +3,7 @@
 #include "core/math/color.h"
 #include "core/math/vector3.h"
 #include "core/string/string_name.h"
+#include "core/string/ustring.h"
 #include "core/typedefs.h"
 
 #include <cstdint>
@@ -122,6 +123,11 @@ struct AstraParticleArchetypeDesc {
 	AstraParticleQualityTier min_quality_tier = ASTRA_PARTICLE_QUALITY_LOW;
 	bool gpu_preferred = false;
 	uint32_t ribbon_segments = 8;
+	// Optional resource paths for MultiMesh particle rendering. A unit quad mesh plus an additive
+	// spatial shader material lets an exported effect (for example TsubuNova) render without any
+	// per-effect engine code. Empty paths keep the original bare MultiMesh behaviour.
+	String render_mesh_path;
+	String render_material_path;
 };
 
 struct AstraParticleEvent {
