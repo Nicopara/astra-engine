@@ -26,6 +26,7 @@ class AstraPoseWarping3D : public TwoBoneIK3D {
 		int bone = -1;
 		bool locked = false;
 		bool can_lock = true;
+		bool locked_while_moving = false;
 	};
 	LocalVector<FootState> feet;
 	ObjectID last_skeleton;
@@ -35,11 +36,13 @@ class AstraPoseWarping3D : public TwoBoneIK3D {
 	Vector3 animated_direction;
 	real_t animated_speed = 0.0;
 	bool grounded = false;
+	bool was_moving = false;
 	real_t yaw = 0.0;
 
 	void _warp_orientation(Skeleton3D *p_skeleton, const Vector3 &p_up);
-	void _warp_legs(Skeleton3D *p_skeleton, double p_delta, const Vector3 &p_axis, real_t p_scale, const Transform3D &p_space);
-	void _place_foot(PhysicsDirectSpaceState3D *p_space_state, FootState &p_foot, double p_delta, Vector3 &r_target, Vector3 &r_normal, real_t &r_alignment);
+	void _warp_legs(Skeleton3D *p_skeleton, double p_delta, const Vector3 &p_axis, real_t p_scale, const Transform3D &p_space, bool p_moving);
+	void _place_foot(PhysicsDirectSpaceState3D *p_space_state, FootState &p_foot, double p_delta, bool p_moving, Vector3 &r_target, Vector3 &r_normal, real_t &r_alignment);
+	Vector3 _compute_leg_bend_direction(Skeleton3D *p_skeleton, int p_thigh, int p_knee, int p_foot, const Vector3 &p_thigh_pos, const Vector3 &p_knee_pos, const Vector3 &p_foot_pos) const;
 	bool _find_ground(PhysicsDirectSpaceState3D *p_space_state, const Vector3 &p_point, Vector3 &r_contact, Vector3 &r_normal) const;
 
 protected:

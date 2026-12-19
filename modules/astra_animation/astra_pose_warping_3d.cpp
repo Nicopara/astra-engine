@@ -125,6 +125,7 @@ void AstraPoseWarping3D::clear_foot_locks() {
 	for (FootState &foot : feet) {
 		foot.locked = false;
 		foot.can_lock = true;
+		foot.locked_while_moving = false;
 		foot.release_weight = 0.0;
 	}
 }
@@ -147,6 +148,7 @@ void AstraPoseWarping3D::set_motion(const Vector3 &p_velocity, const Vector3 &p_
 	animated_speed = MAX(p_animated_speed, 0.0);
 	grounded = p_grounded;
 	if (!grounded) {
+		was_moving = false;
 		clear_foot_locks();
 	}
 }
@@ -154,6 +156,7 @@ void AstraPoseWarping3D::set_motion(const Vector3 &p_velocity, const Vector3 &p_
 void AstraPoseWarping3D::_set_active(bool p_active) {
 	if (!p_active) {
 		yaw = 0.0;
+		was_moving = false;
 		last_skeleton = ObjectID();
 		clear_foot_locks();
 	}
@@ -162,12 +165,14 @@ void AstraPoseWarping3D::_set_active(bool p_active) {
 void AstraPoseWarping3D::_process_ik(Skeleton3D *p_skeleton, double p_delta) {
 	if (!grounded) {
 		yaw = 0.0;
+		was_moving = false;
 		last_skeleton = ObjectID();
 		return;
 	}
 
 	const Transform3D space = p_skeleton->get_global_transform();
 	if (!space.is_finite() || space.basis.determinant() == 0.0) {
+		was_moving = false;
 		clear_foot_locks();
 		return;
 	}
@@ -177,6 +182,7 @@ void AstraPoseWarping3D::_process_ik(Skeleton3D *p_skeleton, double p_delta) {
 	last_origin = space.origin;
 	if (teleported) {
 		yaw = 0.0;
+		was_moving = false;
 		clear_foot_locks();
 		return;
 	}
@@ -184,7 +190,8 @@ void AstraPoseWarping3D::_process_ik(Skeleton3D *p_skeleton, double p_delta) {
 	Vector3 stride_axis;
 	real_t stride_scale = 1.0;
 	const real_t speed = velocity.length();
-	if (speed >= 0.05 && !animated_direction.is_zero_approx()) {
+	const bool moving = speed >= 0.05 && !animated_direction.is_zero_approx();
+	if (moving) {
 		const Basis world_to_skeleton = space.basis.inverse();
 		const real_t angle = CLAMP(animated_direction.signed_angle_to(velocity / speed, WORLD_UP), -max_yaw, max_yaw);
 		yaw = turn_speed > 0.0 ? Math::move_toward(yaw, angle, real_t(turn_speed * MAX(p_delta, 0.0))) : angle;
@@ -194,8 +201,9 @@ void AstraPoseWarping3D::_process_ik(Skeleton3D *p_skeleton, double p_delta) {
 	} else {
 		yaw = 0.0;
 	}
+	was_moving = moving;
 	if (ground_adaptation || !Math::is_equal_approx(stride_scale, real_t(1.0))) {
-		_warp_legs(p_skeleton, p_delta, stride_axis, stride_scale, space);
+		_warp_legs(p_skeleton, p_delta, stride_axis, stride_scale, space, moving);
 	}
 }
 
@@ -240,7 +248,7 @@ bool AstraPoseWarping3D::_find_ground(PhysicsDirectSpaceState3D *p_space_state, 
 	return false;
 }
 
-void AstraPoseWarping3D::_place_foot(PhysicsDirectSpaceState3D *p_space_state, FootState &p_foot, double p_delta, Vector3 &r_target, Vector3 &r_normal, real_t &r_alignment) {
+void AstraPoseWarping3D::_place_foot(PhysicsDirectSpaceState3D *p_space_state, FootState &p_foot, double p_delta, bool p_moving, Vector3 &r_target, Vector3 &r_normal, real_t &r_alignment) {
 	const bool was_locked = p_foot.locked;
 	Vector3 floor;
 	const bool on_ground = _find_ground(p_space_state, r_target, floor, r_normal);
@@ -248,6 +256,12 @@ void AstraPoseWarping3D::_place_foot(PhysicsDirectSpaceState3D *p_space_state, F
 	const bool contacting = on_ground && (p_foot.contact >= 0.0 ? p_foot.contact >= (was_locked ? 0.25 : 0.75) : clearance <= (was_locked ? 0.085 : 0.035));
 	if (!contacting) {
 		p_foot.locked = false;
+		p_foot.locked_while_moving = false;
+		p_foot.can_lock = true;
+	} else if (p_foot.locked && !p_moving && p_foot.locked_while_moving) {
+		// Release locomotion-acquired anchors on moving -> stopped so the foot settles back to Idle.
+		p_foot.locked = false;
+		p_foot.locked_while_moving = false;
 		p_foot.can_lock = true;
 	}
 	if (p_foot.locked) {
@@ -257,12 +271,16 @@ void AstraPoseWarping3D::_place_foot(PhysicsDirectSpaceState3D *p_space_state, F
 		if (Vector2(error.x, error.z).length_squared() <= 0.30 * 0.30 &&
 				Math::abs(error.y) <= 0.18 && _find_ground(p_space_state, p_foot.anchor, anchor_floor, anchor_normal) &&
 				Math::abs(anchor_floor.y - p_foot.anchor.y) <= 0.05) {
+			if (p_moving) {
+				p_foot.locked_while_moving = true;
+			}
 			r_target = p_foot.anchor;
 			r_normal = anchor_normal;
 			r_alignment = 1.0;
 			return;
 		}
 		p_foot.locked = false;
+		p_foot.locked_while_moving = false;
 		// Wait for the next swing before acquiring another stationary anchor.
 		p_foot.can_lock = false;
 	}
@@ -284,10 +302,60 @@ void AstraPoseWarping3D::_place_foot(PhysicsDirectSpaceState3D *p_space_state, F
 	if (foot_locking && p_foot.can_lock && contacting && p_foot.release_weight == 0.0) {
 		p_foot.anchor = r_target;
 		p_foot.locked = true;
+		p_foot.locked_while_moving = p_moving;
 	}
 }
 
-void AstraPoseWarping3D::_warp_legs(Skeleton3D *p_skeleton, double p_delta, const Vector3 &p_axis, real_t p_scale, const Transform3D &p_space) {
+Vector3 AstraPoseWarping3D::_compute_leg_bend_direction(Skeleton3D *p_skeleton, int p_thigh, int p_knee, int p_foot, const Vector3 &p_thigh_pos, const Vector3 &p_knee_pos, const Vector3 &p_foot_pos) const {
+	Vector3 animated_bend_dir;
+	const Vector3 animated_leg = p_foot_pos - p_thigh_pos;
+	const Vector3 animated_knee = p_knee_pos - p_thigh_pos;
+	const real_t animated_len = animated_leg.length();
+	if (animated_len > CMP_EPSILON) {
+		const Vector3 animated_unit = animated_leg / animated_len;
+		const Vector3 perp = animated_knee - animated_unit * animated_knee.dot(animated_unit);
+		const real_t perp_len = perp.length();
+		if (perp_len > animated_len * 0.01) {
+			return perp / perp_len;
+		}
+		if (perp_len > CMP_EPSILON) {
+			animated_bend_dir = perp / perp_len;
+		}
+	}
+
+	// Fall back to the rest-pose bend plane transformed into the current parent frame.
+	const Transform3D thigh_rest = p_skeleton->get_bone_global_rest(p_thigh);
+	const Transform3D knee_rest = p_skeleton->get_bone_global_rest(p_knee);
+	const Transform3D foot_rest = p_skeleton->get_bone_global_rest(p_foot);
+	const Vector3 rest_leg = foot_rest.origin - thigh_rest.origin;
+	const Vector3 rest_knee = knee_rest.origin - thigh_rest.origin;
+	const real_t rest_len = rest_leg.length();
+	if (rest_len > CMP_EPSILON) {
+		const Vector3 rest_unit = rest_leg / rest_len;
+		const Vector3 rest_perp = rest_knee - rest_unit * rest_knee.dot(rest_unit);
+		const real_t rest_perp_len = rest_perp.length();
+		if (rest_perp_len > MAX(rest_len * 0.001, real_t(CMP_EPSILON))) {
+			Vector3 rest_bend = rest_perp / rest_perp_len;
+			const int parent = p_skeleton->get_bone_parent(p_thigh);
+			if (parent >= 0) {
+				const Basis rest_parent_basis = p_skeleton->get_bone_global_rest(parent).basis;
+				const Basis pose_parent_basis = p_skeleton->get_bone_global_pose(parent).basis;
+				if (rest_parent_basis.is_finite() && rest_parent_basis.determinant() != 0.0 && pose_parent_basis.is_finite() && pose_parent_basis.determinant() != 0.0) {
+					const Quaternion rest_parent_rot = rest_parent_basis.orthonormalized().get_rotation_quaternion();
+					const Quaternion pose_parent_rot = pose_parent_basis.orthonormalized().get_rotation_quaternion();
+					rest_bend = (pose_parent_rot * rest_parent_rot.inverse()).xform(rest_bend);
+				}
+			}
+			if (rest_bend.length_squared() > CMP_EPSILON * CMP_EPSILON) {
+				return rest_bend.normalized();
+			}
+		}
+	}
+
+	return animated_bend_dir;
+}
+
+void AstraPoseWarping3D::_warp_legs(Skeleton3D *p_skeleton, double p_delta, const Vector3 &p_axis, real_t p_scale, const Transform3D &p_space, bool p_moving) {
 	PhysicsDirectSpaceState3D *space_state = nullptr;
 #ifndef PHYSICS_3D_DISABLED
 	if (ground_adaptation && ground_mask != 0 && p_skeleton->is_inside_world()) {
@@ -307,11 +375,13 @@ void AstraPoseWarping3D::_warp_legs(Skeleton3D *p_skeleton, double p_delta, cons
 		if (foot_state.bone != foot) {
 			foot_state.bone = foot;
 			foot_state.locked = false;
+			foot_state.locked_while_moving = false;
 			foot_state.can_lock = true;
 			foot_state.release_weight = 0.0;
 		}
 		if (leg->use_virtual_end || leg->extend_end_bone || thigh < 0 || knee < 0 || foot < 0 || !p_skeleton->is_bone_parent_of(foot, knee) || !p_skeleton->is_bone_parent_of(knee, thigh)) {
 			foot_state.locked = false;
+			foot_state.locked_while_moving = false;
 			continue;
 		}
 		const Transform3D foot_pose = p_skeleton->get_bone_global_pose(foot);
@@ -324,11 +394,26 @@ void AstraPoseWarping3D::_warp_legs(Skeleton3D *p_skeleton, double p_delta, cons
 		real_t ground_alignment = 0.0;
 		if (space_state) {
 			Vector3 world_target = p_space.xform(target);
-			_place_foot(space_state, foot_state, p_delta, world_target, ground_normal, ground_alignment);
+			_place_foot(space_state, foot_state, p_delta, p_moving, world_target, ground_normal, ground_alignment);
 			target = world_to_skeleton.xform(world_target);
 		}
 		const Vector3 target_vector = target - thigh_position;
-		const bool needs_ik = !target.is_equal_approx(foot_pose.origin) && !target_vector.cross(knee_position - thigh_position).is_zero_approx();
+		Vector3 pole_target = knee_position;
+		bool has_pole = false;
+		if (!target_vector.is_zero_approx()) {
+			const Vector3 bend_dir = _compute_leg_bend_direction(p_skeleton, thigh, knee, foot, thigh_position, knee_position, foot_pose.origin);
+			if (!bend_dir.is_zero_approx()) {
+				const Vector3 target_unit = target_vector.normalized();
+				const Vector3 perp = bend_dir - target_unit * bend_dir.dot(target_unit);
+				if (perp.length_squared() > CMP_EPSILON * CMP_EPSILON) {
+					const Vector3 projected_pole = perp.normalized();
+					const real_t leg_length = MAX(knee_position.distance_to(thigh_position) + foot_pose.origin.distance_to(knee_position), real_t(0.1));
+					pole_target = (thigh_position + target) * 0.5 + projected_pole * leg_length;
+					has_pole = true;
+				}
+			}
+		}
+		const bool needs_ik = !target.is_equal_approx(foot_pose.origin) && !target_vector.is_zero_approx() && (has_pole || !target_vector.cross(knee_position - thigh_position).is_zero_approx());
 		if ((!needs_ik && ground_alignment == 0.0) || !foot_pose.basis.is_finite() || foot_pose.basis.determinant() == 0.0) {
 			continue;
 		}
@@ -337,17 +422,19 @@ void AstraPoseWarping3D::_warp_legs(Skeleton3D *p_skeleton, double p_delta, cons
 			_init_joints(p_skeleton, i);
 			if (!leg->is_valid()) {
 				foot_state.locked = false;
+				foot_state.locked_while_moving = false;
 				continue;
 			}
 			leg->root_pos = thigh_position;
 			leg->mid_pos = knee_position;
 			leg->end_pos = foot_pose.origin;
-			leg->cache_current_joint_rotations(p_skeleton, knee_position);
-			_process_joints(p_delta, p_skeleton, leg, target, knee_position);
+			leg->cache_current_joint_rotations(p_skeleton, pole_target);
+			_process_joints(p_delta, p_skeleton, leg, target, pole_target);
 			// A nearly straight leg can still hold an anchor within the solver's reach tolerance.
 			const Vector3 solved = p_skeleton->get_bone_global_pose(foot).origin;
 			if (foot_state.locked && p_space.basis.xform(solved - target).length_squared() > 0.025 * 0.025) {
 				foot_state.locked = false;
+				foot_state.locked_while_moving = false;
 				foot_state.can_lock = false;
 				const Vector3 release = p_space.basis.xform(solved - animated_target);
 				foot_state.release_offset = Vector2(release.x, release.z).limit_length(0.30);
