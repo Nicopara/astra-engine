@@ -176,6 +176,7 @@ public:
 	void rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_mm_stride, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf);
 	void rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench);
 	void rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, int p_head_bytes, int p_first_bytes);
+	void rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_zeros);
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
 	void rt_set_sdf(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_sdf);
 	void rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, int p_grid_h, float p_particle_volume);
@@ -352,6 +353,10 @@ public:
 	// Insert new particles at the ring write head, overwriting the oldest once the
 	// buffer is full.
 	void emit(const LocalVector<EmittedParticle> &p_new);
+	// Zero the particle buffer and reset the ring writer without rebuilding the
+	// solver's GPU buffers or compute pipelines. Use this for pooled bursts that
+	// need an empty store between emits.
+	void clear_particles();
 
 	// Advance one rendered frame. `r_impulses`, when non-null, is filled with the
 	// most recently reaped per-collider reaction impulse (world space, N*s). With

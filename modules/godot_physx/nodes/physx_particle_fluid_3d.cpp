@@ -1098,7 +1098,12 @@ void PhysXParticleFluid3D::clear() {
 			RenderingServer::get_singleton()->multimesh_set_visible_instances(multimesh, 0);
 		}
 		spawned = false;
-		_mpm_configured = false; // next spawn()/emit rebuilds the buffer
+		// Keep the configured GPU buffers and compiled compute pipelines alive;
+		// pooled bursts clear and re-emit into the same solver instead of paying
+		// a full configure()/rt_build() on every pop.
+		if (_mpm_configured && mpm != nullptr) {
+			mpm->clear_particles();
+		}
 		_mpm_pending_pos.clear();
 		_mpm_pending_vel.clear();
 		emit_accum = 0.0;

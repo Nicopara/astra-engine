@@ -933,6 +933,16 @@ void MPMFluidSolverGPU::rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 	}
 }
 
+void MPMFluidSolverGPU::rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_zeros) {
+	if (rd == nullptr || !built.is_set() || buf_particles.is_null() || p_zeros.is_empty()) {
+		return;
+	}
+	if (local && _submitted) {
+		_local_reap(); // don't clear the particle store while a step is reading it
+	}
+	rd->buffer_update(buf_particles, 0, p_zeros.size(), p_zeros.ptr());
+}
+
 void MPMFluidSolverGPU::rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count) {
 	if (rd == nullptr || !built.is_set() || buf_particles.is_null()) {
 		pos_ready.set();
@@ -1556,6 +1566,18 @@ void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
 
 	write_head = (write_head + n) % capacity;
 	pcount = MIN(pcount + n, capacity);
+}
+
+void MPMFluidSolver::clear_particles() {
+	write_head = 0;
+	pcount = 0;
+	if (!has_device() || capacity <= 0) {
+		return;
+	}
+	PackedByteArray zeros;
+	zeros.resize((int64_t)capacity * FLOATS_PER_PARTICLE * (int64_t)sizeof(float));
+	memset(zeros.ptrw(), 0, zeros.size());
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_clear_particles).bind(gpu, zeros));
 }
 
 int MPMFluidSolver::get_baked_field(const Ref<Texture3D> &p_texture, float p_voxel, Vector3i &r_size, bool &r_hollow) {
