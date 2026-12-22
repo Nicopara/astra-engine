@@ -1994,3 +1994,5 @@
   DDGI, and a ranked list of DDGI improvement proposals.
 
 - 2026-12-22: godot_physx MPM fluid. The isosurface is written in place into a persistent dynamic surface; it used to be rebuilt every 3rd step. Its packing is byte-identical to `mesh_create_surface_data_from_arrays` (test). `clear_particles()` now runs a GPU `buffer_clear` over the written slots only, replacing an upload of a zeroed copy of the whole store. The real-GPU check did not finish (the run timed out with no output) and is still owed.
+
+- 2026-12-22: Mono. Added `modules/mono/glue/GodotSharp/GodotPlugins/runtimeconfig.template.json` with `System.GC.Gen0MaxBudget` = 4194304 (4 MB). Editor and `--path` runs now get the same gen0 cap that the game's exported runtimeconfig has. Checked: after the glue regeneration and `build_assemblies.py`, the generated Debug and Release `GodotPlugins.runtimeconfig.json` both contain the key.
