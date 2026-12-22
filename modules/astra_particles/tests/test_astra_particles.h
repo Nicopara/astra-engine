@@ -10,6 +10,7 @@
 #include "core/os/os.h"
 #include "core/os/time.h"
 #include "core/string/print_string.h"
+#include "servers/rendering/rendering_server.h"
 
 #ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
 #include "core/config/project_settings.h"
@@ -516,6 +517,70 @@ TEST_CASE("[AstraParticles] Serial fallback of the worker-thread blocks") {
 	srv->set_particle_blocks_enabled(true);
 	CHECK(srv->is_particle_blocks_enabled());
 	srv->set_particle_blocks_enabled(server_before);
+}
+
+// The dummy renderer of the test runner stores no MultiMesh data, so this checks what the emitter
+// records about its uploads.
+TEST_CASE("[AstraParticles] Render sync: sized to the live count, skipped while hidden") {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	REQUIRE(rs != nullptr);
+	const RID scenario = rs->scenario_create();
+
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(false);
+
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName("render_sync");
+	desc.max_particles = 100000;
+	desc.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY;
+	desc.emission_rate = 0.0f;
+	desc.lifetime_min = 100.0f;
+	desc.lifetime_max = 100.0f;
+	const uint32_t id = world.create_emitter(desc);
+	REQUIRE(world.set_emitter_transform(id, Transform3D(), scenario));
+	AstraParticleEmitter *em = world.get_emitter(id);
+
+	REQUIRE(world.emit_burst(id, 100));
+	world.step(1.0 / 60.0);
+	REQUIRE(em->render_resources_created);
+	// 100 particles: 128 instances, not max_particles.
+	CHECK(em->mm_allocated == 128u);
+	CHECK(em->render_buffer.size() == 128 * 16);
+	CHECK(em->mm_written == 100u);
+	CHECK_FALSE(em->render_hidden);
+
+	REQUIRE(world.emit_burst(id, 100));
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_allocated == 256u);
+	CHECK(em->mm_written == 200u);
+
+	// Hidden: nothing written while it stays so.
+	world.set_emitter_active(id, false);
+	world.step(1.0 / 60.0);
+	CHECK(em->render_hidden);
+	CHECK(em->render_us == 0.0);
+	em->mm_written = 150; // A sync would overwrite it.
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 150u);
+
+	world.set_emitter_active(id, true);
+	world.step(1.0 / 60.0);
+	CHECK_FALSE(em->render_hidden);
+	CHECK(em->mm_written == 200u);
+
+	// Paused: no sync until the particles change.
+	world.set_emitter_paused(id, true);
+	world.step(1.0 / 60.0);
+	em->mm_written = 150;
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 150u);
+	REQUIRE(world.clear_emitter(id));
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 0u);
+	CHECK(em->mm_allocated == 256u); // The allocation doesn't shrink.
+
+	world.destroy_emitter(id);
+	rs->free_rid(scenario);
 }
 
 #ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED

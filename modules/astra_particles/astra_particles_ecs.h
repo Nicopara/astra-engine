@@ -131,6 +131,19 @@ struct AstraParticleEmitter {
 	RID ribbon_instance_rid;
 	RID scenario_rid;
 	bool render_resources_created = false;
+	// MultiMesh instances allocated so far. The allocation grows to the most particles the emitter has
+	// had (in powers of two), so the buffer uploaded each frame follows the live count, not max_particles.
+	uint32_t mm_allocated = 0;
+	// Instances written to render_buffer by the last sync; those past the live count are zeroed.
+	uint32_t mm_written = 0;
+	// Kept between frames so that a sync allocates nothing once the MultiMesh stops growing.
+	PackedFloat32Array render_buffer;
+	// Hidden (inactive, muted, left out by solo or culled by distance): the MultiMesh draws nothing and
+	// no sync runs until the emitter is visible again.
+	bool render_hidden = false;
+	// The particles changed outside a simulation step (burst, clear, new descriptor). A paused emitter
+	// keeps its last upload unless this is set.
+	bool render_dirty = true;
 	// Loaded copies of desc.render_mesh_path / desc.render_material_path. The Ref keeps each
 	// resource alive while its RID is attached to the MultiMesh and instance.
 	Ref<Mesh> render_mesh;
@@ -239,6 +252,7 @@ private:
 	static void _apply_life_curves(AstraParticleEmitter *p_emitter, uint32_t p_index);
 	void _stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta);
 	void _stage_resolve(AstraParticleEmitter *p_emitter);
+	void _sync_render_if_visible(AstraParticleEmitter *p_emitter);
 	void _stage_sync_render(AstraParticleEmitter *p_emitter);
 	void _ensure_render_resources(AstraParticleEmitter *p_emitter);
 	void _apply_render_assets(AstraParticleEmitter *p_emitter);

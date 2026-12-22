@@ -2,6 +2,7 @@
 
 #include "core/io/resource_loader.h"
 #include "core/math/math_funcs.h"
+#include "core/math/math_funcs_binary.h"
 #include "core/object/worker_thread_pool.h"
 #include "core/os/os.h"
 #include "core/os/time.h"
@@ -14,6 +15,7 @@
 #include "servers/rendering/rendering_server.h"
 
 #include <cmath>
+#include <cstring>
 
 void AstraParticleSoABuffer::reserve(uint32_t p_capacity) {
 	if (p_capacity <= capacity) {
@@ -276,6 +278,7 @@ bool AstraParticlesEcsWorld::set_emitter_desc(uint32_t p_id, const AstraParticle
 	em->desc.max_particles = CLAMP(em->desc.max_particles, 16u, 1000000u);
 	em->particles.reserve(em->desc.max_particles);
 	em->gpu_active = (p_desc.gpu_preferred || (p_desc.behavior_mask & ASTRA_BEHAVIOR_GPU_COMPUTE) != 0);
+	em->render_dirty = true;
 	return true;
 }
 
@@ -297,6 +300,7 @@ bool AstraParticlesEcsWorld::emit_burst(uint32_t p_id, uint32_t p_count, const V
 		float speed = _rand_float(em->rng_state, em->desc.speed_min, em->desc.speed_max);
 		float life = _rand_float(em->rng_state, em->desc.lifetime_min, em->desc.lifetime_max);
 		em->particles.spawn_one(spawn_pos, world_dir * speed, life, em->desc.size_start, em->desc.color_start, _pcg32(em->rng_state));
+		em->render_dirty = true;
 	}
 	return true;
 }
@@ -308,6 +312,7 @@ bool AstraParticlesEcsWorld::clear_emitter(uint32_t p_id) {
 	}
 	em->particles.clear();
 	em->emit_accumulator = 0.0f;
+	em->render_dirty = true;
 	return true;
 }
 
@@ -784,7 +789,10 @@ void AstraParticlesEcsWorld::_ensure_render_resources(AstraParticleEmitter *p_em
 		return;
 	}
 	p_emitter->multimesh_rid = rs->multimesh_create();
-	rs->multimesh_allocate_data(p_emitter->multimesh_rid, p_emitter->desc.max_particles, RSE::MULTIMESH_TRANSFORM_3D, true, false);
+	// Allocated on the first sync with particles, sized to them (_stage_sync_render).
+	rs->multimesh_allocate_data(p_emitter->multimesh_rid, 0, RSE::MULTIMESH_TRANSFORM_3D, true, false);
+	p_emitter->mm_allocated = 0;
+	p_emitter->mm_written = 0;
 	p_emitter->instance_rid = rs->instance_create();
 	rs->instance_set_base(p_emitter->instance_rid, p_emitter->multimesh_rid);
 	if (p_emitter->scenario_rid.is_valid()) {
@@ -859,6 +867,47 @@ void AstraParticlesEcsWorld::_free_render_resources(AstraParticleEmitter *p_emit
 	p_emitter->loaded_mesh_path = String();
 	p_emitter->loaded_material_path = String();
 	p_emitter->render_resources_created = false;
+	p_emitter->mm_allocated = 0;
+	p_emitter->mm_written = 0;
+	p_emitter->render_buffer = PackedFloat32Array();
+	p_emitter->render_hidden = false;
+	p_emitter->render_dirty = true;
+}
+
+// Render sync of one emitter in the main-thread pass of step(). A hidden emitter (inactive, muted,
+// left out by solo or culled by distance: _begin_step() sets culled) draws nothing: its MultiMesh is
+// set to zero instances once, and nothing is built or uploaded while it stays hidden. A paused one
+// keeps drawing its frozen particles from the last upload, and syncs again only when they change.
+void AstraParticlesEcsWorld::_sync_render_if_visible(AstraParticleEmitter *p_emitter) {
+	if (p_emitter->culled) {
+		p_emitter->render_us = 0.0;
+		if (!p_emitter->render_hidden) {
+			p_emitter->render_hidden = true;
+			RenderingServer *rs = RenderingServer::get_singleton();
+			if (rs && p_emitter->render_resources_created) {
+				if (p_emitter->multimesh_rid.is_valid()) {
+					rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, 0);
+				}
+				if (p_emitter->ribbon_instance_rid.is_valid()) {
+					rs->instance_set_visible(p_emitter->ribbon_instance_rid, false);
+				}
+			}
+		}
+		return;
+	}
+	if (p_emitter->paused && !p_emitter->render_dirty && !p_emitter->render_hidden && p_emitter->render_resources_created) {
+		p_emitter->render_us = 0.0;
+		return;
+	}
+	if (p_emitter->render_hidden) {
+		p_emitter->render_hidden = false;
+		RenderingServer *rs = RenderingServer::get_singleton();
+		if (rs && p_emitter->ribbon_instance_rid.is_valid()) {
+			rs->instance_set_visible(p_emitter->ribbon_instance_rid, true);
+		}
+	}
+	p_emitter->render_dirty = false;
+	_stage_sync_render(p_emitter);
 }
 
 void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter) {
@@ -923,16 +972,24 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 		rs->mesh_add_surface_from_arrays(p_emitter->ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf);
 	}
 
-	// multimesh_set_buffer requires buffer.size() == instances * 16 exactly, where
-	// instances is the allocation (not the live particle count). Writing n*16 was
-	// rejected by the renderer every frame once n != capacity.
-	const int mm_instances = rs->multimesh_get_instance_count(p_emitter->multimesh_rid);
-	rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, MIN(int(n), mm_instances));
-	if (n > 0 && mm_instances > 0 && int(n) <= mm_instances) {
+	// multimesh_set_buffer requires buffer.size() == instances * 16 exactly, where instances is the
+	// allocation, not the live count. The allocation grows to the live count (in powers of two, up to
+	// max_particles) instead of starting at max_particles, so an emitter uploads what it uses.
+	if (n > p_emitter->mm_allocated) {
+		uint32_t alloc = Math::next_power_of_2(MAX(n, 64u));
+		if (alloc > p_emitter->desc.max_particles) {
+			alloc = MAX(n, p_emitter->desc.max_particles);
+		}
+		rs->multimesh_allocate_data(p_emitter->multimesh_rid, int(alloc), RSE::MULTIMESH_TRANSFORM_3D, true, false);
+		p_emitter->mm_allocated = alloc;
+		p_emitter->render_buffer.resize(int64_t(alloc) * 16);
+		memset(p_emitter->render_buffer.ptrw(), 0, size_t(alloc) * 16 * sizeof(float));
+		p_emitter->mm_written = 0;
+	}
+	rs->multimesh_set_visible_instances(p_emitter->multimesh_rid, int(n));
+	if (n > 0 || p_emitter->mm_written > 0) {
 		// 12 floats transform + 4 floats color = 16 floats per instance.
-		PackedFloat32Array buf;
-		buf.resize(int64_t(mm_instances) * 16);
-		float *w = buf.ptrw();
+		float *w = p_emitter->render_buffer.ptrw();
 		const AstraParticleSoABuffer &soa = p_emitter->particles;
 		for (uint32_t i = 0; i < n; ++i) {
 			const float s = soa.size[i];
@@ -944,7 +1001,14 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 			dst[8] = 0.0f; dst[9] = 0.0f; dst[10] = s; dst[11] = p.z;
 			dst[12] = c.r; dst[13] = c.g; dst[14] = c.b; dst[15] = c.a;
 		}
-		rs->multimesh_set_buffer(p_emitter->multimesh_rid, buf);
+		// Instances the last sync wrote past the live count go back to zero, as in a new buffer: they
+		// aren't drawn, but the MultiMesh bounds are computed over every instance.
+		const uint32_t written = MIN(p_emitter->mm_written, p_emitter->mm_allocated);
+		if (written > n) {
+			memset(w + size_t(n) * 16, 0, size_t(written - n) * 16 * sizeof(float));
+		}
+		p_emitter->mm_written = n;
+		rs->multimesh_set_buffer(p_emitter->multimesh_rid, p_emitter->render_buffer);
 	}
 	p_emitter->render_us = double(Time::get_singleton()->get_ticks_usec() - t0);
 }
@@ -1181,7 +1245,7 @@ void AstraParticlesEcsWorld::step(double p_delta) {
 			}
 		}
 
-		_stage_sync_render(em);
+		_sync_render_if_visible(em);
 
 		if (em->active && !em->muted && !em->culled) {
 			telem.active_emitters++;
