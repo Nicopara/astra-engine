@@ -56,7 +56,8 @@ find the native `astra_*` C ABI with `dlsym` on the main program, and an
 executable exports nothing unless told to. Without the flag the binary builds
 and starts, but `nm -D --defined-only` lists only 10 glibc symbols, and the
 game logs "Astra.UI could not bind its native API". With it, the list holds the
-259 `astra_*` functions too. Compare that list with the binary being replaced.
+259 `astra_*` functions too (261 from 2026-12-22, which added `astra_horde_flow_rebuild_channel_sliced` and
+`astra_physx_cook_triangle_mesh`). Compare that list with the binary being replaced: every old name must still be there.
 
 For `perf` or `gdb`, add `debug_symbols=yes separate_debug_symbols=yes`. With GCC
 `-g` doesn't change the generated code. The build writes
