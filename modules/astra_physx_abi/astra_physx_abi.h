@@ -130,6 +130,15 @@ constexpr uint32_t ASTRA_RAY_HIT_BACK_FACES = 1u << 5;
 //   it would never return. Batch the rays and make one call from the main thread instead.
 ARCH_ABI_EXPORT uint32_t astra_physx_abi_version();
 
+// Cooks a triangle mesh for a concave shape, on the calling thread, which may be any thread: it does not go through
+// the physics server thread (unlike the calls described above). faces_xyz is vertex_count * 3 floats, three vertices per
+// triangle, Godot winding, as ConcavePolygonShape3D faces. It writes the cooked bytes into out and returns their size.
+// When the size is more than out_capacity it writes nothing and returns the size (call again with a bigger buffer).
+// Returns -1 when cooking fails. Pass the bytes to shape_set_data as {"faces", "backface_collision", "cooked"}: the
+// shape then loads them instead of cooking on the thread that sets the data. The collision is the same as when the
+// faces are cooked there.
+ARCH_ABI_EXPORT int32_t astra_physx_cook_triangle_mesh(const float *faces_xyz, int32_t vertex_count, int32_t backface_collision, uint8_t *out, int32_t out_capacity);
+
 ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch(
 		uint64_t space_rid_u64,
 		const AstraRayQuery *queries,

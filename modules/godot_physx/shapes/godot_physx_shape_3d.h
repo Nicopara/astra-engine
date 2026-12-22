@@ -118,6 +118,11 @@ public:
 	static String cooked_convex_format();
 	// Whether this build loads hulls in that format: the same PhysX version, and GPU data when GPU dynamics needs it.
 	static bool can_load_cooked_convex(const String &p_format);
+	// Astra: a triangle mesh cooked ahead of time, on any thread, with exactly the input and flags set_data() cooks
+	// faces with. set_data() takes it back as {"faces", "backface_collision", "cooked": the bytes} and only loads it
+	// (the shape's data stays {"faces", "backface_collision"}), so a streamed chunk's cook leaves the calling thread.
+	// Empty if cooking fails. Same format rules as cooked convex hulls.
+	static PackedByteArray cook_concave(const Vector<Vector3> &p_faces, bool p_backface_collision);
 
 	void set_margin(real_t p_margin) { margin = p_margin; }
 	real_t get_margin() const { return margin; }

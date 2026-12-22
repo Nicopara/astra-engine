@@ -5,6 +5,7 @@
 #include "joints/godot_physx_joint_3d.h"
 #include "objects/godot_physx_area_3d.h"
 #include "objects/godot_physx_body_3d.h"
+#include "shapes/godot_physx_shape_3d.h"
 #include "spaces/godot_physx_space_3d.h"
 
 #include "core/config/engine.h"
@@ -402,6 +403,26 @@ ARCH_ABI_EXPORT uint32_t astra_physx_abi_version() {
 		return 0u;
 	}
 	return ARCH_ABI_MAGIC_VERSION;
+}
+
+ARCH_ABI_EXPORT int32_t astra_physx_cook_triangle_mesh(const float *faces_xyz, int32_t vertex_count, int32_t backface_collision, uint8_t *out, int32_t out_capacity) {
+	if (!faces_xyz || vertex_count < 3 || vertex_count % 3 != 0) {
+		return -1;
+	}
+	Vector<Vector3> faces;
+	faces.resize(vertex_count);
+	Vector3 *w = faces.ptrw();
+	for (int32_t i = 0; i < vertex_count; i++) {
+		w[i] = Vector3(faces_xyz[i * 3 + 0], faces_xyz[i * 3 + 1], faces_xyz[i * 3 + 2]);
+	}
+	const PackedByteArray cooked = GodotPhysXShape3D::cook_concave(faces, backface_collision != 0);
+	if (cooked.is_empty()) {
+		return -1;
+	}
+	if (out && cooked.size() <= out_capacity) {
+		memcpy(out, cooked.ptr(), cooked.size());
+	}
+	return (int32_t)cooked.size();
 }
 
 ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch(

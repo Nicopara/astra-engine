@@ -117,6 +117,63 @@ static void _convex_cooking_input(const Vector<Vector3> &p_points, LocalVector<P
 #endif
 }
 
+// Astra: the cooking input for a triangle mesh from Godot faces, the same whether it's cooked now or ahead of time.
+// Back faces on: a flipped copy of every triangle after the originals (see source_face_index()).
+static void _concave_cooking_input(const Vector<Vector3> &p_faces, bool p_backface, LocalVector<PxVec3> &r_verts, LocalVector<PxU32> &r_indices, PxTriangleMeshDesc &r_desc, PxCookingParams &r_params) {
+	const int tri_count = p_faces.size() / 3;
+	const int cooked_tri_count = p_backface ? tri_count * 2 : tri_count;
+	r_verts.resize(p_faces.size());
+	r_indices.resize(cooked_tri_count * 3);
+	for (int i = 0; i < p_faces.size(); i++) {
+		r_verts[i] = to_px(p_faces[i]);
+	}
+	// Godot winds triangles clockwise (front face); PhysX expects
+	// counter-clockwise, so swap the last two indices of each triangle.
+	for (int t = 0; t < tri_count; t++) {
+		r_indices[t * 3 + 0] = t * 3 + 0;
+		r_indices[t * 3 + 1] = t * 3 + 2;
+		r_indices[t * 3 + 2] = t * 3 + 1;
+	}
+	for (int t = tri_count; t < cooked_tri_count; t++) {
+		const int s = t - tri_count;
+		r_indices[t * 3 + 0] = s * 3 + 0;
+		r_indices[t * 3 + 1] = s * 3 + 1;
+		r_indices[t * 3 + 2] = s * 3 + 2;
+	}
+	r_desc.points.count = r_verts.size();
+	r_desc.points.stride = sizeof(PxVec3);
+	r_desc.points.data = r_verts.ptr();
+	r_desc.triangles.count = cooked_tri_count;
+	r_desc.triangles.stride = 3 * sizeof(PxU32);
+	r_desc.triangles.data = r_indices.ptr();
+	r_params.meshWeldTolerance = 0.001f;
+	r_params.meshPreprocessParams |= PxMeshPreprocessingFlag::eWELD_VERTICES;
+#ifdef GODOT_PHYSX_GPU
+	r_params.buildGPUData = true; // required for GPU dynamics to collide against the mesh
+#endif
+}
+
+PackedByteArray GodotPhysXShape3D::cook_concave(const Vector<Vector3> &p_faces, bool p_backface_collision) {
+	PxPhysics *physics = GodotPhysXServer3D::get_singleton() ? GodotPhysXServer3D::get_singleton()->get_px_physics() : nullptr;
+	ERR_FAIL_NULL_V(physics, PackedByteArray());
+	if (p_faces.size() < 3 || p_faces.size() % 3 != 0) {
+		return PackedByteArray();
+	}
+	LocalVector<PxVec3> verts;
+	LocalVector<PxU32> indices;
+	PxTriangleMeshDesc desc;
+	PxCookingParams params(physics->getTolerancesScale());
+	_concave_cooking_input(p_faces, p_backface_collision, verts, indices, desc, params);
+	PxDefaultMemoryOutputStream output;
+	if (!PxCookTriangleMesh(params, desc, output)) {
+		return PackedByteArray();
+	}
+	PackedByteArray bytes;
+	bytes.resize(output.getSize());
+	memcpy(bytes.ptrw(), output.getData(), output.getSize());
+	return bytes;
+}
+
 PackedByteArray GodotPhysXShape3D::cook_convex(const Vector<Vector3> &p_points) {
 	PxPhysics *physics = GodotPhysXServer3D::get_singleton() ? GodotPhysXServer3D::get_singleton()->get_px_physics() : nullptr;
 	ERR_FAIL_NULL_V(physics, PackedByteArray());
@@ -265,10 +322,19 @@ bool GodotPhysXShape3D::set_data(const Variant &p_data) {
 
 		case PS3DE::SHAPE_CONCAVE_POLYGON: {
 			Vector<Vector3> faces;
+			PackedByteArray cooked;
 			if (p_data.get_type() == Variant::DICTIONARY) {
 				const Dictionary d = p_data;
 				faces = d.get("faces", Vector<Vector3>());
 				backface_collision = d.get("backface_collision", false);
+				cooked = d.get("cooked", PackedByteArray());
+				if (!cooked.is_empty()) {
+					// Astra: the shape's data is the faces, not the cooked bytes (as for convex hulls).
+					Dictionary kept;
+					kept["faces"] = faces;
+					kept["backface_collision"] = backface_collision;
+					data = kept;
+				}
 			} else {
 				faces = p_data;
 			}
@@ -277,50 +343,25 @@ bool GodotPhysXShape3D::set_data(const Variant &p_data) {
 			ERR_FAIL_NULL_V(physics, true);
 
 			const int tri_count = faces.size() / 3;
-			// Back faces on: a flipped copy of every triangle after the
-			// originals (see source_face_index()).
-			const int cooked_tri_count = backface_collision ? tri_count * 2 : tri_count;
-			LocalVector<PxVec3> verts;
-			LocalVector<PxU32> indices;
-			verts.resize(faces.size());
-			indices.resize(cooked_tri_count * 3);
-			for (int i = 0; i < faces.size(); i++) {
-				verts[i] = to_px(faces[i]);
-			}
-			// Godot winds triangles clockwise (front face); PhysX expects
-			// counter-clockwise, so swap the last two indices of each triangle.
-			for (int t = 0; t < tri_count; t++) {
-				indices[t * 3 + 0] = t * 3 + 0;
-				indices[t * 3 + 1] = t * 3 + 2;
-				indices[t * 3 + 2] = t * 3 + 1;
-			}
-			for (int t = tri_count; t < cooked_tri_count; t++) {
-				const int s = t - tri_count;
-				indices[t * 3 + 0] = s * 3 + 0;
-				indices[t * 3 + 1] = s * 3 + 1;
-				indices[t * 3 + 2] = s * 3 + 2;
-			}
 			source_triangle_count = tri_count;
-
-			PxTriangleMeshDesc desc;
-			desc.points.count = verts.size();
-			desc.points.stride = sizeof(PxVec3);
-			desc.points.data = verts.ptr();
-			desc.triangles.count = cooked_tri_count;
-			desc.triangles.stride = 3 * sizeof(PxU32);
-			desc.triangles.data = indices.ptr();
-
-			PxCookingParams params(physics->getTolerancesScale());
-			params.meshWeldTolerance = 0.001f;
-			params.meshPreprocessParams |= PxMeshPreprocessingFlag::eWELD_VERTICES;
-#ifdef GODOT_PHYSX_GPU
-			params.buildGPUData = true; // required for GPU dynamics to collide against the mesh
-#endif
 			_release_meshes();
-			PxTriangleMeshCookingResult::Enum tri_result = PxTriangleMeshCookingResult::eSUCCESS;
-			triangle_mesh = PxCreateTriangleMesh(params, desc, *PxGetStandaloneInsertionCallback(), &tri_result);
-			ERR_FAIL_NULL_V_MSG(triangle_mesh, true, vformat("PhysX: triangle mesh cooking failed (result %d, %d tris).", (int)tri_result, tri_count));
-			print_verbose(vformat("PhysX: cooked triangle mesh (%d tris, result %d).", tri_count, (int)tri_result));
+			if (!cooked.is_empty()) {
+				// Astra: cooked ahead of time by cook_concave(). PhysX checks the stream's header and refuses one it
+				// can't read; then the faces are cooked here.
+				PxDefaultMemoryInputData input(const_cast<PxU8 *>(cooked.ptr()), cooked.size());
+				triangle_mesh = physics->createTriangleMesh(input);
+			}
+			if (!triangle_mesh) {
+				LocalVector<PxVec3> verts;
+				LocalVector<PxU32> indices;
+				PxTriangleMeshDesc desc;
+				PxCookingParams params(physics->getTolerancesScale());
+				_concave_cooking_input(faces, backface_collision, verts, indices, desc, params);
+				PxTriangleMeshCookingResult::Enum tri_result = PxTriangleMeshCookingResult::eSUCCESS;
+				triangle_mesh = PxCreateTriangleMesh(params, desc, *PxGetStandaloneInsertionCallback(), &tri_result);
+				ERR_FAIL_NULL_V_MSG(triangle_mesh, true, vformat("PhysX: triangle mesh cooking failed (result %d, %d tris).", (int)tri_result, tri_count));
+				print_verbose(vformat("PhysX: cooked triangle mesh (%d tris, result %d).", tri_count, (int)tri_result));
+			}
 			geom.type = PxGeometryType::eTRIANGLEMESH;
 			geom.trimesh = PxTriangleMeshGeometry(triangle_mesh);
 			geom_valid = true;

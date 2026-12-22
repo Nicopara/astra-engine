@@ -68,3 +68,10 @@ The MPM surface re-mesh writes into a persistent dynamic-update surface (`AstraD
 
 `clear_particles()` zeroes only the slots written since the last clear (`dirty_slots`) with `buffer_clear` on the render
 thread, and does nothing for an empty store. A lost patch still compiles and brings back the full zeroed upload.
+
+### Precooked triangle meshes (`modules/godot_physx/shapes/godot_physx_shape_3d.{h,cpp}`)
+
+`cook_concave()` cooks faces on any thread, with the same input and flags as `set_data()` (shared helper
+`_concave_cooking_input`). `set_data()` accepts `{"faces", "backface_collision", "cooked"}` and loads the bytes
+instead of cooking. `modules/astra_physx_abi` exports it as `astra_physx_cook_triangle_mesh`. A lost patch breaks
+the `astra_physx_abi` compile.
