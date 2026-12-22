@@ -10,6 +10,13 @@
 #include "core/os/os.h"
 #include "core/os/time.h"
 #include "core/string/print_string.h"
+#include "servers/rendering/rendering_server.h"
+
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+#include "core/config/project_settings.h"
+#include "servers/physics_3d/physics_server_3d.h"
+#include "servers/physics_3d/physics_server_3d_manager.h"
+#endif
 
 namespace TestAstraParticles {
 
@@ -511,5 +518,196 @@ TEST_CASE("[AstraParticles] Serial fallback of the worker-thread blocks") {
 	CHECK(srv->is_particle_blocks_enabled());
 	srv->set_particle_blocks_enabled(server_before);
 }
+
+// The dummy renderer of the test runner stores no MultiMesh data, so this checks what the emitter
+// records about its uploads.
+TEST_CASE("[AstraParticles] Render sync: sized to the live count, skipped while hidden") {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	REQUIRE(rs != nullptr);
+	const RID scenario = rs->scenario_create();
+
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(false);
+
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName("render_sync");
+	desc.max_particles = 100000;
+	desc.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY;
+	desc.emission_rate = 0.0f;
+	desc.lifetime_min = 100.0f;
+	desc.lifetime_max = 100.0f;
+	const uint32_t id = world.create_emitter(desc);
+	REQUIRE(world.set_emitter_transform(id, Transform3D(), scenario));
+	AstraParticleEmitter *em = world.get_emitter(id);
+
+	REQUIRE(world.emit_burst(id, 100));
+	world.step(1.0 / 60.0);
+	REQUIRE(em->render_resources_created);
+	// 100 particles: 128 instances, not max_particles.
+	CHECK(em->mm_allocated == 128u);
+	CHECK(em->render_buffer.size() == 128 * 16);
+	CHECK(em->mm_written == 100u);
+	CHECK_FALSE(em->render_hidden);
+
+	REQUIRE(world.emit_burst(id, 100));
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_allocated == 256u);
+	CHECK(em->mm_written == 200u);
+
+	// Hidden: nothing written while it stays so.
+	world.set_emitter_active(id, false);
+	world.step(1.0 / 60.0);
+	CHECK(em->render_hidden);
+	CHECK(em->render_us == 0.0);
+	em->mm_written = 150; // A sync would overwrite it.
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 150u);
+
+	world.set_emitter_active(id, true);
+	world.step(1.0 / 60.0);
+	CHECK_FALSE(em->render_hidden);
+	CHECK(em->mm_written == 200u);
+
+	// Paused: no sync until the particles change.
+	world.set_emitter_paused(id, true);
+	world.step(1.0 / 60.0);
+	em->mm_written = 150;
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 150u);
+	REQUIRE(world.clear_emitter(id));
+	world.step(1.0 / 60.0);
+	CHECK(em->mm_written == 0u);
+	CHECK(em->mm_allocated == 256u); // The allocation doesn't shrink.
+
+	world.destroy_emitter(id);
+	rs->free_rid(scenario);
+}
+
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+// A PhysX server with no physics thread and a static floor whose top is at y = 0, the most common
+// setup: the main thread runs the physics server's queue, so a ray cast from a worker thread that
+// the main thread waits on could never return.
+struct ParticlePhysXFloor {
+	PhysicsServer3D *server = nullptr;
+	RID space;
+	RID shape;
+	RID body;
+
+	ParticlePhysXFloor() {
+		ProjectSettings *settings = ProjectSettings::get_singleton();
+		const StringName setting = "physics/3d/run_on_separate_thread";
+		const Variant old_value = settings->has_setting(setting) ? settings->get_setting(setting) : Variant(false);
+		settings->set_setting(setting, false);
+		server = PhysicsServer3DManager::get_singleton()->new_server("PhysX");
+		settings->set_setting(setting, old_value);
+		if (!server) {
+			return;
+		}
+		server->init();
+		server->set_active(true);
+		space = server->space_create();
+		server->space_set_active(space, true);
+		shape = server->box_shape_create();
+		server->shape_set_data(shape, Vector3(50.0, 0.5, 50.0));
+		body = server->body_create();
+		server->body_set_mode(body, PS3DE::BODY_MODE_STATIC);
+		server->body_add_shape(body, shape);
+		server->body_set_state(body, PS3DE::BODY_STATE_TRANSFORM, Transform3D(Basis(), Vector3(0.0, -0.5, 0.0)));
+		server->body_set_space(body, space);
+	}
+
+	~ParticlePhysXFloor() {
+		if (!server) {
+			return;
+		}
+		server->free_rid(body);
+		server->free_rid(shape);
+		server->free_rid(space);
+		server->finish();
+		memdelete(server);
+	}
+};
+
+static AstraParticleArchetypeDesc physx_drop_desc(const char *p_name, uint32_t p_max_particles) {
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName(p_name);
+	desc.max_particles = p_max_particles;
+	desc.behavior_mask = ASTRA_BEHAVIOR_FORCE_GRAVITY | ASTRA_BEHAVIOR_COLLIDE_PHYSX | ASTRA_BEHAVIOR_COLOR_OVER_LIFE;
+	desc.emission_rate = 0.0f;
+	desc.speed_min = 0.0f;
+	desc.speed_max = 0.0f;
+	desc.lifetime_min = 10.0f;
+	desc.lifetime_max = 10.0f;
+	desc.collision_action = ASTRA_COLLIDE_KILL;
+	return desc;
+}
+
+// Drops the particles of every emitter onto the floor from y = 1 and checks that every one of them
+// hits it (the KILL action removes it), that none falls through, and that each step casts its rays
+// in one batch.
+static void check_particles_land_on_physx_floor(AstraParticlesEcsWorld &p_world, const LocalVector<uint32_t> &p_ids, uint32_t p_spawned) {
+	uint32_t collisions = 0;
+	uint32_t max_rays = 0;
+	for (int step = 0; step < 90; ++step) {
+		p_world.step(1.0 / 60.0);
+		collisions += p_world.get_telemetry().collision_events;
+		CHECK(p_world.get_last_physx_ray_batches() <= 1u);
+		if (p_world.get_last_physx_rays() > 0) {
+			CHECK(p_world.get_last_physx_ray_batches() == 1u);
+		}
+		max_rays = MAX(max_rays, p_world.get_last_physx_rays());
+		for (uint32_t id : p_ids) {
+			const AstraParticleSoABuffer &soa = p_world.get_emitter(id)->particles;
+			for (uint32_t i = 0; i < soa.count; ++i) {
+				CHECK(soa.pos[i].y > -0.05f);
+			}
+		}
+	}
+	CHECK(max_rays == p_spawned);
+	CHECK(collisions == p_spawned);
+	for (uint32_t id : p_ids) {
+		CHECK(p_world.get_emitter(id)->particles.count == 0u);
+	}
+}
+
+TEST_CASE("[AstraParticles] PhysX collision rays hit, cast in one batch per step") {
+	ParticlePhysXFloor floor;
+	REQUIRE(floor.server != nullptr);
+
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(true);
+	world.set_physics_space_rid(floor.space.get_id());
+	const Vector3 drop_pos(0.0f, 1.0f, 0.0f);
+
+	SUBCASE("Serial step, one emitter") {
+		LocalVector<uint32_t> ids;
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop", 256)));
+		REQUIRE(world.emit_burst(ids[0], 100, &drop_pos));
+		check_particles_land_on_physx_floor(world, ids, 100);
+	}
+
+	SUBCASE("Emitters stepped on worker threads") {
+		LocalVector<uint32_t> ids;
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop_a", 256)));
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop_b", 256)));
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop_c", 256)));
+		for (uint32_t id : ids) {
+			REQUIRE(world.emit_burst(id, 100, &drop_pos));
+		}
+		check_particles_land_on_physx_floor(world, ids, 300);
+	}
+
+	SUBCASE("Worker-thread blocks") {
+		const uint32_t particles = ASTRA_PARTICLE_BLOCK_MIN_PARTICLES + 1000;
+		LocalVector<uint32_t> ids;
+		// Twice the burst: the default quality tier caps an emitter below its max_particles.
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop_blocks", particles * 2)));
+		ids.push_back(world.create_emitter(physx_drop_desc("physx_drop_small", 256)));
+		REQUIRE(world.emit_burst(ids[0], particles, &drop_pos));
+		REQUIRE(world.emit_burst(ids[1], 100, &drop_pos));
+		check_particles_land_on_physx_floor(world, ids, particles + 100);
+	}
+}
+#endif // MODULE_ASTRA_PHYSX_ABI_ENABLED
 
 } // namespace TestAstraParticles

@@ -1,5 +1,21 @@
 # Update log
 
+## 2026-12-22 (Particle render sync)
+
+* **Added**: [particle render sync follows the live count and skips hidden emitters](/project/particle-render-sync.md). High-water MultiMesh, persistent buffer, hidden emitters zeroed once, paused ones re-uploaded only on change.
+* **Verified**: Linux editor build with `tests=yes`; the 11 `[AstraParticles]` and `[AstraPhysXAbi]` cases pass. Full suite: 1544 of 1545 cases pass; the failure is `[AstraVfxSandbox]` bundle revision, a module this work doesn't touch. Frame time in the game not measured.
+
+## 2026-12-22 (Particle PhysX collision)
+
+* **Added**: [particle PhysX collision casts one ray batch per step](/project/particle-physx-collision-batch.md). Rays now carry static and dynamic flags and are cast once per step from `step()`'s thread, never per particle from worker threads.
+* **Verified**: Linux editor build with `tests=yes`; `[AstraParticles] PhysX collision rays hit, cast in one batch per step` passes on the serial, per-emitter worker and block paths, and fails with `flags = 0` (particles fall through the floor).
+
+## 2026-12-22 (PhysX ABI queries from other threads)
+
+* **Added**: mistake [a review reported p_wait = false; the argument was on the next line](/mistakes/review-missed-trailing-argument.md). The ABI queries already wait for the physics server thread.
+* **Added**: `ASTRA_RAY_*` flag constants and the threading contract in `astra_physx_abi.h`; regression tests in `modules/astra_physx_abi/tests/`.
+* **Verified**: Linux editor build with `tests=yes`; the three `[AstraPhysXAbi]` cases pass (rays from another thread, physics on the main thread and on its own thread).
+
 ## 2026-12-16 (Linux editor build)
 
 * **Added**: [Linux editor build with Mono and CPU PhysX](/project/linux-editor-build.md). Covers the SCons invocation, out-of-tree CPU PhysX SDK, and the `dev_mode` warning-as-error trap.
