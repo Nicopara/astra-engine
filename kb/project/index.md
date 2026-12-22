@@ -1,5 +1,7 @@
 # Project
 
+* [astra_voxel meshes without the global lock; capsule and box edits are chunk-indexed](/project/voxel-lock-scope-and-edit-index.md) - region snapshots under the lock, file writes outside it; mesh cost independent of far edits
+
 * [astra_audio decodes streams on a worker, never under the server lock](/project/audio-decode-off-the-lock.md) - first play no longer decodes on the caller; prewarm_stream; path-keyed cache
 
 * [Dec 10 perf audit, per-frame allocations fixed](/project/dec10-audit-per-frame-fixes.md) - status of each audit finding; uniform bus, ballistics, camera stack, ribbon surface, fluid MultiMesh

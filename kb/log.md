@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (Voxel lock scope and edit index)
+
+* **Fixed**: [astra_voxel held its global mutex for whole meshes and saves, and walked every capsule and box edit per sample](/project/voxel-lock-scope-and-edit-index.md).
+* **Verified**: the two new `[AstraVoxel]` cases fail on the old code (182.8 ms mesh with 2500 far edits; 2.69 ms p95 query wait) and pass on the new (1.12 ms; 0.002 ms), with byte-identical meshes.
+
 ## 2026-12-22 (Audio decode off the lock)
 
 * **Fixed**: [astra_audio decoded a whole stream on first play under the server lock](/project/audio-decode-off-the-lock.md). Decodes run on the WorkerThreadPool; the play starts from `step()`.

@@ -236,6 +236,10 @@ struct PlanetState {
 	std::vector<AstraVoxelCapsuleEditOp> capsule_edits;
 	std::vector<AstraVoxelBoxEditOp> box_edits;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_edit_indices;
+	// Capsule and box edits by level-0 chunk, like chunk_edit_indices for spheres: an SDF sample applies only the
+	// edits whose padded bounds cover its chunk, in the order they were made.
+	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_capsule_indices;
+	std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq> chunk_box_indices;
 	std::unordered_map<AstraVoxelChunkKey, std::vector<AstraVoxelWaterCell>, ChunkKeyHash, ChunkKeyEq> water_chunks;
 };
 
@@ -297,6 +301,8 @@ static void eval_biome_climate_dir(
 }
 
 static std::mutex g_voxel_mutex;
+// Serializes astra_voxel_save_region's file writes; never held together with g_voxel_mutex's long work.
+static std::mutex g_voxel_io_mutex;
 static std::unordered_map<int64_t, PlanetState> g_planets;
 static int64_t g_next_planet_id = 1;
 
@@ -381,12 +387,18 @@ static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double w
 		}
 	}
 
-	for (const AstraVoxelCapsuleEditOp &cap : st.capsule_edits) {
-		sdf = apply_capsule_edit_op(cap, sdf, wx, wy, wz, mat);
+	auto cap_it = st.chunk_capsule_indices.find(key0);
+	if (cap_it != st.chunk_capsule_indices.end()) {
+		for (size_t idx : cap_it->second) {
+			sdf = apply_capsule_edit_op(st.capsule_edits[idx], sdf, wx, wy, wz, mat);
+		}
 	}
 
-	for (const AstraVoxelBoxEditOp &box : st.box_edits) {
-		sdf = apply_box_edit_op(box, sdf, wx, wy, wz, mat);
+	auto box_it = st.chunk_box_indices.find(key0);
+	if (box_it != st.chunk_box_indices.end()) {
+		for (size_t idx : box_it->second) {
+			sdf = apply_box_edit_op(st.box_edits[idx], sdf, wx, wy, wz, mat);
+		}
 	}
 
 	if (out_mat) {
@@ -418,25 +430,113 @@ static float eval_cavity_ao_unlocked(const PlanetState &st, double wx, double wy
 	return std::clamp(ao, 0.15f, 1.0f);
 }
 
-static void index_edit_to_chunks(PlanetState &st, size_t edit_idx) {
-	const auto &op = st.edits[edit_idx];
-	double cs0 = (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
-	double pad = (double)op.radius_m + (double)op.smoothness_m + cs0 * 0.25;
-	int64_t x0 = (int64_t)std::floor((op.center_x - pad) / cs0);
-	int64_t x1 = (int64_t)std::floor((op.center_x + pad) / cs0);
-	int64_t y0 = (int64_t)std::floor((op.center_y - pad) / cs0);
-	int64_t y1 = (int64_t)std::floor((op.center_y + pad) / cs0);
-	int64_t z0 = (int64_t)std::floor((op.center_z - pad) / cs0);
-	int64_t z1 = (int64_t)std::floor((op.center_z + pad) / cs0);
+// Level-0 chunks an edit can change, in the chunk grid of eval_planet_sdf_unlocked's key0.
+struct ChunkRange {
+	int64_t x0, x1, y0, y1, z0, z1;
+	bool overlaps(const ChunkRange &o) const {
+		return x0 <= o.x1 && o.x0 <= x1 && y0 <= o.y1 && o.y0 <= y1 && z0 <= o.z1 && o.z0 <= z1;
+	}
+	ChunkRange clipped(const ChunkRange &o) const {
+		return { std::max(x0, o.x0), std::min(x1, o.x1), std::max(y0, o.y0), std::min(y1, o.y1), std::max(z0, o.z0), std::min(z1, o.z1) };
+	}
+};
 
-	for (int64_t cz = z0; cz <= z1; ++cz) {
-		for (int64_t cy = y0; cy <= y1; ++cy) {
-			for (int64_t cx = x0; cx <= x1; ++cx) {
-				AstraVoxelChunkKey k{ 0, cx, cy, cz };
-				st.chunk_edit_indices[k].push_back(edit_idx);
+static double level0_chunk_m(const PlanetState &st) {
+	return (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
+}
+
+static ChunkRange chunk_range_of_box(double cs0, double min_x, double min_y, double min_z, double max_x, double max_y, double max_z) {
+	return {
+		(int64_t)std::floor(min_x / cs0), (int64_t)std::floor(max_x / cs0),
+		(int64_t)std::floor(min_y / cs0), (int64_t)std::floor(max_y / cs0),
+		(int64_t)std::floor(min_z / cs0), (int64_t)std::floor(max_z / cs0),
+	};
+}
+
+static ChunkRange sphere_edit_range(double cs0, const AstraVoxelEditOp &op) {
+	double pad = (double)op.radius_m + (double)op.smoothness_m + cs0 * 0.25;
+	return chunk_range_of_box(cs0, op.center_x - pad, op.center_y - pad, op.center_z - pad, op.center_x + pad, op.center_y + pad, op.center_z + pad);
+}
+
+// A capsule changes the SDF only within radius (plus up to 14 % fracture noise) + smoothness of its segment; a
+// quarter chunk more, as for spheres.
+static ChunkRange capsule_edit_range(double cs0, const AstraVoxelCapsuleEditOp &op) {
+	double pad = (double)op.radius_m * 1.15 + (double)op.smoothness_m + cs0 * 0.25;
+	return chunk_range_of_box(cs0,
+			std::min(op.x1, op.x2) - pad, std::min(op.y1, op.y2) - pad, std::min(op.z1, op.z2) - pad,
+			std::max(op.x1, op.x2) + pad, std::max(op.y1, op.y2) + pad, std::max(op.z1, op.z2) + pad);
+}
+
+// The half-diagonal bounds the box under any yaw.
+static ChunkRange box_edit_range(double cs0, const AstraVoxelBoxEditOp &op) {
+	double half = std::sqrt((double)op.half_x * op.half_x + (double)op.half_y * op.half_y + (double)op.half_z * op.half_z);
+	double pad = half + (double)op.smoothness_m + cs0 * 0.25;
+	return chunk_range_of_box(cs0, op.center_x - pad, op.center_y - pad, op.center_z - pad, op.center_x + pad, op.center_y + pad, op.center_z + pad);
+}
+
+using ChunkIndex = std::unordered_map<AstraVoxelChunkKey, std::vector<size_t>, ChunkKeyHash, ChunkKeyEq>;
+
+static void index_range(ChunkIndex &r_index, const ChunkRange &p_range, size_t p_edit_idx) {
+	for (int64_t cz = p_range.z0; cz <= p_range.z1; ++cz) {
+		for (int64_t cy = p_range.y0; cy <= p_range.y1; ++cy) {
+			for (int64_t cx = p_range.x0; cx <= p_range.x1; ++cx) {
+				r_index[AstraVoxelChunkKey{ 0, cx, cy, cz }].push_back(p_edit_idx);
 			}
 		}
 	}
+}
+
+static void index_edit_to_chunks(PlanetState &st, size_t edit_idx) {
+	index_range(st.chunk_edit_indices, sphere_edit_range(level0_chunk_m(st), st.edits[edit_idx]), edit_idx);
+}
+
+static void index_capsule_to_chunks(PlanetState &st, size_t edit_idx) {
+	index_range(st.chunk_capsule_indices, capsule_edit_range(level0_chunk_m(st), st.capsule_edits[edit_idx]), edit_idx);
+}
+
+static void index_box_to_chunks(PlanetState &st, size_t edit_idx) {
+	index_range(st.chunk_box_indices, box_edit_range(level0_chunk_m(st), st.box_edits[edit_idx]), edit_idx);
+}
+
+// Copies what SDF samples inside [min, max] read from a planet: its descriptors and the edits whose chunk range
+// overlaps the level-0 chunks the box touches, re-indexed for those chunks only, in their original order. For any
+// point inside the box, eval_planet_sdf_unlocked on the copy finds exactly the edits it finds on the planet, so the
+// result is the same. Holds g_voxel_mutex only for the copy: meshing then runs without it, and other threads
+// (the main thread's edits and queries, other chunk meshes) don't wait for it.
+static bool snapshot_planet_region(int64_t planet_id, double min_x, double min_y, double min_z, double max_x, double max_y, double max_z, PlanetState &r_out) {
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) {
+		return false;
+	}
+	const PlanetState &st = it->second;
+	r_out.desc = st.desc;
+	r_out.has_ex = st.has_ex;
+	r_out.ex = st.ex;
+	const double cs0 = level0_chunk_m(st);
+	const ChunkRange region = chunk_range_of_box(cs0, min_x, min_y, min_z, max_x, max_y, max_z);
+	for (const AstraVoxelEditOp &op : st.edits) {
+		const ChunkRange r = sphere_edit_range(cs0, op);
+		if (r.overlaps(region)) {
+			r_out.edits.push_back(op);
+			index_range(r_out.chunk_edit_indices, r.clipped(region), r_out.edits.size() - 1);
+		}
+	}
+	for (const AstraVoxelCapsuleEditOp &op : st.capsule_edits) {
+		const ChunkRange r = capsule_edit_range(cs0, op);
+		if (r.overlaps(region)) {
+			r_out.capsule_edits.push_back(op);
+			index_range(r_out.chunk_capsule_indices, r.clipped(region), r_out.capsule_edits.size() - 1);
+		}
+	}
+	for (const AstraVoxelBoxEditOp &op : st.box_edits) {
+		const ChunkRange r = box_edit_range(cs0, op);
+		if (r.overlaps(region)) {
+			r_out.box_edits.push_back(op);
+			index_range(r_out.chunk_box_indices, r.clipped(region), r_out.box_edits.size() - 1);
+		}
+	}
+	return true;
 }
 
 } // namespace
@@ -600,6 +700,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_box_edit(
 
 	PlanetState &st = it->second;
 	st.box_edits.push_back(*op);
+	index_box_to_chunks(st, st.box_edits.size() - 1);
 
 	double cs0 = (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
 	double pad = (double)std::max(op->half_x, std::max(op->half_y, op->half_z)) + (double)op->smoothness_m + cs0 * 0.25;
@@ -643,6 +744,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_apply_capsule_edit(
 
 	PlanetState &st = it->second;
 	st.capsule_edits.push_back(*op);
+	index_capsule_to_chunks(st, st.capsule_edits.size() - 1);
 
 	double cs0 = (double)std::max(4, st.desc.chunk_span) * (double)std::max(0.25f, st.desc.base_voxel_size_m);
 	double pad = (double)op->radius_m + (double)op->smoothness_m + cs0 * 0.25;
@@ -1267,18 +1369,30 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_chunk(
 	if (out_index_count) *out_index_count = 0;
 	if (!out_verts || !out_indices || max_verts <= 0 || max_indices <= 0) return 0;
 
-	std::lock_guard<std::mutex> lock(g_voxel_mutex);
-	auto it = g_planets.find(planet_id);
-	if (it == g_planets.end()) return 0;
-	const PlanetState &st = it->second;
+	AstraVoxelPlanetDesc desc;
+	{
+		std::lock_guard<std::mutex> lock(g_voxel_mutex);
+		auto it = g_planets.find(planet_id);
+		if (it == g_planets.end()) return 0;
+		desc = it->second.desc;
+	}
 
 	int clamped_lod = std::clamp(lod, 0, 6);
-	int span = std::clamp(st.desc.chunk_span, 4, 24);
-	float vox = st.desc.base_voxel_size_m * (float)(1 << clamped_lod);
+	int span = std::clamp(desc.chunk_span, 4, 24);
+	float vox = desc.base_voxel_size_m * (float)(1 << clamped_lod);
 	double chunk_m = (double)span * (double)vox;
 	double origin_x = (double)cx * chunk_m;
 	double origin_y = (double)cy * chunk_m;
 	double origin_z = (double)cz * chunk_m;
+
+	// Every sample below lies within the grid's corners plus 3 voxels: gradients reach 0.35 voxel past a vertex
+	// and cavity AO 2.25 voxels along its normal.
+	const double margin = 3.0 * (double)vox;
+	PlanetState st;
+	if (!snapshot_planet_region(planet_id, origin_x - margin, origin_y - margin, origin_z - margin,
+				origin_x + chunk_m + margin, origin_y + chunk_m + margin, origin_z + chunk_m + margin, st)) {
+		return 0;
+	}
 
 	// Sample (span + 1)^3 grid corners (+1 border for watertight LOD seams)
 	int gs = span + 1;
@@ -1686,13 +1800,25 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_save_region(
 		int64_t planet_id,
 		const char *directory_utf8) {
 	if (!directory_utf8 || planet_id <= 0) return 0;
-	std::lock_guard<std::mutex> lock(g_voxel_mutex);
-	auto it = g_planets.find(planet_id);
-	if (it == g_planets.end()) return 0;
-
-	const PlanetState &st = it->second;
-	if (st.edits.empty() && st.capsule_edits.empty() && st.box_edits.empty() && st.water_chunks.empty()) {
-		return 0; // Unmodified terrain and dry basins = 0 bytes on disk!
+	// Copy under the planet lock, write without it: file I/O no longer blocks meshing, edits and queries. Saves
+	// are serialized among themselves so that two never write the same files at once.
+	std::lock_guard<std::mutex> io_lock(g_voxel_io_mutex);
+	PlanetState st;
+	{
+		std::lock_guard<std::mutex> lock(g_voxel_mutex);
+		auto it = g_planets.find(planet_id);
+		if (it == g_planets.end()) return 0;
+		const PlanetState &live = it->second;
+		if (live.edits.empty() && live.capsule_edits.empty() && live.box_edits.empty() && live.water_chunks.empty()) {
+			return 0; // Unmodified terrain and dry basins = 0 bytes on disk!
+		}
+		st.desc = live.desc;
+		st.has_ex = live.has_ex;
+		st.ex = live.ex;
+		st.edits = live.edits;
+		st.capsule_edits = live.capsule_edits;
+		st.box_edits = live.box_edits;
+		st.water_chunks = live.water_chunks;
 	}
 
 	std::error_code ec;
@@ -1816,7 +1942,11 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		if (cfs.good() && std::memcmp(magic, "ACAP", 4) == 0 && version == 1 && ccount <= 1000000U) {
 			st.capsule_edits.resize(ccount);
 			cfs.read(reinterpret_cast<char *>(st.capsule_edits.data()), (std::streamsize)(ccount * sizeof(AstraVoxelCapsuleEditOp)));
+			st.chunk_capsule_indices.clear();
 			if (cfs.good()) {
+				for (size_t i = 0; i < st.capsule_edits.size(); ++i) {
+					index_capsule_to_chunks(st, i);
+				}
 				loaded_items += (int32_t)ccount;
 			} else {
 				st.capsule_edits.clear();
@@ -1836,7 +1966,11 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_load_region(
 		if (bfs.good() && std::memcmp(magic, "ABOX", 4) == 0 && version == 1 && bcount <= 1000000U) {
 			st.box_edits.resize(bcount);
 			bfs.read(reinterpret_cast<char *>(st.box_edits.data()), (std::streamsize)(bcount * sizeof(AstraVoxelBoxEditOp)));
+			st.chunk_box_indices.clear();
 			if (bfs.good()) {
+				for (size_t i = 0; i < st.box_edits.size(); ++i) {
+					index_box_to_chunks(st, i);
+				}
 				loaded_items += (int32_t)bcount;
 			} else {
 				st.box_edits.clear();
@@ -1898,9 +2032,28 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_sdf_grid(
 	if (!out_sdf || nx <= 0 || ny <= 0 || nz <= 0) return 0;
 	if (terrain_heights_xz && heights_stride_x <= 0) return 0;
 
-	std::lock_guard<std::mutex> lock(g_voxel_mutex);
-	auto it = g_planets.find(planet_id);
-	const PlanetState *st = (it != g_planets.end()) ? &it->second : nullptr;
+	// Copy what the samples read, then sample without the lock. The height-field path applies every edit to
+	// every sample (it has no chunk index), so it copies them all; the planet path copies the box's region.
+	PlanetState snapshot;
+	const PlanetState *st = nullptr;
+	if (terrain_heights_xz) {
+		std::lock_guard<std::mutex> lock(g_voxel_mutex);
+		auto it = g_planets.find(planet_id);
+		if (it != g_planets.end()) {
+			snapshot.edits = it->second.edits;
+			snapshot.capsule_edits = it->second.capsule_edits;
+			snapshot.box_edits = it->second.box_edits;
+			st = &snapshot;
+		}
+	} else {
+		const double max_x = box_min_x + (double)(nx - 1) * (double)step_x;
+		const double max_y = box_min_y + (double)(ny - 1) * (double)step_y;
+		const double max_z = box_min_z + (double)(nz - 1) * (double)step_z;
+		if (snapshot_planet_region(planet_id, std::min(box_min_x, max_x), std::min(box_min_y, max_y), std::min(box_min_z, max_z),
+					std::max(box_min_x, max_x), std::max(box_min_y, max_y), std::max(box_min_z, max_z), snapshot)) {
+			st = &snapshot;
+		}
+	}
 
 	for (int32_t iz = 0; iz < nz; ++iz) {
 		double wz = box_min_z + (double)iz * (double)step_z;
@@ -1950,11 +2103,15 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
 		int32_t max_instances) {
 	if (!out_instances || max_instances <= 0 || planet_id <= 0) return 0;
 
-	std::lock_guard<std::mutex> lock(g_voxel_mutex);
-	auto it = g_planets.find(planet_id);
-	if (it == g_planets.end()) return 0;
-
-	const PlanetState &st = it->second;
+	PlanetState st;
+	{
+		std::lock_guard<std::mutex> lock(g_voxel_mutex);
+		auto it = g_planets.find(planet_id);
+		if (it == g_planets.end()) return 0;
+		st.desc = it->second.desc;
+		st.has_ex = it->second.has_ex;
+		st.ex = it->second.ex;
+	}
 	float archetype_prob = 0.92f;
 	if (st.has_ex) {
 		switch (st.ex.archetype) {
@@ -1983,6 +2140,15 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
 	double origin_z = (double)cz * chunk_m;
 
 	int gs = span + 2;
+	{
+		// Grid corners span + 1 voxels out; gradients 0.35 voxel past a point inside a cell.
+		const double margin = 2.0 * (double)vox;
+		const double extent = (double)(gs - 1) * (double)vox;
+		if (!snapshot_planet_region(planet_id, origin_x - margin, origin_y - margin, origin_z - margin,
+					origin_x + extent + margin, origin_y + extent + margin, origin_z + extent + margin, st)) {
+			return 0;
+		}
+	}
 	std::vector<float> sdf(gs * gs * gs);
 	std::vector<int32_t> mat(gs * gs * gs);
 	auto gidx = [gs](int x, int y, int z) -> size_t {
