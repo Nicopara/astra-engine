@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A test compared one bundle's revision counter with another bundle's](/mistakes/revision-compared-across-objects.md) - compare a counter only with the same object's earlier value; run a failing test on the base commit before blaming a merge
+
 * [A static review reported p_wait = false; the argument was on the line after the lambda](/mistakes/review-missed-trailing-argument.md) - read a call to its closing parenthesis; show memory corruption with a test before ranking it critical
 
 * [Linux ABI builds assumed implicit headers and exception support](/mistakes/linux-abi-compiler-assumptions.md) - include `<cerrno>` directly and guard C++ exception handlers

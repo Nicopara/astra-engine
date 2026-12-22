@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-22 (VFX sandbox revision test)
+
+* **Added**: mistake [a test compared one bundle's revision counter with another bundle's](/mistakes/revision-compared-across-objects.md). The `[AstraVfxSandbox]` failure was a wrong test, not a revision bug, and it fails the same way on c3f7b70311.
+* **Fixed**: the test now compares each bundle with its own earlier revision, and checks that an unchanged setter doesn't bump it.
+* **Verified**: Linux editor build with `tests=yes`; the case passes 39 of 39 assertions; the full suite passes 1545 of 1545 cases.
+
 ## 2026-12-22 (Particle render sync)
 
 * **Added**: [particle render sync follows the live count and skips hidden emitters](/project/particle-render-sync.md). High-water MultiMesh, persistent buffer, hidden emitters zeroed once, paused ones re-uploaded only on change.

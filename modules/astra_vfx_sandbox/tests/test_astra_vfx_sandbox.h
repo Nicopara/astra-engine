@@ -54,9 +54,18 @@ TEST_CASE("[AstraVfxSandbox] ABI Layout, Bundle Round-Trip, Server Snapshots & H
 	CHECK(reloaded->get_param_0() == Vector4(2.0f, 3.0f, 4.0f, 5.0f));
 	CHECK(reloaded->get_content_hash() == hash_before);
 
+	// The revision is a per-object change counter (the RD runner keys its cache by instance id),
+	// so compare each bundle with itself, never one bundle's revision with another's.
+	const uint64_t reloaded_rev_before = reloaded->get_revision();
+	reloaded->set_fragment_glsl(reloaded->get_fragment_glsl());
+	CHECK(reloaded->get_revision() == reloaded_rev_before);
 	reloaded->set_fragment_glsl("#version 450\nlayout(location=0) out vec4 c;\nvoid main() { c = vec4(0.5); }\n");
-	CHECK(reloaded->get_revision() > rev_before);
+	CHECK(reloaded->get_revision() > reloaded_rev_before);
 	CHECK(reloaded->get_content_hash() != hash_before);
+
+	bundle->set_max_particles(512);
+	CHECK(bundle->get_revision() > rev_before);
+	CHECK(bundle->get_content_hash() != hash_before);
 
 	DirAccess::remove_absolute(tmp_json);
 
