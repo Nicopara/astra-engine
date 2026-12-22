@@ -1,11 +1,13 @@
 #pragma once
 
+#include "astra_audio_decode_queue.h"
 #include "openal_backend.h"
 #include "vaudio_loader.h"
 
 #include "core/object/object.h"
 #include "core/os/mutex.h"
 #include "core/templates/hash_map.h"
+#include "core/templates/hash_set.h"
 #include "core/templates/local_vector.h"
 #include "core/variant/dictionary.h"
 #include "core/variant/typed_array.h"
@@ -79,7 +81,26 @@ private:
 		float min_distance = 1.0f;
 		float max_distance = 60.0f;
 		bool looping = false;
+		// Stream still decoding (AstraAudioDecodeQueue key); its buffer is set when the decode finishes.
+		String pending_key;
+		// play_voice() came while the stream was decoding: play once the buffer is set.
+		bool play_when_ready = false;
 	};
+
+	// A one-shot whose stream was still decoding; it plays when the decode finishes, if that is soon enough.
+	struct PendingOneShot {
+		String key;
+		Vector3 position;
+		float volume_db = 0.0f;
+		float pitch_scale = 1.0f;
+		float min_distance = 1.0f;
+		float max_distance = 60.0f;
+		uint64_t requested_usec = 0;
+	};
+	// A one-shot that waited longer than this for its decode is dropped instead of playing late.
+	static constexpr uint64_t PENDING_ONE_SHOT_MAX_WAIT_USEC = 500000;
+	// At most this many one-shots of one stream wait for its decode (a burst of the same sound plays once each).
+	static constexpr int PENDING_ONE_SHOTS_PER_STREAM = 4;
 
 	static AstraAudioServer *singleton;
 
@@ -95,6 +116,9 @@ private:
 	HashMap<uint64_t, GeometryEntry> geometries;
 	LocalVector<ActiveVoice> active_voices;
 	HashMap<uint64_t, PersistentVoice> persistent_voices;
+	AstraAudioDecodeQueue decodes;
+	LocalVector<PendingOneShot> pending_one_shots;
+	HashSet<String> failed_stream_keys;
 
 	uint64_t next_geometry_id = 1;
 	uint64_t next_voice_id = 1;
@@ -116,6 +140,9 @@ private:
 	void _destroy_primitive(const PrimRecord &p_prim);
 	void _cleanup_finished_voices();
 	void _sync_filters_and_reverb();
+	uint32_t _stream_buffer_or_decode(const Ref<AudioStream> &p_stream, String &r_key);
+	void _apply_finished_decodes();
+	bool _spawn_one_shot(uint32_t p_buffer, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance);
 
 protected:
 	static void _bind_methods();
@@ -186,6 +213,11 @@ public:
 	void stop_voice(uint64_t p_voice_handle);
 	bool is_voice_playing(uint64_t p_voice_handle) const;
 	void destroy_voice(uint64_t p_voice_handle);
+
+	// Decodes p_stream on a worker thread now, so its first play starts at once. True when it is ready already.
+	bool prewarm_stream(const Ref<AudioStream> &p_stream);
+	bool is_stream_ready(const Ref<AudioStream> &p_stream);
+	int get_pending_decode_count();
 
 	Dictionary query_muffling(const Vector3 &p_source_position, bool p_wait_for_raytrace = false);
 	Dictionary get_stats() const;

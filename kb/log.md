@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (Audio decode off the lock)
+
+* **Fixed**: [astra_audio decoded a whole stream on first play under the server lock](/project/audio-decode-off-the-lock.md). Decodes run on the WorkerThreadPool; the play starts from `step()`.
+* **Verified**: the two `[AstraAudio]` decode queue cases pass (60 s WAV: 18.1 ms direct decode vs 26 us queued request, identical PCM). The server path wasn't run: no vaudio library on Linux.
+
 ## 2026-12-22 (Dec 10 audit findings)
 
 * **Fixed**: [the remaining Dec 10 audit findings](/project/dec10-audit-per-frame-fixes.md): uniform bus copy and dedupe, ballistics buffer and keys, camera stack Dictionary, ribbon rebuild, fluid MultiMesh buffers.

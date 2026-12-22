@@ -150,6 +150,10 @@ void AstraAudioServer::shutdown() {
 		return;
 	}
 
+	decodes.wait_all();
+	pending_one_shots.clear();
+	failed_stream_keys.clear();
+
 	for (ActiveVoice &av : active_voices) {
 		if (av.emitter) {
 			va.EmitterRemoveTarget(listener, av.emitter);
@@ -222,6 +226,7 @@ void AstraAudioServer::step() {
 		if (!world) {
 			return;
 		}
+		_apply_finished_decodes();
 		if (listener) {
 			va.EmitterSetPosition(listener, _to_va_vec(listener_position));
 		}
@@ -678,11 +683,34 @@ bool AstraAudioServer::play_one_shot(
 		return false;
 	}
 
-	uint32_t buf = playback.get_or_create_stream_buffer(p_stream);
+	String key;
+	const uint32_t buf = _stream_buffer_or_decode(p_stream, key);
 	if (buf == 0) {
-		return false;
+		if (!decodes.is_pending(key)) {
+			return false; // The stream can't be decoded.
+		}
+		// First play: the stream decodes on a worker thread and the sound starts when it is done (step()).
+		int waiting = 0;
+		for (const PendingOneShot &ps : pending_one_shots) {
+			waiting += ps.key == key ? 1 : 0;
+		}
+		if (waiting < PENDING_ONE_SHOTS_PER_STREAM) {
+			PendingOneShot ps;
+			ps.key = key;
+			ps.position = p_position;
+			ps.volume_db = p_volume_db;
+			ps.pitch_scale = p_pitch_scale;
+			ps.min_distance = p_min_distance;
+			ps.max_distance = p_max_distance;
+			ps.requested_usec = Time::get_singleton()->get_ticks_usec();
+			pending_one_shots.push_back(ps);
+		}
+		return true;
 	}
+	return _spawn_one_shot(buf, p_position, p_volume_db, p_pitch_scale, p_min_distance, p_max_distance);
+}
 
+bool AstraAudioServer::_spawn_one_shot(uint32_t p_buffer, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance) {
 	VAEmitter *em = va.EmitterCreate();
 	va.EmitterSetPosition(em, _to_va_vec(p_position));
 	va.EmitterSetOcclusionRayCount(em, 64);
@@ -693,7 +721,7 @@ bool AstraAudioServer::play_one_shot(
 	}
 
 	OpenALBackend::SourceHandle src;
-	if (!playback.spawn_one_shot(buf, p_position, _db_to_linear(p_volume_db), p_pitch_scale, p_min_distance, p_max_distance, 1.0f, 1.0f, src)) {
+	if (!playback.spawn_one_shot(p_buffer, p_position, _db_to_linear(p_volume_db), p_pitch_scale, p_min_distance, p_max_distance, 1.0f, 1.0f, src)) {
 		va.EmitterRemoveTarget(listener, em);
 		va.WorldRemoveEmitter(world, em);
 		va.EmitterDestroy(em);
@@ -707,6 +735,82 @@ bool AstraAudioServer::play_one_shot(
 	active_voices.push_back(av);
 	total_plays++;
 	return true;
+}
+
+// The buffer of p_stream if it is decoded; otherwise starts its decode on a worker thread (once) and returns 0.
+// Called under lock. The decode never runs here: a long stream would hold the lock, and the caller, for its length.
+uint32_t AstraAudioServer::_stream_buffer_or_decode(const Ref<AudioStream> &p_stream, String &r_key) {
+	r_key = AstraAudioDecodeQueue::stream_key(p_stream);
+	if (r_key.is_empty()) {
+		return 0;
+	}
+	const uint32_t buf = playback.find_stream_buffer(r_key);
+	if (buf != 0 || failed_stream_keys.has(r_key) || !playback.is_available()) {
+		return buf;
+	}
+	decodes.request(r_key, p_stream, AstraAudioDecodeQueue::current_mix_rate());
+	return 0;
+}
+
+// Called under lock from step(): uploads the decodes that finished (alBufferData) and starts what waited for them.
+void AstraAudioServer::_apply_finished_decodes() {
+	if (decodes.get_pending_count() == 0) {
+		return;
+	}
+	LocalVector<AstraAudioDecodeQueue::Result> finished;
+	decodes.take_finished(finished);
+	if (finished.is_empty()) {
+		return;
+	}
+	const uint64_t now = Time::get_singleton()->get_ticks_usec();
+	for (AstraAudioDecodeQueue::Result &r : finished) {
+		const uint32_t buf = r.pcm.is_empty() ? 0 : playback.create_stream_buffer(r.key, r.pcm.ptr(), r.pcm.size(), r.mix_rate);
+		if (buf == 0) {
+			failed_stream_keys.insert(r.key);
+		}
+		for (int i = (int)pending_one_shots.size() - 1; i >= 0; i--) {
+			if (pending_one_shots[i].key != r.key) {
+				continue;
+			}
+			const PendingOneShot ps = pending_one_shots[i];
+			pending_one_shots.remove_at(i);
+			if (buf != 0 && now - ps.requested_usec <= PENDING_ONE_SHOT_MAX_WAIT_USEC) {
+				_spawn_one_shot(buf, ps.position, ps.volume_db, ps.pitch_scale, ps.min_distance, ps.max_distance);
+			}
+		}
+		for (KeyValue<uint64_t, PersistentVoice> &kv : persistent_voices) {
+			PersistentVoice &pv = kv.value;
+			if (pv.pending_key != r.key) {
+				continue;
+			}
+			pv.pending_key = String();
+			if (buf != 0) {
+				playback.set_source_buffer(pv.source, buf, pv.looping);
+				if (pv.play_when_ready) {
+					playback.play_source(pv.source);
+				}
+			}
+			pv.play_when_ready = false;
+		}
+	}
+}
+
+bool AstraAudioServer::prewarm_stream(const Ref<AudioStream> &p_stream) {
+	MutexLock guard(lock);
+	_ensure_initialized();
+	String key;
+	return _stream_buffer_or_decode(p_stream, key) != 0;
+}
+
+bool AstraAudioServer::is_stream_ready(const Ref<AudioStream> &p_stream) {
+	MutexLock guard(lock);
+	_apply_finished_decodes();
+	return playback.find_stream_buffer(AstraAudioDecodeQueue::stream_key(p_stream)) != 0;
+}
+
+int AstraAudioServer::get_pending_decode_count() {
+	MutexLock guard(lock);
+	return decodes.get_pending_count();
 }
 
 bool AstraAudioServer::play_one_shot_pcm(
@@ -799,8 +903,15 @@ void AstraAudioServer::set_voice_stream(uint64_t p_voice_handle, const Ref<Audio
 		return;
 	}
 	pv->looping = p_loop;
-	uint32_t buf = p_stream.is_valid() ? playback.get_or_create_stream_buffer(p_stream) : 0;
+	pv->pending_key = String();
+	pv->play_when_ready = false;
+	String key;
+	const uint32_t buf = p_stream.is_valid() ? _stream_buffer_or_decode(p_stream, key) : 0;
 	playback.set_source_buffer(pv->source, buf, p_loop);
+	if (buf == 0 && p_stream.is_valid() && decodes.is_pending(key)) {
+		// Decoding on a worker thread; step() sets the buffer (and plays, if play_voice came meanwhile).
+		pv->pending_key = key;
+	}
 }
 
 void AstraAudioServer::update_voice(uint64_t p_voice_handle, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_max_distance) {
@@ -825,7 +936,11 @@ void AstraAudioServer::play_voice(uint64_t p_voice_handle) {
 	if (!pv) {
 		return;
 	}
-	playback.play_source(pv->source);
+	if (!pv->pending_key.is_empty()) {
+		pv->play_when_ready = true;
+	} else {
+		playback.play_source(pv->source);
+	}
 	total_plays++;
 }
 
@@ -835,6 +950,7 @@ void AstraAudioServer::stop_voice(uint64_t p_voice_handle) {
 	if (!pv) {
 		return;
 	}
+	pv->play_when_ready = false;
 	playback.stop_source(pv->source);
 }
 
@@ -843,7 +959,8 @@ bool AstraAudioServer::is_voice_playing(uint64_t p_voice_handle) const {
 	if (!pv) {
 		return false;
 	}
-	return playback.is_source_playing(pv->source);
+	// A voice waiting for its stream's decode counts as playing: it starts as soon as the decode is done.
+	return pv->play_when_ready || playback.is_source_playing(pv->source);
 }
 
 void AstraAudioServer::destroy_voice(uint64_t p_voice_handle) {
@@ -998,6 +1115,9 @@ void AstraAudioServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("stop_voice", "voice_handle"), &AstraAudioServer::stop_voice);
 	ClassDB::bind_method(D_METHOD("is_voice_playing", "voice_handle"), &AstraAudioServer::is_voice_playing);
 	ClassDB::bind_method(D_METHOD("destroy_voice", "voice_handle"), &AstraAudioServer::destroy_voice);
+	ClassDB::bind_method(D_METHOD("prewarm_stream", "stream"), &AstraAudioServer::prewarm_stream);
+	ClassDB::bind_method(D_METHOD("is_stream_ready", "stream"), &AstraAudioServer::is_stream_ready);
+	ClassDB::bind_method(D_METHOD("get_pending_decode_count"), &AstraAudioServer::get_pending_decode_count);
 
 	ClassDB::bind_method(D_METHOD("query_muffling", "source_position", "wait_for_raytrace"), &AstraAudioServer::query_muffling, DEFVAL(false));
 	ClassDB::bind_method(D_METHOD("get_stats"), &AstraAudioServer::get_stats);

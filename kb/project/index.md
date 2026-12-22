@@ -1,5 +1,7 @@
 # Project
 
+* [astra_audio decodes streams on a worker, never under the server lock](/project/audio-decode-off-the-lock.md) - first play no longer decodes on the caller; prewarm_stream; path-keyed cache
+
 * [Dec 10 perf audit, per-frame allocations fixed](/project/dec10-audit-per-frame-fixes.md) - status of each audit finding; uniform bus, ballistics, camera stack, ribbon surface, fluid MultiMesh
 
 * [Particle PhysX collision casts one ray batch per step](/project/particle-physx-collision-batch.md) - rays need static and dynamic flags; cast from step()'s thread, never from workers the main thread waits on

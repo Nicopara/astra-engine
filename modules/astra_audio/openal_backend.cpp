@@ -116,10 +116,6 @@ bool load_oal_sym(void *p_handle, const char *p_name, T &r_fn) {
 	return r_fn != nullptr;
 }
 
-inline int16_t float_to_pcm16(float s) {
-	float c = CLAMP(s, -1.0f, 1.0f);
-	return static_cast<int16_t>(c * 32767.0f);
-}
 
 } // namespace
 
@@ -354,69 +350,26 @@ void OpenALBackend::process_context() {
 	alcProcessContext(context);
 }
 
-uint32_t OpenALBackend::get_or_create_stream_buffer(const Ref<AudioStream> &p_stream) {
-	if (!is_available() || p_stream.is_null()) {
+uint32_t OpenALBackend::find_stream_buffer(const String &p_key) const {
+	const uint32_t *cached = stream_buffers.getptr(p_key);
+	return cached ? *cached : 0;
+}
+
+uint32_t OpenALBackend::create_stream_buffer(const String &p_key, const int16_t *p_pcm, uint32_t p_sample_count, int p_mix_rate) {
+	if (!is_available() || !p_pcm || p_sample_count == 0 || p_mix_rate <= 0) {
 		return 0;
 	}
-
-	uint64_t id = (uint64_t)p_stream->get_instance_id();
-	if (uint32_t *cached = stream_buffers.getptr(id)) {
+	if (uint32_t *cached = stream_buffers.getptr(p_key)) {
 		return *cached;
 	}
-
-	Ref<AudioStreamPlayback> playback = p_stream->instantiate_playback();
-	if (playback.is_null()) {
-		return 0;
-	}
-
-	double mix_rate = AudioServer::get_singleton() ? AudioServer::get_singleton()->get_mix_rate() : 48000.0;
-	if (mix_rate <= 0.0) {
-		mix_rate = 48000.0;
-	}
-
-	const int chunk_frames = 8192;
-	double length_sec = p_stream->get_length();
-	int64_t max_frames = length_sec > 0.0
-			? (int64_t)(length_sec * mix_rate) + chunk_frames
-			: (int64_t)mix_rate * 60;
-
-	LocalVector<AudioFrame> mix_buf;
-	mix_buf.resize(chunk_frames);
-	LocalVector<int16_t> pcm;
-
-	playback->start(0.0);
-	int64_t pulled = 0;
-	while (pulled < max_frames) {
-		int mixed = playback->mix(mix_buf.ptr(), 1.0f, chunk_frames);
-		if (mixed <= 0) {
-			break;
-		}
-		uint32_t old_size = pcm.size();
-		pcm.resize(old_size + (uint32_t)mixed * 2);
-		for (int i = 0; i < mixed; i++) {
-			pcm[old_size + i * 2] = float_to_pcm16(mix_buf[i].left);
-			pcm[old_size + i * 2 + 1] = float_to_pcm16(mix_buf[i].right);
-		}
-		pulled += mixed;
-		if (mixed < chunk_frames) {
-			break;
-		}
-	}
-	playback->stop();
-
-	if (pcm.is_empty()) {
-		return 0;
-	}
-
 	alcMakeContextCurrent(context);
 	uint32_t buf = 0;
 	alGenBuffers(1, &buf);
 	if (buf == 0) {
 		return 0;
 	}
-
-	alBufferData(buf, OAL_AL_FORMAT_STEREO16, pcm.ptr(), (int)(pcm.size() * sizeof(int16_t)), (int)mix_rate);
-	stream_buffers.insert(id, buf);
+	alBufferData(buf, OAL_AL_FORMAT_STEREO16, p_pcm, (int)(p_sample_count * sizeof(int16_t)), p_mix_rate);
+	stream_buffers.insert(p_key, buf);
 	owned_buffers.push_back(buf);
 	return buf;
 }

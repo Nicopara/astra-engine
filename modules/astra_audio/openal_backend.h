@@ -27,7 +27,10 @@ public:
 	void apply_listener_reverb(const VAEAXReverb *p_eax);
 	void process_context();
 
-	uint32_t get_or_create_stream_buffer(const Ref<AudioStream> &p_stream);
+	// The OpenAL buffer of a decoded stream, by AstraAudioDecodeQueue::stream_key; 0 when not decoded yet.
+	uint32_t find_stream_buffer(const String &p_key) const;
+	// Uploads decoded 16-bit stereo PCM as the buffer of p_key (the decode itself is not done here).
+	uint32_t create_stream_buffer(const String &p_key, const int16_t *p_pcm, uint32_t p_sample_count, int p_mix_rate);
 	uint32_t create_pcm_buffer(const uint8_t *p_data, int p_byte_len, int p_channels, int p_sample_rate);
 
 	bool spawn_one_shot(uint32_t p_buffer, const Vector3 &p_pos, float p_gain_linear, float p_pitch, float p_min_dist, float p_max_dist, float p_gain_lf, float p_gain_hf, SourceHandle &r_out);
@@ -51,7 +54,7 @@ private:
 	uint32_t reverb_effect = 0;
 	uint32_t full_filter = 0;
 
-	HashMap<uint64_t, uint32_t> stream_buffers;
+	HashMap<String, uint32_t> stream_buffers;
 	LocalVector<uint32_t> owned_buffers;
 
 	// ALC

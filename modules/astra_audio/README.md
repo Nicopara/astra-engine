@@ -17,6 +17,8 @@ Native Godot 4.8 engine module integrating **Vercidium Audio** (`vaudionative.dl
   - `PlayOneShot(stream, position, volumeDb, pitchScale, minDistance, maxDistance)`
   - `PlayOneShotPcm(pcm16Bytes, channels, sampleRate, position, ...)`
   - `CreateVoice(...)`, `SetVoiceStream(...)`, `UpdateVoice(...)`, `PlayVoice(...)`, `StopVoice(...)`, `IsVoicePlaying(...)`, `DestroyVoice(...)`
+  - `PrewarmStream(stream)`, `IsStreamReady(stream)`, `GetPendingDecodeCount()`
+  - A stream is decoded to PCM once, on a `WorkerThreadPool` thread, never on the caller or under the server lock. The first `PlayOneShot` of a stream that isn't decoded yet returns `true` and starts the sound from `Step()` when the decode is done (dropped if that took over 0.5 s; at most 4 waiting per stream). A voice whose stream is decoding plays as soon as it is ready, and `IsVoicePlaying` is `true` meanwhile. Call `PrewarmStream` at load time so that first plays start at once. Buffers are cached by resource path (by instance for built-in streams).
 - **Queries & Diagnostics**: `QueryMuffling(sourcePosition, waitForRaytrace)`, `GetStats()`
 
 ### Unity-like `Node3D` Components
