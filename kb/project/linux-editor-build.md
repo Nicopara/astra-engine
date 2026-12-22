@@ -36,7 +36,9 @@ python3 modules/godot_physx/misc/build_physx.py --platform linuxbsd --jobs 32
 ```
 
 This clones NVIDIA PhysX into a sibling `physx-sdk/` directory and prints the
-`physx_sdk=<path>` to pass to SCons. GPU PhysX, Blast, Flow and Alembic are
+`physx_sdk=<path>` to pass to SCons. The path is the platform folder inside the
+install (`physx-sdk/physx/install/linux64-godot/PhysX`). Given the install
+root, SCons stops at once with "no PhysX SDK include/ directory". GPU PhysX, Blast, Flow and Alembic are
 optional and were not built for the baseline setup.
 
 ## Editor build

@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-22 (Message queue overflow report)
+
+* **Fixed**: [the message queue overflow report destroyed queued messages](/project/message-queue-statistics.md). `CallQueue::statistics()` is read-only now, starts where `flush()` is, lists the top callables by count and prints once per overflow. Upstream Godot (master, 4.4 to 4.6) still has the destructive version.
+* **Verified**: Linux editor build with `tests=yes`. The new `[MessageQueue]` cases pass (27 assertions). On the old code the overflow case crashes with SIGSEGV. Full suite: 1547 of 1547 cases pass. Not yet checked on the game import.
+* **Updated**: [Linux editor build](/project/linux-editor-build.md). `physx_sdk=` takes the platform folder inside the SDK install (`.../install/linux64-godot/PhysX`), not the install root.
+
 ## 2026-12-22 (Game binary astra-ui rebuilt)
 
 * **Updated**: [Linux editor build](/project/linux-editor-build.md). A binary that runs the game needs `linkflags=-Wl,--export-dynamic-symbol=astra_*`, or the managed packages can't find the `astra_*` C ABI. Also covers `separate_debug_symbols` and renaming the symbols file.

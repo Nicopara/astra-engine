@@ -43,7 +43,8 @@ class CallQueue {
 
 public:
 	enum {
-		PAGE_SIZE_BYTES = 4096
+		PAGE_SIZE_BYTES = 4096,
+		STATISTICS_TOP_COUNT = 10, // Keys listed per kind in statistics(); the rest are summed.
 	};
 
 	struct Page {
@@ -75,6 +76,11 @@ private:
 	uint32_t max_pages = 0;
 	uint32_t pages_used = 0;
 	bool flushing = false;
+	// While flushing, the first message flush() has not reached yet. Messages
+	// before it are already destroyed.
+	uint32_t flush_page = 0;
+	uint32_t flush_offset = 0;
+	bool overflow_reported = false;
 
 #ifdef DEV_ENABLED
 	bool is_current_thread_override = false;
@@ -98,6 +104,7 @@ private:
 	}
 
 	void _add_page();
+	void _report_overflow();
 
 	void _call_function(const Callable &p_callable, const Variant *p_args, int p_argcount, bool p_show_error);
 
@@ -136,7 +143,8 @@ public:
 
 	Error flush();
 	void clear();
-	void statistics();
+	void statistics(); // Prints get_statistics_text() to stdout. Read-only.
+	String get_statistics_text();
 
 	bool has_messages() const;
 
