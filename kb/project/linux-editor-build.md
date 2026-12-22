@@ -48,6 +48,22 @@ uvx --from scons --with zstandard scons \
   physx_sdk=<physx-sdk install path> -j 32
 ```
 
+For a binary that runs the game (for example the game's `astra-ui`), add
+`"linkflags=-Wl,--export-dynamic-symbol=astra_*"`. The managed Astra packages
+find the native `astra_*` C ABI with `dlsym` on the main program, and an
+executable exports nothing unless told to. Without the flag the binary builds
+and starts, but `nm -D --defined-only` lists only 10 glibc symbols, and the
+game logs "Astra.UI could not bind its native API". With it, the list holds the
+259 `astra_*` functions too. Compare that list with the binary being replaced.
+
+For `perf` or `gdb`, add `debug_symbols=yes separate_debug_symbols=yes`. With GCC
+`-g` doesn't change the generated code. The build writes
+`<binary>.debugsymbols` (about 2.2 GB) and strips the binary, which keeps a
+`.gnu_debuglink` to that file name. If the binary is renamed, rename the
+symbols file to match and re-point the link
+(`objcopy --remove-section=.gnu_debuglink` then
+`objcopy --add-gnu-debuglink=<new>.debugsymbols`).
+
 Do **not** pass `dev_mode=yes` for this tree with GCC: it enables
 `warnings=extra` and `werror=yes`, and the weather module's shared shader
 header has unused `static const char *` variables that fail the build. The

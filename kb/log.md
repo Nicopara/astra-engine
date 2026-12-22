@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-22 (Game binary astra-ui rebuilt)
+
+* **Updated**: [Linux editor build](/project/linux-editor-build.md). A binary that runs the game needs `linkflags=-Wl,--export-dynamic-symbol=astra_*`, or the managed packages can't find the `astra_*` C ABI. Also covers `separate_debug_symbols` and renaming the symbols file.
+* **Verified**: the game's `astra-ui` rebuilt from `fef57a5e82`. It has the same 269 dynamic exports and the same generated Mono glue (1223 files) as the f92233461 build. The game audit (seed 1001, 1 planet, 25 s, 1920x1080) passes with the same error and warning set on the old binary, the new one and the installed one.
+* **Found, not fixed**: `--headless --import` of a fresh copy of the game crashes (SIGSEGV after "Message queue out of memory") with the f92233461 binary too. `memory/limits/message_queue/max_size_mb=1024` in `override.cfg` didn't help. Seeding `.godot/` from an imported checkout of the same base got around it.
+
 ## 2026-12-22 (VFX sandbox revision test)
 
 * **Added**: mistake [a test compared one bundle's revision counter with another bundle's](/mistakes/revision-compared-across-objects.md). The `[AstraVfxSandbox]` failure was a wrong test, not a revision bug, and it fails the same way on c3f7b70311.
