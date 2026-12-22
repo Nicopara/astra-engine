@@ -1,5 +1,7 @@
 # Project
 
+* [Horde nav keeps steering through rebuilds; rebuilds can be sliced over frames](/project/horde-nav-sliced-rebuild.md) - stale field served while dirty, recenter shifts it, sliced rebuild with identical result
+
 * [astra_voxel meshes without the global lock; capsule and box edits are chunk-indexed](/project/voxel-lock-scope-and-edit-index.md) - region snapshots under the lock, file writes outside it; mesh cost independent of far edits
 
 * [astra_audio decodes streams on a worker, never under the server lock](/project/audio-decode-off-the-lock.md) - first play no longer decodes on the caller; prewarm_stream; path-keyed cache

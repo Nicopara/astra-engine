@@ -530,6 +530,20 @@ public sealed unsafe class AstraFlowField : IDisposable
             if (_channels[i].HasGoal) _channels[i].Dirty = true;
     }
 
+    /// <summary>
+    /// Advances the channel's rebuild by about <paramref name="maxCells"/> cells of work (0: to the end), so a large
+    /// field can be spread over frames. Returns 1 when the new field is served, 0 while the build runs, -1 for a bad
+    /// channel. Meanwhile sampling keeps the last finished field. Without the native entry point (older engines, or
+    /// the managed fallback) it rebuilds in full and returns 1.
+    /// </summary>
+    public int RebuildChannelSliced(int channelIdx, int maxCells)
+    {
+        if (channelIdx < 0 || channelIdx >= ChannelCount) return -1;
+        if (_native != null && AstraHordeNavNativeAbi.FlowRebuildChannelSlicedFn != null)
+            return AstraHordeNavNativeAbi.FlowRebuildChannelSlicedFn(_native, channelIdx, null, 0, maxCells);
+        return RebuildChannel(channelIdx) ? 1 : -1;
+    }
+
     public bool RebuildChannel(int channelIdx, IReadOnlyList<Vector3> extraGoals = null)
     {
         if (channelIdx < 0 || channelIdx >= ChannelCount) return false;

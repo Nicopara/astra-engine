@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <chrono>
 #include <cmath>
+#include <cstdint>
 #include <cstring>
 #include <vector>
 
@@ -47,9 +48,28 @@ struct FlowChannelState {
     float goal_y = 0.0f;
     float goal_z = 0.0f;
     bool has_goal = false;
+    // Needs a rebuild (goal, obstacles or grid moved). The last built field is still served meanwhile.
     bool dirty = false;
     int32_t reachable_count = 0;
     double last_build_ms = 0.0;
+
+    // A build in progress (rebuild_channel_sliced). It writes the back buffers, with a heap of its own, and copies
+    // them into integration / flow_xy when done, so samplers keep reading the last finished field (and the
+    // pointers astra_horde_flow_integration_ptr / _vectors_ptr return stay valid).
+    enum BuildPhase {
+        BUILD_IDLE,
+        BUILD_DIJKSTRA,
+        BUILD_FLOW,
+    };
+    BuildPhase build_phase = BUILD_IDLE;
+    std::vector<int32_t> build_integration;
+    std::vector<float> build_flow_xy;
+    std::vector<HeapNode> build_heap;
+    int32_t build_row = 0;
+    int32_t build_reachable = 0;
+    double build_ms = 0.0;
+    // Something marked the channel dirty while it was building: it stays dirty after the build is copied in.
+    bool dirtied_during_build = false;
 };
 
 struct FlowFieldContext {
@@ -63,7 +83,8 @@ struct FlowFieldContext {
     std::vector<uint8_t> cost_field;
     std::vector<uint8_t> recenter_scratch;
     std::vector<FlowChannelState> channels;
-    std::vector<HeapNode> open_heap;
+    std::vector<int32_t> shift_scratch_i;
+    std::vector<float> shift_scratch_f;
 
     static void grid_origin(int32_t w, int32_t h, float cs, float cx, float cz, float &out_ox, float &out_oz) {
         out_ox = (std::floor(cx / cs) - static_cast<float>(w / 2)) * cs;
@@ -87,7 +108,6 @@ struct FlowFieldContext {
             channels[static_cast<size_t>(i)].integration.assign(total, INTEGRATION_MAX);
             channels[static_cast<size_t>(i)].flow_xy.assign(total * 2, 0.0f);
         }
-        open_heap.reserve(total / 2 + 64);
     }
 
     bool world_to_cell(float wx, float wz, int32_t &cx, int32_t &cz) const {
@@ -122,7 +142,40 @@ struct FlowFieldContext {
         for (auto &ch : channels) {
             if (ch.has_goal) {
                 ch.dirty = true;
+                if (ch.build_phase != FlowChannelState::BUILD_IDLE) {
+                    ch.dirtied_during_build = true;
+                }
             }
+        }
+    }
+
+    // Moves every channel's last finished field by the same cell offset as the cost field, so agents keep
+    // steering after a recenter until the rebuild is done. Cells shifted in from outside have no direction.
+    // A build in progress is dropped: its cell indices refer to the old origin.
+    void shift_channel_fields(int32_t dx, int32_t dz) {
+        const size_t total = static_cast<size_t>(width) * static_cast<size_t>(height);
+        shift_scratch_i.resize(total);
+        shift_scratch_f.resize(total * 2);
+        const int32_t start_x = std::max<int32_t>(0, -dx);
+        const int32_t copy_len = width - std::abs(dx);
+        const int32_t start_z = std::max<int32_t>(0, -dz);
+        const int32_t end_z = std::min<int32_t>(height, height - dz);
+        for (auto &ch : channels) {
+            ch.build_phase = FlowChannelState::BUILD_IDLE;
+            ch.dirtied_during_build = false;
+            std::fill(shift_scratch_i.begin(), shift_scratch_i.end(), INTEGRATION_MAX);
+            std::fill(shift_scratch_f.begin(), shift_scratch_f.end(), 0.0f);
+            if (copy_len > 0) {
+                for (int32_t z = start_z; z < end_z; ++z) {
+                    const size_t src_off = static_cast<size_t>(z + dz) * width + start_x + dx;
+                    const size_t dst_off = static_cast<size_t>(z) * width + start_x;
+                    std::memcpy(&shift_scratch_i[dst_off], &ch.integration[src_off], static_cast<size_t>(copy_len) * sizeof(int32_t));
+                    std::memcpy(&shift_scratch_f[dst_off * 2], &ch.flow_xy[src_off * 2], static_cast<size_t>(copy_len) * 2 * sizeof(float));
+                }
+            }
+            // Copied back rather than swapped, so the exported field pointers stay valid.
+            std::memcpy(ch.integration.data(), shift_scratch_i.data(), total * sizeof(int32_t));
+            std::memcpy(ch.flow_xy.data(), shift_scratch_f.data(), total * 2 * sizeof(float));
         }
     }
 
@@ -163,6 +216,11 @@ struct FlowFieldContext {
         const float delta_z = (new_oz - origin_z) / cell_size;
 
         if (clear_obs || std::abs(delta_x) >= static_cast<float>(width) || std::abs(delta_z) >= static_cast<float>(height)) {
+            const int32_t jump_x = static_cast<int32_t>(std::round(delta_x));
+            const int32_t jump_z = static_cast<int32_t>(std::round(delta_z));
+            if (jump_x != 0 || jump_z != 0) {
+                shift_channel_fields(jump_x, jump_z);
+            }
             origin_x = new_ox;
             origin_z = new_oz;
             clear_obstacles();
@@ -195,6 +253,7 @@ struct FlowFieldContext {
             }
         }
         impassable_count = imp;
+        shift_channel_fields(dx, dz);
         origin_x = new_ox;
         origin_z = new_oz;
         mark_all_dirty();
@@ -257,153 +316,198 @@ struct FlowFieldContext {
         return modified;
     }
 
-    inline void heap_push(int32_t idx, int32_t cost) {
-        open_heap.push_back({ idx, cost });
-        std::push_heap(open_heap.begin(), open_heap.end(), [](const HeapNode &a, const HeapNode &b) {
+    static inline void heap_push(std::vector<HeapNode> &heap, int32_t idx, int32_t cost) {
+        heap.push_back({ idx, cost });
+        std::push_heap(heap.begin(), heap.end(), [](const HeapNode &a, const HeapNode &b) {
             return a.cost > b.cost;
         });
     }
 
-    inline bool heap_pop(int32_t &out_idx, int32_t &out_cost) {
-        if (open_heap.empty()) {
+    static inline bool heap_pop(std::vector<HeapNode> &heap, int32_t &out_idx, int32_t &out_cost) {
+        if (heap.empty()) {
             return false;
         }
-        std::pop_heap(open_heap.begin(), open_heap.end(), [](const HeapNode &a, const HeapNode &b) {
+        std::pop_heap(heap.begin(), heap.end(), [](const HeapNode &a, const HeapNode &b) {
             return a.cost > b.cost;
         });
-        const HeapNode top = open_heap.back();
-        open_heap.pop_back();
+        const HeapNode top = heap.back();
+        heap.pop_back();
         out_idx = top.index;
         out_cost = top.cost;
         return true;
     }
 
+    // Full rebuild in one call: the sliced build with no budget.
     bool rebuild_channel(int32_t ch_idx, const float *extra_goals_xyz, int32_t extra_goal_count) {
-        if (ch_idx < 0 || ch_idx >= static_cast<int32_t>(channels.size())) {
+        if (ch_idx < 0 || ch_idx >= static_cast<int32_t>(channels.size()) || !channels[static_cast<size_t>(ch_idx)].has_goal) {
             return false;
+        }
+        // A full rebuild restarts from the current goals, even if a sliced one was under way.
+        channels[static_cast<size_t>(ch_idx)].build_phase = FlowChannelState::BUILD_IDLE;
+        return rebuild_channel_sliced(ch_idx, extra_goals_xyz, extra_goal_count, 0) == 1;
+    }
+
+    // Advances the channel's build by about p_max_cells cells of work (0: to the end). Starts one if none is
+    // running (the goals are read then). Returns 1 when the build finished and its field is now served, 0 while it
+    // is still running, -1 for a bad channel or one without a goal. The result is the full rebuild's, cell for
+    // cell. Channels build independently (each has its own heap and buffers), so different channels may build
+    // on different threads as long as nothing changes the grid meanwhile.
+    int32_t rebuild_channel_sliced(int32_t ch_idx, const float *extra_goals_xyz, int32_t extra_goal_count, int32_t p_max_cells) {
+        if (ch_idx < 0 || ch_idx >= static_cast<int32_t>(channels.size())) {
+            return -1;
         }
         FlowChannelState &ch = channels[static_cast<size_t>(ch_idx)];
         if (!ch.has_goal) {
-            return false;
+            return -1;
         }
-
+        const size_t total = static_cast<size_t>(width) * static_cast<size_t>(height);
+        int64_t budget = p_max_cells > 0 ? p_max_cells : INT64_MAX;
         const auto t0 = std::chrono::steady_clock::now();
-        std::fill(ch.integration.begin(), ch.integration.end(), INTEGRATION_MAX);
-        open_heap.clear();
 
-        auto enqueue_goal = [&](float gx, float gz) {
-            int32_t x = 0;
-            int32_t z = 0;
-            if (!world_to_cell(gx, gz, x, z)) {
-                return;
-            }
-            int32_t index = z * width + x;
-            if (cost_field[static_cast<size_t>(index)] == COST_IMPASSABLE) {
-                for (int n = 0; n < 4; ++n) {
-                    const int32_t nx = x + NEIGH_DX[n];
-                    const int32_t nz = z + NEIGH_DZ[n];
-                    if (get_cell_cost(nx, nz) == COST_IMPASSABLE) {
-                        continue;
+        if (ch.build_phase == FlowChannelState::BUILD_IDLE) {
+            ch.build_integration.assign(total, INTEGRATION_MAX);
+            ch.build_flow_xy.resize(total * 2);
+            ch.build_heap.clear();
+            ch.build_heap.reserve(total / 2 + 64);
+            ch.build_row = 0;
+            ch.build_reachable = 0;
+            ch.build_ms = 0.0;
+            ch.dirtied_during_build = false;
+
+            auto enqueue_goal = [&](float gx, float gz) {
+                int32_t x = 0;
+                int32_t z = 0;
+                if (!world_to_cell(gx, gz, x, z)) {
+                    return;
+                }
+                int32_t index = z * width + x;
+                if (cost_field[static_cast<size_t>(index)] == COST_IMPASSABLE) {
+                    for (int n = 0; n < 4; ++n) {
+                        const int32_t nx = x + NEIGH_DX[n];
+                        const int32_t nz = z + NEIGH_DZ[n];
+                        if (get_cell_cost(nx, nz) == COST_IMPASSABLE) {
+                            continue;
+                        }
+                        index = nz * width + nx;
+                        break;
                     }
-                    index = nz * width + nx;
-                    break;
+                }
+                if (cost_field[static_cast<size_t>(index)] == COST_IMPASSABLE || ch.build_integration[static_cast<size_t>(index)] == 0) {
+                    return;
+                }
+                ch.build_integration[static_cast<size_t>(index)] = 0;
+                heap_push(ch.build_heap, index, 0);
+            };
+
+            enqueue_goal(ch.goal_x, ch.goal_z);
+            if (extra_goals_xyz != nullptr && extra_goal_count > 0) {
+                for (int32_t i = 0; i < extra_goal_count; ++i) {
+                    enqueue_goal(extra_goals_xyz[i * 3 + 0], extra_goals_xyz[i * 3 + 2]);
                 }
             }
-            if (cost_field[static_cast<size_t>(index)] == COST_IMPASSABLE || ch.integration[static_cast<size_t>(index)] == 0) {
-                return;
-            }
-            ch.integration[static_cast<size_t>(index)] = 0;
-            heap_push(index, 0);
-        };
-
-        enqueue_goal(ch.goal_x, ch.goal_z);
-        if (extra_goals_xyz != nullptr && extra_goal_count > 0) {
-            for (int32_t i = 0; i < extra_goal_count; ++i) {
-                enqueue_goal(extra_goals_xyz[i * 3 + 0], extra_goals_xyz[i * 3 + 2]);
-            }
+            ch.build_phase = FlowChannelState::BUILD_DIJKSTRA;
         }
 
-        int32_t current = 0;
-        int32_t cost = 0;
-        while (heap_pop(current, cost)) {
-            if (ch.integration[static_cast<size_t>(current)] != cost) {
-                continue;
-            }
-            const int32_t x = current % width;
-            const int32_t z = current / width;
-            const int32_t cur_cell_cost = std::max<int32_t>(1, static_cast<int32_t>(cost_field[static_cast<size_t>(current)]));
-            for (int n = 0; n < 8; ++n) {
-                const int32_t nx = x + NEIGH_DX[n];
-                const int32_t nz = z + NEIGH_DZ[n];
-                if (!can_step(x, z, nx, nz)) {
+        if (ch.build_phase == FlowChannelState::BUILD_DIJKSTRA) {
+            int32_t current = 0;
+            int32_t cost = 0;
+            while (budget > 0 && heap_pop(ch.build_heap, current, cost)) {
+                budget--;
+                if (ch.build_integration[static_cast<size_t>(current)] != cost) {
                     continue;
                 }
-                const int32_t next = nz * width + nx;
-                const int32_t candidate = cost + cur_cell_cost * NEIGH_STEP_SCALE[n];
-                if (candidate >= ch.integration[static_cast<size_t>(next)]) {
-                    continue;
-                }
-                ch.integration[static_cast<size_t>(next)] = candidate;
-                heap_push(next, candidate);
-            }
-        }
-
-        int32_t reachable = 0;
-        for (int32_t z = 0; z < height; ++z) {
-            const int32_t row = z * width;
-            for (int32_t x = 0; x < width; ++x) {
-                const int32_t idx = row + x;
-                const size_t uidx = static_cast<size_t>(idx);
-                int32_t best_val = ch.integration[uidx];
-                if (best_val >= INTEGRATION_MAX) {
-                    ch.flow_xy[uidx * 2 + 0] = 0.0f;
-                    ch.flow_xy[uidx * 2 + 1] = 0.0f;
-                    continue;
-                }
-                reachable++;
-                if (best_val == 0) {
-                    ch.flow_xy[uidx * 2 + 0] = 0.0f;
-                    ch.flow_xy[uidx * 2 + 1] = 0.0f;
-                    continue;
-                }
-
-                int32_t best_dx = 0;
-                int32_t best_dz = 0;
+                const int32_t x = current % width;
+                const int32_t z = current / width;
+                const int32_t cur_cell_cost = std::max<int32_t>(1, static_cast<int32_t>(cost_field[static_cast<size_t>(current)]));
                 for (int n = 0; n < 8; ++n) {
                     const int32_t nx = x + NEIGH_DX[n];
                     const int32_t nz = z + NEIGH_DZ[n];
                     if (!can_step(x, z, nx, nz)) {
                         continue;
                     }
-                    const int32_t n_idx = nz * width + nx;
-                    const int32_t nv = ch.integration[static_cast<size_t>(n_idx)] +
-                            std::max<int32_t>(1, static_cast<int32_t>(cost_field[static_cast<size_t>(n_idx)])) * NEIGH_STEP_SCALE[n] - 1;
-                    if (nv < best_val) {
-                        best_val = nv;
-                        best_dx = NEIGH_DX[n];
-                        best_dz = NEIGH_DZ[n];
+                    const int32_t next = nz * width + nx;
+                    const int32_t candidate = cost + cur_cell_cost * NEIGH_STEP_SCALE[n];
+                    if (candidate >= ch.build_integration[static_cast<size_t>(next)]) {
+                        continue;
                     }
+                    ch.build_integration[static_cast<size_t>(next)] = candidate;
+                    heap_push(ch.build_heap, next, candidate);
                 }
+            }
+            if (ch.build_heap.empty()) {
+                ch.build_phase = FlowChannelState::BUILD_FLOW;
+            }
+        }
 
-                const float fdx = static_cast<float>(best_dx);
-                const float fdz = static_cast<float>(best_dz);
-                const float len_sq = fdx * fdx + fdz * fdz;
-                if (len_sq > 1e-6f) {
-                    const float inv_len = 1.0f / std::sqrt(len_sq);
-                    ch.flow_xy[uidx * 2 + 0] = fdx * inv_len;
-                    ch.flow_xy[uidx * 2 + 1] = fdz * inv_len;
-                } else {
-                    ch.flow_xy[uidx * 2 + 0] = 0.0f;
-                    ch.flow_xy[uidx * 2 + 1] = 0.0f;
+        if (ch.build_phase == FlowChannelState::BUILD_FLOW) {
+            while (budget > 0 && ch.build_row < height) {
+                const int32_t z = ch.build_row++;
+                budget -= width;
+                const int32_t row = z * width;
+                for (int32_t x = 0; x < width; ++x) {
+                    const int32_t idx = row + x;
+                    const size_t uidx = static_cast<size_t>(idx);
+                    int32_t best_val = ch.build_integration[uidx];
+                    if (best_val >= INTEGRATION_MAX) {
+                        ch.build_flow_xy[uidx * 2 + 0] = 0.0f;
+                        ch.build_flow_xy[uidx * 2 + 1] = 0.0f;
+                        continue;
+                    }
+                    ch.build_reachable++;
+                    if (best_val == 0) {
+                        ch.build_flow_xy[uidx * 2 + 0] = 0.0f;
+                        ch.build_flow_xy[uidx * 2 + 1] = 0.0f;
+                        continue;
+                    }
+
+                    int32_t best_dx = 0;
+                    int32_t best_dz = 0;
+                    for (int n = 0; n < 8; ++n) {
+                        const int32_t nx = x + NEIGH_DX[n];
+                        const int32_t nz = z + NEIGH_DZ[n];
+                        if (!can_step(x, z, nx, nz)) {
+                            continue;
+                        }
+                        const int32_t n_idx = nz * width + nx;
+                        const int32_t nv = ch.build_integration[static_cast<size_t>(n_idx)] +
+                                std::max<int32_t>(1, static_cast<int32_t>(cost_field[static_cast<size_t>(n_idx)])) * NEIGH_STEP_SCALE[n] - 1;
+                        if (nv < best_val) {
+                            best_val = nv;
+                            best_dx = NEIGH_DX[n];
+                            best_dz = NEIGH_DZ[n];
+                        }
+                    }
+
+                    const float fdx = static_cast<float>(best_dx);
+                    const float fdz = static_cast<float>(best_dz);
+                    const float len_sq = fdx * fdx + fdz * fdz;
+                    if (len_sq > 1e-6f) {
+                        const float inv_len = 1.0f / std::sqrt(len_sq);
+                        ch.build_flow_xy[uidx * 2 + 0] = fdx * inv_len;
+                        ch.build_flow_xy[uidx * 2 + 1] = fdz * inv_len;
+                    } else {
+                        ch.build_flow_xy[uidx * 2 + 0] = 0.0f;
+                        ch.build_flow_xy[uidx * 2 + 1] = 0.0f;
+                    }
                 }
             }
         }
 
         const auto t1 = std::chrono::steady_clock::now();
-        ch.reachable_count = reachable;
-        ch.dirty = false;
-        ch.last_build_ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-        return true;
+        ch.build_ms += std::chrono::duration<double, std::milli>(t1 - t0).count();
+        if (ch.build_phase != FlowChannelState::BUILD_FLOW || ch.build_row < height) {
+            return 0;
+        }
+
+        // Done: copy into the served field (copied, not swapped: the exported pointers stay valid).
+        std::memcpy(ch.integration.data(), ch.build_integration.data(), total * sizeof(int32_t));
+        std::memcpy(ch.flow_xy.data(), ch.build_flow_xy.data(), total * 2 * sizeof(float));
+        ch.reachable_count = ch.build_reachable;
+        ch.last_build_ms = ch.build_ms;
+        ch.dirty = ch.dirtied_during_build;
+        ch.dirtied_during_build = false;
+        ch.build_phase = FlowChannelState::BUILD_IDLE;
+        return 1;
     }
 
     bool can_traverse(float x0, float z0, float x1, float z1) const {
@@ -443,7 +547,8 @@ struct FlowFieldContext {
             return;
         }
         const FlowChannelState &ch = channels[static_cast<size_t>(ch_idx)];
-        if (!ch.has_goal || ch.dirty) {
+        // A dirty channel still serves its last finished field until the rebuild replaces it.
+        if (!ch.has_goal) {
             out_dx = 0.0f;
             out_dz = 0.0f;
             return;
@@ -787,6 +892,8 @@ void eval_one_agent(
 } // namespace
 
 uint32_t ASTRA_HORDE_CALL astra_horde_abi_version(void) {
+    // Still 1: astra_horde_flow_rebuild_channel_sliced was added without changing any existing entry point, and
+    // the managed binding accepts only version 1 (a bump would silently drop it to its managed fallback).
     return 1u;
 }
 
@@ -925,6 +1032,18 @@ int32_t ASTRA_HORDE_CALL astra_horde_flow_rebuild_channel(
     return 0;
 }
 
+int32_t ASTRA_HORDE_CALL astra_horde_flow_rebuild_channel_sliced(
+        void *handle,
+        int32_t channel,
+        const float *extra_goals_xyz,
+        int32_t extra_goal_count,
+        int32_t max_cells) {
+    if (auto *ctx = static_cast<FlowFieldContext *>(handle)) {
+        return ctx->rebuild_channel_sliced(channel, extra_goals_xyz, extra_goal_count, max_cells);
+    }
+    return -1;
+}
+
 void ASTRA_HORDE_CALL astra_horde_flow_sample_direction(
         void *handle,
         int32_t channel,
@@ -952,7 +1071,7 @@ int32_t ASTRA_HORDE_CALL astra_horde_flow_sample_integration(void *handle, int32
     const FlowChannelState &ch = ctx->channels[static_cast<size_t>(channel)];
     int32_t cx = 0;
     int32_t cz = 0;
-    if (ch.dirty || !ctx->world_to_cell(world_x, world_z, cx, cz)) {
+    if (!ctx->world_to_cell(world_x, world_z, cx, cz)) {
         return INTEGRATION_MAX;
     }
     return ch.integration[static_cast<size_t>(cz) * ctx->width + cx];

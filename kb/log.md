@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (Horde nav rebuilds)
+
+* **Fixed**: [horde nav returned no direction until a full Dijkstra rebuild after any recenter or obstacle change](/project/horde-nav-sliced-rebuild.md). Fields shift with the grid and stay served; `astra_horde_flow_rebuild_channel_sliced` spreads rebuilds.
+* **Verified**: three new `[AstraHordeNav]` cases pass (512 x 512: 20.5 ms full vs worst 2.0 ms per sliced call, identical field). The recenter case fails on the old code (direction 0).
+
 ## 2026-12-22 (Voxel lock scope and edit index)
 
 * **Fixed**: [astra_voxel held its global mutex for whole meshes and saves, and walked every capsule and box edit per sample](/project/voxel-lock-scope-and-edit-index.md).

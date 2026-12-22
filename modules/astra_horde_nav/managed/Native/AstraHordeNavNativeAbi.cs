@@ -92,6 +92,8 @@ internal static unsafe class AstraHordeNavNativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<void*, float*, float*, float*, int, float, int, int> FlowStampHeightsFn;
     internal static readonly delegate* unmanaged[Cdecl]<void*, int, float, float, float, int, void> FlowSetGoalFn;
     internal static readonly delegate* unmanaged[Cdecl]<void*, int, float*, int, int> FlowRebuildChannelFn;
+    // Optional (null on engines without it): advances a rebuild by a cell budget, see astra_horde_nav_abi.h.
+    internal static readonly delegate* unmanaged[Cdecl]<void*, int, float*, int, int, int> FlowRebuildChannelSlicedFn;
     internal static readonly delegate* unmanaged[Cdecl]<void*, int, float, float, float*, float*, int*, void> FlowSampleDirFn;
     internal static readonly delegate* unmanaged[Cdecl]<void*, int, float, float, int> FlowSampleIntegFn;
     internal static readonly delegate* unmanaged[Cdecl]<void*, float, float, float, float, int> FlowCanTraverseFn;
@@ -188,6 +190,8 @@ internal static unsafe class AstraHordeNavNativeAbi
         FlowStampHeightsFn = (delegate* unmanaged[Cdecl]<void*, float*, float*, float*, int, float, int, int>)fStampHeights;
         FlowSetGoalFn = (delegate* unmanaged[Cdecl]<void*, int, float, float, float, int, void>)fSetGoal;
         FlowRebuildChannelFn = (delegate* unmanaged[Cdecl]<void*, int, float*, int, int>)fRebuild;
+        if (NativeLibrary.TryGetExport(lib, "astra_horde_flow_rebuild_channel_sliced", out nint fRebuildSliced))
+            FlowRebuildChannelSlicedFn = (delegate* unmanaged[Cdecl]<void*, int, float*, int, int, int>)fRebuildSliced;
         FlowSampleDirFn = (delegate* unmanaged[Cdecl]<void*, int, float, float, float*, float*, int*, void>)fSampleDir;
         FlowSampleIntegFn = (delegate* unmanaged[Cdecl]<void*, int, float, float, int>)fSampleInteg;
         FlowCanTraverseFn = (delegate* unmanaged[Cdecl]<void*, float, float, float, float, int>)fCanTrav;

@@ -125,6 +125,18 @@ ASTRA_HORDE_API int32_t ASTRA_HORDE_CALL astra_horde_flow_rebuild_channel(
         int32_t channel,
         const float *extra_goals_xyz,
         int32_t extra_goal_count);
+// Advances a channel's rebuild by about max_cells cells of work (0: to the end), so a 512 x 512 field can be
+// spread over frames. The first call reads the goals; later calls continue (extra goals are then ignored). Returns
+// 1 when the build finished and is now served, 0 while it runs, -1 for a bad channel or one without a goal. The
+// result equals astra_horde_flow_rebuild_channel's. Until then sampling keeps the last finished field: a dirty
+// channel (new goal, obstacles, recenter) still steers. A recenter shifts the served fields with the grid and
+// drops a build in progress.
+ASTRA_HORDE_API int32_t ASTRA_HORDE_CALL astra_horde_flow_rebuild_channel_sliced(
+        void *handle,
+        int32_t channel,
+        const float *extra_goals_xyz,
+        int32_t extra_goal_count,
+        int32_t max_cells);
 
 ASTRA_HORDE_API void ASTRA_HORDE_CALL astra_horde_flow_sample_direction(
         void *handle,
