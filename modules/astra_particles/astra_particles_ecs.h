@@ -12,6 +12,11 @@
 #include "scene/resources/material.h"
 #include "scene/resources/mesh.h"
 
+#include "modules/modules_enabled.gen.h"
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+#include "modules/astra_physx_abi/astra_physx_abi.h"
+#endif
+
 #include <atomic>
 
 class WindServer;
@@ -88,6 +93,13 @@ struct AstraParticleBlockContext {
 	std::atomic<uint64_t> last_block_us{ 0 };
 };
 
+// Result of the PhysX collision ray of one particle in one step.
+struct AstraParticleRayHit {
+	Vector3 position;
+	Vector3 normal;
+	bool hit = false;
+};
+
 struct AstraParticleEmitter {
 	uint32_t id = 0;
 	AstraParticleArchetypeDesc desc;
@@ -144,6 +156,13 @@ struct AstraParticleEmitter {
 	LocalVector<AstraParticleEvent> pending_events;
 	LocalVector<Vector3> pending_sub_spawns_death;
 	LocalVector<Vector3> pending_sub_spawns_collide;
+
+	// PhysX collision of the step in progress. The simulation stage only moves the particles of an
+	// emitter that collides with PhysX and sets physx_collide_pending; step() then casts the rays of
+	// every such emitter in one batch on its own thread and resolves them (_stage_physx_collide).
+	// ray_hits is indexed by particle.
+	bool physx_collide_pending = false;
+	LocalVector<AstraParticleRayHit> ray_hits;
 };
 
 // Per-emitter timing snapshot. step_* cover everything step() spends on the emitter; render_*
@@ -188,6 +207,17 @@ private:
 	// Kept as a member so that naming the group task of each step copies no string.
 	String block_task_name = "AstraParticlesBlocks";
 
+	// PhysX collision rays of the last step: how many were cast, and in how many ABI calls (one per
+	// step at most).
+	uint32_t last_physx_rays = 0;
+	uint32_t last_physx_ray_batches = 0;
+#ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
+	// Scratch of _cast_collision_rays(), kept between steps.
+	LocalVector<AstraRayQuery> collision_rays;
+	LocalVector<AstraRayHitResult> collision_ray_results;
+	LocalVector<uint64_t> collision_ray_owners; // Emitter index in the high 32 bits, particle index in the low ones.
+#endif
+
 	static float _quality_budget_multiplier(AstraParticleQualityTier p_tier);
 	static uint32_t _pcg32(uint32_t &r_state);
 	static float _rand_float(uint32_t &r_state, float p_min, float p_max);
@@ -201,7 +231,11 @@ private:
 	static void _forces_range(const AstraParticleForceParams &p_params, AstraParticleSoABuffer &r_soa, uint32_t p_begin, uint32_t p_end);
 	static void _integrate_range(AstraParticleSoABuffer &r_soa, float p_dt, uint32_t p_begin, uint32_t p_end);
 	static void _record_death(AstraParticleEmitter *p_emitter, uint32_t p_index);
-	bool _collide_particle(AstraParticleEmitter *p_emitter, uint32_t p_index, bool p_use_physx_collide, bool p_use_plane_collide, bool p_sub_on_collide);
+	bool _uses_physx_collide(const AstraParticleEmitter *p_emitter) const;
+	static bool _apply_physx_hit(AstraParticleEmitter *p_emitter, uint32_t p_index, const AstraParticleRayHit &p_hit, bool p_sub_on_collide);
+	static bool _collide_plane(AstraParticleEmitter *p_emitter, uint32_t p_index, bool p_sub_on_collide);
+	void _cast_collision_rays();
+	void _stage_physx_collide(AstraParticleEmitter *p_emitter);
 	static void _apply_life_curves(AstraParticleEmitter *p_emitter, uint32_t p_index);
 	void _stage_integrate_collide(AstraParticleEmitter *p_emitter, double p_delta);
 	void _stage_resolve(AstraParticleEmitter *p_emitter);
@@ -261,6 +295,9 @@ public:
 	bool is_particle_blocks_enabled() const { return particle_blocks_enabled; }
 	// Number of emitters whose forces and motion ran on worker threads in the last step.
 	uint32_t get_last_block_emitters() const { return last_block_emitters; }
+	// PhysX collision rays cast in the last step, and the number of ABI calls that cast them.
+	uint32_t get_last_physx_rays() const { return last_physx_rays; }
+	uint32_t get_last_physx_ray_batches() const { return last_physx_ray_batches; }
 
 	void step(double p_delta);
 

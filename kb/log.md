@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (Particle PhysX collision)
+
+* **Added**: [particle PhysX collision casts one ray batch per step](/project/particle-physx-collision-batch.md). Rays now carry static and dynamic flags and are cast once per step from `step()`'s thread, never per particle from worker threads.
+* **Verified**: Linux editor build with `tests=yes`; `[AstraParticles] PhysX collision rays hit, cast in one batch per step` passes on the serial, per-emitter worker and block paths, and fails with `flags = 0` (particles fall through the floor).
+
 ## 2026-12-22 (PhysX ABI queries from other threads)
 
 * **Added**: mistake [a review reported p_wait = false; the argument was on the next line](/mistakes/review-missed-trailing-argument.md). The ABI queries already wait for the physics server thread.
