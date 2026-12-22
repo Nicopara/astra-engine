@@ -4,6 +4,7 @@
 
 * **Fixed**: the in-place MPM isosurface (618c071438) drew nothing on a real GPU. Its capacity was a power of two, never a multiple of 3, so draw validation refused the triangle list ("Vertex amount ... must be a multiple of ... (3)"). An empty update before the first soup wrote to a missing surface ("p_data.is_empty()"). The capacity now rounds down to a multiple of 3, and that empty update returns early. [Mistake: headless renderer hid draw validation](/mistakes/headless-renderer-hid-draw-validation.md).
 * **Verified**: two new `[AstraPhysX] Dynamic triangle surface` cases fail on the old code and pass on the new. Full suite: 1563 of 1563 cases pass.
+* **Verified on a real GPU** (RX 6800, RADV): the game's `astra-ui` was rebuilt from `5d199774ee` and installed, keeping 4e198dc5e as `astra-ui.4e198dc5e.bak`. It has the same 271 dynamic exports. `fluid.tscn` with 25,000 particles: the surface is drawn as on fef57a5e8, with 0 "Vertex amount" errors (4e198dc5e logged 899). Frame time p50/p95/p99 16.7/24.1/24.5 ms vs 16.7/24.2/24.6 ms on fef57a5e8, and render GPU time 2.88 vs 2.87 ms (4e198dc5e: 0.94 ms because it drew no surface). Scripted Play-Blades, 260 s, same game assemblies, run back to back: 0 engine errors vs 23,097 on 4e198dc5e. Managed allocation 4.2 vs 4.8 MB/s, p99 15.5 vs 15.7 ms. Load average was under 4.3 throughout.
 
 ## 2026-12-22 (Horde nav rebuilds)
 
