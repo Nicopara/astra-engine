@@ -1992,3 +1992,5 @@
   state, the findings from the XeGTAO work (render graph ordering issue,
   convergence measuring), six GI papers and talks with what they mean for
   DDGI, and a ranked list of DDGI improvement proposals.
+
+- 2026-12-22: godot_physx MPM fluid. The isosurface is written in place into a persistent dynamic surface; it used to be rebuilt every 3rd step. Its packing is byte-identical to `mesh_create_surface_data_from_arrays` (test). `clear_particles()` now runs a GPU `buffer_clear` over the written slots only, replacing an upload of a zeroed copy of the whole store. The real-GPU check did not finish (the run timed out with no output) and is still owed.

@@ -30,6 +30,8 @@
 
 #pragma once
 
+#include "astra_dynamic_triangle_surface.h"
+
 #include "core/templates/hash_map.h"
 #include "core/templates/local_vector.h"
 #include "core/variant/typed_array.h"
@@ -168,6 +170,10 @@ private:
 	// Astra: MultiMesh transform buffers kept between updates (see _update_render).
 	PackedFloat32Array sphere_buffer;
 	PackedFloat32Array foam_sphere_buffer;
+	// Astra: the MPM isosurface, written in place into array_mesh (see _step_mpm), and its readback arrays.
+	AstraDynamicTriangleSurface mpm_surface;
+	PackedVector3Array mpm_surface_verts;
+	PackedVector3Array mpm_surface_normals;
 	RID foam_instance;
 	Ref<Mesh> foam_mesh;
 

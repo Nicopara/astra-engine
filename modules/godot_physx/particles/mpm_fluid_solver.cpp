@@ -933,14 +933,15 @@ void MPMFluidSolverGPU::rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 	}
 }
 
-void MPMFluidSolverGPU::rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_zeros) {
-	if (rd == nullptr || !built.is_set() || buf_particles.is_null() || p_zeros.is_empty()) {
+void MPMFluidSolverGPU::rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, uint32_t p_bytes) {
+	if (rd == nullptr || !built.is_set() || buf_particles.is_null() || p_bytes == 0) {
 		return;
 	}
 	if (local && _submitted) {
 		_local_reap(); // don't clear the particle store while a step is reading it
 	}
-	rd->buffer_update(buf_particles, 0, p_zeros.size(), p_zeros.ptr());
+	// Astra: a GPU fill of the written slots, not an upload of a CPU buffer of zeros the size of the store.
+	rd->buffer_clear(buf_particles, 0, p_bytes);
 }
 
 void MPMFluidSolverGPU::rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count) {
@@ -1499,6 +1500,7 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 		LocalVector<float> pdata = _seed_block(seeded);
 		capacity = MAX(seeded, 1);
 		pcount = seeded;
+		dirty_slots = capacity;
 		if (pdata.size() > 0) {
 			job_particles.resize(pdata.size() * sizeof(float));
 			memcpy(job_particles.ptrw(), pdata.ptr(), pdata.size() * sizeof(float));
@@ -1509,6 +1511,7 @@ void MPMFluidSolver::configure(const Settings &p_settings, const Transform3D &p_
 	} else {
 		capacity = MAX(settings.particle_target, 1);
 		pcount = 0;
+		dirty_slots = 0;
 		job_particles.resize((int64_t)capacity * FLOATS_PER_PARTICLE * sizeof(float));
 		memset(job_particles.ptrw(), 0, job_particles.size());
 	}
@@ -1564,6 +1567,7 @@ void MPMFluidSolver::emit(const LocalVector<EmittedParticle> &p_new) {
 	memcpy(bytes.ptrw(), blob.ptr(), bytes.size());
 	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_emit).bind(gpu, bytes, write_head * stride, first * stride));
 
+	dirty_slots = (write_head + n > capacity) ? capacity : MAX(dirty_slots, write_head + n);
 	write_head = (write_head + n) % capacity;
 	pcount = MIN(pcount + n, capacity);
 }
@@ -1574,10 +1578,14 @@ void MPMFluidSolver::clear_particles() {
 	if (!has_device() || capacity <= 0) {
 		return;
 	}
-	PackedByteArray zeros;
-	zeros.resize((int64_t)capacity * FLOATS_PER_PARTICLE * (int64_t)sizeof(float));
-	memset(zeros.ptrw(), 0, zeros.size());
-	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_clear_particles).bind(gpu, zeros));
+	// Only what was written since the last clear; nothing at all for an empty store (a pooled burst cleared twice).
+	const int slots = MIN(dirty_slots, capacity);
+	dirty_slots = 0;
+	last_clear_bytes = (uint64_t)slots * FLOATS_PER_PARTICLE * sizeof(float);
+	if (slots <= 0) {
+		return;
+	}
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_clear_particles).bind(gpu, (uint32_t)last_clear_bytes));
 }
 
 int MPMFluidSolver::get_baked_field(const Ref<Texture3D> &p_texture, float p_voxel, Vector3i &r_size, bool &r_hollow) {
@@ -1881,8 +1889,8 @@ PackedVector3Array MPMFluidSolver::get_positions() const {
 }
 
 int MPMFluidSolver::get_surface_mesh(PackedVector3Array &r_vertices, PackedVector3Array &r_normals) const {
-	r_vertices.clear();
-	r_normals.clear();
+	// Astra: the arrays are not cleared first, so a caller that keeps them between calls reuses their memory; only
+	// the first `returned * 3` entries are valid (none when 0 is returned).
 	if (gpu.is_null()) {
 		return 0;
 	}

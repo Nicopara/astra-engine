@@ -57,3 +57,14 @@ raycasts report the link. `modules/astra_physx_abi/astra_physx_abi.cpp` calls it
 
 `_update_render()` writes the sphere and foam transforms into members (`sphere_buffer`, `foam_sphere_buffer`)
 instead of a new `PackedFloat32Array` per update. A lost patch still compiles and only brings the allocation back.
+
+### In-place MPM isosurface (`modules/godot_physx/nodes/physx_particle_fluid_3d.{h,cpp}`, new `nodes/astra_dynamic_triangle_surface.{h,cpp}`, `tests/`)
+
+The MPM surface re-mesh writes into a persistent dynamic-update surface (`AstraDynamicTriangleSurface`) instead of
+`mesh_clear` + `mesh_add_surface_from_arrays`. It is rebuilt only when the triangle soup outgrows it.
+`MPMFluidSolver::get_surface_mesh` no longer clears its output arrays. A lost patch still compiles and only brings back the rebuilds.
+
+### MPM clear without an upload (`modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}`)
+
+`clear_particles()` zeroes only the slots written since the last clear (`dirty_slots`) with `buffer_clear` on the render
+thread, and does nothing for an empty store. A lost patch still compiles and brings back the full zeroed upload.

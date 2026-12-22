@@ -601,18 +601,17 @@ void PhysXParticleFluid3D::_mpm_step(double p_delta) {
 		// local-space conversion here would go stale the moment this node's
 		// transform changes again before the next re-mesh -- exactly the case
 		// for an emitter mounted on a moving/aiming camera).
-		PackedVector3Array verts, normals;
-		const int tris = mpm->get_surface_mesh(verts, normals);
-		rs->mesh_clear(array_mesh);
-		if (tris > 0) {
-			Array arrays;
-			arrays.resize(RSE::ARRAY_MAX);
-			arrays[RSE::ARRAY_VERTEX] = verts;
-			arrays[RSE::ARRAY_NORMAL] = normals;
-			rs->mesh_add_surface_from_arrays(array_mesh, RSE::PRIMITIVE_TRIANGLES, arrays);
+		// Astra: the surface is written in place (AstraDynamicTriangleSurface) and rebuilt only when the soup
+		// outgrows it, instead of mesh_clear + mesh_add_surface_from_arrays (a new GPU vertex buffer) per re-mesh;
+		// the arrays are members, so a re-mesh allocates nothing once they are big enough.
+		const int tris = mpm->get_surface_mesh(mpm_surface_verts, mpm_surface_normals);
+		const int vcount = MAX(tris, 0) * 3;
+		if (mpm_surface.update(rs, array_mesh, mpm_surface_verts.ptr(), mpm_surface_normals.ptr(), vcount)) {
 			if (water_material.is_valid()) {
 				rs->mesh_surface_set_material(array_mesh, 0, water_material->get_rid());
 			}
+		}
+		if (tris > 0) {
 			// array_mesh no longer draws through this node's own instance (see
 			// array_mesh_instance's header comment), so the usual automatic
 			// GeometryInstance3D::material_override behavior doesn't reach it
@@ -730,6 +729,7 @@ void PhysXParticleFluid3D::_make_fluid() {
 			// Marching-tetrahedra mesh over the solver's density grid, drawn with a
 			// translucent water material. The particle MultiMesh stays hidden.
 			array_mesh = rs->mesh_create();
+			mpm_surface.reset(); // Astra: a new mesh has no surface yet.
 			if (water_material.is_null()) {
 				Ref<StandardMaterial3D> m;
 				m.instantiate();
@@ -839,6 +839,7 @@ void PhysXParticleFluid3D::_make_fluid() {
 	server->particle_fluid_set_surface_anisotropy(fluid, surface_anisotropy && !pbd_granular);
 	if (pbd_surface) {
 		array_mesh = rs->mesh_create();
+		mpm_surface.reset(); // Astra
 		if (water_material.is_null()) {
 			Ref<StandardMaterial3D> m;
 			m.instantiate();
@@ -941,6 +942,7 @@ void PhysXParticleFluid3D::_free_fluid() {
 		rs->free_rid(array_mesh);
 		array_mesh = RID();
 	}
+	mpm_surface.reset(); // Astra
 	water_material.unref();
 
 	if (fluid.is_valid()) {
@@ -1523,6 +1525,9 @@ void PhysXParticleFluid3D::_apply_gi_mode(RID p_instance) const {
 void PhysXParticleFluid3D::_commit_iso_mesh(RID p_mesh, PackedVector3Array &verts, PackedVector3Array &normals, PackedInt32Array &indices, const Ref<Material> &p_material, bool p_to_local, bool p_keep_largest_component, float p_feature_size) {
 	RenderingServer *rs = RenderingServer::get_singleton();
 	rs->mesh_clear(p_mesh);
+	if (p_mesh == array_mesh) {
+		mpm_surface.reset(); // Astra: the in-place MPM surface is gone with the clear.
+	}
 	if (verts.is_empty() || indices.is_empty()) {
 		return;
 	}

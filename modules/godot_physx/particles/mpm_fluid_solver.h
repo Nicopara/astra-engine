@@ -176,7 +176,7 @@ public:
 	void rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_mm_stride, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf);
 	void rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench);
 	void rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, int p_head_bytes, int p_first_bytes);
-	void rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_zeros);
+	void rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, uint32_t p_bytes);
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
 	void rt_set_sdf(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_sdf);
 	void rt_set_absorb(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, float p_origin_x, float p_origin_z, float p_cell, int p_grid_w, int p_grid_h, float p_particle_volume);
@@ -357,6 +357,8 @@ public:
 	// solver's GPU buffers or compute pipelines. Use this for pooled bursts that
 	// need an empty store between emits.
 	void clear_particles();
+	int get_dirty_slots() const { return dirty_slots; }
+	uint64_t get_last_clear_bytes() const { return last_clear_bytes; }
 
 	// Advance one rendered frame. `r_impulses`, when non-null, is filled with the
 	// most recently reaped per-collider reaction impulse (world space, N*s). With
@@ -398,6 +400,11 @@ private:
 	int capacity = 0; // particle-buffer slots
 	int mm_stride_floats = 12; // 12 or 16 floats per MultiMesh instance
 	int write_head = 0; // next slot emit() overwrites once full
+	// Astra: slots [0, dirty_slots) may hold data since the last configure/clear; the rest are zero. The step
+	// dispatches over pcount (<= dirty_slots), so the GPU writes nothing past it. clear_particles() zeroes only
+	// these, with a GPU fill, and nothing when none was written.
+	int dirty_slots = 0;
+	uint64_t last_clear_bytes = 0;
 	int node_count = 0;
 	int max_blocks = 0; // block-sparse fluid path
 	int hash_slots = 0;
