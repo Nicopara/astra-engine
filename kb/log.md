@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (MPM fluid surface regression)
+
+* **Fixed**: the in-place MPM isosurface (618c071438) drew nothing on a real GPU. Its capacity was a power of two, never a multiple of 3, so draw validation refused the triangle list ("Vertex amount ... must be a multiple of ... (3)"). An empty update before the first soup wrote to a missing surface ("p_data.is_empty()"). The capacity now rounds down to a multiple of 3, and that empty update returns early. [Mistake: headless renderer hid draw validation](/mistakes/headless-renderer-hid-draw-validation.md).
+* **Verified**: two new `[AstraPhysX] Dynamic triangle surface` cases fail on the old code and pass on the new. Full suite: 1563 of 1563 cases pass.
+
 ## 2026-12-22 (Horde nav rebuilds)
 
 * **Fixed**: [horde nav returned no direction until a full Dijkstra rebuild after any recenter or obstacle change](/project/horde-nav-sliced-rebuild.md). Fields shift with the grid and stay served; `astra_horde_flow_rebuild_channel_sliced` spreads rebuilds.

@@ -34,9 +34,15 @@ bool AstraDynamicTriangleSurface::update(RenderingServer *p_rs, RID p_mesh, cons
 	if (!p_rs || !p_mesh.is_valid() || p_count < 0) {
 		return false;
 	}
+	if (capacity == 0 && p_count == 0) {
+		return false; // Nothing to hide yet, and no surface 0 to write to.
+	}
 	bool rebuilt = false;
 	if (p_count > capacity) {
-		const int cap = (int)Math::next_power_of_2((uint32_t)MAX(p_count, 1024));
+		int cap = (int)Math::next_power_of_2((uint32_t)MAX(p_count, 1024));
+		// A triangle list draws a multiple of 3 vertices or nothing ("Vertex amount ... must be a multiple of ... (3)"),
+		// and a power of two never is one. p_count is whole triangles, so it still fits.
+		cap -= cap % 3;
 		PackedVector3Array verts;
 		PackedVector3Array normals;
 		verts.resize(cap);
@@ -80,6 +86,7 @@ bool AstraDynamicTriangleSurface::update(RenderingServer *p_rs, RID p_mesh, cons
 	}
 	// The whole buffer goes up (copy-on-write: no copy here); positions and normals are separate regions of it.
 	p_rs->mesh_surface_update_vertex_region(p_mesh, 0, 0, vertex_bytes);
+	uploads++;
 	p_rs->mesh_set_custom_aabb(p_mesh, bounds);
 	return rebuilt;
 }
