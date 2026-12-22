@@ -1,5 +1,7 @@
 # Project
 
+* [Terrain chunk meshing in play is already native and nearly garbage-free](/project/terrain-meshing-in-play.md) - port of the C# meshers stopped: astra_voxel_mesh_heightfield_chunk runs every LOD chunk, C# meshers 0 samples, meshing 0.1 of 4.4 MB/s garbage
+
 * [Horde nav keeps steering through rebuilds; rebuilds can be sliced over frames](/project/horde-nav-sliced-rebuild.md) - stale field served while dirty, recenter shifts it, sliced rebuild with identical result
 
 * [astra_voxel meshes without the global lock; capsule and box edits are chunk-indexed](/project/voxel-lock-scope-and-edit-index.md) - region snapshots under the lock, file writes outside it; mesh cost independent of far edits

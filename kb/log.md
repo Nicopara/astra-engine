@@ -1,5 +1,9 @@
 # Update log
 
+## 2026-12-23 (native terrain meshing, stopped)
+
+* **Finding**: [terrain chunk meshing in play is already native](/project/terrain-meshing-in-play.md). A planned port of a game's C# meshers into `astra_voxel` was stopped after profiling a scripted play session: `astra_voxel_mesh_heightfield_chunk` meshes every LOD chunk (6.5% of process CPU), the C# meshers have 0 perf samples, and the meshing job makes 0.11 of 4.48 MB/s of managed garbage, almost all of it the result object. No engine code changed.
+
 ## 2026-12-22 (MPM fluid surface regression)
 
 * **Fixed**: the in-place MPM isosurface (618c071438) drew nothing on a real GPU. Its capacity was a power of two, never a multiple of 3, so draw validation refused the triangle list ("Vertex amount ... must be a multiple of ... (3)"). An empty update before the first soup wrote to a missing surface ("p_data.is_empty()"). The capacity now rounds down to a multiple of 3, and that empty update returns early. [Mistake: headless renderer hid draw validation](/mistakes/headless-renderer-hid-draw-validation.md).

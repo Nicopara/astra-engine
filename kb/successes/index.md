@@ -1,5 +1,7 @@
 # Successes
 
+* [Profile the path before porting it](/successes/profile-the-path-before-porting.md) - allocation ticks with stacks plus perf with the JIT perf map; showed the code to port never ran in play
+
 * [ABI export and runtime audit](/successes/abi-export-runtime-audit.md) - compare every header declaration with the main executable and confirm it again inside the engine; catches missing exports and stale versions without trusting fallback
 
 * [Control build for code-layout effects](/successes/control-build-for-layout-effects.md) - build the same source with the change switched off; compare against that, not only the old build
