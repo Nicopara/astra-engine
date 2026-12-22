@@ -7,6 +7,7 @@
 #include "servers/rendering/rendering_server.h"
 
 #include <cmath>
+#include <cstring>
 
 AstraBallisticsServer *AstraBallisticsServer::singleton = nullptr;
 
@@ -109,10 +110,19 @@ TypedArray<Dictionary> AstraBallisticsServer::step_with_raycasts(
 		space_state = PhysicsServer3D::get_singleton()->space_get_direct_state(p_space_rid);
 	}
 
-	Vector<float> mm_buf;
 	int visible_count = 0;
+	float *mm_dst = nullptr;
 	if (p_multimesh_rid.is_valid()) {
-		mm_buf.resize((int)pool.size() * 12);
+		const int floats = (int)pool.size() * 12;
+		if (mm_buffer.size() != floats) {
+			mm_buffer.resize(floats);
+			if (floats > 0) {
+				memset(mm_buffer.ptrw(), 0, (size_t)floats * sizeof(float));
+			}
+			mm_buffer_resizes++;
+			mm_written = 0;
+		}
+		mm_dst = mm_buffer.ptrw();
 	}
 
 	PS3DT::RayParameters ray_params;
@@ -157,15 +167,24 @@ TypedArray<Dictionary> AstraBallisticsServer::step_with_raycasts(
 			if (space_state->intersect_ray(ray_params, ray_res)) {
 				hit_something = true;
 				p.alive = false;
+				// Keys are built once: a String from a literal allocates, a copy of one doesn't.
+				static const String k_projectile_index = "projectile_index";
+				static const String k_position = "position";
+				static const String k_normal = "normal";
+				static const String k_collider_id = "collider_id";
+				static const String k_shape = "shape";
+				static const String k_face_index = "face_index";
+				static const String k_impact_speed = "impact_speed";
+				static const String k_user_data = "user_data";
 				Dictionary d;
-				d["projectile_index"] = (int)i;
-				d["position"] = ray_res.position;
-				d["normal"] = ray_res.normal;
-				d["collider_id"] = (uint64_t)ray_res.collider_id;
-				d["shape"] = ray_res.shape;
-				d["face_index"] = ray_res.face_index;
-				d["impact_speed"] = p.velocity.length();
-				d["user_data"] = p.user_data;
+				d[k_projectile_index] = (int)i;
+				d[k_position] = ray_res.position;
+				d[k_normal] = ray_res.normal;
+				d[k_collider_id] = (uint64_t)ray_res.collider_id;
+				d[k_shape] = ray_res.shape;
+				d[k_face_index] = ray_res.face_index;
+				d[k_impact_speed] = p.velocity.length();
+				d[k_user_data] = p.user_data;
 				impacts.push_back(d);
 			}
 		}
@@ -178,11 +197,11 @@ TypedArray<Dictionary> AstraBallisticsServer::step_with_raycasts(
 			_normalize_axis(p.sy, p.ly, sector_size_meters);
 			_normalize_axis(p.sz, p.lz, sector_size_meters);
 
-			if (p_multimesh_rid.is_valid()) {
+			if (mm_dst) {
 				Vector3 fwd = p.velocity.length_squared() > 1e-6f ? p.velocity.normalized() : Vector3(0, 0, -1);
 				Basis b = Basis::looking_at(fwd, Vector3(0, 1, 0)).scaled(Vector3(p_visual_scale, p_visual_scale, p_visual_scale));
 				int ofs = visible_count * 12;
-				float *dst = mm_buf.ptrw();
+				float *dst = mm_dst;
 				dst[ofs + 0] = (float)b.rows[0][0]; dst[ofs + 1] = (float)b.rows[0][1]; dst[ofs + 2] = (float)b.rows[0][2]; dst[ofs + 3] = end_local.x;
 				dst[ofs + 4] = (float)b.rows[1][0]; dst[ofs + 5] = (float)b.rows[1][1]; dst[ofs + 6] = (float)b.rows[1][2]; dst[ofs + 7] = end_local.y;
 				dst[ofs + 8] = (float)b.rows[2][0]; dst[ofs + 9] = (float)b.rows[2][1]; dst[ofs + 10] = (float)b.rows[2][2]; dst[ofs + 11] = end_local.z;
@@ -194,7 +213,12 @@ TypedArray<Dictionary> AstraBallisticsServer::step_with_raycasts(
 	if (p_multimesh_rid.is_valid() && RenderingServer::get_singleton()) {
 		RenderingServer *rs = RenderingServer::get_singleton();
 		if (visible_count > 0) {
-			rs->multimesh_set_buffer(p_multimesh_rid, mm_buf);
+			// Instances the last step drew past this step's count go back to zero, as in a new buffer.
+			if (mm_written > visible_count) {
+				memset(mm_dst + (size_t)visible_count * 12, 0, (size_t)(mm_written - visible_count) * 12 * sizeof(float));
+			}
+			mm_written = visible_count;
+			rs->multimesh_set_buffer(p_multimesh_rid, mm_buffer);
 		}
 		rs->multimesh_set_visible_instances(p_multimesh_rid, visible_count);
 	}

@@ -710,4 +710,63 @@ TEST_CASE("[AstraParticles] PhysX collision rays hit, cast in one batch per step
 }
 #endif // MODULE_ASTRA_PHYSX_ABI_ENABLED
 
+TEST_CASE("[AstraParticles] Ribbon: the surface is built once and updated in place") {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	REQUIRE(rs != nullptr);
+	const RID scenario = rs->scenario_create();
+
+	AstraParticlesEcsWorld world;
+	world.set_headless_render_disabled(false);
+
+	AstraParticleArchetypeDesc desc;
+	desc.name = StringName("ribbon");
+	desc.max_particles = 4096;
+	desc.render_mode = ASTRA_RENDER_RIBBON_TRAIL;
+	desc.behavior_mask = 0;
+	desc.emission_rate = 0.0f;
+	desc.lifetime_min = 100.0f;
+	desc.lifetime_max = 100.0f;
+	const uint32_t id = world.create_emitter(desc);
+	REQUIRE(world.set_emitter_transform(id, Transform3D(), scenario));
+	AstraParticleEmitter *em = world.get_emitter(id);
+
+	REQUIRE(world.emit_burst(id, 20));
+	world.step(1.0 / 60.0);
+	REQUIRE(em->ribbon_mesh_rid.is_valid());
+	CHECK(em->ribbon_surface_builds == 1u);
+	CHECK(em->ribbon_capacity == 32u);
+	// Position stream: 3 floats; attributes: RGBA8 color then 2 float UV.
+	CHECK(em->ribbon_vertex_stride == 12u);
+	CHECK(em->ribbon_attrib_stride == 12u);
+	CHECK(em->ribbon_vertex_bytes.size() == 32 * 2 * 12);
+
+	// Steady frames: no rebuild.
+	for (int i = 0; i < 10; i++) {
+		world.step(1.0 / 60.0);
+	}
+	CHECK(em->ribbon_surface_builds == 1u);
+	CHECK(em->ribbon_written == 20u);
+
+	// The first vertex is the first particle's left edge, as the old rebuild wrote it.
+	const AstraParticleSoABuffer &soa = em->particles;
+	const Vector3 tangent = soa.pos[1] - soa.pos[0];
+	Vector3 side = tangent.cross(Vector3(0, 1, 0));
+	side = side.length_squared() < 1e-5f ? Vector3(1, 0, 0) : side.normalized();
+	const Vector3 expected = soa.pos[0] - side * (soa.size[0] * 0.5f);
+	float v0[3];
+	memcpy(v0, em->ribbon_vertex_bytes.ptr(), sizeof(v0));
+	CHECK(Vector3(v0[0], v0[1], v0[2]).is_equal_approx(expected));
+
+	// Outgrowing the surface rebuilds it once, at the next power of two.
+	REQUIRE(world.emit_burst(id, 30));
+	world.step(1.0 / 60.0);
+	CHECK(em->ribbon_surface_builds == 2u);
+	CHECK(em->ribbon_capacity == 64u);
+	world.step(1.0 / 60.0);
+	CHECK(em->ribbon_surface_builds == 2u);
+
+	world.destroy_emitter(id);
+	rs->free_rid(scenario);
+}
+
 } // namespace TestAstraParticles

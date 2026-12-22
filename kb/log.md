@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-22 (Dec 10 audit findings)
+
+* **Fixed**: [the remaining Dec 10 audit findings](/project/dec10-audit-per-frame-fixes.md): uniform bus copy and dedupe, ballistics buffer and keys, camera stack Dictionary, ribbon rebuild, fluid MultiMesh buffers.
+* **Verified**: Linux editor build with `tests=yes`; the 12 `[AstraCore]` and `[AstraParticles]` cases pass. Frame time not measured.
+
 ## 2026-12-22 (Message queue overflow report)
 
 * **Fixed**: [the message queue overflow report destroyed queued messages](/project/message-queue-statistics.md). `CallQueue::statistics()` is read-only now, starts where `flush()` is, lists the top callables by count and prints once per overflow. Upstream Godot (master, 4.4 to 4.6) still has the destructive version.

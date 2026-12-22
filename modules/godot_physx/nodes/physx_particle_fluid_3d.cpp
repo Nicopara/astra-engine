@@ -1366,8 +1366,12 @@ void PhysXParticleFluid3D::_update_render() {
 		// multimesh draws through particle_instance's own always-identity
 		// world-space instance (see _make_fluid), not this node's own live
 		// transform, so particle positions go straight in as world-space.
-		PackedFloat32Array buffer;
-		buffer.resize(particle_count * 12);
+		// Kept between updates (Astra): resized only when the particle count changes, so an update
+		// allocates nothing. Instances past n keep old values; visible_instances hides them.
+		PackedFloat32Array &buffer = sphere_buffer;
+		if (buffer.size() != particle_count * 12) {
+			buffer.resize(particle_count * 12);
+		}
 		float *b = buffer.ptrw();
 		const Vector3 *p = positions.ptr();
 		for (int i = 0; i < n; i++) {
@@ -1429,8 +1433,11 @@ void PhysXParticleFluid3D::_update_render() {
 	// Foam instance is world-space, so write particle world positions directly.
 	const Vector<Vector3> foam = server->particle_fluid_get_foam_positions(fluid);
 	const int fn = MIN(foam.size(), foam_particle_count);
-	PackedFloat32Array foam_buffer;
-	foam_buffer.resize(foam_particle_count * 12);
+	// Kept between updates (Astra), like sphere_buffer.
+	PackedFloat32Array &foam_buffer = foam_sphere_buffer;
+	if (foam_buffer.size() != foam_particle_count * 12) {
+		foam_buffer.resize(foam_particle_count * 12);
+	}
 	float *fb = foam_buffer.ptrw();
 	const Vector3 *fp = foam.ptr();
 	for (int i = 0; i < fn; i++) {

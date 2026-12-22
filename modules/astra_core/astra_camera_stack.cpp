@@ -68,7 +68,7 @@ Vector2 AstraCameraStack::compute_near_far_clip(double p_altitude_meters) const 
 	return Vector2(near_c, far_c);
 }
 
-Dictionary AstraCameraStack::step(double p_delta) {
+void AstraCameraStack::advance(double p_delta) {
 	double total_w = 0.0;
 	double tx = 0.0, ty = 0.0, tz = 0.0;
 	float tfov = 0.0f;
@@ -109,11 +109,24 @@ Dictionary AstraCameraStack::step(double p_delta) {
 		}
 	}
 
+}
+
+Vector3 AstraCameraStack::get_local_position() const {
+	return Vector3((real_t)(current_x - origin_x), (real_t)(current_y - origin_y), (real_t)(current_z - origin_z));
+}
+
+Dictionary AstraCameraStack::step(double p_delta) {
+	advance(p_delta);
+	// Keys are built once: a String from a literal allocates, a copy of one doesn't.
+	static const String k_local_position = "local_position";
+	static const String k_rotation = "rotation";
+	static const String k_fov = "fov";
+	static const String k_clip = "clip";
 	Dictionary out;
-	out["local_position"] = Vector3((real_t)(current_x - origin_x), (real_t)(current_y - origin_y), (real_t)(current_z - origin_z));
-	out["rotation"] = current_rot;
-	out["fov"] = current_fov;
-	out["clip"] = compute_near_far_clip(current_y);
+	out[k_local_position] = get_local_position();
+	out[k_rotation] = current_rot;
+	out[k_fov] = current_fov;
+	out[k_clip] = get_clip();
 	return out;
 }
 
@@ -130,6 +143,11 @@ void AstraCameraStack::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("set_mode_weight", "mode", "weight"), &AstraCameraStack::set_mode_weight);
 	ClassDB::bind_method(D_METHOD("pop_mode", "mode"), &AstraCameraStack::pop_mode);
 	ClassDB::bind_method(D_METHOD("step", "delta"), &AstraCameraStack::step);
+	ClassDB::bind_method(D_METHOD("advance", "delta"), &AstraCameraStack::advance);
+	ClassDB::bind_method(D_METHOD("get_local_position"), &AstraCameraStack::get_local_position);
+	ClassDB::bind_method(D_METHOD("get_rotation"), &AstraCameraStack::get_rotation);
+	ClassDB::bind_method(D_METHOD("get_fov"), &AstraCameraStack::get_fov);
+	ClassDB::bind_method(D_METHOD("get_clip"), &AstraCameraStack::get_clip);
 	ClassDB::bind_method(D_METHOD("compute_near_far_clip", "altitude_meters"), &AstraCameraStack::compute_near_far_clip);
 
 	ClassDB::bind_method(D_METHOD("set_spring_frequency", "frequency"), &AstraCameraStack::set_spring_frequency);

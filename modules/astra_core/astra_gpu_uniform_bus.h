@@ -2,6 +2,7 @@
 
 #include "core/object/object.h"
 #include "core/string/string_name.h"
+#include "core/templates/hash_map.h"
 #include "core/templates/local_vector.h"
 #include "core/variant/variant.h"
 
@@ -19,6 +20,8 @@ private:
 	static AstraGpuUniformBus *singleton;
 
 	LocalVector<UniformEntry> pending;
+	// Slot of each queued name in `pending`, so queue() is O(1) instead of a scan of the frame's queue.
+	HashMap<StringName, uint32_t> pending_index;
 	uint64_t frame_id = 0;
 	bool has_frame = false;
 	bool flushed = false;

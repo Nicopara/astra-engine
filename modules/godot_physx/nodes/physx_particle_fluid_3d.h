@@ -165,6 +165,9 @@ private:
 
 	// Foam/spray/bubble particles, drawn in their own MultiMesh + RS instance.
 	RID foam_multimesh;
+	// Astra: MultiMesh transform buffers kept between updates (see _update_render).
+	PackedFloat32Array sphere_buffer;
+	PackedFloat32Array foam_sphere_buffer;
 	RID foam_instance;
 	Ref<Mesh> foam_mesh;
 

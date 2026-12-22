@@ -59,7 +59,14 @@ public:
 	void set_mode_weight(CameraMode p_mode, float p_weight);
 	bool pop_mode(CameraMode p_mode);
 
+	// Advances the springs and returns the pose as a Dictionary (local_position, rotation, fov, clip).
 	Dictionary step(double p_delta);
+	// The same step without building a Dictionary; read the pose with the getters below.
+	void advance(double p_delta);
+	Vector3 get_local_position() const;
+	Quaternion get_rotation() const { return current_rot; }
+	float get_fov() const { return current_fov; }
+	Vector2 get_clip() const { return compute_near_far_clip(current_y); }
 	Vector2 compute_near_far_clip(double p_altitude_meters) const;
 
 	void set_spring_frequency(double p_freq) { spring_frequency = MAX(0.1, p_freq); }

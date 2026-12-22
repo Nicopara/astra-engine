@@ -52,3 +52,8 @@ raycasts report the link. `modules/astra_physx_abi/astra_physx_abi.cpp` calls it
   `_destroy_actor()`, the body releases a link that the articulation owns.
 - Check after a sync: run `modules/astra_animation/tests/active-ragdoll` and look for
   "ASTRA_TEST link bodies answer raycasts: PASS".
+
+### Persistent fluid MultiMesh buffers (`modules/godot_physx/nodes/physx_particle_fluid_3d.h` and `.cpp`)
+
+`_update_render()` writes the sphere and foam transforms into members (`sphere_buffer`, `foam_sphere_buffer`)
+instead of a new `PackedFloat32Array` per update. A lost patch still compiles and only brings the allocation back.

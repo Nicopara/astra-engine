@@ -12,6 +12,8 @@
 #include "scene/resources/material.h"
 #include "scene/resources/mesh.h"
 
+class RenderingServer;
+
 #include "modules/modules_enabled.gen.h"
 #ifdef MODULE_ASTRA_PHYSX_ABI_ENABLED
 #include "modules/astra_physx_abi/astra_physx_abi.h"
@@ -151,6 +153,17 @@ struct AstraParticleEmitter {
 	String loaded_mesh_path;
 	String loaded_material_path;
 	LocalVector<Vector3> ribbon_trail_points;
+	// Ribbon surface: built for ribbon_capacity particles (two vertices each) and updated in place until the
+	// trail outgrows it (_sync_ribbon). The byte buffers mirror its vertex and attribute streams.
+	uint32_t ribbon_capacity = 0;
+	uint32_t ribbon_written = 0;
+	uint32_t ribbon_vertex_stride = 0;
+	uint32_t ribbon_attrib_stride = 0;
+	uint32_t ribbon_color_offset = 0;
+	uint32_t ribbon_uv_offset = 0;
+	uint64_t ribbon_surface_builds = 0;
+	Vector<uint8_t> ribbon_vertex_bytes;
+	Vector<uint8_t> ribbon_attrib_bytes;
 
 	double spawn_us = 0.0;
 	double force_us = 0.0;
@@ -254,6 +267,7 @@ private:
 	void _stage_resolve(AstraParticleEmitter *p_emitter);
 	void _sync_render_if_visible(AstraParticleEmitter *p_emitter);
 	void _stage_sync_render(AstraParticleEmitter *p_emitter);
+	void _sync_ribbon(AstraParticleEmitter *p_emitter, RenderingServer *p_rs);
 	void _ensure_render_resources(AstraParticleEmitter *p_emitter);
 	void _apply_render_assets(AstraParticleEmitter *p_emitter);
 	void _free_render_resources(AstraParticleEmitter *p_emitter);

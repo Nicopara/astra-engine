@@ -862,6 +862,10 @@ void AstraParticlesEcsWorld::_free_render_resources(AstraParticleEmitter *p_emit
 	p_emitter->multimesh_rid = RID();
 	p_emitter->ribbon_instance_rid = RID();
 	p_emitter->ribbon_mesh_rid = RID();
+	p_emitter->ribbon_capacity = 0;
+	p_emitter->ribbon_written = 0;
+	p_emitter->ribbon_vertex_bytes = Vector<uint8_t>();
+	p_emitter->ribbon_attrib_bytes = Vector<uint8_t>();
 	p_emitter->render_mesh.unref();
 	p_emitter->render_material.unref();
 	p_emitter->loaded_mesh_path = String();
@@ -910,6 +914,117 @@ void AstraParticlesEcsWorld::_sync_render_if_visible(AstraParticleEmitter *p_emi
 	_stage_sync_render(p_emitter);
 }
 
+// Ribbon trail of one emitter: a triangle strip, two vertices per particle. The surface is built once with room
+// for a power of two of particles (marked for dynamic update) and rebuilt only when the trail outgrows it; every
+// other frame writes the vertices in place with mesh_surface_update_vertex_region / _attribute_region, so a frame
+// allocates nothing and the GPU buffers are not freed and recreated. Vertices past the live trail collapse onto
+// its last point (zero-area triangles) and the mesh carries the trail's bounds as its custom AABB.
+void AstraParticlesEcsWorld::_sync_ribbon(AstraParticleEmitter *p_emitter, RenderingServer *p_rs) {
+	const AstraParticleSoABuffer &soa = p_emitter->particles;
+	const uint32_t n = soa.count;
+	const uint64_t format = RSE::ARRAY_FORMAT_VERTEX | RSE::ARRAY_FORMAT_COLOR | RSE::ARRAY_FORMAT_TEX_UV | RSE::ARRAY_FLAG_USE_DYNAMIC_UPDATE;
+	if (n > p_emitter->ribbon_capacity) {
+		uint32_t cap = Math::next_power_of_2(MAX(n, 32u));
+		if (cap > p_emitter->desc.max_particles) {
+			cap = MAX(n, p_emitter->desc.max_particles);
+		}
+		const int vcount = int(cap) * 2;
+		PackedVector3Array verts;
+		PackedColorArray cols;
+		PackedVector2Array uvs;
+		verts.resize(vcount);
+		cols.resize(vcount);
+		uvs.resize(vcount);
+		verts.fill(Vector3());
+		cols.fill(Color(0, 0, 0, 0));
+		uvs.fill(Vector2());
+		Array surf;
+		surf.resize(RSE::ARRAY_MAX);
+		surf[RSE::ARRAY_VERTEX] = verts;
+		surf[RSE::ARRAY_COLOR] = cols;
+		surf[RSE::ARRAY_TEX_UV] = uvs;
+		p_rs->mesh_clear(p_emitter->ribbon_mesh_rid);
+		p_rs->mesh_add_surface_from_arrays(p_emitter->ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf, Array(), Dictionary(), RSE::ARRAY_FLAG_USE_DYNAMIC_UPDATE);
+
+		uint32_t offsets[RSE::ARRAY_MAX];
+		uint32_t vertex_size = 0, normal_size = 0, attrib_size = 0, skin_size = 0;
+		p_rs->mesh_surface_make_offsets_from_format(format, vcount, 0, offsets, vertex_size, normal_size, attrib_size, skin_size);
+		p_emitter->ribbon_vertex_stride = vertex_size;
+		p_emitter->ribbon_attrib_stride = attrib_size;
+		p_emitter->ribbon_color_offset = offsets[RSE::ARRAY_COLOR];
+		p_emitter->ribbon_uv_offset = offsets[RSE::ARRAY_TEX_UV];
+		p_emitter->ribbon_vertex_bytes.resize(int64_t(vcount) * vertex_size);
+		p_emitter->ribbon_attrib_bytes.resize(int64_t(vcount) * attrib_size);
+		memset(p_emitter->ribbon_vertex_bytes.ptrw(), 0, p_emitter->ribbon_vertex_bytes.size());
+		memset(p_emitter->ribbon_attrib_bytes.ptrw(), 0, p_emitter->ribbon_attrib_bytes.size());
+		p_emitter->ribbon_capacity = cap;
+		p_emitter->ribbon_written = 0;
+		p_emitter->ribbon_surface_builds++;
+	}
+
+	const uint32_t vstride = p_emitter->ribbon_vertex_stride;
+	const uint32_t astride = p_emitter->ribbon_attrib_stride;
+	const uint32_t col_ofs = p_emitter->ribbon_color_offset;
+	const uint32_t uv_ofs = p_emitter->ribbon_uv_offset;
+	uint8_t *vw = p_emitter->ribbon_vertex_bytes.ptrw();
+	uint8_t *aw = p_emitter->ribbon_attrib_bytes.ptrw();
+	auto put_vertex = [&](uint32_t p_index, const Vector3 &p_pos, const uint8_t p_color[4], const Vector2 &p_uv) {
+		const float pos[3] = { float(p_pos.x), float(p_pos.y), float(p_pos.z) };
+		memcpy(vw + size_t(p_index) * vstride, pos, sizeof(pos));
+		memcpy(aw + size_t(p_index) * astride + col_ofs, p_color, 4);
+		const float uv[2] = { float(p_uv.x), float(p_uv.y) };
+		memcpy(aw + size_t(p_index) * astride + uv_ofs, uv, sizeof(uv));
+	};
+
+	AABB bounds;
+	for (uint32_t i = 0; i < n; ++i) {
+		const Vector3 &p = soa.pos[i];
+		const Vector3 tangent = (i + 1 < n) ? (soa.pos[i + 1] - p) : (p - soa.pos[i - 1]);
+		Vector3 side = tangent.cross(Vector3(0.0f, 1.0f, 0.0f));
+		if (side.length_squared() < 1e-5f) {
+			side = Vector3(1.0f, 0.0f, 0.0f);
+		} else {
+			side.normalize();
+		}
+		const float half_w = soa.size[i] * 0.5f;
+		const float u = float(i) / float(n - 1);
+		// The same 8-bit conversion mesh_add_surface_from_arrays applies to ARRAY_COLOR.
+		const Color &c = soa.color[i];
+		const uint8_t color8[4] = {
+			uint8_t(CLAMP(c.r * 255.0, 0.0, 255.0)),
+			uint8_t(CLAMP(c.g * 255.0, 0.0, 255.0)),
+			uint8_t(CLAMP(c.b * 255.0, 0.0, 255.0)),
+			uint8_t(CLAMP(c.a * 255.0, 0.0, 255.0))
+		};
+		const Vector3 a = p - side * half_w;
+		const Vector3 b = p + side * half_w;
+		put_vertex(i * 2, a, color8, Vector2(u, 0.0f));
+		put_vertex(i * 2 + 1, b, color8, Vector2(u, 1.0f));
+		if (i == 0) {
+			bounds = AABB(a, Vector3());
+		} else {
+			bounds.expand_to(a);
+		}
+		bounds.expand_to(b);
+	}
+	// What the last frame drew past this trail collapses onto its last point.
+	const uint32_t prev_points = MIN(p_emitter->ribbon_written, p_emitter->ribbon_capacity);
+	if (prev_points > n) {
+		const Vector3 last = soa.pos[n - 1];
+		const uint8_t clear8[4] = { 0, 0, 0, 0 };
+		for (uint32_t v = n * 2; v < prev_points * 2; ++v) {
+			put_vertex(v, last, clear8, Vector2(1.0f, 0.0f));
+		}
+	}
+	p_emitter->ribbon_written = n;
+
+	// The whole surface goes up (at most twice the trail, as the capacity is a power of two): a sub-range would
+	// need a new byte array every frame. The Vector is copy-on-write, so passing it copies nothing.
+	p_rs->mesh_surface_update_vertex_region(p_emitter->ribbon_mesh_rid, 0, 0, p_emitter->ribbon_vertex_bytes);
+	p_rs->mesh_surface_update_attribute_region(p_emitter->ribbon_mesh_rid, 0, 0, p_emitter->ribbon_attrib_bytes);
+	p_rs->mesh_set_custom_aabb(p_emitter->ribbon_mesh_rid, bounds.grow(0.01f));
+}
+
 void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter) {
 	const uint64_t t0 = Time::get_singleton()->get_ticks_usec();
 	if (headless_render_disabled || !p_emitter->scenario_rid.is_valid()) {
@@ -935,41 +1050,7 @@ void AstraParticlesEcsWorld::_stage_sync_render(AstraParticleEmitter *p_emitter)
 				rs->instance_set_scenario(p_emitter->ribbon_instance_rid, p_emitter->scenario_rid);
 			}
 		}
-		rs->mesh_clear(p_emitter->ribbon_mesh_rid);
-		const AstraParticleSoABuffer &soa = p_emitter->particles;
-		PackedVector3Array verts;
-		PackedColorArray cols;
-		PackedVector2Array uvs;
-		verts.resize(int64_t(n) * 2);
-		cols.resize(int64_t(n) * 2);
-		uvs.resize(int64_t(n) * 2);
-		Vector3 *vw = verts.ptrw();
-		Color *cw = cols.ptrw();
-		Vector2 *uw = uvs.ptrw();
-		for (uint32_t i = 0; i < n; ++i) {
-			const Vector3 &p = soa.pos[i];
-			const Vector3 tangent = (i + 1 < n) ? (soa.pos[i + 1] - p) : (p - soa.pos[i - 1]);
-			Vector3 side = tangent.cross(Vector3(0.0f, 1.0f, 0.0f));
-			if (side.length_squared() < 1e-5f) {
-				side = Vector3(1.0f, 0.0f, 0.0f);
-			} else {
-				side.normalize();
-			}
-			const float half_w = soa.size[i] * 0.5f;
-			const float u = float(i) / float(n - 1);
-			vw[i * 2] = p - side * half_w;
-			vw[i * 2 + 1] = p + side * half_w;
-			cw[i * 2] = soa.color[i];
-			cw[i * 2 + 1] = soa.color[i];
-			uw[i * 2] = Vector2(u, 0.0f);
-			uw[i * 2 + 1] = Vector2(u, 1.0f);
-		}
-		Array surf;
-		surf.resize(RSE::ARRAY_MAX);
-		surf[RSE::ARRAY_VERTEX] = verts;
-		surf[RSE::ARRAY_COLOR] = cols;
-		surf[RSE::ARRAY_TEX_UV] = uvs;
-		rs->mesh_add_surface_from_arrays(p_emitter->ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf);
+		_sync_ribbon(p_emitter, rs);
 	}
 
 	// multimesh_set_buffer requires buffer.size() == instances * 16 exactly, where instances is the

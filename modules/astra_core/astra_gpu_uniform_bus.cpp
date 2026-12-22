@@ -23,18 +23,20 @@ void AstraGpuUniformBus::begin_frame(uint64_t p_frame_id) {
 	has_frame = true;
 	flushed = false;
 	pending.clear();
+	pending_index.clear();
 }
 
 bool AstraGpuUniformBus::queue(const StringName &p_name, const Variant &p_value) {
 	if (!has_frame || flushed) {
 		return false;
 	}
-	for (uint32_t i = 0; i < pending.size(); i++) {
-		if (pending[i].name == p_name) {
-			pending[i].value = p_value;
-			return true;
-		}
+	// One lookup per call: a name queued twice in a frame keeps its first slot (flush order) and its
+	// last value.
+	if (const uint32_t *slot = pending_index.getptr(p_name)) {
+		pending[*slot].value = p_value;
+		return true;
 	}
+	pending_index.insert(p_name, pending.size());
 	pending.push_back({ p_name, p_value });
 	return true;
 }
@@ -71,10 +73,18 @@ void AstraGpuUniformBus::flush_multimesh_buffer(const RID &p_multimesh_rid, cons
 	if (expected <= 0 || p_buffer.size() < expected) {
 		return;
 	}
-	Vector<float> vec;
-	vec.resize(expected);
-	memcpy(vec.ptrw(), p_buffer.ptr(), (size_t)expected * sizeof(float));
-	rs->multimesh_set_buffer(p_multimesh_rid, vec);
+	if (p_buffer.size() == expected) {
+		// Exact size: hand the caller's buffer over as it is. Vector is copy-on-write, so this is a
+		// reference, not a copy of the floats.
+		rs->multimesh_set_buffer(p_multimesh_rid, p_buffer);
+	} else {
+		// Larger than the allocation: only the first `instances` transforms are sent. Callers that keep
+		// their buffer at the allocation's size never take this path.
+		Vector<float> vec;
+		vec.resize(expected);
+		memcpy(vec.ptrw(), p_buffer.ptr(), (size_t)expected * sizeof(float));
+		rs->multimesh_set_buffer(p_multimesh_rid, vec);
+	}
 	rs->multimesh_set_visible_instances(p_multimesh_rid, MIN(p_instance_count, instances));
 }
 
