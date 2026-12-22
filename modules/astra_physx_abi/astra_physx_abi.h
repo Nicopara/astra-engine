@@ -108,7 +108,26 @@ static_assert(sizeof(AstraJointDriveCmd) == 36, "AstraJointDriveCmd size mismatc
 static_assert(sizeof(AstraBodyStateSnapshot) == 60, "AstraBodyStateSnapshot size mismatch");
 static_assert(sizeof(AstraArticulationLinkDesc) == 192, "AstraArticulationLinkDesc size mismatch");
 
+// AstraRayQuery::flags. A ray tests static bodies only with INCLUDE_HEIGHTFIELDS or INCLUDE_SDF_VOLUMES set, and
+// moving bodies only with INCLUDE_DYNAMIC_BODIES, so a query with flags = 0 hits nothing.
+constexpr uint32_t ASTRA_RAY_INCLUDE_HEIGHTFIELDS = 1u << 0;
+constexpr uint32_t ASTRA_RAY_INCLUDE_SDF_VOLUMES = 1u << 1;
+constexpr uint32_t ASTRA_RAY_INCLUDE_DYNAMIC_BODIES = 1u << 2;
+constexpr uint32_t ASTRA_RAY_COLLIDE_WITH_AREAS = 1u << 3;
+constexpr uint32_t ASTRA_RAY_HIT_FROM_INSIDE = 1u << 4;
+constexpr uint32_t ASTRA_RAY_HIT_BACK_FACES = 1u << 5;
+
 // Exported C ABI functions consumed by C# HAL via NativeLibrary.GetMainProgramHandle().
+//
+// Threads: every call below that touches PhysX runs on the physics server thread and returns once it has run
+// (GodotPhysXServer3D::run_on_physics_thread with p_wait = true), so results are complete on return, whatever the
+// calling thread. The cost depends on the caller:
+// - the physics thread, or the main thread during physics process (or always, when physics doesn't run on its own
+//   thread): the call runs at once;
+// - any other thread: the call is queued and the caller blocks until the physics server thread reaches it. With
+//   physics on its own thread that waits for the step in progress. Without it, the queue runs only when the main
+//   thread next calls the physics server, so a worker thread that the main thread is waiting on must not call these:
+//   it would never return. Batch the rays and make one call from the main thread instead.
 ARCH_ABI_EXPORT uint32_t astra_physx_abi_version();
 
 ARCH_ABI_EXPORT int32_t astra_physx_raycast_batch(

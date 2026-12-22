@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A static review reported p_wait = false; the argument was on the line after the lambda](/mistakes/review-missed-trailing-argument.md) - read a call to its closing parenthesis; show memory corruption with a test before ranking it critical
+
 * [Linux ABI builds assumed implicit headers and exception support](/mistakes/linux-abi-compiler-assumptions.md) - include `<cerrno>` directly and guard C++ exception handlers
 
 * [Headless editor build reported success and compiled nothing](/mistakes/editor-build-solutions-no-op.md) - build C# changes with dotnet build and read the error count; check the assembly timestamp

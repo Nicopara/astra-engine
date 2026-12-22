@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-22 (PhysX ABI queries from other threads)
+
+* **Added**: mistake [a review reported p_wait = false; the argument was on the next line](/mistakes/review-missed-trailing-argument.md). The ABI queries already wait for the physics server thread.
+* **Added**: `ASTRA_RAY_*` flag constants and the threading contract in `astra_physx_abi.h`; regression tests in `modules/astra_physx_abi/tests/`.
+* **Verified**: Linux editor build with `tests=yes`; the three `[AstraPhysXAbi]` cases pass (rays from another thread, physics on the main thread and on its own thread).
+
 ## 2026-12-16 (Linux editor build)
 
 * **Added**: [Linux editor build with Mono and CPU PhysX](/project/linux-editor-build.md). Covers the SCons invocation, out-of-tree CPU PhysX SDK, and the `dev_mode` warning-as-error trap.
