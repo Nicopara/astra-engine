@@ -1,5 +1,6 @@
 # Project
 
+* [Native terrain column generation matches the managed sampler bit for bit](/project/native-terrain-columns.md) - astra_voxel_generate_terrain_columns: golden digests and 42,568 play chunks identical; 363-389 to 206-209 us per chunk on workers, throughput and frames unchanged
 * [Terrain chunk meshing in play is already native and nearly garbage-free](/project/terrain-meshing-in-play.md) - port of the C# meshers stopped: astra_voxel_mesh_heightfield_chunk runs every LOD chunk, C# meshers 0 samples, meshing 0.1 of 4.4 MB/s garbage
 
 * [Horde nav keeps steering through rebuilds; rebuilds can be sliced over frames](/project/horde-nav-sliced-rebuild.md) - stale field served while dirty, recenter shifts it, sliced rebuild with identical result

@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A test build hid that a new ABI export was dropped by the linker](/mistakes/test-build-hid-a-dropped-export.md) - check nm -D on the build without tests; give a new ABI .cpp a link anchor named outside the export pattern
+
 * [A GPU-buffer change was checked only against the headless renderer](/mistakes/headless-renderer-hid-draw-validation.md) - the dummy RenderingServer skips draw validation; assert its invariants in tests and draw on a real GPU before installing
 
 * [A test compared one bundle's revision counter with another bundle's](/mistakes/revision-compared-across-objects.md) - compare a counter only with the same object's earlier value; run a failing test on the base commit before blaming a merge

@@ -1,5 +1,12 @@
 # Update log
 
+## 2026-12-23 (native terrain columns)
+
+* **Finding**: [native terrain column generation](/project/native-terrain-columns.md). New export `astra_voxel_generate_terrain_columns` (struct `AstraVoxelTerrainColumnsDesc`, 120 bytes) ports a game's procedural column sampler. 88 golden digests from the compiled C# code and 42,568 chunks compared in play: bit-identical. In play, CPU per chunk 363-389 to 206-209 us, about 50 ms of worker CPU per second saved; streaming throughput, allocation and frame times unchanged. Full suite: 1567 of 1567 cases pass. ABI layout audit: 84 structs, 0 failures.
+* **Mistake**: [a test build hid a dropped export](/mistakes/test-build-hid-a-dropped-export.md). Fixed with a link anchor; the build without tests exports 272 symbols, the installed binary's 271 plus the new one.
+* **Success**: [golden data from the compiled original](/successes/golden-data-from-the-compiled-original.md).
+* Correction to an earlier estimate: column sampling is 3.4% of process CPU through chunk generation; the 12% figure also counted grass sampling.
+
 ## 2026-12-23 (native terrain meshing, stopped)
 
 * **Finding**: [terrain chunk meshing in play is already native](/project/terrain-meshing-in-play.md). A planned port of a game's C# meshers into `astra_voxel` was stopped after profiling a scripted play session: `astra_voxel_mesh_heightfield_chunk` meshes every LOD chunk (6.5% of process CPU), the C# meshers have 0 perf samples, and the meshing job makes 0.11 of 4.48 MB/s of managed garbage, almost all of it the result object. No engine code changed.
