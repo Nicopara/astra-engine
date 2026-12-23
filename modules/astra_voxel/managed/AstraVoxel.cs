@@ -415,6 +415,32 @@ public static unsafe class AstraVoxelSystem
         return 0;
     }
 
+    /// <summary>
+    /// Native procedural terrain columns into caller-owned buffers: no managed allocation. Returns false
+    /// when the engine has no such export (the caller then uses its managed sampler) or the arguments are
+    /// invalid. Thread-safe and reentrant.
+    /// </summary>
+    public static bool GenerateTerrainColumns(
+        in AstraVoxelTerrainColumnsDesc desc,
+        Span<float> heights,
+        Span<byte> materialIds,
+        Span<uint> packedRgb8)
+    {
+        if (!AstraVoxelAbi.HasTerrainColumns)
+            return false;
+        long count = (long)desc.CountX * desc.CountZ;
+        if (desc.CountX <= 0 || desc.CountZ <= 0 || count > heights.Length || count > materialIds.Length || count > packedRgb8.Length)
+            return false;
+        int capacity = (int)count;
+        fixed (AstraVoxelTerrainColumnsDesc* pd = &desc)
+        fixed (float* ph = heights)
+        fixed (byte* pm = materialIds)
+        fixed (uint* pc = packedRgb8)
+        {
+            return AstraVoxelAbi.GenerateTerrainColumnsFn(pd, ph, pm, pc, capacity) == capacity;
+        }
+    }
+
     public static bool MeshHeightfieldChunk(
         long planetId, int lod, long cx, long cz,
         float voxelSizeM, uint seed,

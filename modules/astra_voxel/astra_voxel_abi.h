@@ -144,6 +144,31 @@ typedef struct AstraVoxelWaterCell {
 	uint32_t flags;
 } AstraVoxelWaterCell;
 
+// Procedural terrain columns: height, material and packed 0xRRGGBB colour per (x, z) sample.
+// Sample (i, j) sits at x = origin_x + ((first_x + i) + offset) * step, z likewise, and is written at
+// index j * count_x + i. The noise, pond bowls and per-archetype shading match the game's managed
+// procedural terrain sampler bit for bit (see modules/astra_voxel/tests/test_astra_voxel_terrain.h).
+typedef struct AstraVoxelTerrainColumnsDesc {
+	int32_t seed;
+	int32_t archetype;
+	float mountain_amplitude; // already clamped to [10, 4000]
+	float macro_frequency; // already clamped to [0.00002, 0.005]
+	float terrain_sea_level; // the terrain's own sea level (heights and shading)
+	float sampler_sea_level; // a height within 0.25 m of it is raised to at least this - 28 m
+	float primary_rgb[3];
+	float secondary_rgb[3];
+	float deep_rgb[3];
+	float water_rgb[3];
+	double origin_x;
+	double origin_z;
+	double step;
+	double offset;
+	int32_t first_x;
+	int32_t first_z;
+	int32_t count_x;
+	int32_t count_z;
+} AstraVoxelTerrainColumnsDesc;
+
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_abi_version(void);
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVoxelPlanetDesc *desc);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
@@ -272,6 +297,16 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
 		float density_scale,
 		AstraVoxelGrassInstance *out_instances,
 		int32_t max_instances);
+
+// Fills count_x * count_z samples. Thread-safe and reentrant: it reads only its arguments and keeps no
+// state between calls. Returns the number of samples written, or 0 if the arguments are invalid or a
+// buffer holds fewer than count_x * count_z samples.
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_generate_terrain_columns(
+		const AstraVoxelTerrainColumnsDesc *desc,
+		float *out_heights,
+		uint8_t *out_material_ids,
+		uint32_t *out_packed_rgb8,
+		int32_t capacity);
 
 #ifdef __cplusplus
 }

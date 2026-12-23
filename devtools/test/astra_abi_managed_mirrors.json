@@ -348,6 +348,12 @@
     "size": 80
   },
   {
+    "native": "AstraVoxelTerrainColumnsDesc",
+    "managed": "AstraVoxelTerrainColumnsDesc",
+    "assembly": "Astra.Voxel",
+    "size": 120
+  },
+  {
     "native": "AstraVoxelVertex",
     "managed": "AstraVoxelVertex",
     "assembly": "Astra.Voxel",

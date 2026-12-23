@@ -77,6 +77,7 @@
   "AstraVoxelVertex": 48,
   "AstraVoxelGrassInstance": 36,
   "AstraVoxelWaterCell": 16,
+  "AstraVoxelTerrainColumnsDesc": 120,
   "AstraWorldSectorCoord": 24,
   "AstraWorldRebaseResult": 48,
   "AstraWorldPcgPoint": 40,

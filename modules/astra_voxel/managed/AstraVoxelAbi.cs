@@ -122,6 +122,33 @@ public struct AstraVoxelHeightfieldChunkDesc
     public int ExtractHeightmap;
 }
 
+/// <summary>
+/// Procedural terrain columns (astra_voxel_generate_terrain_columns). Sample (i, j) sits at
+/// x = OriginX + ((FirstX + i) + Offset) * Step, z likewise, and is written at index j * CountX + i.
+/// </summary>
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelTerrainColumnsDesc
+{
+    public int Seed;
+    public int Archetype;
+    public float MountainAmplitude;
+    public float MacroFrequency;
+    public float TerrainSeaLevel;
+    public float SamplerSeaLevel;
+    public float PrimaryR, PrimaryG, PrimaryB;
+    public float SecondaryR, SecondaryG, SecondaryB;
+    public float DeepR, DeepG, DeepB;
+    public float WaterR, WaterG, WaterB;
+    public double OriginX;
+    public double OriginZ;
+    public double Step;
+    public double Offset;
+    public int FirstX;
+    public int FirstZ;
+    public int CountX;
+    public int CountZ;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct AstraVoxelVertex
 {
@@ -181,6 +208,8 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelBoxEditOp*, AstraVoxelChunkKey*, int, int> ApplyBoxEditFn;
     public static bool HasBoxEdit { get; private set; }
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int> SampleSdfGridFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraVoxelTerrainColumnsDesc*, float*, byte*, uint*, int, int> GenerateTerrainColumnsFn;
+    public static bool HasTerrainColumns { get; private set; }
 
     static AstraVoxelAbi()
     {
@@ -266,6 +295,12 @@ public static unsafe class AstraVoxelAbi
         {
             ApplyBoxEditFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelBoxEditOp*, AstraVoxelChunkKey*, int, int>)applyBoxFn;
             HasBoxEdit = true;
+        }
+
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_generate_terrain_columns", out nint terrainColumnsFn))
+        {
+            GenerateTerrainColumnsFn = (delegate* unmanaged[Cdecl]<AstraVoxelTerrainColumnsDesc*, float*, byte*, uint*, int, int>)terrainColumnsFn;
+            HasTerrainColumns = true;
         }
     }
 }

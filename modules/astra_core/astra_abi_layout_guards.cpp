@@ -97,6 +97,7 @@ static_assert(sizeof(AstraVoxelHeightfieldChunkDesc) == 80, "AstraVoxelHeightfie
 static_assert(sizeof(AstraVoxelVertex) == 48, "AstraVoxelVertex ABI layout");
 static_assert(sizeof(AstraVoxelGrassInstance) == 36, "AstraVoxelGrassInstance ABI layout");
 static_assert(sizeof(AstraVoxelWaterCell) == 16, "AstraVoxelWaterCell ABI layout");
+static_assert(sizeof(AstraVoxelTerrainColumnsDesc) == 120, "AstraVoxelTerrainColumnsDesc ABI layout");
 static_assert(sizeof(AstraWorldSectorCoord) == 24, "AstraWorldSectorCoord ABI layout");
 static_assert(sizeof(AstraWorldRebaseResult) == 48, "AstraWorldRebaseResult ABI layout");
 static_assert(sizeof(AstraWorldPcgPoint) == 40, "AstraWorldPcgPoint ABI layout");
