@@ -8,6 +8,8 @@ struct AstraUIFrameProbe {
 	bool paint_dirty = false;
 	bool panel_dirty = false;
 	bool panel_animates = false;
+	bool copies_screen = false; // For its glass, because of a text group drawn before it.
+	bool cursor_copies_screen = false;
 	float painted_width = 0.0f; // 0 if the panel is not drawn.
 	float painted_opacity = 0.0f; // With the opacity of its parents, as last painted.
 };

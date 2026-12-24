@@ -88,9 +88,6 @@ RID get_or_create_ci(uint64_t &r_rid) {
 	return RID::from_uint64(r_rid);
 }
 
-// Set with the first text group of any root, since roots can share a canvas. Never reset.
-bool text_groups_used = false;
-
 // Returns an item for text drawn in full opacity. The group it is in puts p_opacity on the result once, so that
 // overlapping shadows and text don't show through each other.
 RID begin_text_group(AstraUIPanel *p_panel, RID p_parent_ci, float p_opacity) {
@@ -105,27 +102,34 @@ RID begin_text_group(AstraUIPanel *p_panel, RID p_parent_ci, float p_opacity) {
 	rs->canvas_item_set_visible(group, true);
 	rs->canvas_item_set_parent(text, group);
 	rs->canvas_item_clear(text);
-	text_groups_used = true;
+	p_panel->text_group_visible = true;
 	return text;
 }
 
-// Gives an item that may read the screen a fresh copy of it. The renderer copies the screen once per canvas, for the
-// first reader, but text groups are composed in the same buffer. The copy has no mipmaps, which makes the renderer
-// generate them for the reader if it needs them.
-void update_screen_copy(uint64_t &r_copy_rid, RID p_reader, bool p_reads_screen) {
-	const bool needed = p_reads_screen && text_groups_used;
-	if (r_copy_rid == 0 && !needed) {
+// What drawing has come across so far, in drawing order.
+struct DrawState {
+	// A text group is drawn, and nothing after it has copied the screen yet.
+	bool after_text_group = false;
+	bool shows_text_groups = false;
+};
+
+// Gives an item that reads the screen its own copy of it. The renderer copies the screen once per canvas, for the first
+// reader, but text groups are composed in the same buffer, so the next reader after one needs a new copy. The copy has no
+// mipmaps, which makes the renderer generate them for the reader if it needs them.
+void update_screen_copy(uint64_t &r_copy_rid, bool &r_copies, RID p_reader, bool p_needed) {
+	if (r_copies == p_needed) {
 		return;
 	}
+	r_copies = p_needed;
 	RenderingServer *rs = RenderingServer::get_singleton();
 	const RID copy = get_or_create_ci(r_copy_rid);
 	rs->canvas_item_set_parent(copy, p_reader);
 	rs->canvas_item_set_draw_behind_parent(copy, true);
 	rs->canvas_item_set_draw_index(copy, -3); // Before the glass, which is also behind its panel.
-	rs->canvas_item_set_copy_to_backbuffer(copy, needed, Rect2());
+	rs->canvas_item_set_copy_to_backbuffer(copy, p_needed, Rect2());
 }
 
-void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, bool p_inside_content_group = false) {
+void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, DrawState &r_state, bool p_inside_content_group = false, bool p_clipped = false) {
 	if (!p_panel) {
 		return;
 	}
@@ -190,7 +194,13 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		}
 	}
 
-	update_screen_copy(p_panel->screen_copy_ci_rid, draw_ci, p_panel->backdrop_blur > 0.5f || p_panel->material_rid_id != 0);
+	const bool has_glass = p_panel->backdrop_blur > 0.5f && p_panel->material_rid_id == 0 && rect.size.x > 0.0f && rect.size.y > 0.0f;
+	// Inside a content warp, glass reads the group it is in.
+	const bool copies_screen = has_glass && r_state.after_text_group && !p_inside_content_group;
+	update_screen_copy(p_panel->screen_copy_ci_rid, p_panel->copies_screen, draw_ci, copies_screen);
+	if (copies_screen && !clips && !p_clipped) { // What is clipped away entirely is skipped, with its copy.
+		r_state.after_text_group = false;
+	}
 
 	bool use_content_warp = (p_root->content_warp_material_rid != 0 && p_panel->backdrop_blur > 0.5f && !p_inside_content_group && rect.size.x > 0.0f && rect.size.y > 0.0f);
 	RID paint_ci = draw_ci;
@@ -236,6 +246,7 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		p_panel->dirty_paint = false;
 		if (p_panel->text_group_ci_rid != 0) {
 			rs->canvas_item_set_visible(RID::from_uint64(p_panel->text_group_ci_rid), false);
+			p_panel->text_group_visible = false;
 		}
 
 		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
@@ -573,6 +584,11 @@ void fragment() {
 		}
 	} // end if dirty_paint || rect_changed || opacity_changed
 
+	if (p_panel->text_group_visible) {
+		r_state.after_text_group = true;
+		r_state.shows_text_groups = true;
+	}
+
 	if (p_panel->children.is_empty()) {
 		return;
 	}
@@ -602,13 +618,13 @@ void fragment() {
 				continue;
 			}
 		}
-		draw_panel_recursive(p_root, child, paint_ci, i, opacity, p_inside_content_group || use_content_warp);
+		draw_panel_recursive(p_root, child, paint_ci, i, opacity, r_state, p_inside_content_group || use_content_warp, p_clipped || clips);
 	}
 }
 
 } // namespace
 
-void AstraUIRenderer::render(AstraUIRootState *p_root) {
+void AstraUIRenderer::render(AstraUIRootState *p_root, bool p_others_show_text_groups) {
 	if (!p_root || p_root->canvas_item_rid_id == 0) {
 		return;
 	}
@@ -623,7 +639,12 @@ void AstraUIRenderer::render(AstraUIRootState *p_root) {
 
 	AstraUIPanel *root_panel = p_root->get_panel(p_root->root_panel_id);
 	if (root_panel) {
-		draw_panel_recursive(p_root, root_panel, ci, 0, 1.0f);
+		// Another root may be below this one on the same canvas.
+		DrawState state;
+		state.after_text_group = p_others_show_text_groups;
+		draw_panel_recursive(p_root, root_panel, ci, 0, 1.0f, state);
+		p_root->shows_text_groups = state.shows_text_groups;
+		p_root->cursor_after_text_group = state.after_text_group;
 	}
 
 	if (p_root->debug_overlay) {
@@ -789,7 +810,7 @@ void fragment() {
 	rs->canvas_item_set_draw_index(cci, 1000000);
 	rs->canvas_item_set_visible(cci, true);
 	rs->canvas_item_clear(cci);
-	update_screen_copy(p_root->cursor_screen_copy_ci_rid, cci, true);
+	update_screen_copy(p_root->cursor_screen_copy_ci_rid, p_root->cursor_copies_screen, cci, p_root->cursor_after_text_group);
 
 	if (p_root->cursor_material_rid != 0) {
 		RID mat = RID::from_uint64(p_root->cursor_material_rid);

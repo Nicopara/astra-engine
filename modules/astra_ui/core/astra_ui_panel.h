@@ -81,7 +81,9 @@ struct AstraUIPanel {
 	// Half-transparent text with shadows: a canvas group and the text in it.
 	uint64_t text_group_ci_rid = 0;
 	uint64_t text_ci_rid = 0;
-	uint64_t screen_copy_ci_rid = 0; // Under glass or a panel material, see update_screen_copy().
+	bool text_group_visible = false;
+	uint64_t screen_copy_ci_rid = 0; // Under glass, see update_screen_copy().
+	bool copies_screen = false;
 	float backdrop_blur = 0.0f;
 	uint64_t texture_rid_id = 0;
 	uint64_t material_rid_id = 0;
@@ -148,6 +150,9 @@ public:
 	int32_t water_cursor_quality = 2;
 	uint64_t cursor_ci_rid = 0;
 	uint64_t cursor_screen_copy_ci_rid = 0;
+	bool cursor_copies_screen = false;
+	bool cursor_after_text_group = false;
+	bool shows_text_groups = false; // As of the last render.
 	uint64_t cursor_prompt_ci_rid = 0;
 	uint64_t cursor_shader_rid = 0;
 	uint64_t cursor_material_rid = 0;

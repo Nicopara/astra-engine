@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-24 (Astra.UI, second review)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): the screen copies for glass no longer stay on after the first faded label. Idle glass in a second root is right too, and a width animation no longer feeds back through a parent that shrinks to its content.
+* **Mistake**: the first version measured the cost only while text was faded, not after. The reviewer measured it afterwards and found 20 glass panels 15 times as expensive for good.
+* **Verified**: full suite 1604 of 1604, runtime ABI audit 260 of 260 with 0 failures, GPU times back to those before a fade.
+
 ## 2026-12-24 (Astra.UI animations and text-shadow, review fixes)
 
 * **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): half-transparent text with shadows is faded as one, `scale(0)` draws nothing, sizes in different units animate smoothly, animations in a hidden parent cost nothing and start again when shown, and a shadow without a color uses the text color.

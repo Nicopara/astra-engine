@@ -1147,4 +1147,119 @@ TEST_CASE("[AstraUI] Destroying panels in the middle of their animation") {
 	CHECK(astra_ui_panel_get_computed_style(t.root, parent, &s) == 0);
 }
 
+TEST_CASE("[SceneTree][AstraUI] Only glass drawn after a visible faded label copies the screen") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	RID other_canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	RID material = RenderingServer::get_singleton()->material_create();
+	{
+		const char *css = R"(
+.box { width: 100px; height: 30px; }
+.glass { backdrop-filter: blur(8px); }
+.label { text-shadow: 1px 1px 0 #000000; }
+.faded { opacity: 0.5; }
+.hidden { display: none; }
+.clip { overflow: hidden; }
+)";
+		UITree t(css, canvas_item.get_id());
+		UITree other(css, other_canvas_item.get_id());
+		astra_ui_root_set_water_cursor_enabled(t.root, 1);
+		int64_t before = t.add(t.body, "div", "box glass");
+		int64_t menu = t.add(t.body, "div", "");
+		int64_t label = t.add(menu, "label", "box label", "Hi");
+		int64_t clip = t.add(t.body, "div", "box clip");
+		int64_t clipped = t.add(clip, "div", "box glass");
+		int64_t plain = t.add(t.body, "div", "box");
+		astra_ui_panel_set_material(t.root, plain, material.get_id());
+		int64_t after = t.add(t.body, "div", "box glass");
+		int64_t last = t.add(t.body, "div", "box glass");
+		int64_t elsewhere = other.add(other.body, "div", "box glass");
+		auto copies = [](const UITree &p_tree, int64_t p_id) { return astra_ui_test_step(p_tree.root, p_id, 0.0f).copies_screen; };
+		auto check_none = [&]() {
+			for (int64_t id : { before, clipped, plain, after, last }) {
+				CHECK_FALSE(copies(t, id));
+			}
+			CHECK_FALSE(copies(other, elsewhere));
+			CHECK_FALSE(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+		};
+		t.move(5.0f, 5.0f);
+		other.step();
+		check_none();
+
+		astra_ui_panel_set_meta(t.root, label, "label", "", "box label faded");
+		t.step();
+		other.step(); // Idle by itself, but its canvas may be the same.
+		CHECK_FALSE(copies(t, before));
+		CHECK(copies(t, clipped));
+		CHECK_FALSE(copies(t, plain));
+		CHECK(copies(t, after)); // The clipped one may be skipped, so it doesn't count.
+		CHECK_FALSE(copies(t, last)); // Shares the copy, as it does without a faded label.
+		CHECK(copies(other, elsewhere));
+		CHECK_FALSE(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+
+		// Without glass after the label, the cursor is the first to read the screen.
+		for (int64_t id : { clipped, after, last }) {
+			astra_ui_panel_set_meta(t.root, id, "div", "", "box");
+		}
+		t.step();
+		CHECK(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+		for (int64_t id : { clipped, after, last }) {
+			astra_ui_panel_set_meta(t.root, id, "div", "", "box glass");
+		}
+
+		SUBCASE("The fade ends") {
+			astra_ui_panel_set_meta(t.root, label, "label", "", "box label");
+		}
+		SUBCASE("The label is hidden") {
+			astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+		}
+		SUBCASE("The label is destroyed") {
+			astra_ui_destroy_panel(t.root, label);
+		}
+		t.step();
+		other.step();
+		check_none();
+	}
+	{
+		// A root that goes away takes its faded labels with it.
+		const char *css = ".glass { width: 100px; height: 30px; backdrop-filter: blur(8px); } .faded { width: 100px; height: 30px; text-shadow: 1px 1px 0 #000000; opacity: 0.5; }";
+		UITree t(css, canvas_item.get_id());
+		int64_t glass = t.add(t.body, "div", "glass");
+		{
+			UITree other(css, other_canvas_item.get_id());
+			other.add(other.body, "label", "faded", "Hi");
+			other.step();
+			t.step();
+			CHECK(astra_ui_test_step(t.root, glass, 0.0f).copies_screen);
+		}
+		t.step();
+		CHECK_FALSE(astra_ui_test_step(t.root, glass, 0.0f).copies_screen);
+	}
+	RenderingServer::get_singleton()->free_rid(material);
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+	RenderingServer::get_singleton()->free_rid(other_canvas_item);
+}
+
+TEST_CASE("[AstraUI] A width animation doesn't feed back through a parent that shrinks to its content") {
+	UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.shrink { position: absolute; flex-direction: row; height: 20px; }
+.block { width: 400px; }
+.pinned { position: absolute; left: 10px; right: 10px; height: 20px; }
+.sibling { width: 100px; height: 10px; flex-shrink: 0; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear; }
+)");
+	int64_t shrink = t.add(t.body, "div", "shrink");
+	t.add(shrink, "div", "sibling");
+	int64_t in_shrink = t.add(shrink, "div", "bar");
+	int64_t in_stretched = t.add(t.add(t.add(t.body, "div", "block"), "div", ""), "div", "bar");
+	int64_t in_pinned = t.add(t.add(t.body, "div", "pinned"), "div", "bar");
+	t.step();
+	for (int i = 1; i <= 4; ++i) {
+		t.step(0.1f);
+		CHECK(t.width(in_shrink) == 40.0f); // Switches halfway instead.
+		CHECK(Math::abs(t.width(in_stretched) - (40.0f + 36.0f * i)) <= 1.0f);
+		CHECK(Math::abs(t.width(in_pinned) - (40.0f + 74.0f * i)) <= 1.0f); // To 780 px, 10 px from both sides.
+	}
+}
+
 } // namespace TestAstraUICss

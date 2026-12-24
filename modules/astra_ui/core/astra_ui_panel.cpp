@@ -267,6 +267,26 @@ void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p
 	}
 }
 
+// Whether a node's width is set or comes from its parent, and not from its content.
+bool has_own_width(YGNodeConstRef p_node) {
+	auto is_set = [](YGValue p_value) { return p_value.unit == YGUnitPoint || p_value.unit == YGUnitPercent; };
+	const YGValue width = YGNodeStyleGetWidth(p_node);
+	YGNodeConstRef parent = YGNodeGetParent(const_cast<YGNodeRef>(p_node));
+	if (width.unit == YGUnitPoint || !parent) {
+		return true;
+	}
+	if (width.unit == YGUnitPercent) {
+		return has_own_width(parent);
+	}
+	if (YGNodeStyleGetPositionType(p_node) == YGPositionTypeAbsolute) {
+		return is_set(YGNodeStyleGetPosition(p_node, YGEdgeLeft)) && is_set(YGNodeStyleGetPosition(p_node, YGEdgeRight)) && has_own_width(parent);
+	}
+	const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);
+	const YGAlign align_self = YGNodeStyleGetAlignSelf(p_node);
+	const YGAlign align = align_self == YGAlignAuto ? YGNodeStyleGetAlignItems(parent) : align_self;
+	return (direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse) && align == YGAlignStretch && has_own_width(parent);
+}
+
 // Percentages count from the parent's inside, as of the last layout.
 SizeContext get_size_context(const AstraUIPanel *p_panel, const AstraUIPanel *p_parent, float p_vw, float p_vh) {
 	SizeContext context;
@@ -283,8 +303,11 @@ SizeContext get_size_context(const AstraUIPanel *p_panel, const AstraUIPanel *p_
 		}
 		return size > 0.0f ? size : NAN;
 	};
-	context.percent_width = inside(YGNodeLayoutGetWidth(node), YGEdgeLeft, YGEdgeRight);
-	if (is_length(p_parent->style.height)) { // Otherwise the parent's height may come from this very panel.
+	// Otherwise the parent's size may come from this very panel.
+	if (has_own_width(node)) {
+		context.percent_width = inside(YGNodeLayoutGetWidth(node), YGEdgeLeft, YGEdgeRight);
+	}
+	if (is_length(p_parent->style.height)) {
 		context.percent_height = inside(YGNodeLayoutGetHeight(node), YGEdgeTop, YGEdgeBottom);
 	}
 	return context;

@@ -25,6 +25,24 @@ AstraUIRootState *find_root(int64_t p_root_id) {
 	return it ? it->value : nullptr;
 }
 
+// Roots can share a canvas, so a text group in one affects what glass in another has to do.
+bool others_show_text_groups(const AstraUIRootState *p_state) {
+	for (const KeyValue<int64_t, AstraUIRootState *> &kv : g_roots) {
+		if (kv.value != p_state && kv.value->shows_text_groups) {
+			return true;
+		}
+	}
+	return false;
+}
+
+void repaint_others(const AstraUIRootState *p_state) {
+	for (KeyValue<int64_t, AstraUIRootState *> &kv : g_roots) {
+		if (kv.value != p_state) {
+			kv.value->paint_dirty = true;
+		}
+	}
+}
+
 } // namespace
 
 int32_t ASTRA_UI_CALL astra_ui_abi_version(void) {
@@ -87,6 +105,9 @@ void ASTRA_UI_CALL astra_ui_destroy_root(int64_t root_id) {
 	AstraUIRootState *state = find_root(root_id);
 	if (!state) {
 		return;
+	}
+	if (state->shows_text_groups) {
+		repaint_others(state);
 	}
 	g_roots.erase(root_id);
 	memdelete(state);
@@ -408,7 +429,11 @@ void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt) {
 	bool did_layout = state->layout_dirty;
 	state->step_layout();
 	if (did_layout || state->paint_dirty) {
-		AstraUIRenderer::render(state);
+		const bool showed_text_groups = state->shows_text_groups;
+		AstraUIRenderer::render(state, others_show_text_groups(state));
+		if (state->shows_text_groups != showed_text_groups) {
+			repaint_others(state);
+		}
 	} else if (state->water_cursor_enabled) {
 		AstraUIRenderer::render_cursor(state);
 	}
@@ -424,6 +449,8 @@ AstraUIFrameProbe astra_ui_test_step(int64_t p_root_id, int64_t p_panel_id, floa
 		probe.layout_dirty = state->layout_dirty;
 		probe.paint_dirty = state->paint_dirty;
 		probe.panel_dirty = panel->dirty_paint;
+		probe.copies_screen = panel->copies_screen;
+		probe.cursor_copies_screen = state->cursor_copies_screen;
 		probe.painted_width = panel->last_paint_w;
 		probe.painted_opacity = panel->last_paint_opacity;
 		probe.panel_animates = panel->animation != nullptr;
