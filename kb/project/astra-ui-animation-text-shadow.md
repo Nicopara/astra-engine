@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, animation, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation; 26 of 26 [AstraUI] cases pass with the parity work merged in. Full suite 1593 of 1593.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation; 26 of 26 [AstraUI] cases pass with the parity work merged in. Full suite 1593 of 1593. Runtime ABI audit on the Linux editor build: 260 of 260 exports, 0 failures, astra_ui at version 3. Managed layout probe: 73 structs, 0 failures.
   - id: gpu
     title: Captures of one scene at 5 times on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480, fixed 20 fps steps), 2026-12-24.
 generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
