@@ -82,7 +82,7 @@ static_assert(sizeof(AstraBodyStateSnapshot) == 60, "AstraBodyStateSnapshot ABI 
 static_assert(sizeof(AstraArticulationLinkDesc) == 192, "AstraArticulationLinkDesc ABI layout");
 static_assert(sizeof(AstraUIColor) == 16, "AstraUIColor ABI layout");
 static_assert(sizeof(AstraUIValue) == 8, "AstraUIValue ABI layout");
-static_assert(sizeof(AstraUIStyle) == 392, "AstraUIStyle ABI layout");
+static_assert(sizeof(AstraUIStyle) == 620, "AstraUIStyle ABI layout");
 static_assert(sizeof(AstraUILayoutRect) == 32, "AstraUILayoutRect ABI layout");
 static_assert(sizeof(AstraUIEvent) == 48, "AstraUIEvent ABI layout");
 static_assert(sizeof(AstraVfxSandboxTelemetryPod) == 64, "AstraVfxSandboxTelemetryPod ABI layout");

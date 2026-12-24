@@ -105,6 +105,30 @@ Vector<String> split_ws(const String &p_s) {
 	return parts;
 }
 
+// Splits at p_separator (' ' stands for any whitespace) outside parentheses, so that rgba(0, 0, 0, 0.5) stays whole.
+Vector<String> split_top_level(const String &p_s, char32_t p_separator) {
+	Vector<String> parts;
+	int depth = 0;
+	int start = 0;
+	for (int i = 0; i <= p_s.length(); ++i) {
+		const char32_t c = i < p_s.length() ? p_s[i] : p_separator;
+		if (c == '(') {
+			depth++;
+		} else if (c == ')') {
+			depth--;
+		}
+		const bool at_separator = c == p_separator || (p_separator == ' ' && (c == '\t' || c == '\n' || c == '\r'));
+		if (i == p_s.length() || (at_separator && depth <= 0)) {
+			const String part = p_s.substr(start, i - start).strip_edges();
+			if (!part.is_empty() || p_separator != ' ') {
+				parts.push_back(part);
+			}
+			start = i + 1;
+		}
+	}
+	return parts;
+}
+
 bool parse_px_float(const String &p_val, float &r_px) {
 	String s = p_val.strip_edges().to_lower();
 	if (s.ends_with("px")) {
@@ -151,6 +175,52 @@ bool parse_font_weight(const String &p_val, int32_t &r_weight) {
 		return false;
 	}
 	r_weight = static_cast<int32_t>(weight);
+	return true;
+}
+
+// Leaves r_style alone unless the whole list is valid.
+bool parse_text_shadow(const String &p_val, AstraUIStyle &r_style) {
+	if (p_val.strip_edges().to_lower() == "none") {
+		r_style.text_shadow_count = 0;
+		return true;
+	}
+	struct {
+		float lengths[3] = {}; // x, y, blur
+		AstraUIColor color = {};
+	} shadows[ASTRA_UI_MAX_TEXT_SHADOWS];
+	int32_t count = 0;
+	for (const String &item : split_top_level(p_val, ',')) {
+		float lengths[3] = {};
+		int length_count = 0;
+		AstraUIColor color = {};
+		bool has_color = false;
+		for (const String &part : split_top_level(item, ' ')) {
+			if (length_count < 3 && parse_px_float(part, lengths[length_count])) {
+				length_count++;
+			} else if (!has_color && AstraUIStyleSheet::parse_color(part, color)) {
+				has_color = true;
+			} else {
+				return false;
+			}
+		}
+		if (length_count < 2 || !has_color || lengths[2] < 0.0f) {
+			return false;
+		}
+		if (count < ASTRA_UI_MAX_TEXT_SHADOWS) {
+			for (int i = 0; i < 3; ++i) {
+				shadows[count].lengths[i] = lengths[i];
+			}
+			shadows[count].color = color;
+			count++;
+		}
+	}
+	r_style.text_shadow_count = count;
+	for (int i = 0; i < count; ++i) {
+		r_style.text_shadow_x[i] = shadows[i].lengths[0];
+		r_style.text_shadow_y[i] = shadows[i].lengths[1];
+		r_style.text_shadow_blur[i] = shadows[i].lengths[2];
+		r_style.text_shadow_color[i] = shadows[i].color;
+	}
 	return true;
 }
 
@@ -491,6 +561,14 @@ bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) 
 	}
 	if (s.begins_with("#")) {
 		String hex = s.substr(1);
+		if (hex.length() == 3 || hex.length() == 4) {
+			String full; // #rgb is short for #rrggbb.
+			for (int i = 0; i < hex.length(); ++i) {
+				full += hex[i];
+				full += hex[i];
+			}
+			hex = full;
+		}
 		if (hex.length() == 6 || hex.length() == 8) {
 			int r = hex_val(hex[0]) * 16 + hex_val(hex[1]);
 			int g = hex_val(hex[2]) * 16 + hex_val(hex[3]);
@@ -897,6 +975,7 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 	}
 	if (p_prop == "font-size") return parse_px_float(v, r_style.font_size);
 	if (p_prop == "font-weight") return parse_font_weight(v, r_style.font_weight);
+	if (p_prop == "text-shadow") return parse_text_shadow(v, r_style);
 	if (p_prop == "text-align") {
 		if (vl == "center") r_style.text_align = ASTRA_UI_TEXT_CENTER;
 		else if (vl == "right") r_style.text_align = ASTRA_UI_TEXT_RIGHT;

@@ -279,7 +279,7 @@
     "native": "AstraUIStyle",
     "managed": "UIStyleNative",
     "assembly": "Astra.UI",
-    "size": 392
+    "size": 620
   },
   {
     "native": "AstraUILayoutRect",

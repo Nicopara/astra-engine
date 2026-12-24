@@ -4,6 +4,7 @@
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
 #include "servers/rendering/rendering_server.h"
+#include "servers/text/text_server.h"
 
 #include <algorithm>
 #include <cmath>
@@ -12,6 +13,72 @@ namespace {
 
 inline Color to_godot_color(const AstraUIColor &c, float p_opacity) {
 	return Color(c.r, c.g, c.b, c.a * p_opacity);
+}
+
+// A panel's text, drawn once per shadow and then in its own color.
+struct TextDraw {
+	const Ref<Font> &font;
+	RID ci;
+	Vector2 pos;
+	const String &text;
+	HorizontalAlignment align;
+	float width;
+	int font_size;
+	bool single_line;
+
+	// With an outline size, the glyphs grow outwards by a quarter of it in pixels.
+	void draw(const Vector2 &p_offset, const Color &p_color, int p_outline_size = 0) const {
+		const Vector2 at = pos + p_offset;
+		if (p_outline_size > 0) {
+			if (single_line) {
+				font->draw_string_outline(ci, at, text, align, width, font_size, p_outline_size, p_color);
+			} else {
+				font->draw_multiline_string_outline(ci, at, text, align, width, font_size, -1, p_outline_size, p_color);
+			}
+		} else if (single_line) {
+			font->draw_string(ci, at, text, align, width, font_size, p_color);
+		} else {
+			font->draw_multiline_string(ci, at, text, align, width, font_size, -1, p_color);
+		}
+	}
+};
+
+void draw_text_shadow(const TextDraw &p_text, const Vector2 &p_offset, float p_blur, const Color &p_color) {
+	if (p_color.a <= 0.001f) {
+		return;
+	}
+	if (p_blur < 0.5f) {
+		p_text.draw(p_offset, p_color);
+		return;
+	}
+	// Bitmap fonts have no outlines; they get copies in a ring instead.
+	const TypedArray<RID> rids = p_text.font->get_rids();
+	const bool has_outline = !rids.is_empty() && TS->font_get_fixed_size(rids[0]) == 0;
+
+	// Stacked outlines from the widest to the glyph itself. Each adds what is missing to the opacity that a
+	// gaussian blur has about that far from the glyph's edge.
+	static constexpr int LAYERS = 5;
+	static constexpr float RADIUS[LAYERS] = { 1.0f, 0.75f, 0.5f, 0.25f, 0.0f };
+	static constexpr float COVERAGE[LAYERS] = { 0.05f, 0.13f, 0.26f, 0.42f, 0.6f };
+	float covered = 0.0f;
+	for (int i = 0; i < LAYERS; ++i) {
+		const float target = COVERAGE[i] * p_color.a;
+		Color color = p_color;
+		color.a = (target - covered) / (1.0f - covered);
+		covered = target;
+		const float radius = RADIUS[i] * p_blur;
+		if (radius == 0.0f) {
+			p_text.draw(p_offset, color);
+		} else if (has_outline) {
+			p_text.draw(p_offset, color, std::max(1, static_cast<int>(std::lround(radius * 4.0f))));
+		} else {
+			static constexpr int COPIES = 8;
+			color.a *= 0.25f; // About this many copies overlap.
+			for (int k = 0; k < COPIES; ++k) {
+				p_text.draw(p_offset + Vector2(radius, 0.0f).rotated(k * Math::TAU / COPIES), color);
+			}
+		}
+	}
 }
 
 void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, bool p_inside_content_group = false) {
@@ -392,11 +459,11 @@ void fragment() {
 							draw_text = draw_text.substr(0, lo) + "...";
 						}
 					}
-					if (p_panel->style.white_space_nowrap) {
-						font->draw_string(paint_ci, pos, draw_text, align, text_w, font_size, tc);
-					} else {
-						font->draw_multiline_string(paint_ci, pos, draw_text, align, text_w, font_size, -1, tc);
+					TextDraw text_draw{ font, paint_ci, pos, draw_text, align, text_w, font_size, p_panel->style.white_space_nowrap != 0 };
+					for (int i = p_panel->style.text_shadow_count - 1; i >= 0; --i) {
+						draw_text_shadow(text_draw, Vector2(p_panel->style.text_shadow_x[i], p_panel->style.text_shadow_y[i]), p_panel->style.text_shadow_blur[i], to_godot_color(p_panel->style.text_shadow_color[i], opacity));
 					}
+					text_draw.draw(Vector2(), tc);
 				}
 
 				if (is_focused_input) {

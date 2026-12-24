@@ -218,6 +218,35 @@ public unsafe struct UIStyleNative
     /// <summary>CSS scale: 400 is normal, 600 and up draw bold.</summary>
     public int FontWeight;
 
+    /// <summary>ASTRA_UI_MAX_TEXT_SHADOWS in astra_ui_abi.h.</summary>
+    public const int MaxTextShadows = 8;
+
+    /// <summary>How many text shadows are used. The first is drawn on top. See <see cref="AddTextShadow"/>.</summary>
+    public int TextShadowCount;
+    public fixed float TextShadowX[MaxTextShadows];
+    public fixed float TextShadowY[MaxTextShadows];
+    public fixed float TextShadowBlur[MaxTextShadows];
+    /// <summary>R, G, B, A of each shadow.</summary>
+    public fixed float TextShadowColor[MaxTextShadows * 4];
+
+    /// <summary>Adds a text shadow below the ones already there. Returns false if all <see cref="MaxTextShadows"/> are used.</summary>
+    public bool AddTextShadow(float x, float y, float blur, UIColor color)
+    {
+        if (TextShadowCount < 0 || TextShadowCount >= MaxTextShadows)
+        {
+            return false;
+        }
+        int i = TextShadowCount++;
+        TextShadowX[i] = x;
+        TextShadowY[i] = y;
+        TextShadowBlur[i] = blur;
+        TextShadowColor[i * 4] = color.R;
+        TextShadowColor[i * 4 + 1] = color.G;
+        TextShadowColor[i * 4 + 2] = color.B;
+        TextShadowColor[i * 4 + 3] = color.A;
+        return true;
+    }
+
     public static UIStyleNative CreateDefault()
     {
         return new UIStyleNative
@@ -342,7 +371,7 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, UIEventNative*, int, int> PollEventsFn;
 
     // ASTRA_UI_ABI_VERSION in astra_ui_abi.h. UIStyleNative has another size in other versions, so they are refused.
-    internal const int ExpectedVersion = 2;
+    internal const int ExpectedVersion = 3;
 
     public static int Version { get; }
     public static bool IsAvailable => Version == ExpectedVersion && CreateRootFn != null;

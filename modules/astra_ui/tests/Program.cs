@@ -37,12 +37,21 @@ internal static class Program
 
     public static int Main()
     {
-        // The managed style struct must match AstraUIStyle in astra_ui_abi.h (ABI version 2: font_weight at the end)
-        Assert(Marshal.SizeOf<UIStyleNative>() == 392, $"UIStyleNative is {Marshal.SizeOf<UIStyleNative>()} bytes, AstraUIStyle is 392");
-        Assert(Marshal.OffsetOf<UIStyleNative>("FontWeight") == 388, "FontWeight is the last field of UIStyleNative");
+        // The managed style struct must match AstraUIStyle in astra_ui_abi.h (ABI version 3: text_shadow_* at the end)
+        Assert(Marshal.SizeOf<UIStyleNative>() == 620, $"UIStyleNative is {Marshal.SizeOf<UIStyleNative>()} bytes, AstraUIStyle is 620");
+        Assert(Marshal.OffsetOf<UIStyleNative>("FontWeight") == 388, "FontWeight keeps its place in UIStyleNative");
+        Assert(Marshal.OffsetOf<UIStyleNative>("TextShadowCount") == 392, "The text shadows follow FontWeight");
+        Assert(Marshal.OffsetOf<UIStyleNative>("TextShadowColor") == 492, "The text shadow colors come last in UIStyleNative");
         Assert((int)typeof(UIStyleNative).GetField("FontWeight")!.GetValue(UIStyleNative.CreateDefault())! == 400, "Default font weight is normal (400)");
+        UIStyleNative shadowed = UIStyleNative.CreateDefault();
+        Assert(shadowed.TextShadowCount == 0, "No text shadow by default");
+        for (int i = 0; i < UIStyleNative.MaxTextShadows; i++)
+        {
+            Assert(shadowed.AddTextShadow(i, 0f, 0f, new UIColor(0f, 0f, 0f)), $"Text shadow {i} fits");
+        }
+        Assert(!shadowed.AddTextShadow(0f, 0f, 0f, new UIColor(0f, 0f, 0f)) && shadowed.TextShadowCount == UIStyleNative.MaxTextShadows, "A text shadow past the limit is refused");
         FieldInfo? abiVersion = typeof(UIRoot).Assembly.GetType("Astra.UI.AstraUINativeAbi")!.GetField("ExpectedVersion", BindingFlags.NonPublic | BindingFlags.Static);
-        Assert(abiVersion != null && (int)abiVersion.GetRawConstantValue()! == 2, "Managed runtime expects native ABI version 2");
+        Assert(abiVersion != null && (int)abiVersion.GetRawConstantValue()! == 3, "Managed runtime expects native ABI version 3");
 
         using var root = new UIRoot(existingNativeRootId: 0, ownsNativeRoot: false);
         var comp = new CounterComponent(root.RootPanel);

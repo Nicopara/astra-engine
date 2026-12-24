@@ -120,6 +120,31 @@ YGSize measure_panel_text(YGNodeConstRef p_node, float p_width, YGMeasureMode p_
 	return YGSize{ out_w, out_h };
 }
 
+bool same_text_shadows(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	if (p_a.text_shadow_count != p_b.text_shadow_count) {
+		return false;
+	}
+	for (int i = 0; i < p_a.text_shadow_count; ++i) {
+		const AstraUIColor &a = p_a.text_shadow_color[i];
+		const AstraUIColor &b = p_b.text_shadow_color[i];
+		if (p_a.text_shadow_x[i] != p_b.text_shadow_x[i] || p_a.text_shadow_y[i] != p_b.text_shadow_y[i] || p_a.text_shadow_blur[i] != p_b.text_shadow_blur[i] ||
+				a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void copy_text_shadows(const AstraUIStyle &p_from, AstraUIStyle &r_to) {
+	r_to.text_shadow_count = p_from.text_shadow_count;
+	for (int i = 0; i < p_from.text_shadow_count; ++i) {
+		r_to.text_shadow_x[i] = p_from.text_shadow_x[i];
+		r_to.text_shadow_y[i] = p_from.text_shadow_y[i];
+		r_to.text_shadow_blur[i] = p_from.text_shadow_blur[i];
+		r_to.text_shadow_color[i] = p_from.text_shadow_color[i];
+	}
+}
+
 } // namespace
 
 AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
@@ -415,7 +440,8 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 		mark_text_metrics_dirty(panel);
 	}
 	panel->style = p_style;
-	panel->target_style = p_style;
+	panel->style.text_shadow_count = std::clamp(p_style.text_shadow_count, 0, ASTRA_UI_MAX_TEXT_SHADOWS);
+	panel->target_style = panel->style;
 	// A style struct sets every property it has. The font family is not one of them.
 	panel->inherited_props &= ASTRA_UI_INHERIT_FONT_FAMILY;
 	update_font_ref(panel);
@@ -596,6 +622,10 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_WEIGHT;
 		resolved.font_weight = p->style.font_weight;
 	}
+	if (!applied_props.has("text-shadow")) {
+		p->inherited_props |= ASTRA_UI_INHERIT_TEXT_SHADOW;
+		copy_text_shadows(p->style, resolved);
+	}
 	if (font_path.is_empty()) {
 		font_path = p->api_font_path;
 	}
@@ -664,6 +694,12 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 		p->style.font_weight = from.font_weight;
 		p->target_style.font_weight = from.font_weight;
 		update_font_ref(p);
+	}
+	if ((p->inherited_props & ASTRA_UI_INHERIT_TEXT_SHADOW) && !same_text_shadows(p->style, from)) {
+		copy_text_shadows(from, p->style);
+		copy_text_shadows(from, p->target_style);
+		p->dirty_paint = true;
+		paint_dirty = true;
 	}
 	if (p->inherited_props & ASTRA_UI_INHERIT_FONT_FAMILY) {
 		apply_font_path(p, parent ? parent->font_path : String());

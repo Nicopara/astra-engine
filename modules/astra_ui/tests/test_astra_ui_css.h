@@ -356,4 +356,87 @@ TEST_CASE("[SceneTree][AstraUI] Bold text uses the family's bold @font-face, nor
 	CHECK(t.width(normal) == t.width(heavy));
 }
 
+TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline") {
+	UITree t(R"(
+.outline { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000000, -1px 1px 0 #000, 1px 1px 0 #ff0000; }
+.glow { text-shadow: 0 2px 6px rgba(0, 255, 0, 0.5), 3px 4px #0000ff; }
+.color-first { text-shadow: #ff0000 1px 2px; }
+.none { text-shadow: 1px 1px #000; }
+.none { text-shadow: none; }
+.bad { text-shadow: 5px 6px #ff0000; }
+.bad { text-shadow: 1px 1px #000, 2px #000; }
+.bad { text-shadow: 1px 1px; }
+.bad { text-shadow: 1px 1px -2px #000; }
+.many { text-shadow: 1px 0 #000, 2px 0 #000, 3px 0 #000, 4px 0 #000, 5px 0 #000, 6px 0 #000, 7px 0 #000, 8px 0 #000, 9px 0 #000; }
+)");
+	int64_t outline = t.add(t.body, "label", "outline", "x");
+	int64_t glow = t.add(t.body, "label", "glow", "x");
+	int64_t color_first = t.add(t.body, "label", "color-first", "x");
+	int64_t none = t.add(t.body, "label", "none", "x");
+	int64_t bad = t.add(t.body, "label", "bad", "x");
+	int64_t many = t.add(t.body, "label", "many", "x");
+	int64_t plain = t.add(t.body, "label", "", "x");
+	t.step();
+
+	AstraUIStyle s = t.style(outline);
+	REQUIRE(s.text_shadow_count == 4);
+	const float x[4] = { -1.0f, 1.0f, -1.0f, 1.0f };
+	const float y[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+	for (int i = 0; i < 4; ++i) {
+		CHECK(s.text_shadow_x[i] == x[i]);
+		CHECK(s.text_shadow_y[i] == y[i]);
+		CHECK(s.text_shadow_blur[i] == 0.0f);
+		CHECK(is_rgb(s.text_shadow_color[i], i == 3 ? 1.0f : 0.0f, 0.0f, 0.0f));
+		CHECK(s.text_shadow_color[i].a == 1.0f);
+	}
+
+	s = t.style(glow);
+	REQUIRE(s.text_shadow_count == 2);
+	CHECK(s.text_shadow_y[0] == 2.0f);
+	CHECK(s.text_shadow_blur[0] == 6.0f);
+	CHECK(is_rgb(s.text_shadow_color[0], 0.0f, 1.0f, 0.0f));
+	CHECK(s.text_shadow_color[0].a == 0.5f);
+	CHECK(s.text_shadow_x[1] == 3.0f);
+	CHECK(s.text_shadow_blur[1] == 0.0f);
+	CHECK(is_rgb(s.text_shadow_color[1], 0.0f, 0.0f, 1.0f));
+
+	CHECK(t.style(color_first).text_shadow_count == 1);
+	CHECK(t.style(color_first).text_shadow_y[0] == 2.0f);
+	CHECK(t.style(none).text_shadow_count == 0);
+	CHECK(t.style(plain).text_shadow_count == 0);
+	CHECK(t.style(many).text_shadow_count == ASTRA_UI_MAX_TEXT_SHADOWS);
+	// An invalid list is dropped as a whole, and the earlier rule stays.
+	REQUIRE(t.style(bad).text_shadow_count == 1);
+	CHECK(t.style(bad).text_shadow_x[0] == 5.0f);
+}
+
+TEST_CASE("[AstraUI] text-shadow inherits like color") {
+	UITree t(R"(
+.hud { width: 200px; height: 200px; text-shadow: 1px 1px #000, -1px -1px #000; }
+.hud:hover { text-shadow: 2px 2px 4px #ff0000; }
+.off { text-shadow: none; }
+)");
+	int64_t hud = t.add(t.body, "div", "hud");
+	int64_t text = t.add(t.add(hud, "div", ""), "label", "", "Hello");
+	int64_t off = t.add(hud, "div", "off");
+	int64_t off_text = t.add(off, "label", "", "Hello");
+	int64_t outside = t.add(t.body, "label", "", "Hello");
+	t.step();
+	CHECK(t.style(text).text_shadow_count == 2);
+	CHECK(t.style(text).text_shadow_x[1] == -1.0f);
+	CHECK(t.style(off).text_shadow_count == 0);
+	CHECK(t.style(off_text).text_shadow_count == 0);
+	CHECK(t.style(outside).text_shadow_count == 0);
+
+	t.move(100.0f, 150.0f);
+	REQUIRE(t.style(text).text_shadow_count == 1);
+	CHECK(t.style(text).text_shadow_blur[0] == 4.0f);
+	CHECK(is_rgb(t.style(text).text_shadow_color[0], 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(off_text).text_shadow_count == 0);
+
+	astra_ui_panel_append_child(t.root, t.body, text);
+	t.step();
+	CHECK(t.style(text).text_shadow_count == 0);
+}
+
 } // namespace TestAstraUICss

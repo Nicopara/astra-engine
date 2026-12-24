@@ -17,7 +17,8 @@ enum AstraUIInheritedProp : uint32_t {
 	ASTRA_UI_INHERIT_FONT_SIZE = 1 << 1,
 	ASTRA_UI_INHERIT_FONT_FAMILY = 1 << 2,
 	ASTRA_UI_INHERIT_FONT_WEIGHT = 1 << 3,
-	ASTRA_UI_INHERIT_ALL = (1 << 4) - 1,
+	ASTRA_UI_INHERIT_TEXT_SHADOW = 1 << 4,
+	ASTRA_UI_INHERIT_ALL = (1 << 5) - 1,
 };
 
 struct AstraUIPanel {
