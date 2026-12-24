@@ -71,7 +71,7 @@ struct AstraUIPanel {
 	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
 	Ref<Font> font_ref; // font_path at the panel's weight. Null means the theme's default font at normal weight.
 	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
-	AstraCSSFontSize font_size{ { 0.0f, 1.0f } }; // How an inherited font size follows from the parent's or the viewport: 1em, or what a rule says.
+	AstraCSSFontSize font_size; // How an inherited font size follows from the parent's or the viewport.
 	uint32_t current_color = 0; // AstraCSSCurrentColor
 	String tag;
 	String id_attr;

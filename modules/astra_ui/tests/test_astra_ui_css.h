@@ -490,7 +490,7 @@ TEST_CASE("[SceneTree][AstraUI] Setting the stylesheet again retries a font that
 	ERR_PRINT_ON;
 	const float default_w = t.width(label);
 
-	save_spaced_font("astra_ui_late.tres", 40);
+	REQUIRE(save_spaced_font("astra_ui_late.tres", 40) == path);
 	astra_ui_root_set_stylesheet(t.root, css.utf8().get_data());
 	t.step();
 	CHECK(t.width(label) > default_w + 100.0f);
@@ -685,6 +685,81 @@ TEST_CASE("[AstraUI] font-size clamp() takes viewport units and percentages, and
 	astra_ui_root_set_viewport_size(t.root, 2000.0f, 800.0f);
 	t.step();
 	CHECK(t.style(fluid).font_size == 24.0f);
+}
+
+TEST_CASE("[AstraUI] font-size takes min(), max(), vmin and vmax, also inside clamp()") {
+	UITree t(R"(
+:root { --floor: min(1vw, 5px); }
+.menu { font-size: 30px; width: 200px; height: 200px; }
+.min_bound { font-size: clamp(min(1vw, 5px), 20px, 40px); }
+.var_bound { font-size: clamp(var(--floor), 20px, 40px); }
+.max_bound { font-size: clamp(10px, 90px, max(2vw, 1em, 25px)); }
+.max_middle { font-size: clamp(10px, max(12px, 2vw), 40px); }
+.nested { font-size: min(max(10px, 50%), clamp(1px, 4vw, 90px)); }
+.one { font-size: max(1.5rem); }
+.negative { font-size: min(-5px, 10px); }
+.calc_bound { font-size: clamp(min(calc(1px + 1vw), 90px), 20px, 40px); }
+.sized { font-size: 18px; }
+.sized.bad_arg { font-size: max(12px, huge); }
+.sized.empty_arg { font-size: max(12px, ); }
+.sized.unbalanced { font-size: min(1px) + max(2px); }
+.sized.calc_middle { font-size: clamp(1px, calc(1px + 1vw), 90px); }
+.max { font-size: max(12px, 2vw); }
+.vmin { font-size: 2vmin; }
+.vw { font-size: 2vw; }
+.double { font-size: 2em; }
+.half { font-size: 50%; }
+.vmax { font-size: 2vmax; }
+.vmin_bound { font-size: clamp(4vmin, 1px, 5vmax); }
+.vmax_bound { font-size: clamp(1px, 90px, 5vmax); }
+)");
+	astra_ui_root_set_viewport_size(t.root, 1000.0f, 500.0f);
+	int64_t menu = t.add(t.body, "div", "menu");
+	auto size_of = [&](const char *p_classes) {
+		int64_t id = t.add(menu, "div", p_classes);
+		t.step();
+		return t.style(id).font_size;
+	};
+	CHECK(size_of("min_bound") == 20.0f);
+	CHECK(size_of("var_bound") == 20.0f);
+	CHECK(size_of("max_bound") == 30.0f);
+	CHECK(size_of("max_middle") == 20.0f);
+	CHECK(size_of("nested") == 15.0f);
+	CHECK(size_of("one") == 24.0f);
+	CHECK(size_of("negative") == 0.0f);
+	CHECK(size_of("calc_bound") == 20.0f);
+	// Refused, so the weaker rule's size stays.
+	CHECK(size_of("sized bad_arg") == 18.0f);
+	CHECK(size_of("sized empty_arg") == 18.0f);
+	CHECK(size_of("sized unbalanced") == 18.0f);
+	CHECK(size_of("sized calc_middle") == 18.0f);
+
+	int64_t max = t.add(menu, "div", "max");
+	int64_t vmin = t.add(menu, "div", "vmin");
+	int64_t vmax = t.add(menu, "div", "vmax");
+	int64_t vw = t.add(menu, "div", "vw");
+	int64_t vw_double = t.add(vw, "div", "double");
+	int64_t vw_half = t.add(vw_double, "div", "half");
+	int64_t vmin_bound = t.add(menu, "div", "vmin_bound");
+	int64_t vmax_bound = t.add(menu, "div", "vmax_bound");
+	t.step();
+	CHECK(t.style(max).font_size == 20.0f);
+	CHECK(t.style(vmin).font_size == 10.0f);
+	CHECK(t.style(vmax).font_size == 20.0f);
+	CHECK(t.style(vmin_bound).font_size == 20.0f);
+	CHECK(t.style(vmax_bound).font_size == 50.0f);
+	CHECK(t.style(vw_double).font_size == 40.0f);
+	CHECK(t.style(vw_half).font_size == 20.0f);
+	// Follows a resize, also when the short side changes.
+	astra_ui_root_set_viewport_size(t.root, 400.0f, 800.0f);
+	t.step();
+	CHECK(t.style(max).font_size == 12.0f);
+	CHECK(t.style(vmin).font_size == 8.0f);
+	CHECK(t.style(vw_double).font_size == 16.0f);
+	CHECK(t.style(vw_half).font_size == 8.0f);
+	CHECK(t.style(vmax).font_size == 16.0f);
+	CHECK(t.style(vmin_bound).font_size == 16.0f);
+	CHECK(t.style(vmax_bound).font_size == 40.0f);
 }
 
 TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline") {
@@ -1612,6 +1687,42 @@ TEST_CASE("[AstraUI] A missing keyframe end that is currentColor takes the anima
 	t.step(1.0f);
 	CHECK(is_rgb(t.style(to_blue).border_color, 0.0f, 0.0f, 0.0f)); // The panel's own again.
 	CHECK(is_rgb(t.style(from_blue).border_color, 1.0f, 1.0f, 1.0f));
+}
+
+TEST_CASE("[AstraUI] Relative font sizes hold during an animation, also when the viewport changes") {
+	UITree t(R"(
+@keyframes load { from { width: 10vmin; font-size: max(50px, 9vmax); } to { width: 200px; font-size: 5vmin; } }
+@keyframes tint { from { color: #000000; } to { color: #ff0000; } }
+.menu { font-size: clamp(10px, max(2vmin, 1vw), 40px); }
+.load { height: 20px; animation: load 1s linear; }
+.own { font-size: min(200%, 5vmax); }
+.tint { font-size: max(1em, 3vmin); border-color: currentColor; animation: tint 1s linear; }
+)");
+	astra_ui_root_set_viewport_size(t.root, 1000.0f, 800.0f);
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t load = t.add(menu, "label", "load", "x");
+	int64_t own = t.add(menu, "label", "load own", "x");
+	int64_t tint = t.add(menu, "label", "tint", "x");
+	t.step();
+	t.step(0.5f);
+	// A font-size in a keyframe is ignored, so each panel keeps its own.
+	CHECK(t.style(load).font_size == 16.0f);
+	CHECK(t.style(own).font_size == 32.0f);
+	CHECK(t.style(tint).font_size == 24.0f);
+	CHECK(t.width(load) == 140.0f); // 80 to 200 px
+	CHECK(is_rgb(t.style(tint).border_color, 0.5f, 0.0f, 0.0f));
+
+	astra_ui_root_set_viewport_size(t.root, 600.0f, 1000.0f);
+	t.step(0.25f);
+	CHECK(t.style(load).font_size == 12.0f);
+	CHECK(t.style(own).font_size == 24.0f);
+	CHECK(t.style(tint).font_size == 18.0f);
+	CHECK(t.width(load) == 165.0f); // 60 to 200 px
+	CHECK(is_rgb(t.style(tint).border_color, 0.75f, 0.0f, 0.0f)); // And the animation goes on.
+	t.step(1.0f);
+	CHECK(t.style(load).font_size == 12.0f);
+	CHECK(t.style(own).font_size == 24.0f);
+	CHECK(t.style(tint).font_size == 18.0f);
 }
 
 } // namespace TestAstraUICss

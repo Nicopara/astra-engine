@@ -4,7 +4,8 @@
 
 * **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units animate smoothly again inside growing (`flex: 1`) parents, and a missing 0% or 100% of a `currentColor` property takes the animated color.
 * **Mistake**: the earlier guard against widths feeding back was tested with a shrinking, a stretched and a pinned parent, but not with a growing one, the usual progress bar layout.
-* **Verified**: full suite 1613 of 1613, runtime ABI audit 260 of 260 with 0 failures.
+* **Merged**: the `min()`, `max()`, `vmin` and `vmax` [font sizes](/project/astra-ui-css-parity.md). They hold during animations and viewport changes; `font-size` itself still doesn't animate.
+* **Verified**: full suite 1615 of 1615, runtime ABI audit 260 of 260 with 0 failures.
 
 ## 2026-12-24 (Astra.UI, parity edge cases merged into animations)
 
@@ -34,7 +35,7 @@
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
-* **Verified**: 21 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1588 of 1588 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Verified**: 22 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1589 of 1589 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
 * **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
 
 ## 2026-12-23 (native terrain columns)
