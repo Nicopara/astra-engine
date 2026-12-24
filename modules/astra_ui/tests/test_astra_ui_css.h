@@ -5,6 +5,7 @@
 #include "../astra_ui_abi.h"
 
 #include "core/io/dir_access.h"
+#include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
 #include "scene/resources/font.h"
 #include "scene/resources/theme.h"
@@ -39,7 +40,7 @@ struct UITree {
 		return id;
 	}
 
-	void step() { astra_ui_root_step_and_render(root, 0.0f); }
+	void step(float p_dt = 0.0f) { astra_ui_root_step_and_render(root, p_dt); }
 	void move(float p_x, float p_y) {
 		astra_ui_root_feed_mouse_move(root, p_x, p_y, 0);
 		step();
@@ -491,6 +492,157 @@ TEST_CASE("[SceneTree][AstraUI] Setting the stylesheet again retries a font that
 	astra_ui_root_set_stylesheet(t.root, css.utf8().get_data());
 	t.step();
 	CHECK(t.width(label) > default_w + 100.0f);
+}
+
+TEST_CASE("[AstraUI] inherit takes the parent's value over weaker rules, unknown values and through var()") {
+	UITree t(R"(
+:root { --c: inherit; --cc: currentColor; }
+.menu { color: #ff0000; font-size: 30px; font-weight: 900; }
+.set { color: #0000ff; font-size: 12px; font-weight: 500; }
+.bad { color: nonsense; font-size: huge; }
+.set.s, .bad.s { color: inherit; font-size: inherit; font-weight: inherit; }
+.set.v, .bad.v, .v { color: var(--c); font-size: var(--c); font-weight: var(--c); }
+.set.cc { color: currentColor; }
+.set.vcc { color: var(--cc); }
+.s.then_bad.x { color: nonsense; font-size: huge; }
+.s.then_set.x { color: #00ff00; font-size: 20px; font-weight: 400; }
+b.s { font-weight: inherit; }
+.light { font-weight: 300; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	const char *inherits[] = { "set s", "bad s", "set v", "bad v", "v", "set s then_bad x" };
+	for (const char *classes : inherits) {
+		CAPTURE(String(classes));
+		int64_t id = t.add(menu, "div", classes);
+		t.step();
+		CHECK(is_rgb(t.style(id).text_color, 1.0f, 0.0f, 0.0f));
+		CHECK(t.style(id).font_size == 30.0f);
+		CHECK(t.style(id).font_weight == 900);
+	}
+	int64_t cc = t.add(menu, "div", "set cc");
+	int64_t vcc = t.add(menu, "div", "set vcc");
+	int64_t then_set = t.add(menu, "div", "set s then_set x");
+	int64_t light_b = t.add(t.add(t.body, "div", "light"), "b", "s", "x");
+	int64_t inline_inherit = t.add(menu, "div", "set");
+	astra_ui_panel_set_inline_css(t.root, inline_inherit, "color: inherit; font-size: inherit");
+	t.step();
+	CHECK(is_rgb(t.style(cc).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(vcc).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(then_set).text_color, 0.0f, 1.0f, 0.0f));
+	CHECK(t.style(then_set).font_size == 20.0f);
+	CHECK(t.style(then_set).font_weight == 400);
+	CHECK(t.style(light_b).font_weight == 300);
+	CHECK(is_rgb(t.style(inline_inherit).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(inline_inherit).font_size == 30.0f);
+}
+
+TEST_CASE("[AstraUI] currentColor is the panel's own color in other color properties") {
+	UITree t(R"(
+.menu { color: #ff0000; width: 200px; height: 200px; }
+.menu:hover { color: #00ff00; }
+.box { background-color: currentColor; border-color: currentcolor; box-shadow: 1px 1px 2px currentColor; }
+.own { color: #0000ff; }
+.grad { background: linear-gradient(90deg, #ffffff, currentColor); }
+.box.over { background-color: #ffffff; }
+.eased { color: #000000; background-color: currentColor; transition: all 1s; }
+.eased.to { color: #ff0000; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t box = t.add(menu, "div", "box");
+	int64_t own = t.add(menu, "div", "box own");
+	int64_t grad = t.add(menu, "div", "grad");
+	int64_t over = t.add(menu, "div", "box over");
+	t.step();
+	CHECK(is_rgb(t.style(box).background_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(box).background_color.a == 1.0f);
+	CHECK(is_rgb(t.style(box).border_color, 1.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(box).shadow_color, 1.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(own).background_color, 0.0f, 0.0f, 1.0f));
+	CHECK(t.style(grad).has_gradient == 1);
+	CHECK(is_rgb(t.style(grad).background_color, 1.0f, 1.0f, 1.0f));
+	CHECK(is_rgb(t.style(grad).background_color_end, 1.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(over).background_color, 1.0f, 1.0f, 1.0f));
+	CHECK(is_rgb(t.style(over).border_color, 1.0f, 0.0f, 0.0f));
+
+	// Follows an inherited color that changes later.
+	t.move(100.0f, 190.0f);
+	CHECK(is_rgb(t.style(box).background_color, 0.0f, 1.0f, 0.0f));
+	CHECK(is_rgb(t.style(box).shadow_color, 0.0f, 1.0f, 0.0f));
+	CHECK(is_rgb(t.style(own).background_color, 0.0f, 0.0f, 1.0f));
+
+	// With a transition, both colors ease together.
+	int64_t eased = t.add(t.body, "div", "eased");
+	t.step(1.0f); // Ends the transition from the default color.
+	astra_ui_panel_set_meta(t.root, eased, "div", "", "eased to");
+	t.step(0.1f);
+	t.step(0.1f);
+	const AstraUIStyle mid = t.style(eased);
+	CHECK(mid.text_color.r > 0.05f);
+	CHECK(mid.text_color.r < 0.95f);
+	CHECK(mid.background_color.r == doctest::Approx(mid.text_color.r));
+
+	// A style struct replaces the rules.
+	AstraUIStyle s{};
+	astra_ui_style_default(&s);
+	s.background_color = { 1.0f, 1.0f, 1.0f, 1.0f };
+	astra_ui_panel_set_style(t.root, box, &s);
+	t.step();
+	CHECK(is_rgb(t.style(box).background_color, 1.0f, 1.0f, 1.0f));
+}
+
+TEST_CASE("[AstraUI] font-size takes 0em and clamp() with em, and refuses negative sizes") {
+	UITree t(R"(
+.menu { font-size: 30px; width: 200px; height: 200px; }
+.menu:hover { font-size: 50px; }
+.sized { font-size: 20px; }
+.zero.zero { font-size: 0em; }
+.negative.negative { font-size: -1em; }
+.clamp { font-size: clamp(10px, 2em, 90px); }
+.clamp_low { font-size: clamp(3rem, 1em, 90px); }
+.clamp_em { font-size: clamp(1em, 100px, 1.5em); }
+.clamp_bad { font-size: clamp(10px, huge, 90px); }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	auto size_of = [&](const char *p_classes) {
+		int64_t id = t.add(menu, "div", p_classes);
+		t.step();
+		return t.style(id).font_size;
+	};
+	CHECK(size_of("zero") == 0.0f);
+	CHECK(size_of("sized zero") == 0.0f);
+	CHECK(size_of("negative") == 16.0f);
+	CHECK(size_of("sized negative") == 20.0f);
+	CHECK(size_of("clamp_low") == 48.0f);
+	CHECK(size_of("clamp_em") == 45.0f);
+	CHECK(size_of("clamp_bad") == 16.0f);
+	int64_t clamped = t.add(menu, "div", "clamp");
+	t.step();
+	CHECK(t.style(clamped).font_size == 60.0f);
+	t.move(100.0f, 190.0f);
+	CHECK(t.style(clamped).font_size == 90.0f);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Emboldened text follows later changes to its font") {
+	const String path = save_spaced_font("astra_ui_live.tres", 0);
+	// Keep the loaded font, so that the UI gets the same object from the resource cache.
+	Ref<FontVariation> font = ResourceLoader::load(path);
+	REQUIRE(font.is_valid());
+	const String css = "@font-face { font-family: Live; src: url(" + path + "); }\n" +
+			".menu { width: 600px; height: 200px; align-items: flex-start; font-family: Live; }";
+	UITree t(css.utf8().get_data());
+	int64_t bold = t.add(t.add(t.body, "div", "menu"), "b", "", "Hello");
+	t.step();
+	const float before = t.width(bold);
+
+	font->set_spacing(TextServer::SPACING_GLYPH, 40);
+	t.step();
+	const float after = t.width(bold);
+	CHECK(after > before + 100.0f);
+
+	// And again, on the rebuilt copy.
+	font->set_spacing(TextServer::SPACING_GLYPH, 0);
+	t.step();
+	CHECK(t.width(bold) == before);
 }
 
 } // namespace TestAstraUICss
