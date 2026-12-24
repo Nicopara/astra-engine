@@ -39,6 +39,12 @@ struct AstraUIAnimation {
 	AstraUIStyle shown{}; // The panel's style in the previous frame.
 };
 
+// A bold stand-in for a font that has no bold face.
+struct AstraUIEmboldenedFont {
+	Ref<Font> source;
+	Ref<FontVariation> font;
+};
+
 struct AstraUIPanel {
 	int64_t id = 0;
 	int64_t parent_id = 0;
@@ -52,6 +58,7 @@ struct AstraUIPanel {
 	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
 	Ref<Font> font_ref; // font_path at the panel's weight. Null means the theme's default font at normal weight.
 	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
+	float font_size_scale = 1.0f; // Of an inherited font size: from "font-size: 1.5em".
 	String tag;
 	String id_attr;
 	String role;
@@ -166,7 +173,7 @@ public:
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
 	HashMap<String, Ref<Font>> font_cache;
-	HashMap<String, Ref<FontVariation>> emboldened_fonts; // By path of the regular font; empty for the default font.
+	HashMap<String, AstraUIEmboldenedFont> emboldened_fonts; // By path of the regular font; empty for the default font.
 	HashMap<String, String> css_var_overrides;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
@@ -230,6 +237,7 @@ private:
 	int64_t hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const;
 	void push_event(int32_t p_type, int64_t p_target_id, float p_x = 0.0f, float p_y = 0.0f, int32_t p_button = 0, int32_t p_keycode = 0, uint32_t p_unicode = 0, int32_t p_modifiers = 0, float p_dx = 0.0f, float p_dy = 0.0f);
 	void mark_subtree_style_dirty(AstraUIPanel *p_panel);
+	bool state_affects_descendants(const AstraUIPanel *p_panel, uint32_t p_flags) const;
 	// Every change of AstraUIPanel::state_flags goes through here, so that descendants matched through the panel restyle.
 	void set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled);
 	void set_state_chain(Vector<int64_t> &r_chain, int64_t p_panel_id, uint32_t p_flag);

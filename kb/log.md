@@ -3,14 +3,14 @@
 ## 2026-12-24 (Astra.UI animations and text-shadow)
 
 * **Added**: [`@keyframes`/`animation` and `text-shadow`](/project/astra-ui-animation-text-shadow.md) in Astra.UI. ABI version 3 (`AstraUIStyle` 392 to 620 bytes): engine and managed assemblies must be updated together.
-* **Fixed**: children repaint when a parent's opacity changes. `#rgb` colors and `transform: none` parse.
-* **Verified**: 10 new `[AstraUI]` native cases, each seen failing first. Full suite: 1588 of 1588 cases pass. ABI layout audit: 84 structs, 0 failures. Captures at five times on an RX 6800.
+* **Fixed**: children repaint when a parent's opacity changes. `transform: none` parses.
+* **Verified**: 10 new `[AstraUI]` native cases, each seen failing first. Full suite: 1593 of 1593 cases pass. ABI layout audit: 84 structs, 0 failures. Captures at five times on an RX 6800.
 * **Mistake, again**: [a failed build went unnoticed for one step](/mistakes/filtered-build-output-hid-the-failure.md), because the next commands weren't chained to it.
 
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
-* **Verified**: 11 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1578 of 1578 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Verified**: 16 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1583 of 1583 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
 * **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
 
 ## 2026-12-23 (native terrain columns)

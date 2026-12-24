@@ -463,6 +463,15 @@ void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
 
 void AstraUIRootState::set_stylesheet(const String &p_css) {
 	stylesheet.parse(p_css);
+	Vector<String> failed_fonts;
+	for (const KeyValue<String, Ref<Font>> &kv : font_cache) {
+		if (kv.value.is_null()) {
+			failed_fonts.push_back(kv.key);
+		}
+	}
+	for (const String &path : failed_fonts) {
+		font_cache.erase(path); // Try again: the file may have been added since.
+	}
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value) {
 			update_font_ref(kv.value); // The new sheet may name other bold faces.
@@ -530,13 +539,17 @@ void AstraUIRootState::set_panel_meta(int64_t p_panel_id, const String &p_tag, c
 	if (!panel) {
 		return;
 	}
+	// Once renamed, the panel may no longer match the rule that styles its descendants by its state.
+	const bool restyle_descendants = state_affects_descendants(panel, panel->state_flags);
 	panel->tag = p_tag.to_lower();
 	panel->id_attr = p_id_attr;
 	panel->classes.clear();
 	for (const String &cls : p_classes.split(" ", false)) {
 		panel->classes.push_back(cls);
 	}
-	if (!panel->has_inline_style) {
+	if (restyle_descendants || state_affects_descendants(panel, panel->state_flags)) {
+		mark_subtree_style_dirty(panel);
+	} else if (!panel->has_inline_style) {
 		panel->dirty_style = true;
 	}
 }
@@ -684,7 +697,8 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	p->dirty_style = false;
 	AstraUIStyle resolved{};
 	astra_ui_style_default(&resolved);
-	if (p->tag == "p" || p->tag == "span" || p->tag == "b" || p->tag == "strong" || p->tag == "em") {
+	const bool is_text_tag = p->tag == "p" || p->tag == "span" || p->tag == "b" || p->tag == "strong" || p->tag == "em";
+	if (is_text_tag) {
 		if (p->tag == "span" || !p->children.is_empty()) {
 			resolved.flex_direction = ASTRA_UI_FLEX_ROW;
 			resolved.flex_wrap = ASTRA_UI_WRAP_WRAP;
@@ -692,6 +706,8 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		}
 	}
 	Vector<String> applied_props;
+	Vector<String> rejected_props;
+	float font_size_em = 0.0f;
 	if (p->tag == "b" || p->tag == "strong") {
 		resolved.font_weight = 700;
 		applied_props.push_back("font-weight");
@@ -708,7 +724,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	AstraGridDef grid_def;
 	float blur = 0.0f;
 	AstraCSSAnimation animation;
-	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props, &animation);
+	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props, &rejected_props, &font_size_em, &animation);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
 		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
@@ -720,8 +736,10 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			}
 			String prop = decl.substr(0, colon).strip_edges().to_lower();
 			String val = decl.substr(colon + 1).strip_edges();
-			if (AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str, &animation)) {
+			if (AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str, &font_size_em, &animation)) {
 				applied_props.push_back(prop);
+			} else if (!AstraUIStyleSheet::is_inherit_keyword(val)) {
+				rejected_props.push_back(prop);
 			}
 		}
 	}
@@ -737,11 +755,15 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	}
 	// Inherited properties keep their current value here; inherit_from_parent() runs next and re-measures only on a change.
 	p->inherited_props = 0;
-	if (!applied_props.has("color")) {
+	// A value the parser doesn't know leaves the default, as it did before these properties were inherited. The text tags
+	// always inherited them.
+	auto is_set = [&](const char *p_prop) { return applied_props.has(p_prop) || (!is_text_tag && rejected_props.has(p_prop)); };
+	if (!is_set("color")) {
 		p->inherited_props |= ASTRA_UI_INHERIT_COLOR;
 		resolved.text_color = p->style.text_color;
 	}
-	if (!applied_props.has("font-size")) {
+	p->font_size_scale = font_size_em > 0.0f ? font_size_em : 1.0f;
+	if (font_size_em > 0.0f || !is_set("font-size")) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
 		resolved.font_size = p->style.font_size;
 	}
@@ -756,7 +778,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	if (font_path.is_empty()) {
 		font_path = p->api_font_path;
 	}
-	if (font_path.is_empty()) {
+	if (font_path.is_empty() && !is_set("font-family")) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_FAMILY;
 	} else {
 		apply_font_path(p, font_path);
@@ -904,9 +926,10 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 			paint_dirty = true;
 		}
 	}
-	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_SIZE) && p->style.font_size != from.font_size) {
-		p->style.font_size = from.font_size;
-		p->target_style.font_size = from.font_size;
+	const float font_size = from.font_size * p->font_size_scale;
+	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_SIZE) && p->style.font_size != font_size) {
+		p->style.font_size = font_size;
+		p->target_style.font_size = font_size;
 		mark_text_metrics_dirty(p);
 	}
 	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_WEIGHT) && p->style.font_weight != from.font_weight) {
@@ -1043,15 +1066,21 @@ Ref<Font> AstraUIRootState::embolden(const String &p_res_path, const Ref<Font> &
 	if (base.is_null()) {
 		return base;
 	}
-	Ref<FontVariation> &variation = emboldened_fonts[p_res_path];
-	if (variation.is_null()) {
-		variation.instantiate();
-		variation->set_variation_embolden(0.8f); // The editor's strength for fonts that need a clear difference.
+	AstraUIEmboldenedFont &bold = emboldened_fonts[p_res_path];
+	if (bold.source != base) {
+		bold.source = base;
+		// A variation around another variation ignores the inner one's spacing and axes, so change a copy of it instead.
+		const Ref<FontVariation> base_variation = base;
+		if (base_variation.is_valid()) {
+			bold.font = base_variation->duplicate();
+		} else {
+			bold.font.instantiate();
+			bold.font->set_base_font(base);
+		}
+		// 0.8 is the editor's strength for fonts that need a clear difference.
+		bold.font->set_variation_embolden(bold.font->get_variation_embolden() + 0.8f);
 	}
-	if (variation->get_base_font() != base) {
-		variation->set_base_font(base);
-	}
-	return variation;
+	return bold.font;
 }
 
 void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
@@ -1360,13 +1389,17 @@ void AstraUIRootState::mark_subtree_style_dirty(AstraUIPanel *p_panel) {
 	}
 }
 
+bool AstraUIRootState::state_affects_descendants(const AstraUIPanel *p_panel, uint32_t p_flags) const {
+	return p_flags != 0 && stylesheet.state_affects_descendants({ p_panel->tag, p_panel->id_attr, p_panel->classes, 0 }, p_flags);
+}
+
 void AstraUIRootState::set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled) {
 	const uint32_t flags = p_enabled ? (p_panel->state_flags | p_flag) : (p_panel->state_flags & ~p_flag);
 	if (flags == p_panel->state_flags) {
 		return;
 	}
 	p_panel->state_flags = flags;
-	if (stylesheet.ancestor_state_flags & p_flag) {
+	if (state_affects_descendants(p_panel, p_flag)) {
 		mark_subtree_style_dirty(p_panel);
 	} else {
 		p_panel->dirty_style = true;

@@ -1,5 +1,7 @@
 #include "astra_ui_css.h"
 
+#include "core/math/color.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -177,6 +179,25 @@ bool parse_font_weight(const String &p_val, int32_t &r_weight) {
 		return false;
 	}
 	r_weight = static_cast<int32_t>(weight);
+	return true;
+}
+
+// Color's table has every CSS color, but keeps the X11 values under four of the names and spells a few differently.
+bool parse_named_color(const String &p_name, AstraUIColor &r_color) {
+	String name = p_name.replace("grey", "gray");
+	if (name == "gray" || name == "green" || name == "maroon" || name == "purple") {
+		name = "web" + name;
+	} else if (name == "lightgoldenrodyellow") {
+		name = "lightgoldenrod";
+	} else if (name == "navy") {
+		name = "navyblue";
+	}
+	const int idx = Color::find_named_color(name);
+	if (idx < 0) {
+		return false;
+	}
+	const Color c = Color::get_named_color(idx);
+	r_color = { c.r, c.g, c.b, c.a };
 	return true;
 }
 
@@ -617,7 +638,7 @@ void AstraUIStyleSheet::clear() {
 	bold_faces.clear();
 	rules.clear();
 	keyframes.clear();
-	ancestor_state_flags = 0;
+	ancestor_state_selectors.clear();
 }
 
 void AstraUIStyleSheet::parse(const String &p_css) {
@@ -635,9 +656,26 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 	}
 	for (const AstraCSSRule &rule : rules) {
 		for (int i = 0; i + 1 < rule.chain.size(); ++i) {
-			ancestor_state_flags |= rule.chain[i].sel.required_state_flags;
+			if (rule.chain[i].sel.required_state_flags != 0) {
+				ancestor_state_selectors.push_back(rule.chain[i].sel);
+			}
 		}
 	}
+}
+
+bool AstraUIStyleSheet::state_affects_descendants(AstraCSSPanelNode p_node, uint32_t p_flags) const {
+	p_node.state_flags = UINT32_MAX; // Match on tag, id and classes only.
+	for (const AstraCSSSimpleSelector &sel : ancestor_state_selectors) {
+		if ((sel.required_state_flags & p_flags) && simple_matches(sel, p_node)) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::is_inherit_keyword(const String &p_val) {
+	const String s = p_val.strip_edges().to_lower();
+	return s == "inherit" || s == "unset";
 }
 
 void AstraUIStyleSheet::resolve_style(
@@ -651,6 +689,8 @@ void AstraUIStyleSheet::resolve_style(
 		float *r_backdrop_blur,
 		String *r_cursor,
 		Vector<String> *r_applied_props,
+		Vector<String> *r_rejected_props,
+		float *r_font_size_em,
 		AstraCSSAnimation *r_animation) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
@@ -669,9 +709,11 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor, r_animation);
+			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor, r_font_size_em, r_animation);
 			if (applied && r_applied_props) {
 				r_applied_props->push_back(d.property);
+			} else if (!applied && r_rejected_props && !is_inherit_keyword(d.value)) {
+				r_rejected_props->push_back(d.property);
 			}
 		}
 	}
@@ -763,10 +805,9 @@ bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) 
 	if (s.begins_with("#")) {
 		String hex = s.substr(1);
 		if (hex.length() == 3 || hex.length() == 4) {
-			String full; // #rgb is short for #rrggbb.
+			String full;
 			for (int i = 0; i < hex.length(); ++i) {
-				full += hex[i];
-				full += hex[i];
+				full += String::chr(hex[i]) + String::chr(hex[i]);
 			}
 			hex = full;
 		}
@@ -794,8 +835,9 @@ bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) 
 			r_color = { r, g, b, a };
 			return true;
 		}
+		return false;
 	}
-	return false;
+	return parse_named_color(s, r_color);
 }
 
 bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
@@ -887,7 +929,7 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor, AstraCSSAnimation *r_animation) {
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor, float *r_font_size_em, AstraCSSAnimation *r_animation) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
 
@@ -1195,7 +1237,19 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		r_style.focusable = (vl == "true" || vl == "1") ? 1 : 0;
 		return true;
 	}
-	if (p_prop == "font-size") return parse_px_float(v, r_style.font_size);
+	if (p_prop == "font-size") {
+		if (vl.ends_with("em") && !vl.ends_with("rem")) {
+			const String num = vl.substr(0, vl.length() - 2).strip_edges();
+			if (!r_font_size_em || !num.is_valid_float()) return false;
+			*r_font_size_em = static_cast<float>(num.to_float());
+			return true;
+		}
+		AstraUIValue size;
+		if (!parse_value(v, size) || size.unit != ASTRA_UI_UNIT_PX) return false;
+		r_style.font_size = size.value;
+		if (r_font_size_em) *r_font_size_em = 0.0f;
+		return true;
+	}
 	if (p_prop == "font-weight") return parse_font_weight(v, r_style.font_weight);
 	if (p_prop == "text-shadow") return parse_text_shadow(v, r_style);
 	if (p_prop == "text-align") {
