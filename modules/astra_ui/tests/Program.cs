@@ -1,4 +1,6 @@
 using System;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using Astra.UI;
 
 internal sealed class CounterComponent : UIComponent
@@ -35,6 +37,13 @@ internal static class Program
 
     public static int Main()
     {
+        // The managed style struct must match AstraUIStyle in astra_ui_abi.h (ABI version 2: font_weight at the end)
+        Assert(Marshal.SizeOf<UIStyleNative>() == 392, $"UIStyleNative is {Marshal.SizeOf<UIStyleNative>()} bytes, AstraUIStyle is 392");
+        Assert(Marshal.OffsetOf<UIStyleNative>("FontWeight") == 388, "FontWeight is the last field of UIStyleNative");
+        Assert((int)typeof(UIStyleNative).GetField("FontWeight")!.GetValue(UIStyleNative.CreateDefault())! == 400, "Default font weight is normal (400)");
+        FieldInfo? abiVersion = typeof(UIRoot).Assembly.GetType("Astra.UI.AstraUINativeAbi")!.GetField("ExpectedVersion", BindingFlags.NonPublic | BindingFlags.Static);
+        Assert(abiVersion != null && (int)abiVersion.GetRawConstantValue()! == 2, "Managed runtime expects native ABI version 2");
+
         using var root = new UIRoot(existingNativeRootId: 0, ownsNativeRoot: false);
         var comp = new CounterComponent(root.RootPanel);
 

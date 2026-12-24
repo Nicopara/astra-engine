@@ -300,4 +300,60 @@ TEST_CASE("[SceneTree][AstraUI] The font inherits through any element and a font
 	CHECK(t.width(inherited) == plain_w);
 }
 
+TEST_CASE("[AstraUI] font-weight parses, inherits, and defaults to bold for b and strong") {
+	UITree t(R"(
+.heavy { font-weight: bold; }
+.w600 { font-weight: 600; }
+.normal { font-weight: normal; }
+.bad { font-weight: 5000; }
+)");
+	int64_t plain = t.add(t.body, "label", "", "x");
+	int64_t heavy = t.add(t.body, "div", "heavy");
+	int64_t inherited = t.add(t.add(heavy, "div", ""), "label", "", "x");
+	int64_t normal = t.add(heavy, "label", "normal", "x");
+	int64_t bad = t.add(heavy, "label", "bad", "x");
+	int64_t w600 = t.add(t.body, "label", "w600", "x");
+	int64_t b = t.add(t.body, "b", "", "x");
+	int64_t strong = t.add(t.body, "strong", "", "x");
+	int64_t b_child = t.add(t.add(t.body, "b", ""), "span", "", "x");
+	int64_t light_b = t.add(t.body, "b", "normal", "x");
+	t.step();
+	CHECK(t.style(plain).font_weight == 400);
+	CHECK(t.style(heavy).font_weight == 700);
+	CHECK(t.style(inherited).font_weight == 700);
+	CHECK(t.style(normal).font_weight == 400);
+	CHECK(t.style(bad).font_weight == 700);
+	CHECK(t.style(w600).font_weight == 600);
+	CHECK(t.style(b).font_weight == 700);
+	CHECK(t.style(strong).font_weight == 700);
+	CHECK(t.style(b_child).font_weight == 700);
+	CHECK(t.style(light_b).font_weight == 400);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Bold text uses the family's bold @font-face, normal text its regular one") {
+	const String regular = save_spaced_font("astra_ui_regular.tres", 0);
+	const String bold = save_spaced_font("astra_ui_bold.tres", 40);
+	const String css = "@font-face { font-family: Duo; src: url(" + regular + "); }\n" +
+			"@font-face { font-family: Duo; src: url(" + bold + "); font-weight: 700; }\n" + R"(
+.menu { width: 600px; height: 200px; align-items: flex-start; font-family: Duo; }
+.heavy { font-weight: bold; }
+)";
+	UITree t(css.utf8().get_data());
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t normal = t.add(menu, "label", "", "Hello");
+	int64_t heavy = t.add(menu, "label", "heavy", "Hello");
+	int64_t default_font = t.add(t.add(t.body, "div", ""), "label", "", "Hello");
+	t.step();
+	const float normal_w = t.width(normal);
+	CHECK(normal_w > 0.0f);
+	CHECK(normal_w < 100.0f);
+	CHECK(t.width(heavy) > normal_w + 100.0f);
+	CHECK(t.width(default_font) > 0.0f);
+
+	// The weight is measured again when a class changes it.
+	astra_ui_panel_set_meta(t.root, normal, "label", "", "heavy");
+	t.step();
+	CHECK(t.width(normal) == t.width(heavy));
+}
+
 } // namespace TestAstraUICss

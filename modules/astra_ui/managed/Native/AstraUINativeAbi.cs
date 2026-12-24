@@ -215,6 +215,9 @@ public unsafe struct UIStyleNative
     public float TransformY;
     public float TransformScale;
 
+    /// <summary>CSS scale: 400 is normal, 600 and up draw bold.</summary>
+    public int FontWeight;
+
     public static UIStyleNative CreateDefault()
     {
         return new UIStyleNative
@@ -255,6 +258,7 @@ public unsafe struct UIStyleNative
             FontSize = 16.0f,
             TextAlign = (int)UITextAlign.Left,
             TransformScale = 1.0f,
+            FontWeight = 400,
         };
     }
 }
@@ -337,8 +341,11 @@ internal static unsafe class AstraUINativeAbi
     internal static readonly delegate* unmanaged[Cdecl]<long, int, uint, int, int, int> FeedKeyFn;
     internal static readonly delegate* unmanaged[Cdecl]<long, UIEventNative*, int, int> PollEventsFn;
 
+    // ASTRA_UI_ABI_VERSION in astra_ui_abi.h. UIStyleNative has another size in other versions, so they are refused.
+    internal const int ExpectedVersion = 2;
+
     public static int Version { get; }
-    public static bool IsAvailable => Version == 1 && CreateRootFn != null;
+    public static bool IsAvailable => Version == ExpectedVersion && CreateRootFn != null;
 
     static AstraUINativeAbi()
     {
@@ -372,8 +379,9 @@ internal static unsafe class AstraUINativeAbi
 
         var verFn = (delegate* unmanaged[Cdecl]<int>)verAddr;
         int ver = verFn();
-        if (ver != 1)
+        if (ver != ExpectedVersion)
         {
+            Console.Error.WriteLine($"Astra.UI: the engine has UI ABI version {ver}, this assembly needs {ExpectedVersion}. Rebuild the older of the two; the UI stays off until then.");
             return;
         }
 

@@ -9,7 +9,7 @@
 
 void initialize_astra_ui_module(ModuleInitializationLevel p_level) {
 	if (p_level == MODULE_INITIALIZATION_LEVEL_SCENE) {
-		ERR_FAIL_COND(astra_ui_abi_version() != 1);
+		ERR_FAIL_COND(astra_ui_abi_version() != ASTRA_UI_ABI_VERSION);
 		GDREGISTER_CLASS(AstraUIRoot);
 		GDREGISTER_CLASS(AstraUIRoot3D);
 	}

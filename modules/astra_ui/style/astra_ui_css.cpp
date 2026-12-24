@@ -133,6 +133,32 @@ bool parse_duration_sec(const String &p_val, float &r_sec) {
 	return true;
 }
 
+bool parse_font_weight(const String &p_val, int32_t &r_weight) {
+	const String s = p_val.strip_edges().to_lower();
+	if (s == "normal") {
+		r_weight = 400;
+		return true;
+	}
+	if (s == "bold") {
+		r_weight = 700;
+		return true;
+	}
+	if (!s.is_valid_float()) {
+		return false;
+	}
+	const float weight = static_cast<float>(s.to_float());
+	if (weight < 1.0f || weight > 1000.0f) {
+		return false;
+	}
+	r_weight = static_cast<int32_t>(weight);
+	return true;
+}
+
+struct FontFamilyFaces {
+	String regular;
+	String bold;
+};
+
 AstraCSSSimpleSelector parse_simple_selector(const String &p_sel, int32_t &r_spec) {
 	AstraCSSSimpleSelector out;
 	String s = p_sel.strip_edges();
@@ -270,7 +296,7 @@ void parse_css_block(
 		float p_max_vp,
 		int32_t &r_order,
 		HashMap<String, String> &r_vars,
-		HashMap<String, String> &r_fonts,
+		HashMap<String, FontFamilyFaces> &r_fonts,
 		Vector<AstraCSSRule> &r_rules) {
 	int len = p_clean.length();
 	int i = 0;
@@ -321,6 +347,7 @@ void parse_css_block(
 		if (sel_block.to_lower() == "@font-face") {
 			String fam;
 			String src_path;
+			int32_t weight = 400;
 			Vector<String> lines = body.split(";", false);
 			for (const String &raw_decl : lines) {
 				int colon = raw_decl.find_char(':');
@@ -332,6 +359,8 @@ void parse_css_block(
 					if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
 						fam = fam.substr(1, fam.length() - 2);
 					}
+				} else if (prop == "font-weight") {
+					parse_font_weight(val, weight);
 				} else if (prop == "src") {
 					String vl = val.to_lower();
 					if (vl.begins_with("url(") && vl.ends_with(")")) {
@@ -343,7 +372,8 @@ void parse_css_block(
 				}
 			}
 			if (!fam.is_empty() && !src_path.is_empty()) {
-				r_fonts.insert(fam.to_lower(), src_path);
+				FontFamilyFaces &faces = r_fonts[fam.to_lower()];
+				(weight >= AstraUIStyleSheet::BOLD_WEIGHT ? faces.bold : faces.regular) = src_path;
 			}
 			continue;
 		}
@@ -384,6 +414,7 @@ void parse_css_block(
 void AstraUIStyleSheet::clear() {
 	variables.clear();
 	font_faces.clear();
+	bold_faces.clear();
 	rules.clear();
 	ancestor_state_flags = 0;
 }
@@ -392,7 +423,15 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 	clear();
 	String clean = strip_comments(p_css);
 	int32_t order = 0;
-	parse_css_block(clean, 0.0f, 1e9f, order, variables, font_faces, rules);
+	HashMap<String, FontFamilyFaces> families;
+	parse_css_block(clean, 0.0f, 1e9f, order, variables, families, rules);
+	for (const KeyValue<String, FontFamilyFaces> &kv : families) {
+		const String &path = kv.value.regular.is_empty() ? kv.value.bold : kv.value.regular;
+		font_faces.insert(kv.key, path);
+		if (!kv.value.bold.is_empty()) {
+			bold_faces.insert(path, kv.value.bold);
+		}
+	}
 	for (const AstraCSSRule &rule : rules) {
 		for (int i = 0; i + 1 < rule.chain.size(); ++i) {
 			ancestor_state_flags |= rule.chain[i].sel.required_state_flags;
@@ -857,6 +896,7 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		return true;
 	}
 	if (p_prop == "font-size") return parse_px_float(v, r_style.font_size);
+	if (p_prop == "font-weight") return parse_font_weight(v, r_style.font_weight);
 	if (p_prop == "text-align") {
 		if (vl == "center") r_style.text_align = ASTRA_UI_TEXT_CENTER;
 		else if (vl == "right") r_style.text_align = ASTRA_UI_TEXT_RIGHT;

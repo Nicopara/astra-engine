@@ -49,8 +49,11 @@ struct AstraCSSPanelNode {
 
 class AstraUIStyleSheet {
 public:
+	static constexpr int32_t BOLD_WEIGHT = 600; // From this weight up, text and font faces count as bold.
+
 	HashMap<String, String> variables;
-	HashMap<String, String> font_faces;
+	HashMap<String, String> font_faces; // Family to its regular face, or its only one.
+	HashMap<String, String> bold_faces; // Path in font_faces to the same family's bold face. A family with only a bold face maps to itself.
 	Vector<AstraCSSRule> rules;
 	// States some rule requires of an ancestor (.btn:hover .label): only these restyle descendants when they change.
 	uint32_t ancestor_state_flags = 0;

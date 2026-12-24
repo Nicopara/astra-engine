@@ -120,6 +120,10 @@ typedef struct AstraUIValue {
 	int32_t unit;
 } AstraUIValue;
 
+// Bump when a struct layout or a function signature changes; the managed runtime refuses any other version.
+// 2: AstraUIStyle::font_weight.
+#define ASTRA_UI_ABI_VERSION 2
+
 typedef struct AstraUIStyle {
 	int32_t display;
 	int32_t position_type;
@@ -183,6 +187,8 @@ typedef struct AstraUIStyle {
 	float transform_x;
 	float transform_y;
 	float transform_scale;
+
+	int32_t font_weight; // CSS scale: 400 is normal, 600 and up draw bold.
 } AstraUIStyle;
 
 typedef struct AstraUILayoutRect {

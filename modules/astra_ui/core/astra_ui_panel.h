@@ -16,7 +16,8 @@ enum AstraUIInheritedProp : uint32_t {
 	ASTRA_UI_INHERIT_COLOR = 1 << 0,
 	ASTRA_UI_INHERIT_FONT_SIZE = 1 << 1,
 	ASTRA_UI_INHERIT_FONT_FAMILY = 1 << 2,
-	ASTRA_UI_INHERIT_ALL = (1 << 3) - 1,
+	ASTRA_UI_INHERIT_FONT_WEIGHT = 1 << 3,
+	ASTRA_UI_INHERIT_ALL = (1 << 4) - 1,
 };
 
 struct AstraUIPanel {
@@ -30,7 +31,7 @@ struct AstraUIPanel {
 	String text;
 	String font_path; // In effect: from CSS, from the API or inherited.
 	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
-	Ref<Font> font_ref;
+	Ref<Font> font_ref; // font_path at the panel's weight. Null means the theme's default font at normal weight.
 	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
 	String tag;
 	String id_attr;
@@ -132,6 +133,7 @@ public:
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
 	HashMap<String, Ref<Font>> font_cache;
+	HashMap<String, Ref<FontVariation>> emboldened_fonts; // By path of the regular font; empty for the default font.
 	HashMap<String, String> css_var_overrides;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
@@ -183,6 +185,9 @@ private:
 	void step_panel(AstraUIPanel *p_panel, float p_dt);
 	void resolve_panel_style(AstraUIPanel *p_panel);
 	void inherit_from_parent(AstraUIPanel *p_panel);
+	Ref<Font> load_font(const String &p_res_path);
+	Ref<Font> embolden(const String &p_res_path, const Ref<Font> &p_font);
+	void update_font_ref(AstraUIPanel *p_panel);
 	void apply_font_path(AstraUIPanel *p_panel, const String &p_res_path);
 	void mark_text_metrics_dirty(AstraUIPanel *p_panel);
 	void sync_yoga_style(AstraUIPanel *p_panel);

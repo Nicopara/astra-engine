@@ -327,6 +327,11 @@ void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
 void AstraUIRootState::set_stylesheet(const String &p_css) {
 	stylesheet.parse(p_css);
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			update_font_ref(kv.value); // The new sheet may name other bold faces.
+		}
+	}
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value && !kv.value->has_inline_style && kv.key != root_panel_id) {
 			kv.value->dirty_style = true;
 		}
@@ -413,6 +418,7 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	panel->target_style = p_style;
 	// A style struct sets every property it has. The font family is not one of them.
 	panel->inherited_props &= ASTRA_UI_INHERIT_FONT_FAMILY;
+	update_font_ref(panel);
 	sync_yoga_style(panel);
 	panel->dirty_paint = true;
 	layout_dirty = true;
@@ -533,6 +539,11 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			resolved.align_items = ASTRA_UI_ALIGN_BASELINE;
 		}
 	}
+	Vector<String> applied_props;
+	if (p->tag == "b" || p->tag == "strong") {
+		resolved.font_weight = 700;
+		applied_props.push_back("font-weight");
+	}
 	Vector<AstraCSSPanelNode> ancestors;
 	const AstraUIPanel *cur_p = p;
 	while (cur_p) {
@@ -544,7 +555,6 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	String cursor_str;
 	AstraGridDef grid_def;
 	float blur = 0.0f;
-	Vector<String> applied_props;
 	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
@@ -582,6 +592,10 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
 		resolved.font_size = p->style.font_size;
 	}
+	if (!applied_props.has("font-weight")) {
+		p->inherited_props |= ASTRA_UI_INHERIT_FONT_WEIGHT;
+		resolved.font_weight = p->style.font_weight;
+	}
 	if (font_path.is_empty()) {
 		font_path = p->api_font_path;
 	}
@@ -615,6 +629,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->style.transform_y = prev_ty;
 		p->style.transform_scale = prev_ts;
 	}
+	update_font_ref(p);
 	sync_yoga_style(p);
 	p->dirty_paint = true;
 	layout_dirty = true;
@@ -644,6 +659,11 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 		p->style.font_size = from.font_size;
 		p->target_style.font_size = from.font_size;
 		mark_text_metrics_dirty(p);
+	}
+	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_WEIGHT) && p->style.font_weight != from.font_weight) {
+		p->style.font_weight = from.font_weight;
+		p->target_style.font_weight = from.font_weight;
+		update_font_ref(p);
 	}
 	if (p->inherited_props & ASTRA_UI_INHERIT_FONT_FAMILY) {
 		apply_font_path(p, parent ? parent->font_path : String());
@@ -722,22 +742,61 @@ void AstraUIRootState::set_font_path(int64_t p_panel_id, const String &p_res_pat
 }
 
 void AstraUIRootState::apply_font_path(AstraUIPanel *p_panel, const String &p_res_path) {
-	if (p_panel->font_path == p_res_path) {
-		return;
+	if (p_panel->font_path != p_res_path) {
+		p_panel->font_path = p_res_path;
+		update_font_ref(p_panel);
 	}
-	if (!p_res_path.is_empty() && !font_cache.has(p_res_path)) {
-		Ref<Resource> res = ResourceLoader::load(p_res_path);
-		Ref<Font> fnt = res;
-		if (fnt.is_valid()) {
-			font_cache.insert(p_res_path, fnt);
+}
+
+Ref<Font> AstraUIRootState::load_font(const String &p_res_path) {
+	if (p_res_path.is_empty()) {
+		return Ref<Font>();
+	}
+	if (const HashMap<String, Ref<Font>>::ConstIterator it = font_cache.find(p_res_path)) {
+		return it->value;
+	}
+	Ref<Font> font = ResourceLoader::load(p_res_path);
+	font_cache.insert(p_res_path, font); // A failed load too, so that it isn't tried again on every restyle.
+	return font;
+}
+
+void AstraUIRootState::update_font_ref(AstraUIPanel *p_panel) {
+	Ref<Font> font;
+	const bool bold = p_panel->style.font_weight >= AstraUIStyleSheet::BOLD_WEIGHT;
+	if (bold) {
+		if (const HashMap<String, String>::ConstIterator it = stylesheet.bold_faces.find(p_panel->font_path)) {
+			font = load_font(it->value);
 		}
 	}
-	p_panel->font_path = p_res_path;
-	p_panel->font_ref.unref();
-	if (const HashMap<String, Ref<Font>>::ConstIterator fit = font_cache.find(p_res_path)) {
-		p_panel->font_ref = fit->value;
+	if (font.is_null()) {
+		font = load_font(p_panel->font_path);
+		if (bold) {
+			font = embolden(p_panel->font_path, font);
+		}
 	}
-	mark_text_metrics_dirty(p_panel);
+	if (p_panel->font_ref != font) {
+		p_panel->font_ref = font;
+		mark_text_metrics_dirty(p_panel);
+	}
+}
+
+Ref<Font> AstraUIRootState::embolden(const String &p_res_path, const Ref<Font> &p_font) {
+	Ref<Font> base = p_font;
+	if (base.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+		base = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+	}
+	if (base.is_null()) {
+		return base;
+	}
+	Ref<FontVariation> &variation = emboldened_fonts[p_res_path];
+	if (variation.is_null()) {
+		variation.instantiate();
+		variation->set_variation_embolden(0.8f); // The editor's strength for fonts that need a clear difference.
+	}
+	if (variation->get_base_font() != base) {
+		variation->set_base_font(base);
+	}
+	return variation;
 }
 
 void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
