@@ -293,7 +293,16 @@ bool has_own_width(YGNodeConstRef p_node) {
 	const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);
 	const YGAlign align_self = YGNodeStyleGetAlignSelf(p_node);
 	const YGAlign align = align_self == YGAlignAuto ? YGNodeStyleGetAlignItems(parent) : align_self;
-	return (direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse) && align == YGAlignStretch && has_own_width(parent);
+	if (direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse) {
+		return align == YGAlignStretch && has_own_width(parent);
+	}
+	// In a row, a growing panel takes the space that is left, and one with a flex-basis has that width.
+	const bool grows = YGNodeStyleGetFlexGrow(p_node) > 0.0f;
+	const YGValue basis = YGNodeStyleGetFlexBasis(p_node);
+	if (basis.unit == YGUnitPoint && !grows) {
+		return true;
+	}
+	return (grows || basis.unit == YGUnitPercent) && has_own_width(parent);
 }
 
 // Percentages count from the parent's inside, as of the last layout.
@@ -315,6 +324,9 @@ SizeContext get_size_context(const AstraUIPanel *p_panel, const AstraUIPanel *p_
 	// Otherwise the parent's size may come from this very panel.
 	if (has_own_width(node)) {
 		context.percent_width = inside(YGNodeLayoutGetWidth(node), YGEdgeLeft, YGEdgeRight);
+	} else if (YGNodeStyleGetMinWidth(node).unit == YGUnitPoint) {
+		// The laid-out width can be more than this, but then it comes from the content.
+		context.percent_width = inside(YGNodeStyleGetMinWidth(node).value, YGEdgeLeft, YGEdgeRight);
 	}
 	if (is_length(p_parent->style.height)) {
 		context.percent_height = inside(YGNodeLayoutGetHeight(node), YGEdgeTop, YGEdgeBottom);
@@ -971,9 +983,9 @@ void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyl
 	float progress = 0.0f;
 	if (animation->css.get_progress(animation->time, progress)) {
 		uint32_t props = animation->props;
-		if (props & ANIMATED_COLOR) {
-			props |= animated_props_from_current_color(p->current_color); // They follow the animated color.
-		}
+		// What the panel sets to currentColor follows an animated color.
+		const uint32_t follows = (props & ANIMATED_COLOR) ? animated_props_from_current_color(p->current_color) : 0;
+		props |= follows;
 		copy_animated_props(props, p->style, animation->base);
 		animation->applied = props;
 		SizeContext context;
@@ -995,8 +1007,14 @@ void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyl
 				}
 			}
 			// Between the nearest keyframes that set this property. The panel's own value stands in for a missing 0% or 100%.
-			const AstraUIStyle *from = &animation->base;
-			const AstraUIStyle *to = &animation->base;
+			const AstraUIStyle *own = &animation->base;
+			AstraUIStyle own_now;
+			if (follows & prop) {
+				set_animated_color(prop, current, own_now);
+				own = &own_now;
+			}
+			const AstraUIStyle *from = own;
+			const AstraUIStyle *to = own;
 			float from_offset = 0.0f;
 			float to_offset = 1.0f;
 			for (const AstraUIAnimation::Frame &frame : animation->frames) {

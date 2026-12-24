@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, animation, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation. The review fixes added 9 cases, 6 of them seen failing first; the other 3 cover behaviour that already worked. The second review added 2, both failing first. Merging the second round of parity work added 2 more. 44 of 44 [AstraUI] cases pass. Full suite 1611 of 1611. Runtime ABI audit on the Linux editor build: 260 of 260 exports, 0 failures, astra_ui at version 3. Managed layout probe: 73 structs, 0 failures.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation. The review fixes added 9 cases, 6 of them seen failing first; the other 3 cover behaviour that already worked. The second review added 2, both failing first. Merging the second round of parity work added 2 more. The final review added 2, both failing first. 46 of 46 [AstraUI] cases pass. Full suite 1613 of 1613. Runtime ABI audit on the Linux editor build: 260 of 260 exports, 0 failures, astra_ui at version 3. Managed layout probe: 73 structs, 0 failures.
   - id: gpu
     title: Captures of one scene at 5 times on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480, fixed 20 fps steps), 2026-12-24. For the review fixes, before and after captures of half-transparent shadowed text with and without glass, on Forward+ and Compatibility.
   - id: bench
@@ -65,11 +65,13 @@ drawn since.
   `forwards`, and neither does one on a panel that isn't displayed, itself or through a parent. An endless animation in
   a hidden parent costs 17 us per frame with 500 other panels, 66 us when visible and about 16 us with none at all.
 * `currentColor` follows an animated `color`: the properties set to it are saved, restored and compared with the animated
-  ones. In a keyframe it is looked up each frame, as is `color: inherit`.
+  ones. In a keyframe it is looked up each frame, as is `color: inherit`, and so is a missing 0% or 100%.
 * It starts again when its panel is displayed or attached again, as in CSS.
 * Sizes in different units are mixed in pixels, with percentages of the parent's inside as of the last layout. A 0 takes
   the other side's unit. `auto`, and percentages of a parent that is a grid or gets that size from its content, switch
-  halfway. Without that rule a width fed back through the last layout and grew with the frame rate.
+  halfway. Without that rule a width fed back through the last layout and grew with the frame rate. A set, stretched or
+  growing (`flex-grow`) parent, or one with a `flex-basis`, isn't sized by its content. For a `min-width` in pixels the
+  percentage counts from that value and not from the laid-out width, which would feed back too.
 * `transform: scale(0)` draws nothing and takes no pointer, children included. Scales up to 0.01 used to be drawn as 1.
 * Found on the way: a change of a panel's opacity didn't repaint its children, which kept the old one. The renderer
   now compares the combined opacity. This also corrects opacity transitions.

@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-24 (Astra.UI, final review)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units animate smoothly again inside growing (`flex: 1`) parents, and a missing 0% or 100% of a `currentColor` property takes the animated color.
+* **Mistake**: the earlier guard against widths feeding back was tested with a shrinking, a stretched and a pinned parent, but not with a growing one, the usual progress bar layout.
+* **Verified**: full suite 1613 of 1613, runtime ABI audit 260 of 260 with 0 failures.
+
 ## 2026-12-24 (Astra.UI, parity edge cases merged into animations)
 
 * **Merged**: the [CSS edge cases](/project/astra-ui-css-parity.md) (`inherit`, `currentColor`, `clamp()` with `em`, live bold copies) into the [animation work](/project/astra-ui-animation-text-shadow.md). `text-shadow` takes `inherit` and `unset` too.

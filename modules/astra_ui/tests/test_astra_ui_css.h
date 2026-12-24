@@ -1542,4 +1542,76 @@ TEST_CASE("[SceneTree][AstraUI] currentColor and inherit work with animated colo
 	RenderingServer::get_singleton()->free_rid(canvas_item);
 }
 
+TEST_CASE("[AstraUI] A width animation is smooth inside a parent that its container sizes") {
+	UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.row { width: 600px; flex-direction: row; height: 20px; }
+.label { width: 100px; height: 10px; flex-shrink: 0; }
+.track { flex: 1 1 0; height: 20px; }
+.grow_only { flex-grow: 1; height: 20px; }
+.basis { flex-basis: 500px; flex-shrink: 0; height: 20px; }
+.min { position: absolute; min-width: 500px; flex-direction: row; height: 20px; }
+.shrink { height: 20px; flex-direction: row; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear forwards; }
+)");
+	int64_t bars[4];
+	const char *parents[3] = { "track", "grow_only", "basis" };
+	for (int i = 0; i < 3; ++i) {
+		int64_t row = t.add(t.body, "div", "row");
+		t.add(row, "div", "label");
+		bars[i] = t.add(t.add(row, "div", parents[i]), "div", "bar");
+	}
+	int64_t min_parent = t.add(t.body, "div", "min");
+	t.add(min_parent, "div", "label");
+	bars[3] = t.add(min_parent, "div", "bar");
+	// In a row, but sized by its content.
+	int64_t row = t.add(t.body, "div", "row");
+	int64_t shrink = t.add(row, "div", "shrink");
+	t.add(shrink, "div", "label");
+	int64_t in_shrink = t.add(shrink, "div", "bar");
+	t.step();
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		for (int k = 0; k < 4; ++k) {
+			CAPTURE(k);
+			CHECK(Math::abs(t.width(bars[k]) - (40.0f + 46.0f * i)) <= 1.0f);
+		}
+		if (i < 5) {
+			CHECK(t.width(in_shrink) == 40.0f);
+		}
+	}
+	t.step(0.2f);
+	for (int k = 0; k < 3; ++k) {
+		CHECK(t.width(bars[k]) == 500.0f);
+	}
+}
+
+TEST_CASE("[AstraUI] A missing keyframe end that is currentColor takes the animated color") {
+	UITree t(R"(
+@keyframes to_blue { from { color: #ffffff; } to { color: #ffffff; border-color: #0000ff; background-color: #0000ff; } }
+@keyframes from_blue { from { color: #ffffff; border-color: #0000ff; } to { color: #ffffff; } }
+@keyframes still { to { border-color: #0000ff; } }
+.c { color: #000000; border-color: currentColor; }
+.to_blue { animation: to_blue 1s linear; }
+.from_blue { animation: from_blue 1s linear forwards; }
+.still { color: #ff0000; animation: still 1s linear; }
+.own { background-color: #00ff00; }
+)");
+	int64_t to_blue = t.add(t.body, "div", "c own to_blue");
+	int64_t from_blue = t.add(t.body, "div", "c from_blue");
+	int64_t still = t.add(t.body, "div", "c still");
+	t.step();
+	CHECK(is_rgb(t.style(to_blue).border_color, 1.0f, 1.0f, 1.0f));
+	CHECK(is_rgb(t.style(to_blue).background_color, 0.0f, 1.0f, 0.0f)); // Has a color of its own.
+	CHECK(is_rgb(t.style(from_blue).border_color, 0.0f, 0.0f, 1.0f));
+	CHECK(is_rgb(t.style(still).border_color, 1.0f, 0.0f, 0.0f));
+	t.step(0.5f);
+	CHECK(is_rgb(t.style(to_blue).border_color, 0.5f, 0.5f, 1.0f));
+	CHECK(is_rgb(t.style(from_blue).border_color, 0.5f, 0.5f, 1.0f));
+	CHECK(is_rgb(t.style(still).border_color, 0.5f, 0.0f, 0.5f));
+	t.step(1.0f);
+	CHECK(is_rgb(t.style(to_blue).border_color, 0.0f, 0.0f, 0.0f)); // The panel's own again.
+	CHECK(is_rgb(t.style(from_blue).border_color, 1.0f, 1.0f, 1.0f));
+}
+
 } // namespace TestAstraUICss
