@@ -409,7 +409,8 @@ void AstraUIStyleSheet::resolve_style(
 		String *r_font_path,
 		AstraGridDef *r_grid,
 		float *r_backdrop_blur,
-		String *r_cursor) const {
+		String *r_cursor,
+		Vector<String> *r_applied_props) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -427,7 +428,10 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor);
+			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor);
+			if (applied && r_applied_props) {
+				r_applied_props->push_back(d.property);
+			}
 		}
 	}
 }

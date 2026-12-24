@@ -11,6 +11,14 @@
 
 #include <yoga/Yoga.h>
 
+// Text properties a panel takes from its parent unless its own rules, inline style or API calls set them.
+enum AstraUIInheritedProp : uint32_t {
+	ASTRA_UI_INHERIT_COLOR = 1 << 0,
+	ASTRA_UI_INHERIT_FONT_SIZE = 1 << 1,
+	ASTRA_UI_INHERIT_FONT_FAMILY = 1 << 2,
+	ASTRA_UI_INHERIT_ALL = (1 << 3) - 1,
+};
+
 struct AstraUIPanel {
 	int64_t id = 0;
 	int64_t parent_id = 0;
@@ -20,8 +28,10 @@ struct AstraUIPanel {
 	AstraUIStyle target_style{};
 	AstraGridDef grid;
 	String text;
-	String font_path;
+	String font_path; // In effect: from CSS, from the API or inherited.
+	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
 	Ref<Font> font_ref;
+	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
 	String tag;
 	String id_attr;
 	String role;
@@ -170,6 +180,11 @@ public:
 	void feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers);
 
 private:
+	void step_panel(AstraUIPanel *p_panel, float p_dt);
+	void resolve_panel_style(AstraUIPanel *p_panel);
+	void inherit_from_parent(AstraUIPanel *p_panel);
+	void apply_font_path(AstraUIPanel *p_panel, const String &p_res_path);
+	void mark_text_metrics_dirty(AstraUIPanel *p_panel);
 	void sync_yoga_style(AstraUIPanel *p_panel);
 	void compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x, float p_parent_y, float p_scroll_ox, float p_scroll_oy);
 	int64_t hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const;

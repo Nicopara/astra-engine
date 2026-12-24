@@ -68,7 +68,8 @@ public:
 			String *r_font_path = nullptr,
 			AstraGridDef *r_grid = nullptr,
 			float *r_backdrop_blur = nullptr,
-			String *r_cursor = nullptr) const;
+			String *r_cursor = nullptr,
+			Vector<String> *r_applied_props = nullptr) const;
 
 	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);

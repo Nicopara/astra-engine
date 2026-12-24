@@ -4,6 +4,12 @@
 
 #include "../astra_ui_abi.h"
 
+#include "core/io/resource_saver.h"
+#include "scene/resources/font.h"
+#include "scene/resources/theme.h"
+#include "scene/theme/theme_db.h"
+#include "tests/test_utils.h"
+
 #include <cstring>
 
 // CSS behaviour of Astra.UI seen through its C ABI, the same surface the managed runtime uses: build panels,
@@ -42,6 +48,11 @@ struct UITree {
 		AstraUIStyle s{};
 		astra_ui_panel_get_computed_style(root, p_panel, &s);
 		return s;
+	}
+	float width(int64_t p_panel) const {
+		AstraUILayoutRect r{};
+		astra_ui_panel_get_layout_rect(root, p_panel, &r);
+		return r.width;
 	}
 	bool has_state(int64_t p_panel, uint32_t p_flag) const { return (astra_ui_panel_get_state_flags(root, p_panel) & p_flag) != 0; }
 };
@@ -173,6 +184,120 @@ TEST_CASE("[AstraUI] A state change restyles descendants matched through the cha
 	astra_ui_root_focus_panel(t.root, 0);
 	t.step();
 	CHECK(is_rgb(t.style(icon).text_color, 0.0f, 0.0f, 0.0f));
+}
+
+TEST_CASE("[AstraUI] color and font-size inherit through any element") {
+	UITree t(R"(
+.menu { color: #ff0000; font-size: 30px; }
+.own { color: #0000ff; }
+.menu:hover { color: #00ff00; }
+.menu { width: 200px; height: 200px; }
+)");
+	// Created child first, so an inherited value cannot depend on creation order.
+	int64_t text = astra_ui_create_panel(t.root);
+	astra_ui_panel_set_meta(t.root, text, "label", "", "");
+	astra_ui_panel_set_text(t.root, text, "Hello");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t item = t.add(menu, "div", "item");
+	astra_ui_panel_append_child(t.root, item, text);
+	int64_t own = t.add(item, "div", "own");
+	int64_t own_text = t.add(own, "label", "", "Hello");
+	int64_t inline_text = t.add(item, "label", "", "Hello");
+	astra_ui_panel_set_inline_css(t.root, inline_text, "font-size: 10px");
+	int64_t outside = t.add(t.body, "label", "", "Hello");
+	t.step();
+
+	CHECK(is_rgb(t.style(text).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(text).font_size == 30.0f);
+	CHECK(is_rgb(t.style(own_text).text_color, 0.0f, 0.0f, 1.0f));
+	CHECK(t.style(own_text).font_size == 30.0f);
+	CHECK(is_rgb(t.style(inline_text).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(inline_text).font_size == 10.0f);
+	CHECK(is_rgb(t.style(outside).text_color, 1.0f, 1.0f, 1.0f));
+	CHECK(t.style(outside).font_size == 16.0f);
+
+	// Only the parent's own rule matches :hover; the new color still reaches the text.
+	t.move(100.0f, 150.0f);
+	CHECK(is_rgb(t.style(text).text_color, 0.0f, 1.0f, 0.0f));
+	CHECK(is_rgb(t.style(own_text).text_color, 0.0f, 0.0f, 1.0f));
+
+	// Moving the text to another parent drops what it inherited.
+	astra_ui_panel_append_child(t.root, t.body, text);
+	t.step();
+	CHECK(is_rgb(t.style(text).text_color, 1.0f, 1.0f, 1.0f));
+	CHECK(t.style(text).font_size == 16.0f);
+}
+
+TEST_CASE("[AstraUI] An inherited color follows the parent's transition") {
+	UITree t(R"(
+.menu { width: 200px; height: 200px; color: #000000; transition: 1s; }
+.menu:hover { color: #ffffff; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t text = t.add(menu, "label", "", "Hello");
+	for (int i = 0; i < 3; ++i) {
+		astra_ui_root_step_and_render(t.root, 1.0f);
+	}
+	REQUIRE(is_rgb(t.style(text).text_color, 0.0f, 0.0f, 0.0f));
+	astra_ui_root_feed_mouse_move(t.root, 100.0f, 150.0f, 0);
+	astra_ui_root_step_and_render(t.root, 0.5f);
+	const float parent_r = t.style(menu).text_color.r;
+	CHECK(parent_r > 0.1f);
+	CHECK(parent_r < 0.9f);
+	CHECK(t.style(text).text_color.r == parent_r);
+}
+
+TEST_CASE("[AstraUI] A panel styled by struct keeps its own color and passes it on") {
+	UITree t(".menu { color: #ff0000; font-size: 30px; }");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t box = t.add(menu, "div", "");
+	AstraUIStyle s{};
+	astra_ui_style_default(&s);
+	s.text_color = { 0.0f, 0.0f, 1.0f, 1.0f };
+	astra_ui_panel_set_style(t.root, box, &s);
+	int64_t text = t.add(box, "label", "", "Hello");
+	t.step();
+	CHECK(is_rgb(t.style(box).text_color, 0.0f, 0.0f, 1.0f));
+	CHECK(t.style(box).font_size == 16.0f);
+	CHECK(is_rgb(t.style(text).text_color, 0.0f, 0.0f, 1.0f));
+}
+
+// Saves a font whose glyphs are p_spacing px further apart than the default font's, so that text width shows which
+// font was used.
+static String save_spaced_font(const String &p_name, int p_spacing) {
+	Ref<FontVariation> font;
+	font.instantiate();
+	font->set_base_font(ThemeDB::get_singleton()->get_default_theme()->get_default_font());
+	font->set_spacing(TextServer::SPACING_GLYPH, p_spacing);
+	const String path = TestUtils::get_temp_path(p_name);
+	REQUIRE(ResourceSaver::save(font, path) == OK);
+	return path;
+}
+
+TEST_CASE("[SceneTree][AstraUI] The font inherits through any element and a font-size change is measured again") {
+	const String wide = save_spaced_font("astra_ui_wide.tres", 40);
+	const String css = "@font-face { font-family: Wide; src: url(" + wide + "); }\n" + R"(
+.menu { width: 600px; height: 200px; align-items: flex-start; }
+.wide { font-family: Wide; }
+.menu:hover { font-size: 40px; }
+)";
+	UITree t(css.utf8().get_data());
+	int64_t plain_menu = t.add(t.body, "div", "menu");
+	int64_t plain = t.add(t.add(plain_menu, "div", ""), "label", "", "Hello");
+	int64_t wide_menu = t.add(t.body, "div", "menu wide");
+	int64_t inherited = t.add(t.add(wide_menu, "div", ""), "label", "", "Hello");
+	t.step();
+	const float plain_w = t.width(plain);
+	CHECK(plain_w > 0.0f);
+	CHECK(t.width(inherited) > plain_w + 100.0f);
+
+	t.move(500.0f, 150.0f);
+	CHECK(t.width(plain) > plain_w * 1.5f);
+
+	// Dropping the class drops the font.
+	astra_ui_panel_set_meta(t.root, wide_menu, "div", "", "menu");
+	t.step();
+	CHECK(t.width(inherited) == plain_w);
 }
 
 } // namespace TestAstraUICss
