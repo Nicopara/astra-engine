@@ -5,6 +5,9 @@ Low-latency *s&box*-style retained UI engine for **Ad Astra Engine** (`astra-eng
 1. **Native C++ Core (`modules/astra_ui/`)**
    - **Layout:** Meta Yoga v3.2.2 (`thirdparty/yoga/`) C++ Flexbox layout solver.
    - **CSS Engine (`style/astra_ui_css.*`):** Selector matching (`tag`, `.class`, `#id`, `:hover`, `:active`, `:focus`), `--var()` custom properties, `box-shadow`, `transform: translate()/scale()`, `overflow: hidden/scroll`, and smooth `transition` interpolation.
+     - `:hover` and `:active` match the panel under the pointer and all its ancestors; `:focus` matches only the focused panel.
+     - `color`, `font-size`, `font-family` and `font-weight` inherit from any parent except the root panel. A panel styled with a `UIStyleNative` struct sets all of these but the font family itself.
+     - `font-weight` takes `normal`, `bold` or a number; `b` and `strong` are 700. From 600 up, text uses the family's bold `@font-face` (one with `font-weight: 600` or more), or an emboldened regular face if there is none.
    - **Renderer (`render/astra_ui_renderer.*`):** Direct `RenderingServer` (`canvas_item_*` + `clip_ci` child canvas items) and Godot `Font` text rendering—zero `Control` node overhead.
    - **Host Node & Frame-Gen Isolation (`nodes/astra_ui_root.*`):** `AstraUIRoot` (`Node2D`) with automatic viewport sizing, input forwarding, `.css` file hot-reload (`set_hot_reload(true)` + `load_stylesheet("res://...")`), and `set_dedicated_hud_viewport(true)` / `get_hud_texture_rid()` for isolating the HUD into a dedicated transparent `frame_generation=false` viewport when Frame Gen is active. Works in 2D or inside a `SubViewport` for 3D diegetic UI.
 
@@ -19,3 +22,8 @@ Low-latency *s&box*-style retained UI engine for **Ad Astra Engine** (`astra-eng
 ```powershell
 dotnet run --project modules\astra_ui\tests\AstraUITests.csproj -c Release
 ```
+These tests run without the engine. CSS behaviour is native, and is covered by `tests/test_astra_ui_css.h` in an editor built with `tests=yes extra_suffix=_tests`:
+```sh
+bin/godot.linuxbsd.editor.x86_64._tests.mono --headless --test --test-case="*AstraUI*"
+```
+A change to a struct or signature in `astra_ui_abi.h` needs a new `ASTRA_UI_ABI_VERSION` and the same `ExpectedVersion` in `AstraUINativeAbi.cs`. Engine and managed assemblies must then be updated together: the managed runtime refuses another version and the UI stays off.

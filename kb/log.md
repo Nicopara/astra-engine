@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-24 (Astra.UI CSS parity)
+
+* **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
+* **Verified**: 11 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1578 of 1578 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
+
 ## 2026-12-23 (native terrain columns)
 
 * **Finding**: [native terrain column generation](/project/native-terrain-columns.md). New export `astra_voxel_generate_terrain_columns` (struct `AstraVoxelTerrainColumnsDesc`, 120 bytes) ports a game's procedural column sampler. 88 golden digests from the compiled C# code and 42,568 chunks compared in play: bit-identical. In play, CPU per chunk 363-389 to 206-209 us, about 50 ms of worker CPU per second saved; streaming throughput, allocation and frame times unchanged. Full suite: 1567 of 1567 cases pass. ABI layout audit: 84 structs, 0 failures.

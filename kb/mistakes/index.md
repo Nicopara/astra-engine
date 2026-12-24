@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md) - print the exit code first, check the output file exists; run engine tests from bin/
+
 * [A test build hid that a new ABI export was dropped by the linker](/mistakes/test-build-hid-a-dropped-export.md) - check nm -D on the build without tests; give a new ABI .cpp a link anchor named outside the export pattern
 
 * [A GPU-buffer change was checked only against the headless renderer](/mistakes/headless-renderer-hid-draw-validation.md) - the dummy RenderingServer skips draw validation; assert its invariants in tests and draw on a real GPU before installing
