@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. 16 of 16 pass after, and the full suite passes 1583 of 1583.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 4 more for the edge cases below. 20 of 20 pass after, and the full suite passes 1587 of 1587.
   - id: gpu
     title: Before and after captures of one scene on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480), 2026-12-24.
 generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
@@ -30,7 +30,14 @@ generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
   parsed, and an unknown value leaves the default again. Godot's color table has the X11 values for `gray`, `green`,
   `maroon` and `purple`; the CSS ones are its `WEB_` entries.
 * **Bold without a bold face** uses an emboldened `FontVariation`. A variation around another variation ignores the
-  inner one's spacing and axes, so a font that is a variation is copied and the copy emboldened.
+  inner one's spacing and axes, so a font that is a variation is copied and the copy emboldened. The copy is rebuilt
+  when the original emits `changed`, since later edits don't reach it.
+* **`inherit`, `unset` and `currentColor`** are read after `var()` is resolved. Each inherited property records where
+  its value comes from (nothing, only unknown values, a value, the parent), and stronger declarations replace the
+  record. Separate lists of applied and rejected properties couldn't express "a later `inherit` wins".
+* **`currentColor`** in background, gradient, border and shadow colors follows the panel's text color every step. With a
+  transition it eases towards the text color's target; following the eased color made it lag behind.
+* **`font-size: 0em`** is zero. The first version used 0 to mean "no em".
 * Found on the way: a change of only the font size left Yoga's cached text size in place. It is now measured again.
 
 # ABI
@@ -50,7 +57,8 @@ checks what every panel inherits.
 
 * A panel styled by a struct (the built-in checkbox, slider and select) doesn't inherit color, size or weight.
 * Changing a panel's class, or moving it to another parent, doesn't re-match rules on its descendants.
-* `inherit` doesn't reset a value set by a weaker rule. `bolder` and `lighter` aren't parsed.
+* `inherit` and `unset` work only on `color`, `font-size`, `font-family` and `font-weight`. `bolder` and `lighter` aren't
+  parsed.
 * A family keeps one regular and one bold face, and the last one declared wins; a weight range counts as 400. Bold
   faces are found by the regular face's path, so two families that share a regular file share a bold one too.
 * Seen in the captures, not investigated: a panel with `border-radius` draws the same background color much darker

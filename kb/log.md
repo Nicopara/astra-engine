@@ -3,7 +3,7 @@
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
-* **Verified**: 16 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1583 of 1583 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Verified**: 20 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1587 of 1587 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
 * **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
 
 ## 2026-12-23 (native terrain columns)
