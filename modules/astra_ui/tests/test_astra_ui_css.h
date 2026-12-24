@@ -4,6 +4,7 @@
 
 #include "../astra_ui_abi.h"
 
+#include "core/io/dir_access.h"
 #include "core/io/resource_saver.h"
 #include "scene/resources/font.h"
 #include "scene/resources/theme.h"
@@ -354,6 +355,142 @@ TEST_CASE("[SceneTree][AstraUI] Bold text uses the family's bold @font-face, nor
 	astra_ui_panel_set_meta(t.root, normal, "label", "", "heavy");
 	t.step();
 	CHECK(t.width(normal) == t.width(heavy));
+}
+
+TEST_CASE("[AstraUI] Hex shorthand, CSS color names, rem and em are parsed and win over the parent") {
+	UITree t(R"(
+.menu { color: #000000; font-size: 30px; }
+.menu:hover { font-size: 40px; }
+.menu { width: 200px; height: 200px; }
+.btn { color: #fff; font-size: 1rem; }
+.em { font-size: 1.5em; }
+.short_alpha { color: #f008; }
+.green { color: green; }
+.gray { color: Gray; }
+.grey { color: darkslategrey; }
+.navy { color: navy; }
+.goldenrod { color: lightgoldenrodyellow; }
+.tomato { color: tomato; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t btn = t.add(menu, "div", "btn");
+	int64_t em = t.add(menu, "div", "em");
+	int64_t em_child = t.add(em, "label", "", "x");
+	int64_t em_em = t.add(em, "label", "em", "x");
+	int64_t top_em = t.add(t.body, "label", "em", "x");
+	auto color_of = [&](const char *p_class) {
+		int64_t id = t.add(menu, "label", p_class, "x");
+		t.step();
+		return t.style(id).text_color;
+	};
+	t.step();
+	CHECK(is_rgb(t.style(btn).text_color, 1.0f, 1.0f, 1.0f));
+	CHECK(t.style(btn).font_size == 16.0f);
+	CHECK(t.style(em).font_size == 45.0f);
+	CHECK(t.style(em_child).font_size == 45.0f);
+	CHECK(t.style(em_em).font_size == 67.5f);
+	CHECK(t.style(top_em).font_size == 24.0f);
+
+	const AstraUIColor short_alpha = color_of("short_alpha");
+	CHECK(is_rgb(short_alpha, 1.0f, 0.0f, 0.0f));
+	CHECK(Math::abs(short_alpha.a - 0x88 / 255.0f) < 0.01f);
+	CHECK(is_rgb(color_of("green"), 0.0f, 0x80 / 255.0f, 0.0f));
+	CHECK(is_rgb(color_of("gray"), 0x80 / 255.0f, 0x80 / 255.0f, 0x80 / 255.0f));
+	CHECK(is_rgb(color_of("grey"), 0x2f / 255.0f, 0x4f / 255.0f, 0x4f / 255.0f));
+	CHECK(is_rgb(color_of("navy"), 0.0f, 0.0f, 0x80 / 255.0f));
+	CHECK(is_rgb(color_of("goldenrod"), 0xfa / 255.0f, 0xfa / 255.0f, 0xd2 / 255.0f));
+	CHECK(is_rgb(color_of("tomato"), 1.0f, 0x63 / 255.0f, 0x47 / 255.0f));
+
+	// em follows the parent when only the parent restyles.
+	t.move(100.0f, 190.0f);
+	CHECK(t.style(em).font_size == 60.0f);
+	CHECK(t.style(em_em).font_size == 90.0f);
+	CHECK(t.style(btn).font_size == 16.0f);
+}
+
+TEST_CASE("[AstraUI] A declaration with a value that is not understood keeps the default instead of inheriting") {
+	UITree t(R"(
+.menu { color: #ff0000; font-size: 30px; }
+.bad { color: nonsense(1); font-size: huge; }
+.weak { color: #00ff00; }
+.weak.bad { color: nonsense(1); }
+.inherit { color: inherit; font-size: inherit; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t bad = t.add(menu, "div", "bad");
+	int64_t bad_child = t.add(bad, "label", "", "x");
+	int64_t weak = t.add(menu, "div", "weak bad");
+	int64_t bad_inline = t.add(menu, "div", "");
+	astra_ui_panel_set_inline_css(t.root, bad_inline, "font-size: huge");
+	// The text tags have always inherited here.
+	int64_t bad_span = t.add(menu, "span", "bad", "x");
+	int64_t inherit = t.add(menu, "div", "inherit");
+	t.step();
+	CHECK(is_rgb(t.style(bad).text_color, 1.0f, 1.0f, 1.0f));
+	CHECK(t.style(bad).font_size == 16.0f);
+	CHECK(is_rgb(t.style(bad_child).text_color, 1.0f, 1.0f, 1.0f));
+	CHECK(is_rgb(t.style(weak).text_color, 0.0f, 1.0f, 0.0f));
+	CHECK(is_rgb(t.style(bad_inline).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(bad_inline).font_size == 16.0f);
+	CHECK(is_rgb(t.style(bad_span).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(bad_span).font_size == 30.0f);
+	CHECK(is_rgb(t.style(inherit).text_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(inherit).font_size == 30.0f);
+}
+
+TEST_CASE("[AstraUI] A class change on a hovered panel does not leave its descendants in the hover style") {
+	UITree t(R"(
+.card { width: 200px; height: 100px; }
+.label { color: #000000; }
+.card:hover .label { color: #ff0000; }
+)");
+	int64_t card = t.add(t.body, "div", "card");
+	int64_t label = t.add(card, "label", "label", "x");
+	t.step();
+	t.move(150.0f, 80.0f);
+	REQUIRE(is_rgb(t.style(label).text_color, 1.0f, 0.0f, 0.0f));
+	astra_ui_panel_set_meta(t.root, card, "div", "", "other");
+	t.move(700.0f, 500.0f);
+	CHECK(is_rgb(t.style(label).text_color, 0.0f, 0.0f, 0.0f));
+}
+
+TEST_CASE("[SceneTree][AstraUI] Bold text without a bold face is emboldened and keeps the font's own settings") {
+	const String spaced = save_spaced_font("astra_ui_spaced.tres", 40);
+	const String css = "@font-face { font-family: Spaced; src: url(" + spaced + "); }\n" + R"(
+.menu { width: 600px; height: 200px; align-items: flex-start; }
+.spaced { font-family: Spaced; }
+)";
+	UITree t(css.utf8().get_data());
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t plain = t.add(menu, "label", "", "Hello");
+	int64_t plain_bold = t.add(menu, "b", "", "Hello");
+	int64_t spaced_plain = t.add(menu, "label", "spaced", "Hello");
+	int64_t spaced_bold = t.add(menu, "b", "spaced", "Hello");
+	t.step();
+	// Emboldened glyphs are a little wider.
+	CHECK(t.width(plain_bold) > t.width(plain));
+	CHECK(t.width(plain_bold) < t.width(plain) * 1.5f);
+	CHECK(t.width(spaced_plain) > t.width(plain) + 100.0f);
+	CHECK(t.width(spaced_bold) > t.width(spaced_plain));
+	CHECK(t.width(spaced_bold) < t.width(spaced_plain) * 1.5f);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Setting the stylesheet again retries a font that was missing") {
+	const String path = TestUtils::get_temp_path("astra_ui_late.tres");
+	DirAccess::remove_absolute(path); // From an earlier run.
+	const String css = "@font-face { font-family: Late; src: url(" + path + "); }\n" +
+			".menu { width: 600px; height: 200px; align-items: flex-start; font-family: Late; }";
+	UITree t(css.utf8().get_data());
+	int64_t label = t.add(t.add(t.body, "div", "menu"), "label", "", "Hello");
+	ERR_PRINT_OFF;
+	t.step();
+	ERR_PRINT_ON;
+	const float default_w = t.width(label);
+
+	save_spaced_font("astra_ui_late.tres", 40);
+	astra_ui_root_set_stylesheet(t.root, css.utf8().get_data());
+	t.step();
+	CHECK(t.width(label) > default_w + 100.0f);
 }
 
 } // namespace TestAstraUICss

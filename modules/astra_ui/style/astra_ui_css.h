@@ -55,11 +55,13 @@ public:
 	HashMap<String, String> font_faces; // Family to its regular face, or its only one.
 	HashMap<String, String> bold_faces; // Path in font_faces to the same family's bold face. A family with only a bold face maps to itself.
 	Vector<AstraCSSRule> rules;
-	// States some rule requires of an ancestor (.btn:hover .label): only these restyle descendants when they change.
-	uint32_t ancestor_state_flags = 0;
+	// The parts of rules that require a state of an ancestor (.btn:hover in ".btn:hover .label").
+	Vector<AstraCSSSimpleSelector> ancestor_state_selectors;
 
 	void parse(const String &p_css);
 	void clear();
+	// Whether some rule styles descendants of p_node by one of its p_flags states.
+	bool state_affects_descendants(AstraCSSPanelNode p_node, uint32_t p_flags) const;
 
 	// p_ancestors[0] is the target panel, p_ancestors[1] is its parent, etc.
 	void resolve_style(
@@ -72,9 +74,14 @@ public:
 			AstraGridDef *r_grid = nullptr,
 			float *r_backdrop_blur = nullptr,
 			String *r_cursor = nullptr,
-			Vector<String> *r_applied_props = nullptr) const;
+			Vector<String> *r_applied_props = nullptr,
+			Vector<String> *r_rejected_props = nullptr,
+			float *r_font_size_em = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr);
+	// A font size in em goes to r_font_size_em, because it depends on the parent. Any other font size sets that to 0.
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr, float *r_font_size_em = nullptr);
+	// Whether a declaration that was not applied asks for the inherited value, rather than being one the parser does not know.
+	static bool is_inherit_keyword(const String &p_val);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

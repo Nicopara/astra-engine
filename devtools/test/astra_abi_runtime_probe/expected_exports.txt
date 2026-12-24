@@ -179,6 +179,7 @@ astra_ui|astra_ui_destroy_panel
 astra_ui|astra_ui_destroy_root
 astra_ui|astra_ui_panel_append_child
 astra_ui|astra_ui_panel_clear_inline_style
+astra_ui|astra_ui_panel_get_computed_style
 astra_ui|astra_ui_panel_get_layout_rect
 astra_ui|astra_ui_panel_get_state_flags
 astra_ui|astra_ui_panel_hit_test_char
