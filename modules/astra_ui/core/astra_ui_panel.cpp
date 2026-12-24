@@ -611,8 +611,8 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		resolved.text_color = p->style.text_color;
 	}
 	const bool own_font_size = cascade.font_size == AstraCSSSource::VALUE;
-	if (own_font_size && !cascade.font_size_value.depends_on_parent()) {
-		resolved.font_size = cascade.font_size_value.resolve(0.0f);
+	if (own_font_size && !cascade.font_size_value.is_relative()) {
+		resolved.font_size = cascade.font_size_value.resolve(AstraCSSFontContext());
 	} else if (own_font_size || inherits(cascade.font_size)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
 		p->font_size = AstraCSSFontSize{ { 0.0f, 1.0f } };
@@ -682,7 +682,7 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 			paint_dirty = true;
 		}
 	}
-	const float font_size = p->font_size.resolve(from.font_size);
+	const float font_size = p->font_size.resolve({ from.font_size, viewport_width, viewport_height });
 	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_SIZE) && p->style.font_size != font_size) {
 		p->style.font_size = font_size;
 		p->target_style.font_size = font_size;

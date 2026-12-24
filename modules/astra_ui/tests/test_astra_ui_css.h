@@ -645,4 +645,44 @@ TEST_CASE("[SceneTree][AstraUI] Emboldened text follows later changes to its fon
 	CHECK(t.width(bold) == before);
 }
 
+TEST_CASE("[AstraUI] font-size clamp() takes viewport units and percentages, and is never negative") {
+	UITree t(R"(
+.menu { font-size: 30px; width: 200px; height: 200px; }
+.vw_bounds { font-size: clamp(1vw, 20px, 5vw); }
+.percent_max { font-size: clamp(10px, 20px, 100%); }
+.percent_low { font-size: clamp(10px, 50px, 50%); }
+.vh_max { font-size: clamp(10px, 90px, 5vh); }
+.fluid { font-size: clamp(14px, 2vw, 24px); }
+.calc_min { font-size: clamp(calc(1px + 1vw), 20px, 18px); }
+.calc_max { font-size: clamp(22px, 20px, calc(1px + 1vw)); }
+.below_zero { font-size: clamp(-20px, -10px, -5px); }
+)");
+	astra_ui_root_set_viewport_size(t.root, 1000.0f, 800.0f);
+	int64_t menu = t.add(t.body, "div", "menu");
+	auto size_of = [&](const char *p_classes) {
+		int64_t id = t.add(menu, "div", p_classes);
+		t.step();
+		return t.style(id).font_size;
+	};
+	CHECK(size_of("vw_bounds") == 20.0f);
+	CHECK(size_of("percent_max") == 20.0f);
+	CHECK(size_of("percent_low") == 15.0f);
+	CHECK(size_of("vh_max") == 40.0f);
+	// A bound that can't be parsed is ignored, the other one still holds.
+	CHECK(size_of("calc_min") == 18.0f);
+	CHECK(size_of("calc_max") == 22.0f);
+	CHECK(size_of("below_zero") == 0.0f);
+
+	// Follows the viewport.
+	int64_t fluid = t.add(menu, "div", "fluid");
+	t.step();
+	CHECK(t.style(fluid).font_size == 20.0f);
+	astra_ui_root_set_viewport_size(t.root, 400.0f, 800.0f);
+	t.step();
+	CHECK(t.style(fluid).font_size == 14.0f);
+	astra_ui_root_set_viewport_size(t.root, 2000.0f, 800.0f);
+	t.step();
+	CHECK(t.style(fluid).font_size == 24.0f);
+}
+
 } // namespace TestAstraUICss
