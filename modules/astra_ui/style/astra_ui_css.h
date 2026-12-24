@@ -52,6 +52,8 @@ public:
 	HashMap<String, String> variables;
 	HashMap<String, String> font_faces;
 	Vector<AstraCSSRule> rules;
+	// States some rule requires of an ancestor (.btn:hover .label): only these restyle descendants when they change.
+	uint32_t ancestor_state_flags = 0;
 
 	void parse(const String &p_css);
 	void clear();

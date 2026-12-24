@@ -104,6 +104,9 @@ public:
 	int64_t hovered_panel_id = 0;
 	int64_t active_panel_id = 0;
 	int64_t focused_panel_id = 0;
+	// The hovered and the pressed panel followed by their ancestors: all of them match :hover and :active.
+	Vector<int64_t> hovered_chain;
+	Vector<int64_t> active_chain;
 	int64_t dragging_scroll_panel_id = 0;
 	float drag_scroll_start_y = 0.0f;
 	float drag_scroll_start_offset_y = 0.0f;
@@ -171,6 +174,10 @@ private:
 	void compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x, float p_parent_y, float p_scroll_ox, float p_scroll_oy);
 	int64_t hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const;
 	void push_event(int32_t p_type, int64_t p_target_id, float p_x = 0.0f, float p_y = 0.0f, int32_t p_button = 0, int32_t p_keycode = 0, uint32_t p_unicode = 0, int32_t p_modifiers = 0, float p_dx = 0.0f, float p_dy = 0.0f);
+	void mark_subtree_style_dirty(AstraUIPanel *p_panel);
+	// Every change of AstraUIPanel::state_flags goes through here, so that descendants matched through the panel restyle.
+	void set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled);
+	void set_state_chain(Vector<int64_t> &r_chain, int64_t p_panel_id, uint32_t p_flag);
 	void set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers);
 	void set_focused_panel(int64_t p_new_id);
 	friend void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id);

@@ -958,23 +958,56 @@ void AstraUIRootState::push_event(int32_t p_type, int64_t p_target_id, float p_x
 	event_queue.push_back(ev);
 }
 
+void AstraUIRootState::mark_subtree_style_dirty(AstraUIPanel *p_panel) {
+	p_panel->dirty_style = true;
+	for (int64_t child_id : p_panel->children) {
+		if (AstraUIPanel *child = get_panel(child_id)) {
+			mark_subtree_style_dirty(child);
+		}
+	}
+}
+
+void AstraUIRootState::set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled) {
+	const uint32_t flags = p_enabled ? (p_panel->state_flags | p_flag) : (p_panel->state_flags & ~p_flag);
+	if (flags == p_panel->state_flags) {
+		return;
+	}
+	p_panel->state_flags = flags;
+	if (stylesheet.ancestor_state_flags & p_flag) {
+		mark_subtree_style_dirty(p_panel);
+	} else {
+		p_panel->dirty_style = true;
+	}
+}
+
+void AstraUIRootState::set_state_chain(Vector<int64_t> &r_chain, int64_t p_panel_id, uint32_t p_flag) {
+	Vector<int64_t> next;
+	for (const AstraUIPanel *p = get_panel(p_panel_id); p; p = get_panel(p->parent_id)) {
+		next.push_back(p->id);
+	}
+	for (int64_t id : r_chain) {
+		AstraUIPanel *p = next.has(id) ? nullptr : get_panel(id);
+		if (p) {
+			set_panel_state(p, p_flag, false);
+		}
+	}
+	for (int64_t id : next) {
+		set_panel_state(get_panel(id), p_flag, true);
+	}
+	r_chain = next;
+}
+
 void AstraUIRootState::set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers) {
+	// Not only when the innermost panel changes: destroying or moving it changes which ancestors are hovered.
+	set_state_chain(hovered_chain, p_new_id, ASTRA_UI_STATE_HOVERED);
 	if (hovered_panel_id == p_new_id) {
 		return;
 	}
 	if (hovered_panel_id != 0) {
-		if (AstraUIPanel *old_p = get_panel(hovered_panel_id)) {
-			old_p->state_flags &= ~ASTRA_UI_STATE_HOVERED;
-			old_p->dirty_style = true;
-		}
 		push_event(ASTRA_UI_EVENT_POINTER_LEAVE, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
 	}
 	hovered_panel_id = p_new_id;
 	if (hovered_panel_id != 0) {
-		if (AstraUIPanel *new_p = get_panel(hovered_panel_id)) {
-			new_p->state_flags |= ASTRA_UI_STATE_HOVERED;
-			new_p->dirty_style = true;
-		}
 		push_event(ASTRA_UI_EVENT_POINTER_ENTER, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
 	}
 }
@@ -985,16 +1018,14 @@ void AstraUIRootState::set_focused_panel(int64_t p_new_id) {
 	}
 	if (focused_panel_id != 0) {
 		if (AstraUIPanel *old_p = get_panel(focused_panel_id)) {
-			old_p->state_flags &= ~ASTRA_UI_STATE_FOCUSED;
-			old_p->dirty_style = true;
+			set_panel_state(old_p, ASTRA_UI_STATE_FOCUSED, false);
 		}
 		push_event(ASTRA_UI_EVENT_BLUR, focused_panel_id);
 	}
 	focused_panel_id = p_new_id;
 	if (focused_panel_id != 0) {
 		if (AstraUIPanel *new_p = get_panel(focused_panel_id)) {
-			new_p->state_flags |= ASTRA_UI_STATE_FOCUSED;
-			new_p->dirty_style = true;
+			set_panel_state(new_p, ASTRA_UI_STATE_FOCUSED, true);
 			if (tts_on_focus) {
 				if (DisplayServer *ds = DisplayServer::get_singleton()) {
 					String spoken = !new_p->aria_label.is_empty() ? new_p->aria_label : new_p->text;
@@ -1119,9 +1150,8 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 			}
 		}
 		active_panel_id = hit;
+		set_state_chain(active_chain, hit, ASTRA_UI_STATE_ACTIVE);
 		if (AstraUIPanel *p = get_panel(hit)) {
-			p->state_flags |= ASTRA_UI_STATE_ACTIVE;
-			p->dirty_style = true;
 			if (p->style.focusable) {
 				set_focused_panel(hit);
 			}
@@ -1132,10 +1162,7 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 	} else {
 		int64_t prev_active = active_panel_id;
 		active_panel_id = 0;
-		if (AstraUIPanel *p = get_panel(prev_active)) {
-			p->state_flags &= ~ASTRA_UI_STATE_ACTIVE;
-			p->dirty_style = true;
-		}
+		set_state_chain(active_chain, 0, ASTRA_UI_STATE_ACTIVE);
 		if (hit != 0) {
 			push_event(ASTRA_UI_EVENT_POINTER_UP, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
 			if (hit == prev_active && p_button == 1 && !was_touch_scroll) {

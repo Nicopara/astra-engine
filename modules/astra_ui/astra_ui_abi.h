@@ -248,6 +248,8 @@ ASTRA_UI_API void ASTRA_UI_CALL astra_ui_clipboard_set(const char *utf8_text);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_clipboard_get(char *out_utf8, int32_t max_bytes);
 ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_panel_get_layout_rect(int64_t root_id, int64_t panel_id, AstraUILayoutRect *out_rect);
 ASTRA_UI_API uint32_t ASTRA_UI_CALL astra_ui_panel_get_state_flags(int64_t root_id, int64_t panel_id);
+// Copies the style the panel is drawn with now: rules, inheritance and running transitions applied. Returns 1 if the panel exists.
+ASTRA_UI_API int32_t ASTRA_UI_CALL astra_ui_panel_get_computed_style(int64_t root_id, int64_t panel_id, AstraUIStyle *out_style);
 
 ASTRA_UI_API void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt);
 

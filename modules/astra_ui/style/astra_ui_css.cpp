@@ -385,6 +385,7 @@ void AstraUIStyleSheet::clear() {
 	variables.clear();
 	font_faces.clear();
 	rules.clear();
+	ancestor_state_flags = 0;
 }
 
 void AstraUIStyleSheet::parse(const String &p_css) {
@@ -392,6 +393,11 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 	String clean = strip_comments(p_css);
 	int32_t order = 0;
 	parse_css_block(clean, 0.0f, 1e9f, order, variables, font_faces, rules);
+	for (const AstraCSSRule &rule : rules) {
+		for (int i = 0; i + 1 < rule.chain.size(); ++i) {
+			ancestor_state_flags |= rule.chain[i].sel.required_state_flags;
+		}
+	}
 }
 
 void AstraUIStyleSheet::resolve_style(

@@ -390,6 +390,16 @@ uint32_t ASTRA_UI_CALL astra_ui_panel_get_state_flags(int64_t root_id, int64_t p
 	return p ? p->state_flags : 0;
 }
 
+int32_t ASTRA_UI_CALL astra_ui_panel_get_computed_style(int64_t root_id, int64_t panel_id, AstraUIStyle *out_style) {
+	AstraUIRootState *state = find_root(root_id);
+	const AstraUIPanel *p = state ? state->get_panel(panel_id) : nullptr;
+	if (!p || !out_style) {
+		return 0;
+	}
+	*out_style = p->style;
+	return 1;
+}
+
 void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt) {
 	AstraUIRootState *state = find_root(root_id);
 	if (!state) {
