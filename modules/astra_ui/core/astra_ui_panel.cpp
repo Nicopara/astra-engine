@@ -1,6 +1,7 @@
 #include "astra_ui_panel.h"
 
 #include "core/io/resource_loader.h"
+#include "core/object/callable_mp.h"
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
 #include "servers/display/display_server.h"
@@ -148,18 +149,20 @@ void copy_text_shadows(const AstraUIStyle &p_from, AstraUIStyle &r_to) {
 }
 
 enum AstraUIAnimatedProp : uint32_t {
-	ANIMATED_BACKGROUND_COLOR = 1 << 0,
-	ANIMATED_BORDER_COLOR = 1 << 1,
-	ANIMATED_COLOR = 1 << 2,
-	ANIMATED_OPACITY = 1 << 3,
-	ANIMATED_TRANSFORM = 1 << 4,
-	ANIMATED_WIDTH = 1 << 5,
-	ANIMATED_HEIGHT = 1 << 6,
-	ANIMATED_MIN_WIDTH = 1 << 7,
-	ANIMATED_MIN_HEIGHT = 1 << 8,
-	ANIMATED_MAX_WIDTH = 1 << 9,
-	ANIMATED_MAX_HEIGHT = 1 << 10,
-	ANIMATED_END = 1 << 11,
+	ANIMATED_COLOR = 1 << 0, // First, because the others can be currentColor.
+	ANIMATED_BACKGROUND_COLOR = 1 << 1,
+	ANIMATED_BORDER_COLOR = 1 << 2,
+	ANIMATED_BACKGROUND_COLOR_END = 1 << 3, // This and the next only follow an animated text color.
+	ANIMATED_SHADOW_COLOR = 1 << 4,
+	ANIMATED_OPACITY = 1 << 5,
+	ANIMATED_TRANSFORM = 1 << 6,
+	ANIMATED_WIDTH = 1 << 7,
+	ANIMATED_HEIGHT = 1 << 8,
+	ANIMATED_MIN_WIDTH = 1 << 9,
+	ANIMATED_MIN_HEIGHT = 1 << 10,
+	ANIMATED_MAX_WIDTH = 1 << 11,
+	ANIMATED_MAX_HEIGHT = 1 << 12,
+	ANIMATED_END = 1 << 13,
 	ANIMATED_SIZES = ANIMATED_END - ANIMATED_WIDTH,
 };
 
@@ -237,6 +240,12 @@ void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p
 			break;
 		case ANIMATED_COLOR:
 			r_style.text_color = mix(p_from.text_color, p_to.text_color, p_t);
+			break;
+		case ANIMATED_BACKGROUND_COLOR_END:
+			r_style.background_color_end = mix(p_from.background_color_end, p_to.background_color_end, p_t);
+			break;
+		case ANIMATED_SHADOW_COLOR:
+			r_style.shadow_color = mix(p_from.shadow_color, p_to.shadow_color, p_t);
 			break;
 		case ANIMATED_OPACITY:
 			r_style.opacity = mix(p_from.opacity, p_to.opacity, p_t);
@@ -321,12 +330,34 @@ void copy_animated_props(uint32_t p_props, const AstraUIStyle &p_from, AstraUISt
 	}
 }
 
+// The animated properties behind AstraCSSCurrentColor bits.
+uint32_t animated_props_from_current_color(uint32_t p_current_color) {
+	uint32_t props = 0;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BACKGROUND) props |= ANIMATED_BACKGROUND_COLOR;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END) props |= ANIMATED_BACKGROUND_COLOR_END;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BORDER) props |= ANIMATED_BORDER_COLOR;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_SHADOW) props |= ANIMATED_SHADOW_COLOR;
+	return props;
+}
+
+void set_animated_color(uint32_t p_prop, const AstraUIColor &p_color, AstraUIStyle &r_style) {
+	switch (p_prop) {
+		case ANIMATED_COLOR: r_style.text_color = p_color; break;
+		case ANIMATED_BACKGROUND_COLOR: r_style.background_color = p_color; break;
+		case ANIMATED_BORDER_COLOR: r_style.border_color = p_color; break;
+		case ANIMATED_BACKGROUND_COLOR_END: r_style.background_color_end = p_color; break;
+		case ANIMATED_SHADOW_COLOR: r_style.shadow_color = p_color; break;
+		default: break;
+	}
+}
+
 bool same_value(const AstraUIValue &p_a, const AstraUIValue &p_b) {
 	return p_a.value == p_b.value && p_a.unit == p_b.unit;
 }
 
 bool same_animated_look(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
 	return same_color(p_a.background_color, p_b.background_color) && same_color(p_a.border_color, p_b.border_color) &&
+			same_color(p_a.background_color_end, p_b.background_color_end) && same_color(p_a.shadow_color, p_b.shadow_color) &&
 			same_color(p_a.text_color, p_b.text_color) && p_a.opacity == p_b.opacity && p_a.transform_x == p_b.transform_x &&
 			p_a.transform_y == p_b.transform_y && p_a.transform_scale == p_b.transform_scale;
 }
@@ -531,6 +562,7 @@ void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
 
 void AstraUIRootState::set_stylesheet(const String &p_css) {
 	stylesheet.parse(p_css);
+	emboldened_fonts.clear();
 	Vector<String> failed_fonts;
 	for (const KeyValue<String, Ref<Font>> &kv : font_cache) {
 		if (kv.value.is_null()) {
@@ -638,6 +670,7 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	panel->target_style = panel->style;
 	// A style struct sets every property it has. The font family is not one of them.
 	panel->inherited_props &= ASTRA_UI_INHERIT_FONT_FAMILY;
+	panel->current_color = 0;
 	update_font_ref(panel);
 	sync_yoga_style(panel);
 	panel->dirty_paint = true;
@@ -675,6 +708,7 @@ void AstraUIRootState::step_transitions(float p_dt) {
 		const float target_hover = (cur == "pointer" || cur == "text" || cur == "grab" || cur == "grabbing") ? 1.0f : 0.0f;
 		hover_blend += (target_hover - hover_blend) * std::min(1.0f, p_dt * 14.0f);
 	}
+	refresh_emboldened_fonts();
 	if (AstraUIPanel *root = get_panel(root_panel_id)) {
 		for (int64_t child_id : root->children) {
 			step_panel(get_panel(child_id), p_dt, false);
@@ -691,8 +725,8 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt, bool p_parent_hid
 	if (AstraUIAnimation *animation = p->animation) {
 		animation->shown = p->style;
 		if (animation->applied) {
-			copy_animated_props(animation->props, animation->base, p->style);
-			animation->applied = false;
+			copy_animated_props(animation->applied, animation->base, p->style);
+			animation->applied = 0;
 		}
 	}
 	const bool restyle = p->dirty_style && !p->has_inline_style;
@@ -700,6 +734,7 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt, bool p_parent_hid
 		resolve_panel_style(p);
 	}
 	inherit_from_parent(p);
+	apply_current_color(p);
 
 	auto lerp_f = [](float a, float b, float t) { return a + (b - a) * t; };
 	auto lerp_c = [&](const AstraUIColor &a, const AstraUIColor &b, float t, bool &r_changed) {
@@ -778,12 +813,10 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			resolved.align_items = ASTRA_UI_ALIGN_BASELINE;
 		}
 	}
-	Vector<String> applied_props;
-	Vector<String> rejected_props;
-	float font_size_em = 0.0f;
+	AstraCSSCascade cascade;
 	if (p->tag == "b" || p->tag == "strong") {
 		resolved.font_weight = 700;
-		applied_props.push_back("font-weight");
+		cascade.font_weight = AstraCSSSource::VALUE;
 	}
 	Vector<AstraCSSPanelNode> ancestors;
 	const AstraUIPanel *cur_p = p;
@@ -792,12 +825,11 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
 	}
 	String bg_image;
-	String font_path;
 	String cursor_str;
 	AstraGridDef grid_def;
 	float blur = 0.0f;
 	AstraCSSAnimation animation;
-	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props, &rejected_props, &font_size_em, &animation);
+	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str, &animation);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
 		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
@@ -809,11 +841,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			}
 			String prop = decl.substr(0, colon).strip_edges().to_lower();
 			String val = decl.substr(colon + 1).strip_edges();
-			if (AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str, &font_size_em, &animation)) {
-				applied_props.push_back(prop);
-			} else if (!AstraUIStyleSheet::is_inherit_keyword(val)) {
-				rejected_props.push_back(prop);
-			}
+			AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, cascade, &bg_image, var_ovr, &stylesheet.font_faces, &grid_def, &blur, &cursor_str, &animation);
 		}
 	}
 	p->grid = grid_def;
@@ -826,32 +854,40 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	if (!bg_image.is_empty()) {
 		set_texture_path(p->id, bg_image);
 	}
+	p->current_color = cascade.current_color;
 	// Inherited properties keep their current value here; inherit_from_parent() runs next and re-measures only on a change.
 	p->inherited_props = 0;
-	// A value the parser doesn't know leaves the default, as it did before these properties were inherited. The text tags
-	// always inherited them.
-	auto is_set = [&](const char *p_prop) { return applied_props.has(p_prop) || (!is_text_tag && rejected_props.has(p_prop)); };
-	if (!is_set("color")) {
+	// With only unknown values, the default stays, as it did before these properties were inherited. The text tags always
+	// inherited them.
+	auto inherits = [&](AstraCSSSource p_source) {
+		return p_source == AstraCSSSource::NONE || p_source == AstraCSSSource::PARENT || (p_source == AstraCSSSource::UNKNOWN && is_text_tag);
+	};
+	if (inherits(cascade.color)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_COLOR;
 		resolved.text_color = p->style.text_color;
 	}
-	p->font_size_scale = font_size_em > 0.0f ? font_size_em : 1.0f;
-	if (font_size_em > 0.0f || !is_set("font-size")) {
+	const bool own_font_size = cascade.font_size == AstraCSSSource::VALUE;
+	if (own_font_size && !cascade.font_size_value.depends_on_parent()) {
+		resolved.font_size = cascade.font_size_value.resolve(0.0f);
+	} else if (own_font_size || inherits(cascade.font_size)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
+		p->font_size = AstraCSSFontSize{ { 0.0f, 1.0f } };
+		if (own_font_size) {
+			p->font_size = cascade.font_size_value;
+		}
 		resolved.font_size = p->style.font_size;
 	}
-	if (!applied_props.has("font-weight")) {
+	if (cascade.font_weight != AstraCSSSource::VALUE) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_WEIGHT;
 		resolved.font_weight = p->style.font_weight;
 	}
-	if (!applied_props.has("text-shadow")) {
+	// An invalid list is dropped as a whole, so it doesn't stop the inheritance.
+	if (cascade.text_shadow != AstraCSSSource::VALUE) {
 		p->inherited_props |= ASTRA_UI_INHERIT_TEXT_SHADOW;
 		copy_text_shadows(p->style, resolved);
 	}
-	if (font_path.is_empty()) {
-		font_path = p->api_font_path;
-	}
-	if (font_path.is_empty() && !is_set("font-family")) {
+	const String font_path = cascade.font_family == AstraCSSSource::VALUE ? cascade.font_path : p->api_font_path;
+	if (font_path.is_empty() && inherits(cascade.font_family)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_FAMILY;
 	} else {
 		apply_font_path(p, font_path);
@@ -911,11 +947,16 @@ void AstraUIRootState::update_animation(AstraUIPanel *p, const AstraCSSAnimation
 		AstraUIAnimation::Frame frame;
 		frame.offset = keyframe.offset;
 		astra_ui_style_default(&frame.style);
+		AstraCSSCascade cascade;
 		for (const AstraCSSDecl &decl : keyframe.declarations) {
 			const uint32_t prop = animated_prop_from_css(decl.property);
-			if (prop != 0 && AstraUIStyleSheet::apply_declaration(decl.property, decl.value, stylesheet.variables, frame.style, nullptr, overrides)) {
+			if (prop != 0 && AstraUIStyleSheet::apply_declaration(decl.property, decl.value, stylesheet.variables, frame.style, cascade, nullptr, overrides)) {
 				frame.props |= prop;
 			}
+		}
+		frame.current_color = frame.props & animated_props_from_current_color(cascade.current_color);
+		if (cascade.color == AstraCSSSource::PARENT) {
+			frame.current_color |= ANIMATED_COLOR;
 		}
 		animation->props |= frame.props;
 		animation->frames.push_back(frame);
@@ -929,15 +970,29 @@ void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyl
 
 	float progress = 0.0f;
 	if (animation->css.get_progress(animation->time, progress)) {
-		copy_animated_props(animation->props, p->style, animation->base);
-		animation->applied = true;
+		uint32_t props = animation->props;
+		if (props & ANIMATED_COLOR) {
+			props |= animated_props_from_current_color(p->current_color); // They follow the animated color.
+		}
+		copy_animated_props(props, p->style, animation->base);
+		animation->applied = props;
 		SizeContext context;
 		if (animation->props & ANIMATED_SIZES) {
 			context = get_size_context(p, get_panel(p->parent_id), viewport_width, viewport_height);
 		}
 		for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
-			if (!(animation->props & prop)) {
+			if (!(props & prop)) {
 				continue;
+			}
+			const AstraUIColor current = prop == ANIMATED_COLOR ? get_inherited_style(p).text_color : p->style.text_color;
+			if (!(animation->props & prop)) {
+				set_animated_color(prop, current, p->style);
+				continue;
+			}
+			for (AstraUIAnimation::Frame &frame : animation->frames) {
+				if (frame.current_color & prop) {
+					set_animated_color(prop, current, frame.style);
+				}
 			}
 			// Between the nearest keyframes that set this property. The panel's own value stands in for a missing 0% or 100%.
 			const AstraUIStyle *from = &animation->base;
@@ -1002,13 +1057,20 @@ void AstraUIRootState::suspend_animation(AstraUIPanel *p) {
 	p->dirty_paint = true;
 }
 
+// The style a panel inherits from: its parent's, or the defaults below the root panel.
+const AstraUIStyle &AstraUIRootState::get_inherited_style(const AstraUIPanel *p) const {
+	static const AstraUIStyle initial = [] {
+		AstraUIStyle style;
+		astra_ui_style_default(&style);
+		return style;
+	}();
+	const AstraUIPanel *parent = p->parent_id != root_panel_id ? get_panel(p->parent_id) : nullptr;
+	return parent ? parent->style : initial;
+}
+
 void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 	const AstraUIPanel *parent = p->parent_id != root_panel_id ? get_panel(p->parent_id) : nullptr;
-	AstraUIStyle initial;
-	if (!parent) {
-		astra_ui_style_default(&initial);
-	}
-	const AstraUIStyle &from = parent ? parent->style : initial;
+	const AstraUIStyle &from = get_inherited_style(p);
 
 	if (p->inherited_props & ASTRA_UI_INHERIT_COLOR) {
 		const AstraUIColor &color = from.text_color;
@@ -1021,7 +1083,7 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 			paint_dirty = true;
 		}
 	}
-	const float font_size = from.font_size * p->font_size_scale;
+	const float font_size = p->font_size.resolve(from.font_size);
 	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_SIZE) && p->style.font_size != font_size) {
 		p->style.font_size = font_size;
 		p->target_style.font_size = font_size;
@@ -1041,6 +1103,32 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 	if (p->inherited_props & ASTRA_UI_INHERIT_FONT_FAMILY) {
 		apply_font_path(p, parent ? parent->font_path : String());
 	}
+}
+
+void AstraUIRootState::apply_current_color(AstraUIPanel *p) {
+	if (p->current_color == 0) {
+		return;
+	}
+	auto follow = [&](uint32_t p_bit, AstraUIColor AstraUIStyle::*p_field, bool p_eased) {
+		if (!(p->current_color & p_bit)) {
+			return;
+		}
+		// An eased color shares the text color's target, so that the two ease together.
+		const AstraUIColor &color = p_eased ? p->target_style.text_color : p->style.text_color;
+		p->target_style.*p_field = color;
+		AstraUIColor &cur = p->style.*p_field;
+		if (!p_eased && (cur.r != color.r || cur.g != color.g || cur.b != color.b || cur.a != color.a)) {
+			cur = color;
+			p->dirty_paint = true;
+			paint_dirty = true;
+		}
+	};
+	// The background and border colors have transitions, the other two don't.
+	const bool eased = p->target_style.transition_duration > 0.001f;
+	follow(ASTRA_CSS_CURRENT_COLOR_BACKGROUND, &AstraUIStyle::background_color, eased);
+	follow(ASTRA_CSS_CURRENT_COLOR_BORDER, &AstraUIStyle::border_color, eased);
+	follow(ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END, &AstraUIStyle::background_color_end, false);
+	follow(ASTRA_CSS_CURRENT_COLOR_SHADOW, &AstraUIStyle::shadow_color, false);
 }
 
 void AstraUIRootState::mark_text_metrics_dirty(AstraUIPanel *p_panel) {
@@ -1153,6 +1241,26 @@ void AstraUIRootState::update_font_ref(AstraUIPanel *p_panel) {
 	}
 }
 
+void AstraUIRootState::refresh_emboldened_fonts() {
+	Vector<String> stale;
+	for (const KeyValue<String, AstraUIEmboldenedFont> &kv : emboldened_fonts) {
+		if (kv.value.watcher.is_valid() && kv.value.watcher->changed) {
+			stale.push_back(kv.key);
+		}
+	}
+	if (stale.is_empty()) {
+		return;
+	}
+	for (const String &path : stale) {
+		emboldened_fonts.erase(path);
+	}
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			update_font_ref(kv.value);
+		}
+	}
+}
+
 Ref<Font> AstraUIRootState::embolden(const String &p_res_path, const Ref<Font> &p_font) {
 	Ref<Font> base = p_font;
 	if (base.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
@@ -1163,11 +1271,14 @@ Ref<Font> AstraUIRootState::embolden(const String &p_res_path, const Ref<Font> &
 	}
 	AstraUIEmboldenedFont &bold = emboldened_fonts[p_res_path];
 	if (bold.source != base) {
+		bold = AstraUIEmboldenedFont();
 		bold.source = base;
 		// A variation around another variation ignores the inner one's spacing and axes, so change a copy of it instead.
 		const Ref<FontVariation> base_variation = base;
 		if (base_variation.is_valid()) {
 			bold.font = base_variation->duplicate();
+			bold.watcher.instantiate();
+			base->connect_changed(callable_mp(bold.watcher.ptr(), &AstraUIFontWatcher::on_changed));
 		} else {
 			bold.font.instantiate();
 			bold.font->set_base_font(base);

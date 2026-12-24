@@ -28,6 +28,7 @@ struct AstraUIAnimation {
 	struct Frame {
 		float offset = 0.0f;
 		uint32_t props = 0; // Which AstraUIAnimatedProp the keyframe sets in style.
+		uint32_t current_color = 0; // Which of them are the text color, or for the text color itself, the parent's.
 		AstraUIStyle style{};
 	};
 
@@ -36,15 +37,25 @@ struct AstraUIAnimation {
 	uint32_t props = 0; // Of all frames.
 	double time = 0.0;
 	bool started = false;
-	bool applied = false; // The panel's style has animated values; base has its own.
+	uint32_t applied = 0; // The props that have animated values in the panel's style; base has its own.
 	AstraUIStyle base{};
 	AstraUIStyle shown{}; // The panel's style in the previous frame.
+};
+
+// Notes that a font changed. It is an object of its own because a signal needs one to call.
+class AstraUIFontWatcher : public RefCounted {
+	GDSOFTCLASS(AstraUIFontWatcher, RefCounted);
+
+public:
+	bool changed = false;
+	void on_changed() { changed = true; }
 };
 
 // A bold stand-in for a font that has no bold face.
 struct AstraUIEmboldenedFont {
 	Ref<Font> source;
 	Ref<FontVariation> font;
+	Ref<AstraUIFontWatcher> watcher; // Set when font is a copy of source, which later changes to source don't reach.
 };
 
 struct AstraUIPanel {
@@ -60,7 +71,8 @@ struct AstraUIPanel {
 	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
 	Ref<Font> font_ref; // font_path at the panel's weight. Null means the theme's default font at normal weight.
 	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
-	float font_size_scale = 1.0f; // Of an inherited font size: from "font-size: 1.5em".
+	AstraCSSFontSize font_size{ { 0.0f, 1.0f } }; // How an inherited font size follows from the parent's: 1em, or what a rule says.
+	uint32_t current_color = 0; // AstraCSSCurrentColor
 	String tag;
 	String id_attr;
 	String role;
@@ -246,6 +258,9 @@ private:
 	Ref<Font> load_font(const String &p_res_path);
 	Ref<Font> embolden(const String &p_res_path, const Ref<Font> &p_font);
 	void update_font_ref(AstraUIPanel *p_panel);
+	const AstraUIStyle &get_inherited_style(const AstraUIPanel *p_panel) const;
+	void apply_current_color(AstraUIPanel *p_panel);
+	void refresh_emboldened_fonts();
 	void apply_font_path(AstraUIPanel *p_panel, const String &p_res_path);
 	void mark_text_metrics_dirty(AstraUIPanel *p_panel);
 	void sync_yoga_style(AstraUIPanel *p_panel);

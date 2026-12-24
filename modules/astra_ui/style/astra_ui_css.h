@@ -77,6 +77,54 @@ struct AstraCSSAnimation {
 	float ease(float p_t) const;
 };
 
+// A length in a font-size: some pixels plus a share of the parent's font size.
+struct AstraCSSFontLength {
+	float px = 0.0f;
+	float em = 0.0f;
+
+	float resolve(float p_parent_size) const { return px + em * p_parent_size; }
+};
+
+struct AstraCSSFontSize {
+	AstraCSSFontLength size;
+	AstraCSSFontLength min; // The bounds of clamp().
+	AstraCSSFontLength max;
+	bool clamped = false;
+
+	bool depends_on_parent() const { return size.em != 0.0f || (clamped && (min.em != 0.0f || max.em != 0.0f)); }
+	float resolve(float p_parent_size) const {
+		const float v = size.resolve(p_parent_size);
+		return clamped ? MAX(min.resolve(p_parent_size), MIN(v, max.resolve(p_parent_size))) : v;
+	}
+};
+
+// Where the value of an inherited property comes from, after the declarations applied so far.
+enum class AstraCSSSource : uint8_t {
+	NONE, // No declaration.
+	UNKNOWN, // Only declarations the parser doesn't understand.
+	VALUE,
+	PARENT, // "inherit" or "unset".
+};
+
+enum AstraCSSCurrentColor : uint32_t {
+	ASTRA_CSS_CURRENT_COLOR_BACKGROUND = 1 << 0,
+	ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END = 1 << 1,
+	ASTRA_CSS_CURRENT_COLOR_BORDER = 1 << 2,
+	ASTRA_CSS_CURRENT_COLOR_SHADOW = 1 << 3,
+};
+
+// What the declarations of one panel leave open until its parent's style and its own color are known.
+struct AstraCSSCascade {
+	AstraCSSSource color = AstraCSSSource::NONE;
+	AstraCSSSource font_size = AstraCSSSource::NONE;
+	AstraCSSSource font_weight = AstraCSSSource::NONE;
+	AstraCSSSource font_family = AstraCSSSource::NONE;
+	AstraCSSSource text_shadow = AstraCSSSource::NONE;
+	AstraCSSFontSize font_size_value; // With font_size == VALUE.
+	String font_path; // With font_family == VALUE.
+	uint32_t current_color = 0; // AstraCSSCurrentColor: the properties set to currentColor.
+};
+
 struct AstraGridDef {
 	bool is_grid = false;
 	Vector<String> columns;
@@ -116,22 +164,17 @@ public:
 			AstraUIStyle &r_style,
 			String *r_bg_image = nullptr,
 			const HashMap<String, String> *p_var_overrides = nullptr,
-			String *r_font_path = nullptr,
+			AstraCSSCascade *r_cascade = nullptr,
 			AstraGridDef *r_grid = nullptr,
 			float *r_backdrop_blur = nullptr,
 			String *r_cursor = nullptr,
-			Vector<String> *r_applied_props = nullptr,
-			Vector<String> *r_rejected_props = nullptr,
-			float *r_font_size_em = nullptr,
 			AstraCSSAnimation *r_animation = nullptr) const;
 
 	// The last @keyframes with this name that applies at this viewport width, or null.
 	const AstraCSSKeyframes *find_keyframes(const String &p_name, float p_viewport_width) const;
 
-	// A font size in em goes to r_font_size_em, because it depends on the parent. Any other font size sets that to 0.
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr, float *r_font_size_em = nullptr, AstraCSSAnimation *r_animation = nullptr);
-	// Whether a declaration that was not applied asks for the inherited value, rather than being one the parser does not know.
-	static bool is_inherit_keyword(const String &p_val);
+	// font-size and font-family go to r_cascade only.
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, AstraCSSCascade &r_cascade, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr, AstraCSSAnimation *r_animation = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

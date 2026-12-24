@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, animation, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation. The review fixes added 9 cases, 6 of them seen failing first; the other 3 cover behaviour that already worked. The second review added 2, both failing first. 37 of 37 [AstraUI] cases pass. Full suite 1604 of 1604. Runtime ABI audit on the Linux editor build: 260 of 260 exports, 0 failures, astra_ui at version 3. Managed layout probe: 73 structs, 0 failures.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 2 text-shadow and 8 animation cases failed before their implementation. The review fixes added 9 cases, 6 of them seen failing first; the other 3 cover behaviour that already worked. The second review added 2, both failing first. Merging the second round of parity work added 2 more. 43 of 43 [AstraUI] cases pass. Full suite 1610 of 1610. Runtime ABI audit on the Linux editor build: 260 of 260 exports, 0 failures, astra_ui at version 3. Managed layout probe: 73 structs, 0 failures.
   - id: gpu
     title: Captures of one scene at 5 times on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480, fixed 20 fps steps), 2026-12-24. For the review fixes, before and after captures of half-transparent shadowed text with and without glass, on Forward+ and Compatibility.
   - id: bench
@@ -64,6 +64,8 @@ drawn since.
 * A frame marks paint or layout dirty only if a value changed. A finished animation redraws nothing, also with
   `forwards`, and neither does one on a panel that isn't displayed, itself or through a parent. An endless animation in
   a hidden parent costs 17 us per frame with 500 other panels, 66 us when visible and about 16 us with none at all.
+* `currentColor` follows an animated `color`: the properties set to it are saved, restored and compared with the animated
+  ones. In a keyframe it is looked up each frame, as is `color: inherit`.
 * It starts again when its panel is displayed or attached again, as in CSS.
 * Sizes in different units are mixed in pixels, with percentages of the parent's inside as of the last layout. A 0 takes
   the other side's unit. `auto`, and percentages of a parent that is a grid or gets that size from its content, switch

@@ -673,24 +673,16 @@ bool AstraUIStyleSheet::state_affects_descendants(AstraCSSPanelNode p_node, uint
 	return false;
 }
 
-bool AstraUIStyleSheet::is_inherit_keyword(const String &p_val) {
-	const String s = p_val.strip_edges().to_lower();
-	return s == "inherit" || s == "unset";
-}
-
 void AstraUIStyleSheet::resolve_style(
 		const Vector<AstraCSSPanelNode> &p_ancestors,
 		float p_viewport_width,
 		AstraUIStyle &r_style,
 		String *r_bg_image,
 		const HashMap<String, String> *p_var_overrides,
-		String *r_font_path,
+		AstraCSSCascade *r_cascade,
 		AstraGridDef *r_grid,
 		float *r_backdrop_blur,
 		String *r_cursor,
-		Vector<String> *r_applied_props,
-		Vector<String> *r_rejected_props,
-		float *r_font_size_em,
 		AstraCSSAnimation *r_animation) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
@@ -707,14 +699,11 @@ void AstraUIStyleSheet::resolve_style(
 		}
 		return a->order < b->order;
 	});
+	AstraCSSCascade unused;
+	AstraCSSCascade &cascade = r_cascade ? *r_cascade : unused;
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor, r_font_size_em, r_animation);
-			if (applied && r_applied_props) {
-				r_applied_props->push_back(d.property);
-			} else if (!applied && r_rejected_props && !is_inherit_keyword(d.value)) {
-				r_rejected_props->push_back(d.property);
-			}
+			apply_declaration(d.property, d.value, variables, r_style, cascade, r_bg_image, p_var_overrides, &font_faces, r_grid, r_backdrop_blur, r_cursor, r_animation);
 		}
 	}
 }
@@ -929,9 +918,93 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor, float *r_font_size_em, AstraCSSAnimation *r_animation) {
+static bool parse_font_length(const String &p_val, AstraCSSFontLength &r_length) {
+	const String s = p_val.strip_edges().to_lower();
+	if (s.ends_with("em") && !s.ends_with("rem")) {
+		const String num = s.substr(0, s.length() - 2).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_length = { 0.0f, static_cast<float>(num.to_float()) };
+		return true;
+	}
+	AstraUIValue val;
+	if (!AstraUIStyleSheet::parse_value(s, val) || val.unit != ASTRA_UI_UNIT_PX) return false;
+	r_length = { val.value, 0.0f };
+	return true;
+}
+
+static bool parse_font_size(const String &p_val, AstraCSSFontSize &r_size) {
+	const String s = p_val.strip_edges().to_lower();
+	AstraCSSFontSize size;
+	if (s.begins_with("clamp(") && s.ends_with(")")) {
+		const Vector<String> parts = s.substr(6, s.length() - 7).split(",");
+		if (parts.size() != 3 || !parse_font_length(parts[0], size.min) || !parse_font_length(parts[1], size.size) || !parse_font_length(parts[2], size.max)) {
+			return false;
+		}
+		size.clamped = true;
+	} else if (!parse_font_length(s, size.size) || size.size.px < 0.0f || size.size.em < 0.0f) {
+		return false;
+	}
+	r_size = size;
+	return true;
+}
+
+static bool parse_font_family(const String &p_val, const HashMap<String, String> *p_fonts, String &r_font_path) {
+	String fam = p_val.strip_edges();
+	if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
+		fam = fam.substr(1, fam.length() - 2);
+	}
+	if (p_fonts) {
+		if (const HashMap<String, String>::ConstIterator fit = p_fonts->find(fam.to_lower())) {
+			r_font_path = fit->value;
+			return true;
+		}
+	}
+	if (fam.begins_with("res://") || fam.begins_with("user://")) {
+		r_font_path = fam;
+		return true;
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, AstraCSSCascade &r_cascade, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor, AstraCSSAnimation *r_animation) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
+
+	// Sets an inherited property. A value the parser doesn't understand leaves what weaker declarations set.
+	auto apply_inherited = [&vl](AstraCSSSource &r_source, bool p_parsed) {
+		if (vl == "inherit" || vl == "unset") {
+			r_source = AstraCSSSource::PARENT;
+			return true;
+		}
+		if (p_parsed) {
+			r_source = AstraCSSSource::VALUE;
+		} else if (r_source == AstraCSSSource::NONE) {
+			r_source = AstraCSSSource::UNKNOWN;
+		}
+		return p_parsed;
+	};
+	if (p_prop == "color") {
+		if (vl == "currentcolor") {
+			vl = "inherit"; // For color itself, currentColor is the parent's color.
+		}
+		return apply_inherited(r_cascade.color, parse_color(v, r_style.text_color));
+	}
+	if (p_prop == "font-size") return apply_inherited(r_cascade.font_size, parse_font_size(v, r_cascade.font_size_value));
+	if (p_prop == "font-weight") return apply_inherited(r_cascade.font_weight, parse_font_weight(v, r_style.font_weight));
+	if (p_prop == "text-shadow") return apply_inherited(r_cascade.text_shadow, parse_text_shadow(v, r_style));
+	if (p_prop == "font-family") return apply_inherited(r_cascade.font_family, parse_font_family(v, p_fonts, r_cascade.font_path));
+
+	auto apply_color = [&r_cascade](const String &p_color, AstraUIColor &r_color, uint32_t p_current_color_bit) {
+		if (p_color.strip_edges().to_lower() == "currentcolor") {
+			r_cascade.current_color |= p_current_color_bit;
+			return true;
+		}
+		if (!parse_color(p_color, r_color)) {
+			return false;
+		}
+		r_cascade.current_color &= ~p_current_color_bit;
+		return true;
+	};
 
 	if (p_prop == "cursor" && r_cursor) {
 		*r_cursor = vl.strip_edges();
@@ -998,23 +1071,6 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 				r_style.gap_column = g1;
 				return true;
 			}
-		}
-	}
-
-	if (p_prop == "font-family" && r_font_path) {
-		String fam = v.strip_edges();
-		if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
-			fam = fam.substr(1, fam.length() - 2);
-		}
-		if (p_fonts) {
-			if (const HashMap<String, String>::ConstIterator fit = p_fonts->find(fam.to_lower())) {
-				*r_font_path = fit->value;
-				return true;
-			}
-		}
-		if (fam.begins_with("res://") || fam.begins_with("user://")) {
-			*r_font_path = fam;
-			return true;
 		}
 	}
 
@@ -1188,18 +1244,17 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 				color_idx = 1;
 			}
 			if (color_idx + 1 < stops.size() &&
-					parse_color(resolve_vars(stops[color_idx], p_vars, p_var_overrides), r_style.background_color) &&
-					parse_color(resolve_vars(stops[color_idx + 1], p_vars, p_var_overrides), r_style.background_color_end)) {
+					apply_color(resolve_vars(stops[color_idx], p_vars, p_var_overrides), r_style.background_color, ASTRA_CSS_CURRENT_COLOR_BACKGROUND) &&
+					apply_color(resolve_vars(stops[color_idx + 1], p_vars, p_var_overrides), r_style.background_color_end, ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END)) {
 				r_style.background_gradient_angle = angle;
 				r_style.has_gradient = 1;
 				return true;
 			}
 		}
 		r_style.has_gradient = 0;
-		return parse_color(v, r_style.background_color);
+		return apply_color(v, r_style.background_color, ASTRA_CSS_CURRENT_COLOR_BACKGROUND);
 	}
-	if (p_prop == "border-color") return parse_color(v, r_style.border_color);
-	if (p_prop == "color") return parse_color(v, r_style.text_color);
+	if (p_prop == "border-color") return apply_color(v, r_style.border_color, ASTRA_CSS_CURRENT_COLOR_BORDER);
 
 	if (p_prop == "border-width") {
 		float bw = 0.0f;
@@ -1237,21 +1292,6 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		r_style.focusable = (vl == "true" || vl == "1") ? 1 : 0;
 		return true;
 	}
-	if (p_prop == "font-size") {
-		if (vl.ends_with("em") && !vl.ends_with("rem")) {
-			const String num = vl.substr(0, vl.length() - 2).strip_edges();
-			if (!r_font_size_em || !num.is_valid_float()) return false;
-			*r_font_size_em = static_cast<float>(num.to_float());
-			return true;
-		}
-		AstraUIValue size;
-		if (!parse_value(v, size) || size.unit != ASTRA_UI_UNIT_PX) return false;
-		r_style.font_size = size.value;
-		if (r_font_size_em) *r_font_size_em = 0.0f;
-		return true;
-	}
-	if (p_prop == "font-weight") return parse_font_weight(v, r_style.font_weight);
-	if (p_prop == "text-shadow") return parse_text_shadow(v, r_style);
 	if (p_prop == "text-align") {
 		if (vl == "center") r_style.text_align = ASTRA_UI_TEXT_CENTER;
 		else if (vl == "right") r_style.text_align = ASTRA_UI_TEXT_RIGHT;
@@ -1282,7 +1322,7 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 			parse_px_float(parts[0], r_style.shadow_offset_x);
 			parse_px_float(parts[1], r_style.shadow_offset_y);
 			parse_px_float(parts[2], r_style.shadow_blur);
-			parse_color(parts[3], r_style.shadow_color);
+			apply_color(parts[3], r_style.shadow_color, ASTRA_CSS_CURRENT_COLOR_SHADOW);
 			return true;
 		}
 	}
