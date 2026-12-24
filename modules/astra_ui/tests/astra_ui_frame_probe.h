@@ -8,6 +8,7 @@ struct AstraUIFrameProbe {
 	bool paint_dirty = false;
 	bool panel_dirty = false;
 	bool panel_animates = false;
+	float painted_width = 0.0f; // 0 if the panel is not drawn.
 	float painted_opacity = 0.0f; // With the opacity of its parents, as last painted.
 };
 

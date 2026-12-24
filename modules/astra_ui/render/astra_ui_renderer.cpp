@@ -110,9 +110,16 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		rs->canvas_item_set_visible(draw_ci, false);
 		return;
 	}
+	const float sc = std::abs(p_panel->style.transform_scale); // A box looks the same mirrored.
+	if (p_panel->is_scaled_away()) {
+		rs->canvas_item_set_visible(draw_ci, false);
+		p_panel->last_paint_w = 0.0f;
+		p_panel->last_paint_h = 0.0f;
+		p_panel->dirty_paint = true; // For when it is visible again.
+		return;
+	}
 	rs->canvas_item_set_visible(draw_ci, true);
 
-	float sc = p_panel->style.transform_scale > 0.01f ? p_panel->style.transform_scale : 1.0f;
 	float w = p_panel->width * sc;
 	float h = p_panel->height * sc;
 	float x = p_panel->abs_x + p_panel->style.transform_x + (p_panel->width - w) * 0.5f;

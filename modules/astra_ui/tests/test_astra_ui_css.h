@@ -893,4 +893,238 @@ TEST_CASE("[SceneTree][AstraUI] Panels that don't animate aren't touched each fr
 	RenderingServer::get_singleton()->free_rid(canvas_item);
 }
 
+TEST_CASE("[AstraUI] Sizes in different units animate smoothly where both are lengths") {
+	UITree t(R"(
+@keyframes load { from { width: 0; } to { width: 100%; } }
+@keyframes unload { from { width: 50%; } to { width: 0px; } }
+@keyframes open { from { width: 100px; } to { width: 50%; } }
+@keyframes view { from { width: 10vw; } to { width: 180px; } }
+@keyframes unknown { from { width: auto; } to { width: 100px; } }
+@keyframes tall { from { height: 20px; } to { height: 50%; } }
+.parent { width: 420px; padding: 10px; align-items: flex-start; }
+.fixed { height: 220px; }
+.box { width: 30px; height: 10px; }
+.load { animation: load 1s linear; }
+.unload { animation: unload 1s linear; }
+.open { animation: open 1s linear forwards; }
+.view { animation: view 1s linear; }
+.unknown { animation: unknown 1s linear; }
+.tall { animation: tall 1s linear; }
+)");
+	int64_t parent = t.add(t.body, "div", "parent fixed");
+	int64_t load = t.add(parent, "div", "box load");
+	int64_t unload = t.add(parent, "div", "box unload");
+	int64_t open = t.add(parent, "div", "box open");
+	int64_t view = t.add(parent, "div", "box view");
+	int64_t unknown = t.add(parent, "div", "box unknown");
+	int64_t tall = t.add(parent, "div", "box tall");
+	int64_t in_auto = t.add(t.add(t.body, "div", "parent"), "div", "box tall");
+	t.step();
+	CHECK(t.width(load) == 0.0f);
+	CHECK(t.width(unload) == 200.0f);
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		CHECK(Math::abs(t.width(load) - 40.0f * i) <= 1.0f);
+		CHECK(Math::abs(t.width(unload) - 20.0f * (10 - i)) <= 1.0f);
+		CHECK(Math::abs(t.width(open) - (100.0f + 10.0f * i)) <= 1.0f); // To half of the parent's 400 px inside.
+		CHECK(Math::abs(t.width(view) - (80.0f + 10.0f * i)) <= 1.0f);
+	}
+	CHECK(is_near(t.style(tall).height.value, 92.0f));
+	// Nothing lies between auto and a length, or a percentage of a parent without a height. They switch halfway.
+	CHECK(t.style(unknown).width.value == 100.0f);
+	CHECK(t.style(in_auto).height.unit == ASTRA_UI_UNIT_PERCENT);
+	t.step(1.0f);
+	CHECK(t.style(open).width.unit == ASTRA_UI_UNIT_PERCENT); // The end is the keyframe itself, so it follows the parent.
+	CHECK(t.width(open) == 200.0f);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Scale 0 draws nothing, and a small scale is drawn small") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes appear { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes vanish { to { transform: scale(0); } }
+.box { width: 1000px; height: 50px; background-color: #ff0000; }
+.appear { animation: appear 1s linear; }
+.vanish { animation: vanish 1s linear forwards; }
+)",
+				canvas_item.get_id());
+		int64_t appear = t.add(t.body, "div", "box appear");
+		int64_t vanish = t.add(t.body, "div", "box vanish");
+		auto painted = [&](int64_t p_id) { return astra_ui_test_step(t.root, p_id, 0.0f).painted_width; };
+		t.step();
+		CHECK(painted(appear) == 0.0f);
+		CHECK(painted(vanish) == 1000.0f);
+		t.step(0.005f);
+		CHECK(Math::abs(painted(appear) - 5.0f) < 0.1f);
+		t.step(0.495f);
+		CHECK(Math::abs(painted(appear) - 500.0f) < 0.1f);
+		t.step(2.0f);
+		CHECK(painted(appear) == 1000.0f);
+		CHECK(painted(vanish) == 0.0f);
+		t.step(2.0f);
+		CHECK(painted(vanish) == 0.0f);
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] A panel at scale 0 takes no pointer") {
+	UITree t(".menu { width: 100px; height: 100px; } .item { width: 50px; height: 50px; } .gone { transform: scale(0); }");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t item = t.add(menu, "div", "item");
+	t.step();
+	t.move(10.0f, 10.0f);
+	CHECK(astra_ui_root_get_hovered_panel(t.root) == item);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "menu gone");
+	t.step();
+	t.move(11.0f, 11.0f);
+	const int64_t hovered = astra_ui_root_get_hovered_panel(t.root);
+	CHECK(hovered != item);
+	CHECK(hovered != menu);
+}
+
+TEST_CASE("[SceneTree][AstraUI] An animation inside a hidden parent marks nothing dirty") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes grow { from { width: 10px; background-color: #ff0000; } to { width: 20px; background-color: #0000ff; } }
+.grow { height: 10px; animation: grow 1s linear infinite; }
+.hidden { display: none; }
+)",
+				canvas_item.get_id());
+		int64_t menu = t.add(t.body, "div", "");
+		int64_t box = t.add(t.add(menu, "div", ""), "div", "grow");
+		t.step();
+		t.step(0.5f);
+		CHECK(t.width(box) == 15.0f);
+		astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+		t.step(0.1f);
+		for (int i = 0; i < 3; ++i) {
+			const AstraUIFrameProbe probe = astra_ui_test_step(t.root, box, 0.1f);
+			CHECK(probe.panel_animates);
+			CHECK_FALSE(probe.paint_dirty);
+			CHECK_FALSE(probe.layout_dirty);
+		}
+		astra_ui_panel_set_meta(t.root, menu, "div", "", "");
+		t.step();
+		CHECK(t.width(box) == 10.0f);
+		t.step(0.5f);
+		CHECK(t.width(box) == 15.0f);
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] An animation starts again when its panel is shown or attached again") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.box { opacity: 0.5; animation: fade 1s linear forwards; }
+.hidden { display: none; }
+.red { background-color: #ff0000; }
+)");
+	int64_t menu = t.add(t.body, "div", "");
+	int64_t box = t.add(menu, "div", "box");
+	auto play = [&](float p_from) {
+		CHECK(is_near(t.style(box).opacity, p_from));
+		t.step(0.25f);
+		CHECK(is_near(t.style(box).opacity, p_from + 0.25f));
+	};
+	t.step();
+	play(0.0f);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "red");
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box red");
+	t.step();
+	play(0.25f); // Other changes don't restart it.
+	t.step(5.0f);
+	CHECK(t.style(box).opacity == 1.0f);
+
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box hidden");
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box");
+	t.step(0.1f);
+	play(0.0f);
+
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "");
+	t.step(0.1f);
+	play(0.0f);
+
+	astra_ui_panel_remove_child(t.root, t.body, menu);
+	t.step(0.1f);
+	astra_ui_panel_append_child(t.root, t.body, menu);
+	t.step(0.1f);
+	play(0.0f);
+
+	// Attached again before the next frame, as part of its parent.
+	astra_ui_panel_remove_child(t.root, t.body, menu);
+	astra_ui_panel_append_child(t.root, t.body, menu);
+	t.step(0.1f);
+	play(0.0f);
+}
+
+TEST_CASE("[AstraUI] A transition runs on unseen under an animation of the same property") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.box { opacity: 1; transition: 1s; }
+.dim { opacity: 0.2; }
+.fade { animation: fade 1s linear; }
+)");
+	int64_t animated = t.add(t.body, "div", "box");
+	int64_t plain = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, animated, "div", "", "box dim fade");
+	astra_ui_panel_set_meta(t.root, plain, "div", "", "box dim");
+	t.step();
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		CHECK(is_near(t.style(animated).opacity, 0.1f * i));
+	}
+	CHECK(t.style(plain).opacity > 0.25f); // Still on its way to 0.2.
+	for (int i = 0; i < 3; ++i) {
+		t.step(0.11f);
+		CHECK(t.style(animated).opacity == t.style(plain).opacity);
+	}
+}
+
+TEST_CASE("[AstraUI] Reloading the stylesheet without the @keyframes ends the animation") {
+	const char *box_css = ".box { width: 50px; height: 50px; animation: grow 1s linear infinite; }";
+	const String with_keyframes = String("@keyframes grow { from { width: 100px; } to { width: 200px; } } ") + box_css;
+	UITree t(with_keyframes.utf8().get_data());
+	int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.5f);
+	CHECK(t.width(box) == 150.0f);
+	astra_ui_root_set_stylesheet(t.root, box_css);
+	t.step(0.1f);
+	CHECK(t.width(box) == 50.0f);
+	t.step(0.1f);
+	CHECK(t.width(box) == 50.0f);
+	astra_ui_root_set_stylesheet(t.root, with_keyframes.utf8().get_data());
+	t.step(0.1f);
+	CHECK(t.width(box) == 100.0f);
+}
+
+TEST_CASE("[AstraUI] Destroying panels in the middle of their animation") {
+	UITree t(R"(
+@keyframes grow { from { width: 100px; } to { width: 200px; } }
+.box { height: 50px; animation: grow 1s linear infinite; }
+)");
+	int64_t parent = t.add(t.body, "div", "box");
+	int64_t child = t.add(parent, "div", "box");
+	int64_t other = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.25f);
+	astra_ui_destroy_panel(t.root, child);
+	t.step(0.25f);
+	CHECK(t.width(parent) == 150.0f);
+	t.add(parent, "div", "box");
+	t.step();
+	astra_ui_destroy_panel(t.root, parent);
+	t.step(0.25f);
+	CHECK(t.width(other) == 175.0f);
+	AstraUIStyle s{};
+	CHECK(astra_ui_panel_get_computed_style(t.root, parent, &s) == 0);
+}
+
 } // namespace TestAstraUICss

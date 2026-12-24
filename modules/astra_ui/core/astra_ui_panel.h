@@ -11,6 +11,8 @@
 
 #include <yoga/Yoga.h>
 
+#include <cmath>
+
 // Text properties a panel takes from its parent unless its own rules, inline style or API calls set them.
 enum AstraUIInheritedProp : uint32_t {
 	ASTRA_UI_INHERIT_COLOR = 1 << 0,
@@ -106,6 +108,8 @@ struct AstraUIPanel {
 	AstraUIPanel(const AstraUIPanel &) = delete;
 	AstraUIPanel &operator=(const AstraUIPanel &) = delete;
 	~AstraUIPanel() { clear_animation(); }
+	// At scale 0 nothing is drawn, including children, and nothing takes the pointer.
+	bool is_scaled_away() const { return std::abs(style.transform_scale) < 0.0001f; }
 
 	void clear_animation() {
 		if (animation) {
@@ -222,7 +226,9 @@ public:
 	void feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers);
 
 private:
-	void step_panel(AstraUIPanel *p_panel, float p_dt);
+	void step_panel(AstraUIPanel *p_panel, float p_dt, bool p_parent_hidden);
+	void restart_animations(AstraUIPanel *p_panel);
+	void suspend_animation(AstraUIPanel *p_panel);
 	void resolve_panel_style(AstraUIPanel *p_panel);
 	void update_animation(AstraUIPanel *p_panel, const AstraCSSAnimation &p_css);
 	void step_animation(AstraUIPanel *p_panel, float p_dt, bool p_restyled);

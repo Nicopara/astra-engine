@@ -186,15 +186,48 @@ AstraUIColor mix(const AstraUIColor &p_from, const AstraUIColor &p_to, float p_t
 	return { mix(p_from.r, p_to.r, p_t), mix(p_from.g, p_to.g, p_t), mix(p_from.b, p_to.b, p_t), mix(p_from.a, p_to.a, p_t) };
 }
 
-// Lengths in different units, or auto, have nothing in between: they switch halfway.
-AstraUIValue mix(const AstraUIValue &p_from, const AstraUIValue &p_to, float p_t) {
-	if (p_from.unit != p_to.unit) {
-		return p_t < 0.5f ? p_from : p_to;
-	}
-	return { mix(p_from.value, p_to.value, p_t), p_from.unit };
+bool is_length(const AstraUIValue &p_value) {
+	return p_value.unit != ASTRA_UI_UNIT_AUTO && p_value.unit != ASTRA_UI_UNIT_UNDEFINED;
 }
 
-void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p_to, float p_t, AstraUIStyle &r_style) {
+// What lengths in different units are converted to pixels with.
+struct SizeContext {
+	float vw = 0.0f;
+	float vh = 0.0f;
+	float percent_width = NAN; // What 100% is, or NaN if that isn't known.
+	float percent_height = NAN;
+};
+
+AstraUIValue mix_size(const AstraUIValue &p_from, const AstraUIValue &p_to, float p_t, const SizeContext &p_context, float p_percent) {
+	if (p_from.unit == p_to.unit) {
+		return { mix(p_from.value, p_to.value, p_t), p_from.unit };
+	}
+	if (p_t <= 0.0f) {
+		return p_from;
+	}
+	if (p_t >= 1.0f) {
+		return p_to;
+	}
+	if (is_length(p_from) && is_length(p_to)) {
+		// 0 is the same in every unit.
+		if (p_from.value == 0.0f) {
+			return { p_to.value * p_t, p_to.unit };
+		}
+		if (p_to.value == 0.0f) {
+			return { p_from.value * (1.0f - p_t), p_from.unit };
+		}
+		auto to_px = [&](const AstraUIValue &p_value) {
+			return p_value.unit == ASTRA_UI_UNIT_PERCENT ? p_value.value * 0.01f * p_percent : resolve_vp_px(p_value, p_context.vw, p_context.vh);
+		};
+		const float px = mix(to_px(p_from), to_px(p_to), p_t);
+		if (!std::isnan(px)) {
+			return { px, ASTRA_UI_UNIT_PX };
+		}
+	}
+	return p_t < 0.5f ? p_from : p_to;
+}
+
+void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p_to, float p_t, const SizeContext &p_context, AstraUIStyle &r_style) {
 	switch (p_prop) {
 		case ANIMATED_BACKGROUND_COLOR:
 			r_style.background_color = mix(p_from.background_color, p_to.background_color, p_t);
@@ -214,30 +247,53 @@ void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p
 			r_style.transform_scale = mix(p_from.transform_scale, p_to.transform_scale, p_t);
 			break;
 		case ANIMATED_WIDTH:
-			r_style.width = mix(p_from.width, p_to.width, p_t);
+			r_style.width = mix_size(p_from.width, p_to.width, p_t, p_context, p_context.percent_width);
 			break;
 		case ANIMATED_HEIGHT:
-			r_style.height = mix(p_from.height, p_to.height, p_t);
+			r_style.height = mix_size(p_from.height, p_to.height, p_t, p_context, p_context.percent_height);
 			break;
 		case ANIMATED_MIN_WIDTH:
-			r_style.min_width = mix(p_from.min_width, p_to.min_width, p_t);
+			r_style.min_width = mix_size(p_from.min_width, p_to.min_width, p_t, p_context, p_context.percent_width);
 			break;
 		case ANIMATED_MIN_HEIGHT:
-			r_style.min_height = mix(p_from.min_height, p_to.min_height, p_t);
+			r_style.min_height = mix_size(p_from.min_height, p_to.min_height, p_t, p_context, p_context.percent_height);
 			break;
 		case ANIMATED_MAX_WIDTH:
-			r_style.max_width = mix(p_from.max_width, p_to.max_width, p_t);
+			r_style.max_width = mix_size(p_from.max_width, p_to.max_width, p_t, p_context, p_context.percent_width);
 			break;
 		case ANIMATED_MAX_HEIGHT:
-			r_style.max_height = mix(p_from.max_height, p_to.max_height, p_t);
+			r_style.max_height = mix_size(p_from.max_height, p_to.max_height, p_t, p_context, p_context.percent_height);
 			break;
 	}
+}
+
+// Percentages count from the parent's inside, as of the last layout.
+SizeContext get_size_context(const AstraUIPanel *p_panel, const AstraUIPanel *p_parent, float p_vw, float p_vh) {
+	SizeContext context;
+	context.vw = p_vw;
+	context.vh = p_vh;
+	if (!p_parent || p_parent->grid.is_grid) {
+		return context;
+	}
+	YGNodeConstRef node = p_parent->yg_node;
+	auto inside = [&](float p_size, YGEdge p_a, YGEdge p_b) {
+		float size = p_size - YGNodeLayoutGetBorder(node, p_a) - YGNodeLayoutGetBorder(node, p_b);
+		if (p_panel->style.position_type != ASTRA_UI_POSITION_ABSOLUTE) {
+			size -= YGNodeLayoutGetPadding(node, p_a) + YGNodeLayoutGetPadding(node, p_b);
+		}
+		return size > 0.0f ? size : NAN;
+	};
+	context.percent_width = inside(YGNodeLayoutGetWidth(node), YGEdgeLeft, YGEdgeRight);
+	if (is_length(p_parent->style.height)) { // Otherwise the parent's height may come from this very panel.
+		context.percent_height = inside(YGNodeLayoutGetHeight(node), YGEdgeTop, YGEdgeBottom);
+	}
+	return context;
 }
 
 void copy_animated_props(uint32_t p_props, const AstraUIStyle &p_from, AstraUIStyle &r_to) {
 	for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
 		if (p_props & prop) {
-			mix_prop(prop, p_from, p_from, 0.0f, r_to);
+			mix_prop(prop, p_from, p_from, 0.0f, SizeContext(), r_to);
 		}
 	}
 }
@@ -435,6 +491,7 @@ void AstraUIRootState::insert_child(int64_t p_parent_id, int64_t p_child_id, int
 		YGNodeSetMeasureFunc(parent->yg_node, nullptr);
 	}
 	YGNodeInsertChild(parent->yg_node, child->yg_node, static_cast<size_t>(idx));
+	restart_animations(child);
 	layout_dirty = true;
 	paint_dirty = true;
 }
@@ -609,13 +666,13 @@ void AstraUIRootState::step_transitions(float p_dt) {
 	}
 	if (AstraUIPanel *root = get_panel(root_panel_id)) {
 		for (int64_t child_id : root->children) {
-			step_panel(get_panel(child_id), p_dt);
+			step_panel(get_panel(child_id), p_dt, false);
 		}
 	}
 }
 
 // Parents go first, because children inherit from the parent's style of this frame.
-void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
+void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt, bool p_parent_hidden) {
 	if (!p) {
 		return;
 	}
@@ -674,8 +731,13 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 		}
 	}
 
+	const bool hidden = p_parent_hidden || p->style.display == ASTRA_UI_DISPLAY_NONE;
 	if (p->animation) {
-		step_animation(p, p_dt, restyle);
+		if (hidden) {
+			suspend_animation(p);
+		} else {
+			step_animation(p, p_dt, restyle);
+		}
 	}
 
 	// Smooth scroll inertia decay
@@ -689,7 +751,7 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 	}
 
 	for (int64_t child_id : p->children) {
-		step_panel(get_panel(child_id), p_dt);
+		step_panel(get_panel(child_id), p_dt, hidden);
 	}
 }
 
@@ -851,15 +913,17 @@ void AstraUIRootState::update_animation(AstraUIPanel *p, const AstraCSSAnimation
 
 void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyled) {
 	AstraUIAnimation *animation = p->animation;
-	if (animation->started) {
-		animation->time += p_dt;
-	}
+	animation->time = animation->started ? animation->time + p_dt : 0.0;
 	animation->started = true;
 
 	float progress = 0.0f;
 	if (animation->css.get_progress(animation->time, progress)) {
 		copy_animated_props(animation->props, p->style, animation->base);
 		animation->applied = true;
+		SizeContext context;
+		if (animation->props & ANIMATED_SIZES) {
+			context = get_size_context(p, get_panel(p->parent_id), viewport_width, viewport_height);
+		}
 		for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
 			if (!(animation->props & prop)) {
 				continue;
@@ -882,7 +946,7 @@ void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyl
 				from_offset = frame.offset;
 			}
 			const float span = to_offset - from_offset;
-			mix_prop(prop, *from, *to, span > 0.0f ? animation->css.ease((progress - from_offset) / span) : 0.0f, p->style);
+			mix_prop(prop, *from, *to, span > 0.0f ? animation->css.ease((progress - from_offset) / span) : 0.0f, context, p->style);
 		}
 	}
 
@@ -893,18 +957,38 @@ void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyl
 		}
 		return;
 	}
-	if (!same_animated_sizes(animation->shown, p->style)) {
+	const bool resized = !same_animated_sizes(animation->shown, p->style);
+	if (resized) {
 		sync_yoga_style(p);
-		if (p->style.display != ASTRA_UI_DISPLAY_NONE) {
-			layout_dirty = true;
-			p->dirty_paint = true;
-			paint_dirty = true;
-		}
+		layout_dirty = true;
 	}
-	if (p->style.display != ASTRA_UI_DISPLAY_NONE && !same_animated_look(animation->shown, p->style)) {
+	if (resized || !same_animated_look(animation->shown, p->style)) {
 		p->dirty_paint = true;
 		paint_dirty = true;
 	}
+}
+
+void AstraUIRootState::restart_animations(AstraUIPanel *p) {
+	if (p->animation) {
+		p->animation->started = false;
+	}
+	for (int64_t child_id : p->children) {
+		if (AstraUIPanel *child = get_panel(child_id)) {
+			restart_animations(child);
+		}
+	}
+}
+
+// For a panel that isn't displayed, itself or through a parent. The animation starts again once it is.
+void AstraUIRootState::suspend_animation(AstraUIPanel *p) {
+	if (!p->animation->started) {
+		return;
+	}
+	p->animation->started = false;
+	// step_panel() has put the panel's own values back. Yoga and the canvas need them by the time it is displayed,
+	// and displaying it again makes the root dirty anyway.
+	sync_yoga_style(p);
+	p->dirty_paint = true;
 }
 
 void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
@@ -1311,7 +1395,7 @@ int64_t AstraUIRootState::hit_test(float p_x, float p_y) const {
 }
 
 int64_t AstraUIRootState::hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const {
-	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
+	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE || p_panel->is_scaled_away()) {
 		return 0;
 	}
 

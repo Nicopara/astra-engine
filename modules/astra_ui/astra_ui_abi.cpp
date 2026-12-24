@@ -424,6 +424,7 @@ AstraUIFrameProbe astra_ui_test_step(int64_t p_root_id, int64_t p_panel_id, floa
 		probe.layout_dirty = state->layout_dirty;
 		probe.paint_dirty = state->paint_dirty;
 		probe.panel_dirty = panel->dirty_paint;
+		probe.painted_width = panel->last_paint_w;
 		probe.painted_opacity = panel->last_paint_opacity;
 		probe.panel_animates = panel->animation != nullptr;
 	}
