@@ -160,7 +160,10 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		rs->canvas_item_set_visible(cci, false);
 	}
 
-	if (p_panel->dirty_paint || rect_changed) {
+	// The opacity goes into every color drawn, so a panel also has to follow a change on its parents.
+	const bool opacity_changed = std::abs(opacity - p_panel->last_paint_opacity) > 0.001f;
+
+	if (p_panel->dirty_paint || rect_changed || opacity_changed) {
 		rs->canvas_item_clear(draw_ci);
 		if (use_content_warp) {
 			rs->canvas_item_clear(paint_ci);
@@ -176,6 +179,7 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		p_panel->last_paint_y = y;
 		p_panel->last_paint_w = w;
 		p_panel->last_paint_h = h;
+		p_panel->last_paint_opacity = opacity;
 		p_panel->dirty_paint = false;
 
 		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
@@ -506,7 +510,7 @@ void fragment() {
 				rs->canvas_item_add_rect(paint_ci, Rect2(thumb_x, rect.position.y + rect.size.y - 6.0f, thumb_w, 4.0f), thumb_col);
 			}
 		}
-	} // end if dirty_paint || rect_changed
+	} // end if dirty_paint || rect_changed || opacity_changed
 
 	if (p_panel->children.is_empty()) {
 		return;

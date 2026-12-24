@@ -32,6 +32,51 @@ struct AstraCSSRule {
 	Vector<AstraCSSDecl> declarations;
 };
 
+struct AstraCSSKeyframe {
+	float offset = 0.0f; // 0 is 'from', 1 is 'to'.
+	Vector<AstraCSSDecl> declarations;
+};
+
+struct AstraCSSKeyframes {
+	String name;
+	float min_vp_width = 0.0f;
+	float max_vp_width = 1e9f;
+	Vector<AstraCSSKeyframe> frames; // By ascending offset, each offset once.
+};
+
+enum AstraCSSTiming {
+	ASTRA_CSS_TIMING_EASE,
+	ASTRA_CSS_TIMING_LINEAR,
+	ASTRA_CSS_TIMING_EASE_IN,
+	ASTRA_CSS_TIMING_EASE_OUT,
+	ASTRA_CSS_TIMING_EASE_IN_OUT,
+};
+
+enum AstraCSSAnimationDirection {
+	ASTRA_CSS_DIRECTION_NORMAL,
+	ASTRA_CSS_DIRECTION_REVERSE,
+	ASTRA_CSS_DIRECTION_ALTERNATE,
+	ASTRA_CSS_DIRECTION_ALTERNATE_REVERSE,
+};
+
+// The animation-* properties of one panel. Not part of AstraUIStyle, so not part of the ABI.
+struct AstraCSSAnimation {
+	String name; // Empty for none.
+	float duration = 0.0f;
+	float delay = 0.0f;
+	float iterations = 1.0f; // Infinity for 'infinite'.
+	AstraCSSTiming timing = ASTRA_CSS_TIMING_EASE;
+	AstraCSSAnimationDirection direction = ASTRA_CSS_DIRECTION_NORMAL;
+	bool fill_forwards = false;
+	bool fill_backwards = false;
+
+	// How far through the keyframes the animation is p_time seconds after it started, from 0 to 1.
+	// Returns false while it has no effect: during the delay and after the end, unless the fill mode covers them.
+	bool get_progress(double p_time, float &r_progress) const;
+	// Eases the way from one keyframe to the next.
+	float ease(float p_t) const;
+};
+
 struct AstraGridDef {
 	bool is_grid = false;
 	Vector<String> columns;
@@ -55,6 +100,7 @@ public:
 	HashMap<String, String> font_faces; // Family to its regular face, or its only one.
 	HashMap<String, String> bold_faces; // Path in font_faces to the same family's bold face. A family with only a bold face maps to itself.
 	Vector<AstraCSSRule> rules;
+	Vector<AstraCSSKeyframes> keyframes;
 	// States some rule requires of an ancestor (.btn:hover .label): only these restyle descendants when they change.
 	uint32_t ancestor_state_flags = 0;
 
@@ -72,9 +118,13 @@ public:
 			AstraGridDef *r_grid = nullptr,
 			float *r_backdrop_blur = nullptr,
 			String *r_cursor = nullptr,
-			Vector<String> *r_applied_props = nullptr) const;
+			Vector<String> *r_applied_props = nullptr,
+			AstraCSSAnimation *r_animation = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr);
+	// The last @keyframes with this name that applies at this viewport width, or null.
+	const AstraCSSKeyframes *find_keyframes(const String &p_name, float p_viewport_width) const;
+
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr, AstraCSSAnimation *r_animation = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };

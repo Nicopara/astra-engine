@@ -36,4 +36,6 @@ ui_sources = [
     "nodes/astra_ui_root.cpp",
     "nodes/astra_ui_root_3d.cpp",
 ]
+if env["tests"]:
+    env_astra_ui.Append(CPPDEFINES=["TESTS_ENABLED"])
 env_astra_ui.add_source_files(env.modules_sources, ui_sources)

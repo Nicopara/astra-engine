@@ -2,6 +2,9 @@
 
 #include "core/astra_ui_panel.h"
 #include "render/astra_ui_renderer.h"
+#ifdef TESTS_ENABLED
+#include "tests/astra_ui_frame_probe.h"
+#endif
 
 #include "core/templates/hash_map.h"
 #include "scene/resources/font.h"
@@ -410,6 +413,23 @@ void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt) {
 		AstraUIRenderer::render_cursor(state);
 	}
 }
+
+#ifdef TESTS_ENABLED
+AstraUIFrameProbe astra_ui_test_step(int64_t p_root_id, int64_t p_panel_id, float p_dt) {
+	AstraUIFrameProbe probe;
+	AstraUIRootState *state = find_root(p_root_id);
+	const AstraUIPanel *panel = state ? state->get_panel(p_panel_id) : nullptr;
+	if (panel) {
+		state->step_transitions(p_dt);
+		probe.layout_dirty = state->layout_dirty;
+		probe.paint_dirty = state->paint_dirty;
+		probe.panel_dirty = panel->dirty_paint;
+		probe.painted_opacity = panel->last_paint_opacity;
+		probe.panel_animates = panel->animation != nullptr;
+	}
+	return probe;
+}
+#endif
 
 int32_t ASTRA_UI_CALL astra_ui_root_feed_mouse_move(int64_t root_id, float x, float y, int32_t modifiers) {
 	AstraUIRootState *state = find_root(root_id);

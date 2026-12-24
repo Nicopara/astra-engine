@@ -21,6 +21,24 @@ enum AstraUIInheritedProp : uint32_t {
 	ASTRA_UI_INHERIT_ALL = (1 << 5) - 1,
 };
 
+// The running or finished animation of a panel. Panels without one have none of this.
+struct AstraUIAnimation {
+	struct Frame {
+		float offset = 0.0f;
+		uint32_t props = 0; // Which AstraUIAnimatedProp the keyframe sets in style.
+		AstraUIStyle style{};
+	};
+
+	AstraCSSAnimation css;
+	Vector<Frame> frames;
+	uint32_t props = 0; // Of all frames.
+	double time = 0.0;
+	bool started = false;
+	bool applied = false; // The panel's style has animated values; base has its own.
+	AstraUIStyle base{};
+	AstraUIStyle shown{}; // The panel's style in the previous frame.
+};
+
 struct AstraUIPanel {
 	int64_t id = 0;
 	int64_t parent_id = 0;
@@ -44,6 +62,7 @@ struct AstraUIPanel {
 	Vector<String> classes;
 	bool has_inline_style = false;
 	bool dirty_style = false;
+	AstraUIAnimation *animation = nullptr;
 
 	Vector<int64_t> children;
 	uint64_t own_ci_rid = 0;
@@ -57,6 +76,7 @@ struct AstraUIPanel {
 	float last_paint_y = -1.0f;
 	float last_paint_w = -1.0f;
 	float last_paint_h = -1.0f;
+	float last_paint_opacity = -1.0f; // With the opacity of its parents.
 
 	// Computed layout in root space
 	float abs_x = 0.0f;
@@ -74,6 +94,18 @@ struct AstraUIPanel {
 	int32_t caret_pos = 0;
 	int32_t sel_start = -1;
 	bool dirty_paint = true;
+
+	AstraUIPanel() = default;
+	AstraUIPanel(const AstraUIPanel &) = delete;
+	AstraUIPanel &operator=(const AstraUIPanel &) = delete;
+	~AstraUIPanel() { clear_animation(); }
+
+	void clear_animation() {
+		if (animation) {
+			memdelete(animation);
+			animation = nullptr;
+		}
+	}
 };
 
 class AstraUIRootState {
@@ -185,6 +217,8 @@ public:
 private:
 	void step_panel(AstraUIPanel *p_panel, float p_dt);
 	void resolve_panel_style(AstraUIPanel *p_panel);
+	void update_animation(AstraUIPanel *p_panel, const AstraCSSAnimation &p_css);
+	void step_animation(AstraUIPanel *p_panel, float p_dt, bool p_restyled);
 	void inherit_from_parent(AstraUIPanel *p_panel);
 	Ref<Font> load_font(const String &p_res_path);
 	Ref<Font> embolden(const String &p_res_path, const Ref<Font> &p_font);

@@ -120,15 +120,17 @@ YGSize measure_panel_text(YGNodeConstRef p_node, float p_width, YGMeasureMode p_
 	return YGSize{ out_w, out_h };
 }
 
+bool same_color(const AstraUIColor &p_a, const AstraUIColor &p_b) {
+	return p_a.r == p_b.r && p_a.g == p_b.g && p_a.b == p_b.b && p_a.a == p_b.a;
+}
+
 bool same_text_shadows(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
 	if (p_a.text_shadow_count != p_b.text_shadow_count) {
 		return false;
 	}
 	for (int i = 0; i < p_a.text_shadow_count; ++i) {
-		const AstraUIColor &a = p_a.text_shadow_color[i];
-		const AstraUIColor &b = p_b.text_shadow_color[i];
 		if (p_a.text_shadow_x[i] != p_b.text_shadow_x[i] || p_a.text_shadow_y[i] != p_b.text_shadow_y[i] || p_a.text_shadow_blur[i] != p_b.text_shadow_blur[i] ||
-				a.r != b.r || a.g != b.g || a.b != b.b || a.a != b.a) {
+				!same_color(p_a.text_shadow_color[i], p_b.text_shadow_color[i])) {
 			return false;
 		}
 	}
@@ -143,6 +145,116 @@ void copy_text_shadows(const AstraUIStyle &p_from, AstraUIStyle &r_to) {
 		r_to.text_shadow_blur[i] = p_from.text_shadow_blur[i];
 		r_to.text_shadow_color[i] = p_from.text_shadow_color[i];
 	}
+}
+
+enum AstraUIAnimatedProp : uint32_t {
+	ANIMATED_BACKGROUND_COLOR = 1 << 0,
+	ANIMATED_BORDER_COLOR = 1 << 1,
+	ANIMATED_COLOR = 1 << 2,
+	ANIMATED_OPACITY = 1 << 3,
+	ANIMATED_TRANSFORM = 1 << 4,
+	ANIMATED_WIDTH = 1 << 5,
+	ANIMATED_HEIGHT = 1 << 6,
+	ANIMATED_MIN_WIDTH = 1 << 7,
+	ANIMATED_MIN_HEIGHT = 1 << 8,
+	ANIMATED_MAX_WIDTH = 1 << 9,
+	ANIMATED_MAX_HEIGHT = 1 << 10,
+	ANIMATED_END = 1 << 11,
+	ANIMATED_SIZES = ANIMATED_END - ANIMATED_WIDTH,
+};
+
+uint32_t animated_prop_from_css(const String &p_name) {
+	if (p_name == "background-color" || p_name == "background") return ANIMATED_BACKGROUND_COLOR;
+	if (p_name == "border-color") return ANIMATED_BORDER_COLOR;
+	if (p_name == "color") return ANIMATED_COLOR;
+	if (p_name == "opacity") return ANIMATED_OPACITY;
+	if (p_name == "transform") return ANIMATED_TRANSFORM;
+	if (p_name == "width") return ANIMATED_WIDTH;
+	if (p_name == "height") return ANIMATED_HEIGHT;
+	if (p_name == "min-width") return ANIMATED_MIN_WIDTH;
+	if (p_name == "min-height") return ANIMATED_MIN_HEIGHT;
+	if (p_name == "max-width") return ANIMATED_MAX_WIDTH;
+	if (p_name == "max-height") return ANIMATED_MAX_HEIGHT;
+	return 0;
+}
+
+float mix(float p_from, float p_to, float p_t) {
+	return p_from + (p_to - p_from) * p_t;
+}
+
+AstraUIColor mix(const AstraUIColor &p_from, const AstraUIColor &p_to, float p_t) {
+	return { mix(p_from.r, p_to.r, p_t), mix(p_from.g, p_to.g, p_t), mix(p_from.b, p_to.b, p_t), mix(p_from.a, p_to.a, p_t) };
+}
+
+// Lengths in different units, or auto, have nothing in between: they switch halfway.
+AstraUIValue mix(const AstraUIValue &p_from, const AstraUIValue &p_to, float p_t) {
+	if (p_from.unit != p_to.unit) {
+		return p_t < 0.5f ? p_from : p_to;
+	}
+	return { mix(p_from.value, p_to.value, p_t), p_from.unit };
+}
+
+void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p_to, float p_t, AstraUIStyle &r_style) {
+	switch (p_prop) {
+		case ANIMATED_BACKGROUND_COLOR:
+			r_style.background_color = mix(p_from.background_color, p_to.background_color, p_t);
+			break;
+		case ANIMATED_BORDER_COLOR:
+			r_style.border_color = mix(p_from.border_color, p_to.border_color, p_t);
+			break;
+		case ANIMATED_COLOR:
+			r_style.text_color = mix(p_from.text_color, p_to.text_color, p_t);
+			break;
+		case ANIMATED_OPACITY:
+			r_style.opacity = mix(p_from.opacity, p_to.opacity, p_t);
+			break;
+		case ANIMATED_TRANSFORM:
+			r_style.transform_x = mix(p_from.transform_x, p_to.transform_x, p_t);
+			r_style.transform_y = mix(p_from.transform_y, p_to.transform_y, p_t);
+			r_style.transform_scale = mix(p_from.transform_scale, p_to.transform_scale, p_t);
+			break;
+		case ANIMATED_WIDTH:
+			r_style.width = mix(p_from.width, p_to.width, p_t);
+			break;
+		case ANIMATED_HEIGHT:
+			r_style.height = mix(p_from.height, p_to.height, p_t);
+			break;
+		case ANIMATED_MIN_WIDTH:
+			r_style.min_width = mix(p_from.min_width, p_to.min_width, p_t);
+			break;
+		case ANIMATED_MIN_HEIGHT:
+			r_style.min_height = mix(p_from.min_height, p_to.min_height, p_t);
+			break;
+		case ANIMATED_MAX_WIDTH:
+			r_style.max_width = mix(p_from.max_width, p_to.max_width, p_t);
+			break;
+		case ANIMATED_MAX_HEIGHT:
+			r_style.max_height = mix(p_from.max_height, p_to.max_height, p_t);
+			break;
+	}
+}
+
+void copy_animated_props(uint32_t p_props, const AstraUIStyle &p_from, AstraUIStyle &r_to) {
+	for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
+		if (p_props & prop) {
+			mix_prop(prop, p_from, p_from, 0.0f, r_to);
+		}
+	}
+}
+
+bool same_value(const AstraUIValue &p_a, const AstraUIValue &p_b) {
+	return p_a.value == p_b.value && p_a.unit == p_b.unit;
+}
+
+bool same_animated_look(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	return same_color(p_a.background_color, p_b.background_color) && same_color(p_a.border_color, p_b.border_color) &&
+			same_color(p_a.text_color, p_b.text_color) && p_a.opacity == p_b.opacity && p_a.transform_x == p_b.transform_x &&
+			p_a.transform_y == p_b.transform_y && p_a.transform_scale == p_b.transform_scale;
+}
+
+bool same_animated_sizes(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	return same_value(p_a.width, p_b.width) && same_value(p_a.height, p_b.height) && same_value(p_a.min_width, p_b.min_width) &&
+			same_value(p_a.min_height, p_b.min_height) && same_value(p_a.max_width, p_b.max_width) && same_value(p_a.max_height, p_b.max_height);
 }
 
 } // namespace
@@ -436,6 +548,7 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	}
 	panel->has_inline_style = true;
 	panel->dirty_style = false;
+	panel->clear_animation();
 	if (panel->style.font_size != p_style.font_size || panel->style.white_space_nowrap != p_style.white_space_nowrap) {
 		mark_text_metrics_dirty(panel);
 	}
@@ -493,7 +606,16 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 	if (!p) {
 		return;
 	}
-	if (p->dirty_style && !p->has_inline_style) {
+	// Rules, inheritance and transitions work on the panel's own values; the animated ones go on top at the end.
+	if (AstraUIAnimation *animation = p->animation) {
+		animation->shown = p->style;
+		if (animation->applied) {
+			copy_animated_props(animation->props, animation->base, p->style);
+			animation->applied = false;
+		}
+	}
+	const bool restyle = p->dirty_style && !p->has_inline_style;
+	if (restyle) {
 		resolve_panel_style(p);
 	}
 	inherit_from_parent(p);
@@ -539,6 +661,10 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 		}
 	}
 
+	if (p->animation) {
+		step_animation(p, p_dt, restyle);
+	}
+
 	// Smooth scroll inertia decay
 	if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && (std::abs(p->scroll_vel_x) > 0.5f || std::abs(p->scroll_vel_y) > 0.5f) && p_dt > 0.0f) {
 		set_scroll(p->id, p->scroll_x + p->scroll_vel_x * p_dt, p->scroll_y + p->scroll_vel_y * p_dt);
@@ -581,7 +707,8 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	String cursor_str;
 	AstraGridDef grid_def;
 	float blur = 0.0f;
-	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props);
+	AstraCSSAnimation animation;
+	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str, &applied_props, &animation);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
 		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
@@ -593,7 +720,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			}
 			String prop = decl.substr(0, colon).strip_edges().to_lower();
 			String val = decl.substr(colon + 1).strip_edges();
-			if (AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str)) {
+			if (AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str, &animation)) {
 				applied_props.push_back(prop);
 			}
 		}
@@ -659,11 +786,103 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->style.transform_y = prev_ty;
 		p->style.transform_scale = prev_ts;
 	}
+	update_animation(p, animation);
 	update_font_ref(p);
 	sync_yoga_style(p);
 	p->dirty_paint = true;
 	layout_dirty = true;
 	paint_dirty = true;
+}
+
+void AstraUIRootState::update_animation(AstraUIPanel *p, const AstraCSSAnimation &p_css) {
+	const AstraCSSKeyframes *keyframes = p_css.name.is_empty() ? nullptr : stylesheet.find_keyframes(p_css.name, viewport_width);
+	if (!keyframes) {
+		p->clear_animation();
+		return;
+	}
+	// Only another name starts it again. Other changes apply to the running animation.
+	if (p->animation && p->animation->css.name != p_css.name) {
+		p->clear_animation();
+	}
+	if (!p->animation) {
+		p->animation = memnew(AstraUIAnimation);
+	}
+	AstraUIAnimation *animation = p->animation;
+	animation->css = p_css;
+	animation->props = 0;
+	animation->frames.clear();
+	const HashMap<String, String> *overrides = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
+	for (const AstraCSSKeyframe &keyframe : keyframes->frames) {
+		AstraUIAnimation::Frame frame;
+		frame.offset = keyframe.offset;
+		astra_ui_style_default(&frame.style);
+		for (const AstraCSSDecl &decl : keyframe.declarations) {
+			const uint32_t prop = animated_prop_from_css(decl.property);
+			if (prop != 0 && AstraUIStyleSheet::apply_declaration(decl.property, decl.value, stylesheet.variables, frame.style, nullptr, overrides)) {
+				frame.props |= prop;
+			}
+		}
+		animation->props |= frame.props;
+		animation->frames.push_back(frame);
+	}
+}
+
+void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyled) {
+	AstraUIAnimation *animation = p->animation;
+	if (animation->started) {
+		animation->time += p_dt;
+	}
+	animation->started = true;
+
+	float progress = 0.0f;
+	if (animation->css.get_progress(animation->time, progress)) {
+		copy_animated_props(animation->props, p->style, animation->base);
+		animation->applied = true;
+		for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
+			if (!(animation->props & prop)) {
+				continue;
+			}
+			// Between the nearest keyframes that set this property. The panel's own value stands in for a missing 0% or 100%.
+			const AstraUIStyle *from = &animation->base;
+			const AstraUIStyle *to = &animation->base;
+			float from_offset = 0.0f;
+			float to_offset = 1.0f;
+			for (const AstraUIAnimation::Frame &frame : animation->frames) {
+				if (!(frame.props & prop)) {
+					continue;
+				}
+				if (frame.offset > progress) {
+					to = &frame.style;
+					to_offset = frame.offset;
+					break;
+				}
+				from = &frame.style;
+				from_offset = frame.offset;
+			}
+			const float span = to_offset - from_offset;
+			mix_prop(prop, *from, *to, span > 0.0f ? animation->css.ease((progress - from_offset) / span) : 0.0f, p->style);
+		}
+	}
+
+	if (p_restyled) {
+		// resolve_panel_style() marked everything dirty, but gave Yoga the panel's own sizes.
+		if (animation->applied && (animation->props & ANIMATED_SIZES)) {
+			sync_yoga_style(p);
+		}
+		return;
+	}
+	if (!same_animated_sizes(animation->shown, p->style)) {
+		sync_yoga_style(p);
+		if (p->style.display != ASTRA_UI_DISPLAY_NONE) {
+			layout_dirty = true;
+			p->dirty_paint = true;
+			paint_dirty = true;
+		}
+	}
+	if (p->style.display != ASTRA_UI_DISPLAY_NONE && !same_animated_look(animation->shown, p->style)) {
+		p->dirty_paint = true;
+		paint_dirty = true;
+	}
 }
 
 void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {

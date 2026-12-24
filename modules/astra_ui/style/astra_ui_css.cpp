@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cmath>
+#include <limits>
 
 namespace {
 
@@ -224,6 +226,130 @@ bool parse_text_shadow(const String &p_val, AstraUIStyle &r_style) {
 	return true;
 }
 
+bool parse_animation_time(const String &p_val, float &r_sec) {
+	// CSS needs a unit here. In the shorthand, a bare number is the iteration count.
+	return p_val.to_lower().ends_with("s") && parse_duration_sec(p_val, r_sec);
+}
+
+bool parse_animation_timing(const String &p_val, AstraCSSTiming &r_timing) {
+	if (p_val == "ease") r_timing = ASTRA_CSS_TIMING_EASE;
+	else if (p_val == "linear") r_timing = ASTRA_CSS_TIMING_LINEAR;
+	else if (p_val == "ease-in") r_timing = ASTRA_CSS_TIMING_EASE_IN;
+	else if (p_val == "ease-out") r_timing = ASTRA_CSS_TIMING_EASE_OUT;
+	else if (p_val == "ease-in-out") r_timing = ASTRA_CSS_TIMING_EASE_IN_OUT;
+	else return false;
+	return true;
+}
+
+bool parse_animation_iterations(const String &p_val, float &r_iterations) {
+	if (p_val == "infinite") {
+		r_iterations = std::numeric_limits<float>::infinity();
+		return true;
+	}
+	if (!p_val.is_valid_float() || p_val.to_float() < 0.0) {
+		return false;
+	}
+	r_iterations = static_cast<float>(p_val.to_float());
+	return true;
+}
+
+bool parse_animation_direction(const String &p_val, AstraCSSAnimationDirection &r_direction) {
+	if (p_val == "normal") r_direction = ASTRA_CSS_DIRECTION_NORMAL;
+	else if (p_val == "reverse") r_direction = ASTRA_CSS_DIRECTION_REVERSE;
+	else if (p_val == "alternate") r_direction = ASTRA_CSS_DIRECTION_ALTERNATE;
+	else if (p_val == "alternate-reverse") r_direction = ASTRA_CSS_DIRECTION_ALTERNATE_REVERSE;
+	else return false;
+	return true;
+}
+
+bool parse_animation_fill(const String &p_val, AstraCSSAnimation &r_animation) {
+	if (p_val != "none" && p_val != "forwards" && p_val != "backwards" && p_val != "both") {
+		return false;
+	}
+	r_animation.fill_forwards = p_val == "forwards" || p_val == "both";
+	r_animation.fill_backwards = p_val == "backwards" || p_val == "both";
+	return true;
+}
+
+// Only one animation per panel, so a comma-separated list is invalid.
+bool parse_animation(const String &p_val, AstraCSSAnimation &r_animation) {
+	AstraCSSAnimation parsed;
+	bool has_duration = false;
+	bool has_delay = false;
+	const Vector<String> parts = split_top_level(p_val, ' ');
+	for (const String &part : parts) {
+		const String lower = part.to_lower();
+		if (!has_delay && parse_animation_time(part, has_duration ? parsed.delay : parsed.duration)) {
+			has_delay = has_duration;
+			has_duration = true;
+		} else if (!parse_animation_timing(lower, parsed.timing) && !parse_animation_iterations(lower, parsed.iterations) &&
+				!parse_animation_direction(lower, parsed.direction) && !parse_animation_fill(lower, parsed)) {
+			if (!parsed.name.is_empty() || !part.replace("-", "_").is_valid_ascii_identifier()) {
+				return false;
+			}
+			parsed.name = part;
+		}
+	}
+	if (parts.is_empty() || parsed.duration < 0.0f) {
+		return false;
+	}
+	r_animation = parsed;
+	return true;
+}
+
+Vector<AstraCSSDecl> parse_declarations(const String &p_body) {
+	Vector<AstraCSSDecl> decls;
+	for (const String &raw_decl : p_body.split(";", false)) {
+		const int colon = raw_decl.find_char(':');
+		if (colon > 0) {
+			const String prop = raw_decl.substr(0, colon).strip_edges();
+			decls.push_back({ prop.begins_with("--") ? prop : prop.to_lower(), raw_decl.substr(colon + 1).strip_edges() });
+		}
+	}
+	return decls;
+}
+
+Vector<AstraCSSKeyframe> parse_keyframes(const String &p_body) {
+	Vector<AstraCSSKeyframe> frames;
+	int i = 0;
+	while (true) {
+		const int open = p_body.find_char('{', i);
+		const int close = open < 0 ? -1 : p_body.find_char('}', open);
+		if (close < 0) {
+			break;
+		}
+		const Vector<AstraCSSDecl> decls = parse_declarations(p_body.substr(open + 1, close - open - 1));
+		for (const String &raw_sel : p_body.substr(i, open - i).split(",", false)) {
+			const String sel = raw_sel.strip_edges().to_lower();
+			float offset = 0.0f;
+			if (sel == "to") {
+				offset = 1.0f;
+			} else if (sel != "from") {
+				const String number = sel.trim_suffix("%");
+				if (number == sel || !number.is_valid_float()) {
+					continue;
+				}
+				offset = static_cast<float>(number.to_float() / 100.0);
+				if (offset < 0.0f || offset > 1.0f) {
+					continue;
+				}
+			}
+			int at = 0;
+			while (at < frames.size() && frames[at].offset < offset) {
+				at++;
+			}
+			if (at == frames.size() || frames[at].offset != offset) {
+				AstraCSSKeyframe frame;
+				frame.offset = offset;
+				frames.insert(at, frame);
+			}
+			frames.write[at].declarations.append_array(decls);
+		}
+		i = close + 1;
+	}
+	return frames;
+}
+
 struct FontFamilyFaces {
 	String regular;
 	String bold;
@@ -367,6 +493,7 @@ void parse_css_block(
 		int32_t &r_order,
 		HashMap<String, String> &r_vars,
 		HashMap<String, FontFamilyFaces> &r_fonts,
+		Vector<AstraCSSKeyframes> &r_keyframes,
 		Vector<AstraCSSRule> &r_rules) {
 	int len = p_clean.length();
 	int i = 0;
@@ -410,7 +537,17 @@ void parse_css_block(
 					}
 				}
 			}
-			parse_css_block(body, min_w, max_w, r_order, r_vars, r_fonts, r_rules);
+			parse_css_block(body, min_w, max_w, r_order, r_vars, r_fonts, r_keyframes, r_rules);
+			continue;
+		}
+
+		if (sel_block.to_lower().begins_with("@keyframes")) {
+			AstraCSSKeyframes keyframes;
+			keyframes.name = sel_block.substr(10).strip_edges();
+			keyframes.min_vp_width = p_min_vp;
+			keyframes.max_vp_width = p_max_vp;
+			keyframes.frames = parse_keyframes(body);
+			r_keyframes.push_back(keyframes);
 			continue;
 		}
 
@@ -449,18 +586,11 @@ void parse_css_block(
 		}
 
 		Vector<AstraCSSDecl> decls;
-		Vector<String> lines = body.split(";", false);
-		for (const String &raw_decl : lines) {
-			int colon = raw_decl.find_char(':');
-			if (colon <= 0) {
-				continue;
-			}
-			String prop = raw_decl.substr(0, colon).strip_edges();
-			String val = raw_decl.substr(colon + 1).strip_edges();
-			if (prop.begins_with("--")) {
-				r_vars.insert(prop, val);
+		for (const AstraCSSDecl &decl : parse_declarations(body)) {
+			if (decl.property.begins_with("--")) {
+				r_vars.insert(decl.property, decl.value);
 			} else {
-				decls.push_back({ prop.to_lower(), val });
+				decls.push_back(decl);
 			}
 		}
 
@@ -486,6 +616,7 @@ void AstraUIStyleSheet::clear() {
 	font_faces.clear();
 	bold_faces.clear();
 	rules.clear();
+	keyframes.clear();
 	ancestor_state_flags = 0;
 }
 
@@ -494,7 +625,7 @@ void AstraUIStyleSheet::parse(const String &p_css) {
 	String clean = strip_comments(p_css);
 	int32_t order = 0;
 	HashMap<String, FontFamilyFaces> families;
-	parse_css_block(clean, 0.0f, 1e9f, order, variables, families, rules);
+	parse_css_block(clean, 0.0f, 1e9f, order, variables, families, keyframes, rules);
 	for (const KeyValue<String, FontFamilyFaces> &kv : families) {
 		const String &path = kv.value.regular.is_empty() ? kv.value.bold : kv.value.regular;
 		font_faces.insert(kv.key, path);
@@ -519,7 +650,8 @@ void AstraUIStyleSheet::resolve_style(
 		AstraGridDef *r_grid,
 		float *r_backdrop_blur,
 		String *r_cursor,
-		Vector<String> *r_applied_props) const {
+		Vector<String> *r_applied_props,
+		AstraCSSAnimation *r_animation) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
 		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
@@ -537,12 +669,81 @@ void AstraUIStyleSheet::resolve_style(
 	});
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor);
+			const bool applied = apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor, r_animation);
 			if (applied && r_applied_props) {
 				r_applied_props->push_back(d.property);
 			}
 		}
 	}
+}
+
+const AstraCSSKeyframes *AstraUIStyleSheet::find_keyframes(const String &p_name, float p_viewport_width) const {
+	for (int i = keyframes.size() - 1; i >= 0; --i) {
+		const AstraCSSKeyframes &k = keyframes[i];
+		if (k.name == p_name && p_viewport_width >= k.min_vp_width && p_viewport_width <= k.max_vp_width) {
+			return &k;
+		}
+	}
+	return nullptr;
+}
+
+bool AstraCSSAnimation::get_progress(double p_time, float &r_progress) const {
+	const double active = p_time - delay;
+	const double total = duration > 0.0f ? static_cast<double>(duration) * iterations : 0.0;
+	double iteration = 0.0;
+	double progress = 0.0;
+	if (active < 0.0) {
+		if (!fill_backwards) {
+			return false;
+		}
+	} else if (active < total) {
+		const double position = active / duration;
+		iteration = std::floor(position);
+		progress = position - iteration;
+	} else {
+		if (!fill_forwards) {
+			return false;
+		}
+		// The end of the last iteration, not the start of the one after it.
+		if (std::isinf(iterations)) {
+			progress = 1.0;
+		} else if (iterations > 0.0f) {
+			iteration = std::ceil(iterations) - 1.0;
+			progress = iterations - iteration;
+		}
+	}
+	const bool odd = std::fmod(iteration, 2.0) == 1.0;
+	const bool backwards = direction == ASTRA_CSS_DIRECTION_REVERSE || (direction == ASTRA_CSS_DIRECTION_ALTERNATE && odd) ||
+			(direction == ASTRA_CSS_DIRECTION_ALTERNATE_REVERSE && !odd);
+	r_progress = static_cast<float>(backwards ? 1.0 - progress : progress);
+	return true;
+}
+
+float AstraCSSAnimation::ease(float p_t) const {
+	// The CSS curves: x1, y1, x2, y2 of a cubic Bezier from (0, 0) to (1, 1).
+	static constexpr float CURVES[][4] = {
+		{ 0.25f, 0.1f, 0.25f, 1.0f },
+		{ 0.0f, 0.0f, 1.0f, 1.0f },
+		{ 0.42f, 0.0f, 1.0f, 1.0f },
+		{ 0.0f, 0.0f, 0.58f, 1.0f },
+		{ 0.42f, 0.0f, 0.58f, 1.0f },
+	};
+	if (timing == ASTRA_CSS_TIMING_LINEAR || p_t <= 0.0f || p_t >= 1.0f) {
+		return p_t;
+	}
+	const float *curve = CURVES[timing];
+	auto bezier = [](float p_a, float p_b, float p_s) {
+		const float r = 1.0f - p_s;
+		return 3.0f * r * r * p_s * p_a + 3.0f * r * p_s * p_s * p_b + p_s * p_s * p_s;
+	};
+	// x grows with the curve parameter, so halving the interval finds the parameter for this x.
+	float low = 0.0f;
+	float high = 1.0f;
+	for (int i = 0; i < 16; ++i) {
+		const float mid = (low + high) * 0.5f;
+		(bezier(curve[0], curve[2], mid) < p_t ? low : high) = mid;
+	}
+	return bezier(curve[1], curve[3], (low + high) * 0.5f);
 }
 
 bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) {
@@ -686,13 +887,34 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor) {
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor, AstraCSSAnimation *r_animation) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
 
 	if (p_prop == "cursor" && r_cursor) {
 		*r_cursor = vl.strip_edges();
 		return true;
+	}
+
+	if (r_animation && p_prop.begins_with("animation")) {
+		if (p_prop == "animation") return parse_animation(v, *r_animation);
+		if (p_prop == "animation-name") {
+			r_animation->name = vl == "none" ? String() : v;
+			return true;
+		}
+		if (p_prop == "animation-duration") {
+			float sec = 0.0f;
+			if (!parse_animation_time(v, sec) || sec < 0.0f) {
+				return false;
+			}
+			r_animation->duration = sec;
+			return true;
+		}
+		if (p_prop == "animation-delay") return parse_animation_time(v, r_animation->delay);
+		if (p_prop == "animation-timing-function") return parse_animation_timing(vl, r_animation->timing);
+		if (p_prop == "animation-iteration-count") return parse_animation_iterations(vl, r_animation->iterations);
+		if (p_prop == "animation-direction") return parse_animation_direction(vl, r_animation->direction);
+		if (p_prop == "animation-fill-mode") return parse_animation_fill(vl, *r_animation);
 	}
 
 	if (p_prop == "backdrop-filter" && r_backdrop_blur) {
@@ -1011,6 +1233,12 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		}
 	}
 	if (p_prop == "transform") {
+		if (vl == "none") {
+			r_style.transform_x = 0.0f;
+			r_style.transform_y = 0.0f;
+			r_style.transform_scale = 1.0f;
+			return true;
+		}
 		if (vl.begins_with("scale(") && vl.ends_with(")")) {
 			String inner = vl.substr(6, vl.length() - 7).strip_edges();
 			r_style.transform_scale = static_cast<float>(inner.to_float());
