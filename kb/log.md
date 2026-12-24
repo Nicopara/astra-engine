@@ -4,7 +4,7 @@
 
 * **Merged**: the [CSS edge cases](/project/astra-ui-css-parity.md) (`inherit`, `currentColor`, `clamp()` with `em`, live bold copies) into the [animation work](/project/astra-ui-animation-text-shadow.md). `text-shadow` takes `inherit` and `unset` too.
 * **Fixed in the merge**: `currentColor` ignored an animated `color`, and in a keyframe it left a default color. The tests of both branches passed without this; new cases for the two together failed first.
-* **Verified**: full suite 1610 of 1610, runtime ABI audit 260 of 260 with 0 failures, 5 GPU captures identical to before the merge.
+* **Verified**: full suite 1611 of 1611, runtime ABI audit 260 of 260 with 0 failures, 5 GPU captures identical to before the merge (taken before the last `font-size` changes came in).
 
 ## 2026-12-24 (Astra.UI, second review)
 
@@ -28,7 +28,7 @@
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
-* **Verified**: 20 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1587 of 1587 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Verified**: 21 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1588 of 1588 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
 * **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
 
 ## 2026-12-23 (native terrain columns)

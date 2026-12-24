@@ -923,12 +923,21 @@ static bool parse_font_length(const String &p_val, AstraCSSFontLength &r_length)
 	if (s.ends_with("em") && !s.ends_with("rem")) {
 		const String num = s.substr(0, s.length() - 2).strip_edges();
 		if (!num.is_valid_float()) return false;
-		r_length = { 0.0f, static_cast<float>(num.to_float()) };
+		r_length = AstraCSSFontLength();
+		r_length.em = static_cast<float>(num.to_float());
 		return true;
 	}
 	AstraUIValue val;
-	if (!AstraUIStyleSheet::parse_value(s, val) || val.unit != ASTRA_UI_UNIT_PX) return false;
-	r_length = { val.value, 0.0f };
+	if (!AstraUIStyleSheet::parse_value(s, val)) return false;
+	AstraCSSFontLength length;
+	switch (val.unit) {
+		case ASTRA_UI_UNIT_PX: length.px = val.value; break;
+		case ASTRA_UI_UNIT_PERCENT: length.em = val.value / 100.0f; break;
+		case ASTRA_UI_UNIT_VW: length.vw = val.value; break;
+		case ASTRA_UI_UNIT_VH: length.vh = val.value; break;
+		default: return false;
+	}
+	r_length = length;
 	return true;
 }
 
@@ -937,11 +946,13 @@ static bool parse_font_size(const String &p_val, AstraCSSFontSize &r_size) {
 	AstraCSSFontSize size;
 	if (s.begins_with("clamp(") && s.ends_with(")")) {
 		const Vector<String> parts = s.substr(6, s.length() - 7).split(",");
-		if (parts.size() != 3 || !parse_font_length(parts[0], size.min) || !parse_font_length(parts[1], size.size) || !parse_font_length(parts[2], size.max)) {
+		if (parts.size() != 3 || !parse_font_length(parts[1], size.size)) {
 			return false;
 		}
-		size.clamped = true;
-	} else if (!parse_font_length(s, size.size) || size.size.px < 0.0f || size.size.em < 0.0f) {
+		// A bound that isn't understood, such as calc(), is ignored.
+		size.has_min = parse_font_length(parts[0], size.min);
+		size.has_max = parse_font_length(parts[2], size.max);
+	} else if (!parse_font_length(s, size.size) || size.size.is_negative()) {
 		return false;
 	}
 	r_size = size;

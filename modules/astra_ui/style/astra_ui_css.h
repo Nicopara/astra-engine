@@ -77,24 +77,44 @@ struct AstraCSSAnimation {
 	float ease(float p_t) const;
 };
 
-// A length in a font-size: some pixels plus a share of the parent's font size.
+// What a font size can be relative to.
+struct AstraCSSFontContext {
+	float parent_size = 0.0f;
+	float viewport_width = 0.0f;
+	float viewport_height = 0.0f;
+};
+
+// A length in a font-size. Only one of the units is set.
 struct AstraCSSFontLength {
 	float px = 0.0f;
-	float em = 0.0f;
+	float em = 0.0f; // Percentages too: 100% is 1em.
+	float vw = 0.0f;
+	float vh = 0.0f;
 
-	float resolve(float p_parent_size) const { return px + em * p_parent_size; }
+	bool is_relative() const { return em != 0.0f || vw != 0.0f || vh != 0.0f; }
+	bool is_negative() const { return px < 0.0f || em < 0.0f || vw < 0.0f || vh < 0.0f; }
+	float resolve(const AstraCSSFontContext &p_context) const {
+		return px + em * p_context.parent_size + (vw * p_context.viewport_width + vh * p_context.viewport_height) / 100.0f;
+	}
 };
 
 struct AstraCSSFontSize {
 	AstraCSSFontLength size;
-	AstraCSSFontLength min; // The bounds of clamp().
+	AstraCSSFontLength min; // The bounds of clamp(), if it has them.
 	AstraCSSFontLength max;
-	bool clamped = false;
+	bool has_min = false;
+	bool has_max = false;
 
-	bool depends_on_parent() const { return size.em != 0.0f || (clamped && (min.em != 0.0f || max.em != 0.0f)); }
-	float resolve(float p_parent_size) const {
-		const float v = size.resolve(p_parent_size);
-		return clamped ? MAX(min.resolve(p_parent_size), MIN(v, max.resolve(p_parent_size))) : v;
+	bool is_relative() const { return size.is_relative() || (has_min && min.is_relative()) || (has_max && max.is_relative()); }
+	float resolve(const AstraCSSFontContext &p_context) const {
+		float v = size.resolve(p_context);
+		if (has_max) {
+			v = MIN(v, max.resolve(p_context));
+		}
+		if (has_min) {
+			v = MAX(v, min.resolve(p_context));
+		}
+		return MAX(v, 0.0f);
 	}
 };
 
