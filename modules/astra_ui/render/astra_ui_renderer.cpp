@@ -81,6 +81,50 @@ void draw_text_shadow(const TextDraw &p_text, const Vector2 &p_offset, float p_b
 	}
 }
 
+RID get_or_create_ci(uint64_t &r_rid) {
+	if (r_rid == 0) {
+		r_rid = RenderingServer::get_singleton()->canvas_item_create().get_id();
+	}
+	return RID::from_uint64(r_rid);
+}
+
+// Set with the first text group of any root, since roots can share a canvas. Never reset.
+bool text_groups_used = false;
+
+// Returns an item for text drawn in full opacity. The group it is in puts p_opacity on the result once, so that
+// overlapping shadows and text don't show through each other.
+RID begin_text_group(AstraUIPanel *p_panel, RID p_parent_ci, float p_opacity) {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	const RID group = get_or_create_ci(p_panel->text_group_ci_rid);
+	const RID text = get_or_create_ci(p_panel->text_ci_rid);
+	// Below the child panels, whose indices start at 0.
+	rs->canvas_item_set_parent(group, p_parent_ci);
+	rs->canvas_item_set_draw_index(group, -1);
+	rs->canvas_item_set_canvas_group_mode(group, RSE::CANVAS_GROUP_MODE_TRANSPARENT, 2.0f, true, 2.0f, false);
+	rs->canvas_item_set_self_modulate(group, Color(1.0f, 1.0f, 1.0f, p_opacity));
+	rs->canvas_item_set_visible(group, true);
+	rs->canvas_item_set_parent(text, group);
+	rs->canvas_item_clear(text);
+	text_groups_used = true;
+	return text;
+}
+
+// Gives an item that may read the screen a fresh copy of it. The renderer copies the screen once per canvas, for the
+// first reader, but text groups are composed in the same buffer. The copy has no mipmaps, which makes the renderer
+// generate them for the reader if it needs them.
+void update_screen_copy(uint64_t &r_copy_rid, RID p_reader, bool p_reads_screen) {
+	const bool needed = p_reads_screen && text_groups_used;
+	if (r_copy_rid == 0 && !needed) {
+		return;
+	}
+	RenderingServer *rs = RenderingServer::get_singleton();
+	const RID copy = get_or_create_ci(r_copy_rid);
+	rs->canvas_item_set_parent(copy, p_reader);
+	rs->canvas_item_set_draw_behind_parent(copy, true);
+	rs->canvas_item_set_draw_index(copy, -3); // Before the glass, which is also behind its panel.
+	rs->canvas_item_set_copy_to_backbuffer(copy, needed, Rect2());
+}
+
 void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p_parent_ci, int32_t p_draw_index, float p_parent_opacity, bool p_inside_content_group = false) {
 	if (!p_panel) {
 		return;
@@ -146,6 +190,8 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		}
 	}
 
+	update_screen_copy(p_panel->screen_copy_ci_rid, draw_ci, p_panel->backdrop_blur > 0.5f || p_panel->material_rid_id != 0);
+
 	bool use_content_warp = (p_root->content_warp_material_rid != 0 && p_panel->backdrop_blur > 0.5f && !p_inside_content_group && rect.size.x > 0.0f && rect.size.y > 0.0f);
 	RID paint_ci = draw_ci;
 	if (use_content_warp) {
@@ -188,6 +234,9 @@ void draw_panel_recursive(AstraUIRootState *p_root, AstraUIPanel *p_panel, RID p
 		p_panel->last_paint_h = h;
 		p_panel->last_paint_opacity = opacity;
 		p_panel->dirty_paint = false;
+		if (p_panel->text_group_ci_rid != 0) {
+			rs->canvas_item_set_visible(RID::from_uint64(p_panel->text_group_ci_rid), false);
+		}
 
 		if (rect.size.x > 0.0f && rect.size.y > 0.0f) {
 		// GPU SDF Glass backdrop-filter: blur(...)
@@ -470,11 +519,16 @@ void fragment() {
 							draw_text = draw_text.substr(0, lo) + "...";
 						}
 					}
-					TextDraw text_draw{ font, paint_ci, pos, draw_text, align, text_w, font_size, p_panel->style.white_space_nowrap != 0 };
+					// Nothing to compose at full opacity. Groups can't be nested, and a panel's own material needs the text in its item.
+					const bool group_text = opacity < 0.999f && p_panel->style.text_shadow_count > 0 && !use_content_warp && !p_inside_content_group && p_panel->material_rid_id == 0;
+					const float text_opacity = group_text ? 1.0f : opacity;
+					const RID text_ci = group_text ? begin_text_group(p_panel, paint_ci, opacity) : paint_ci;
+					TextDraw text_draw{ font, text_ci, pos, draw_text, align, text_w, font_size, p_panel->style.white_space_nowrap != 0 };
 					for (int i = p_panel->style.text_shadow_count - 1; i >= 0; --i) {
-						draw_text_shadow(text_draw, Vector2(p_panel->style.text_shadow_x[i], p_panel->style.text_shadow_y[i]), p_panel->style.text_shadow_blur[i], to_godot_color(p_panel->style.text_shadow_color[i], opacity));
+						const AstraUIColor &color = p_panel->style.text_shadow_color[i];
+						draw_text_shadow(text_draw, Vector2(p_panel->style.text_shadow_x[i], p_panel->style.text_shadow_y[i]), p_panel->style.text_shadow_blur[i], to_godot_color(color.a < 0.0f ? p_panel->style.text_color : color, text_opacity));
 					}
-					text_draw.draw(Vector2(), tc);
+					text_draw.draw(Vector2(), to_godot_color(p_panel->style.text_color, text_opacity));
 				}
 
 				if (is_focused_input) {
@@ -735,6 +789,7 @@ void fragment() {
 	rs->canvas_item_set_draw_index(cci, 1000000);
 	rs->canvas_item_set_visible(cci, true);
 	rs->canvas_item_clear(cci);
+	update_screen_copy(p_root->cursor_screen_copy_ci_rid, cci, true);
 
 	if (p_root->cursor_material_rid != 0) {
 		RID mat = RID::from_uint64(p_root->cursor_material_rid);

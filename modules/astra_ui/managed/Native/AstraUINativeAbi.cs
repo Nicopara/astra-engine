@@ -226,7 +226,7 @@ public unsafe struct UIStyleNative
     public fixed float TextShadowX[MaxTextShadows];
     public fixed float TextShadowY[MaxTextShadows];
     public fixed float TextShadowBlur[MaxTextShadows];
-    /// <summary>R, G, B, A of each shadow.</summary>
+    /// <summary>R, G, B, A of each shadow. An alpha below 0 stands for the text color.</summary>
     public fixed float TextShadowColor[MaxTextShadows * 4];
 
     /// <summary>Adds a text shadow below the ones already there. Returns false if all <see cref="MaxTextShadows"/> are used.</summary>

@@ -504,7 +504,7 @@ TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline"
 .none { text-shadow: none; }
 .bad { text-shadow: 5px 6px #ff0000; }
 .bad { text-shadow: 1px 1px #000, 2px #000; }
-.bad { text-shadow: 1px 1px; }
+.bad { text-shadow: 1px; }
 .bad { text-shadow: 1px 1px -2px #000; }
 .many { text-shadow: 1px 0 #000, 2px 0 #000, 3px 0 #000, 4px 0 #000, 5px 0 #000, 6px 0 #000, 7px 0 #000, 8px 0 #000, 9px 0 #000; }
 )");
@@ -547,6 +547,26 @@ TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline"
 	// An invalid list is dropped as a whole, and the earlier rule stays.
 	REQUIRE(t.style(bad).text_shadow_count == 1);
 	CHECK(t.style(bad).text_shadow_x[0] == 5.0f);
+}
+
+TEST_CASE("[AstraUI] A text-shadow without a color follows the text color") {
+	UITree t(R"(
+.hud { text-shadow: 1px 2px 3px, 4px 5px #ff0000; }
+.keyword { text-shadow: currentColor 1px 1px; }
+)");
+	int64_t hud = t.add(t.body, "div", "hud");
+	int64_t text = t.add(hud, "label", "", "x");
+	int64_t keyword = t.add(t.body, "label", "keyword", "x");
+	t.step();
+	for (int64_t id : { hud, text }) {
+		const AstraUIStyle s = t.style(id);
+		REQUIRE(s.text_shadow_count == 2);
+		CHECK(s.text_shadow_blur[0] == 3.0f);
+		CHECK(s.text_shadow_color[0].a < 0.0f); // Stands for the text color, also for whoever inherits it.
+		CHECK(s.text_shadow_color[1].a == 1.0f);
+	}
+	REQUIRE(t.style(keyword).text_shadow_count == 1);
+	CHECK(t.style(keyword).text_shadow_color[0].a < 0.0f);
 }
 
 TEST_CASE("[AstraUI] text-shadow inherits like color") {

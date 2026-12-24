@@ -313,6 +313,16 @@ bool same_animated_sizes(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
 			same_value(p_a.min_height, p_b.min_height) && same_value(p_a.max_width, p_b.max_width) && same_value(p_a.max_height, p_b.max_height);
 }
 
+void free_canvas_items(AstraUIPanel *p_panel) {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	for (uint64_t *rid : { &p_panel->glass_ci_rid, &p_panel->sdf_ci_rid, &p_panel->text_ci_rid, &p_panel->text_group_ci_rid, &p_panel->screen_copy_ci_rid, &p_panel->content_ci_rid, &p_panel->own_ci_rid }) {
+		if (*rid != 0 && rs) {
+			rs->free_rid(RID::from_uint64(*rid));
+			*rid = 0;
+		}
+	}
+}
+
 } // namespace
 
 AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
@@ -335,18 +345,7 @@ AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
 AstraUIRootState::~AstraUIRootState() {
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value) {
-			if (kv.value->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->glass_ci_rid));
-			}
-			if (kv.value->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->sdf_ci_rid));
-			}
-			if (kv.value->content_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->content_ci_rid));
-			}
-			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
-			}
+			free_canvas_items(kv.value);
 			if (kv.value->yg_node) {
 				YGNodeFree(kv.value->yg_node);
 			}
@@ -373,6 +372,10 @@ AstraUIRootState::~AstraUIRootState() {
 	if (sdf_shader_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(sdf_shader_rid));
 		sdf_shader_rid = 0;
+	}
+	if (cursor_screen_copy_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_screen_copy_ci_rid));
+		cursor_screen_copy_ci_rid = 0;
 	}
 	if (cursor_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_ci_rid));
@@ -442,22 +445,7 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 		focused_panel_id = 0;
 	}
 
-	if (panel->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->glass_ci_rid));
-		panel->glass_ci_rid = 0;
-	}
-	if (panel->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->sdf_ci_rid));
-		panel->sdf_ci_rid = 0;
-	}
-	if (panel->content_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->content_ci_rid));
-		panel->content_ci_rid = 0;
-	}
-	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
-		panel->own_ci_rid = 0;
-	}
+	free_canvas_items(panel);
 	if (panel->yg_node) {
 		YGNodeFree(panel->yg_node);
 	}

@@ -194,7 +194,7 @@ typedef struct AstraUIStyle {
 
 	int32_t font_weight; // CSS scale: 400 is normal, 600 and up draw bold.
 
-	// Entries 0 to text_shadow_count - 1 are used; the first is drawn on top.
+	// Entries 0 to text_shadow_count - 1 are used; the first is drawn on top. An alpha below 0 stands for the text color.
 	int32_t text_shadow_count;
 	float text_shadow_x[ASTRA_UI_MAX_TEXT_SHADOWS];
 	float text_shadow_y[ASTRA_UI_MAX_TEXT_SHADOWS];

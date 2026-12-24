@@ -215,18 +215,18 @@ bool parse_text_shadow(const String &p_val, AstraUIStyle &r_style) {
 	for (const String &item : split_top_level(p_val, ',')) {
 		float lengths[3] = {};
 		int length_count = 0;
-		AstraUIColor color = {};
+		AstraUIColor color = { 0.0f, 0.0f, 0.0f, -1.0f }; // The text color.
 		bool has_color = false;
 		for (const String &part : split_top_level(item, ' ')) {
 			if (length_count < 3 && parse_px_float(part, lengths[length_count])) {
 				length_count++;
-			} else if (!has_color && AstraUIStyleSheet::parse_color(part, color)) {
+			} else if (!has_color && (part.to_lower() == "currentcolor" || AstraUIStyleSheet::parse_color(part, color))) {
 				has_color = true;
 			} else {
 				return false;
 			}
 		}
-		if (length_count < 2 || !has_color || lengths[2] < 0.0f) {
+		if (length_count < 2 || lengths[2] < 0.0f) {
 			return false;
 		}
 		if (count < ASTRA_UI_MAX_TEXT_SHADOWS) {

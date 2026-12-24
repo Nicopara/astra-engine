@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-24 (Astra.UI animations and text-shadow, review fixes)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): half-transparent text with shadows is faded as one, `scale(0)` draws nothing, sizes in different units animate smoothly, animations in a hidden parent cost nothing and start again when shown, and a shadow without a color uses the text color.
+* **Finding**: [a canvas group spoils the screen texture for later items](/project/astra-ui-animation-text-shadow.md). A capture with glass next to the text caught this in the first version of the fix; the native tests passed.
+* **Verified**: full suite 1602 of 1602. Runtime ABI audit: 260 of 260 exports, 0 failures. Captures on an RX 6800, Forward+ and Compatibility.
+
 ## 2026-12-24 (Astra.UI animations and text-shadow)
 
 * **Added**: [`@keyframes`/`animation` and `text-shadow`](/project/astra-ui-animation-text-shadow.md) in Astra.UI. ABI version 3 (`AstraUIStyle` 392 to 620 bytes): engine and managed assemblies must be updated together.
