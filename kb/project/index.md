@@ -1,6 +1,7 @@
 # Project
 
 * [Astra.UI CSS parity - state, inheritance and font-weight](/project/astra-ui-css-parity.md) - hover and active on ancestors, descendant restyle, inherited text properties, bold faces; ABI version 2; what still differs from CSS
+* [Astra.UI keyframe animations and text-shadow](/project/astra-ui-animation-text-shadow.md) - How they work, what they cost, and what they don't cover.
 * [Native terrain column generation matches the managed sampler bit for bit](/project/native-terrain-columns.md) - astra_voxel_generate_terrain_columns: golden digests and 42,568 play chunks identical; 363-389 to 206-209 us per chunk on workers, throughput and frames unchanged
 * [Terrain chunk meshing in play is already native and nearly garbage-free](/project/terrain-meshing-in-play.md) - port of the C# meshers stopped: astra_voxel_mesh_heightfield_chunk runs every LOD chunk, C# meshers 0 samples, meshing 0.1 of 4.4 MB/s garbage
 
