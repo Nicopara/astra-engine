@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 4 more for the edge cases below. 20 of 20 pass after, and the full suite passes 1587 of 1587.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 5 more for the edge cases below. 21 of 21 pass after, and the full suite passes 1588 of 1588.
   - id: gpu
     title: Before and after captures of one scene on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480), 2026-12-24.
 generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
@@ -37,7 +37,10 @@ generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
   record. Separate lists of applied and rejected properties couldn't express "a later `inherit` wins".
 * **`currentColor`** in background, gradient, border and shadow colors follows the panel's text color every step. With a
   transition it eases towards the text color's target; following the eased color made it lag behind.
-* **`font-size: 0em`** is zero. The first version used 0 to mean "no em".
+* **`font-size: clamp()`** once refused the whole declaration when a bound was in `vw`, `vh`, `%` or `calc()`, although
+  such bounds had been ignored before and the middle value used. Viewport units and percentages now resolve every step,
+  so they follow a resize; a bound that can't be parsed is ignored. A middle value in `calc()` is still refused.
+* **`font-size: 0em`** computes to zero, but text of 1 px or less is still drawn at 16 px, as before. The first version used 0 to mean "no em".
 * Found on the way: a change of only the font size left Yoga's cached text size in place. It is now measured again.
 
 # ABI
