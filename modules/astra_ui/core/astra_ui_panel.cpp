@@ -615,10 +615,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		resolved.font_size = cascade.font_size_value.resolve(AstraCSSFontContext());
 	} else if (own_font_size || inherits(cascade.font_size)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
-		p->font_size = AstraCSSFontSize{ { 0.0f, 1.0f } };
-		if (own_font_size) {
-			p->font_size = cascade.font_size_value;
-		}
+		p->font_size = own_font_size ? cascade.font_size_value : AstraCSSFontSize();
 		resolved.font_size = p->style.font_size;
 	}
 	if (cascade.font_weight != AstraCSSSource::VALUE) {

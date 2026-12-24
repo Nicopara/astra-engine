@@ -39,38 +39,27 @@ struct AstraCSSFontContext {
 	float viewport_height = 0.0f;
 };
 
-// A length in a font-size. Only one of the units is set.
-struct AstraCSSFontLength {
-	float px = 0.0f;
-	float em = 0.0f; // Percentages too: 100% is 1em.
-	float vw = 0.0f;
-	float vh = 0.0f;
-
-	bool is_relative() const { return em != 0.0f || vw != 0.0f || vh != 0.0f; }
-	bool is_negative() const { return px < 0.0f || em < 0.0f || vw < 0.0f || vh < 0.0f; }
-	float resolve(const AstraCSSFontContext &p_context) const {
-		return px + em * p_context.parent_size + (vw * p_context.viewport_width + vh * p_context.viewport_height) / 100.0f;
-	}
-};
-
+// A font-size value: lengths, and min() or max() of them. clamp(a, b, c) is max(a, min(b, c)).
 struct AstraCSSFontSize {
-	AstraCSSFontLength size;
-	AstraCSSFontLength min; // The bounds of clamp(), if it has them.
-	AstraCSSFontLength max;
-	bool has_min = false;
-	bool has_max = false;
+	enum Op : uint8_t {
+		PX, // Factors of what the length is relative to.
+		EM, // Percentages too: 100% is 1em.
+		VW,
+		VH,
+		VMIN,
+		VMAX,
+		MIN_OF, // Of the operands that follow.
+		MAX_OF,
+	};
+	struct Node {
+		Op op = PX;
+		float value = 0.0f;
+		int32_t operands = 0; // Of MIN_OF and MAX_OF.
+	};
+	Vector<Node> nodes; // Each function before its operands. Empty means the parent's size.
 
-	bool is_relative() const { return size.is_relative() || (has_min && min.is_relative()) || (has_max && max.is_relative()); }
-	float resolve(const AstraCSSFontContext &p_context) const {
-		float v = size.resolve(p_context);
-		if (has_max) {
-			v = MIN(v, max.resolve(p_context));
-		}
-		if (has_min) {
-			v = MAX(v, min.resolve(p_context));
-		}
-		return MAX(v, 0.0f);
-	}
+	bool is_relative() const;
+	float resolve(const AstraCSSFontContext &p_context) const; // Never negative.
 };
 
 // Where the value of an inherited property comes from, after the declarations applied so far.

@@ -647,41 +647,146 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-static bool parse_font_length(const String &p_val, AstraCSSFontLength &r_length) {
-	const String s = p_val.strip_edges().to_lower();
-	if (s.ends_with("em") && !s.ends_with("rem")) {
-		const String num = s.substr(0, s.length() - 2).strip_edges();
+using FontSizeNode = AstraCSSFontSize::Node;
+
+static float resolve_font_size_node(const Vector<FontSizeNode> &p_nodes, int &r_index, const AstraCSSFontContext &p_context) {
+	const FontSizeNode &node = p_nodes[r_index++];
+	const float vw = p_context.viewport_width;
+	const float vh = p_context.viewport_height;
+	switch (node.op) {
+		case AstraCSSFontSize::PX: return node.value;
+		case AstraCSSFontSize::EM: return node.value * p_context.parent_size;
+		case AstraCSSFontSize::VW: return node.value * vw / 100.0f;
+		case AstraCSSFontSize::VH: return node.value * vh / 100.0f;
+		case AstraCSSFontSize::VMIN: return node.value * MIN(vw, vh) / 100.0f;
+		case AstraCSSFontSize::VMAX: return node.value * MAX(vw, vh) / 100.0f;
+		case AstraCSSFontSize::MIN_OF:
+		case AstraCSSFontSize::MAX_OF: break;
+	}
+	float result = resolve_font_size_node(p_nodes, r_index, p_context);
+	for (int32_t i = 1; i < node.operands; ++i) {
+		const float v = resolve_font_size_node(p_nodes, r_index, p_context);
+		result = node.op == AstraCSSFontSize::MIN_OF ? MIN(result, v) : MAX(result, v);
+	}
+	return result;
+}
+
+bool AstraCSSFontSize::is_relative() const {
+	for (const Node &node : nodes) {
+		if (node.op >= EM && node.op <= VMAX) {
+			return true;
+		}
+	}
+	return nodes.is_empty();
+}
+
+float AstraCSSFontSize::resolve(const AstraCSSFontContext &p_context) const {
+	if (nodes.is_empty()) {
+		return p_context.parent_size;
+	}
+	int index = 0;
+	return MAX(0.0f, resolve_font_size_node(nodes, index, p_context));
+}
+
+static bool parse_font_length(const String &p_val, FontSizeNode &r_node) {
+	if (p_val.contains_char('(')) {
+		return false; // parse_value() would take the middle of a clamp().
+	}
+	if (p_val.ends_with("em") && !p_val.ends_with("rem")) {
+		const String num = p_val.substr(0, p_val.length() - 2).strip_edges();
 		if (!num.is_valid_float()) return false;
-		r_length = AstraCSSFontLength();
-		r_length.em = static_cast<float>(num.to_float());
+		r_node = { AstraCSSFontSize::EM, static_cast<float>(num.to_float()) };
 		return true;
 	}
 	AstraUIValue val;
-	if (!AstraUIStyleSheet::parse_value(s, val)) return false;
-	AstraCSSFontLength length;
+	if (!AstraUIStyleSheet::parse_value(p_val, val)) return false;
 	switch (val.unit) {
-		case ASTRA_UI_UNIT_PX: length.px = val.value; break;
-		case ASTRA_UI_UNIT_PERCENT: length.em = val.value / 100.0f; break;
-		case ASTRA_UI_UNIT_VW: length.vw = val.value; break;
-		case ASTRA_UI_UNIT_VH: length.vh = val.value; break;
+		case ASTRA_UI_UNIT_PX: r_node = { AstraCSSFontSize::PX, val.value }; return true;
+		case ASTRA_UI_UNIT_PERCENT: r_node = { AstraCSSFontSize::EM, val.value / 100.0f }; return true;
+		case ASTRA_UI_UNIT_VW: r_node = { AstraCSSFontSize::VW, val.value }; return true;
+		case ASTRA_UI_UNIT_VH: r_node = { AstraCSSFontSize::VH, val.value }; return true;
+		case ASTRA_UI_UNIT_VMIN: r_node = { AstraCSSFontSize::VMIN, val.value }; return true;
+		case ASTRA_UI_UNIT_VMAX: r_node = { AstraCSSFontSize::VMAX, val.value }; return true;
 		default: return false;
 	}
-	r_length = length;
+}
+
+// Splits the inside of a function at its own commas, not those of functions in it. False if the parentheses don't match.
+static bool split_arguments(const String &p_inner, Vector<String> &r_args) {
+	int depth = 0;
+	int start = 0;
+	for (int i = 0; i < p_inner.length(); ++i) {
+		const char32_t c = p_inner[i];
+		if (c == '(') {
+			++depth;
+		} else if (c == ')') {
+			if (--depth < 0) {
+				return false;
+			}
+		} else if (c == ',' && depth == 0) {
+			r_args.push_back(p_inner.substr(start, i - start));
+			start = i + 1;
+		}
+	}
+	r_args.push_back(p_inner.substr(start));
+	return depth == 0;
+}
+
+// Appends the nodes of a value in lower case. On false, r_nodes is unchanged.
+static bool parse_font_size_nodes(const String &p_val, Vector<FontSizeNode> &r_nodes) {
+	const String s = p_val.strip_edges();
+	const bool is_clamp = s.begins_with("clamp(");
+	const bool is_min = s.begins_with("min(");
+	if (!is_clamp && !is_min && !s.begins_with("max(")) {
+		FontSizeNode node;
+		if (!parse_font_length(s, node)) {
+			return false;
+		}
+		r_nodes.push_back(node);
+		return true;
+	}
+	const int open = s.find_char('(');
+	Vector<String> args;
+	if (!s.ends_with(")") || !split_arguments(s.substr(open + 1, s.length() - open - 2), args)) {
+		return false;
+	}
+	if (!is_clamp) {
+		Vector<FontSizeNode> nodes;
+		nodes.push_back({ is_min ? AstraCSSFontSize::MIN_OF : AstraCSSFontSize::MAX_OF, 0.0f, static_cast<int32_t>(args.size()) });
+		for (const String &arg : args) {
+			if (!parse_font_size_nodes(arg, nodes)) {
+				return false;
+			}
+		}
+		r_nodes.append_array(nodes);
+		return true;
+	}
+	Vector<FontSizeNode> low;
+	Vector<FontSizeNode> middle;
+	Vector<FontSizeNode> high;
+	if (args.size() != 3 || !parse_font_size_nodes(args[1], middle)) {
+		return false;
+	}
+	// A bound that isn't understood, such as calc(), is ignored.
+	if (parse_font_size_nodes(args[0], low)) {
+		r_nodes.push_back({ AstraCSSFontSize::MAX_OF, 0.0f, 2 });
+		r_nodes.append_array(low);
+	}
+	if (parse_font_size_nodes(args[2], high)) {
+		r_nodes.push_back({ AstraCSSFontSize::MIN_OF, 0.0f, 2 });
+		r_nodes.append_array(high);
+	}
+	r_nodes.append_array(middle);
 	return true;
 }
 
 static bool parse_font_size(const String &p_val, AstraCSSFontSize &r_size) {
-	const String s = p_val.strip_edges().to_lower();
 	AstraCSSFontSize size;
-	if (s.begins_with("clamp(") && s.ends_with(")")) {
-		const Vector<String> parts = s.substr(6, s.length() - 7).split(",");
-		if (parts.size() != 3 || !parse_font_length(parts[1], size.size)) {
-			return false;
-		}
-		// A bound that isn't understood, such as calc(), is ignored.
-		size.has_min = parse_font_length(parts[0], size.min);
-		size.has_max = parse_font_length(parts[2], size.max);
-	} else if (!parse_font_length(s, size.size) || size.size.is_negative()) {
+	if (!parse_font_size_nodes(p_val.to_lower(), size.nodes)) {
+		return false;
+	}
+	// A plain negative length is refused; the result of a function is raised to 0 instead.
+	if (size.nodes.size() == 1 && size.nodes[0].value < 0.0f) {
 		return false;
 	}
 	r_size = size;
