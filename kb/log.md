@@ -1,5 +1,44 @@
 # Update log
 
+## 2026-12-25 (Astra.UI, growing parents)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units no longer overshoot inside a growing parent that can't shrink (`flex: 1 0 auto`, or in a scrolling or wrapping row). The previous fix let these through: 1850 px at 240 fps where the end is 700.
+* **Lesson**: a feedback through the last layout grows with the frame rate, so its test runs at 20, 60 and 240 fps.
+* **Merged**: the depth limit for nested [font size](/project/astra-ui-css-parity.md) functions.
+* **Verified**: full suite 1617 of 1617, runtime ABI audit 260 of 260 with 0 failures.
+
+## 2026-12-24 (Astra.UI, final review)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units animate smoothly again inside growing (`flex: 1`) parents, and a missing 0% or 100% of a `currentColor` property takes the animated color.
+* **Mistake**: the earlier guard against widths feeding back was tested with a shrinking, a stretched and a pinned parent, but not with a growing one, the usual progress bar layout.
+* **Merged**: the `min()`, `max()`, `vmin` and `vmax` [font sizes](/project/astra-ui-css-parity.md). They hold during animations and viewport changes; `font-size` itself still doesn't animate.
+* **Verified**: full suite 1615 of 1615, runtime ABI audit 260 of 260 with 0 failures.
+
+## 2026-12-24 (Astra.UI, parity edge cases merged into animations)
+
+* **Merged**: the [CSS edge cases](/project/astra-ui-css-parity.md) (`inherit`, `currentColor`, `clamp()` with `em`, live bold copies) into the [animation work](/project/astra-ui-animation-text-shadow.md). `text-shadow` takes `inherit` and `unset` too.
+* **Fixed in the merge**: `currentColor` ignored an animated `color`, and in a keyframe it left a default color. The tests of both branches passed without this; new cases for the two together failed first.
+* **Verified**: full suite 1611 of 1611, runtime ABI audit 260 of 260 with 0 failures, 5 GPU captures identical to before the merge (taken before the last `font-size` changes came in).
+
+## 2026-12-24 (Astra.UI, second review)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): the screen copies for glass no longer stay on after the first faded label. Idle glass in a second root is right too, and a width animation no longer feeds back through a parent that shrinks to its content.
+* **Mistake**: the first version measured the cost only while text was faded, not after. The reviewer measured it afterwards and found 20 glass panels 15 times as expensive for good.
+* **Verified**: full suite 1604 of 1604, runtime ABI audit 260 of 260 with 0 failures, GPU times back to those before a fade.
+
+## 2026-12-24 (Astra.UI animations and text-shadow, review fixes)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): half-transparent text with shadows is faded as one, `scale(0)` draws nothing, sizes in different units animate smoothly, animations in a hidden parent cost nothing and start again when shown, and a shadow without a color uses the text color.
+* **Finding**: [a canvas group spoils the screen texture for later items](/project/astra-ui-animation-text-shadow.md). A capture with glass next to the text caught this in the first version of the fix; the native tests passed.
+* **Verified**: full suite 1602 of 1602. Runtime ABI audit: 260 of 260 exports, 0 failures. Captures on an RX 6800, Forward+ and Compatibility.
+
+## 2026-12-24 (Astra.UI animations and text-shadow)
+
+* **Added**: [`@keyframes`/`animation` and `text-shadow`](/project/astra-ui-animation-text-shadow.md) in Astra.UI. ABI version 3 (`AstraUIStyle` 392 to 620 bytes): engine and managed assemblies must be updated together.
+* **Fixed**: children repaint when a parent's opacity changes. `transform: none` parses.
+* **Verified**: 10 new `[AstraUI]` native cases, each seen failing first. Full suite: 1593 of 1593 cases pass. ABI layout audit: 84 structs, 0 failures. Captures at five times on an RX 6800.
+* **Mistake, again**: [a failed build went unnoticed for one step](/mistakes/filtered-build-output-hid-the-failure.md), because the next commands weren't chained to it.
+
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.

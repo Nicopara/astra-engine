@@ -121,6 +121,277 @@ YGSize measure_panel_text(YGNodeConstRef p_node, float p_width, YGMeasureMode p_
 	return YGSize{ out_w, out_h };
 }
 
+bool same_color(const AstraUIColor &p_a, const AstraUIColor &p_b) {
+	return p_a.r == p_b.r && p_a.g == p_b.g && p_a.b == p_b.b && p_a.a == p_b.a;
+}
+
+bool same_text_shadows(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	if (p_a.text_shadow_count != p_b.text_shadow_count) {
+		return false;
+	}
+	for (int i = 0; i < p_a.text_shadow_count; ++i) {
+		if (p_a.text_shadow_x[i] != p_b.text_shadow_x[i] || p_a.text_shadow_y[i] != p_b.text_shadow_y[i] || p_a.text_shadow_blur[i] != p_b.text_shadow_blur[i] ||
+				!same_color(p_a.text_shadow_color[i], p_b.text_shadow_color[i])) {
+			return false;
+		}
+	}
+	return true;
+}
+
+void copy_text_shadows(const AstraUIStyle &p_from, AstraUIStyle &r_to) {
+	r_to.text_shadow_count = p_from.text_shadow_count;
+	for (int i = 0; i < p_from.text_shadow_count; ++i) {
+		r_to.text_shadow_x[i] = p_from.text_shadow_x[i];
+		r_to.text_shadow_y[i] = p_from.text_shadow_y[i];
+		r_to.text_shadow_blur[i] = p_from.text_shadow_blur[i];
+		r_to.text_shadow_color[i] = p_from.text_shadow_color[i];
+	}
+}
+
+enum AstraUIAnimatedProp : uint32_t {
+	ANIMATED_COLOR = 1 << 0, // First, because the others can be currentColor.
+	ANIMATED_BACKGROUND_COLOR = 1 << 1,
+	ANIMATED_BORDER_COLOR = 1 << 2,
+	ANIMATED_BACKGROUND_COLOR_END = 1 << 3, // This and the next only follow an animated text color.
+	ANIMATED_SHADOW_COLOR = 1 << 4,
+	ANIMATED_OPACITY = 1 << 5,
+	ANIMATED_TRANSFORM = 1 << 6,
+	ANIMATED_WIDTH = 1 << 7,
+	ANIMATED_HEIGHT = 1 << 8,
+	ANIMATED_MIN_WIDTH = 1 << 9,
+	ANIMATED_MIN_HEIGHT = 1 << 10,
+	ANIMATED_MAX_WIDTH = 1 << 11,
+	ANIMATED_MAX_HEIGHT = 1 << 12,
+	ANIMATED_END = 1 << 13,
+	ANIMATED_SIZES = ANIMATED_END - ANIMATED_WIDTH,
+};
+
+uint32_t animated_prop_from_css(const String &p_name) {
+	if (p_name == "background-color" || p_name == "background") return ANIMATED_BACKGROUND_COLOR;
+	if (p_name == "border-color") return ANIMATED_BORDER_COLOR;
+	if (p_name == "color") return ANIMATED_COLOR;
+	if (p_name == "opacity") return ANIMATED_OPACITY;
+	if (p_name == "transform") return ANIMATED_TRANSFORM;
+	if (p_name == "width") return ANIMATED_WIDTH;
+	if (p_name == "height") return ANIMATED_HEIGHT;
+	if (p_name == "min-width") return ANIMATED_MIN_WIDTH;
+	if (p_name == "min-height") return ANIMATED_MIN_HEIGHT;
+	if (p_name == "max-width") return ANIMATED_MAX_WIDTH;
+	if (p_name == "max-height") return ANIMATED_MAX_HEIGHT;
+	return 0;
+}
+
+float mix(float p_from, float p_to, float p_t) {
+	return p_from + (p_to - p_from) * p_t;
+}
+
+AstraUIColor mix(const AstraUIColor &p_from, const AstraUIColor &p_to, float p_t) {
+	return { mix(p_from.r, p_to.r, p_t), mix(p_from.g, p_to.g, p_t), mix(p_from.b, p_to.b, p_t), mix(p_from.a, p_to.a, p_t) };
+}
+
+bool is_length(const AstraUIValue &p_value) {
+	return p_value.unit != ASTRA_UI_UNIT_AUTO && p_value.unit != ASTRA_UI_UNIT_UNDEFINED;
+}
+
+// What lengths in different units are converted to pixels with.
+struct SizeContext {
+	float vw = 0.0f;
+	float vh = 0.0f;
+	float percent_width = NAN; // What 100% is, or NaN if that isn't known.
+	float percent_height = NAN;
+};
+
+AstraUIValue mix_size(const AstraUIValue &p_from, const AstraUIValue &p_to, float p_t, const SizeContext &p_context, float p_percent) {
+	if (p_from.unit == p_to.unit) {
+		return { mix(p_from.value, p_to.value, p_t), p_from.unit };
+	}
+	if (p_t <= 0.0f) {
+		return p_from;
+	}
+	if (p_t >= 1.0f) {
+		return p_to;
+	}
+	if (is_length(p_from) && is_length(p_to)) {
+		// 0 is the same in every unit.
+		if (p_from.value == 0.0f) {
+			return { p_to.value * p_t, p_to.unit };
+		}
+		if (p_to.value == 0.0f) {
+			return { p_from.value * (1.0f - p_t), p_from.unit };
+		}
+		auto to_px = [&](const AstraUIValue &p_value) {
+			return p_value.unit == ASTRA_UI_UNIT_PERCENT ? p_value.value * 0.01f * p_percent : resolve_vp_px(p_value, p_context.vw, p_context.vh);
+		};
+		const float px = mix(to_px(p_from), to_px(p_to), p_t);
+		if (!std::isnan(px)) {
+			return { px, ASTRA_UI_UNIT_PX };
+		}
+	}
+	return p_t < 0.5f ? p_from : p_to;
+}
+
+void mix_prop(uint32_t p_prop, const AstraUIStyle &p_from, const AstraUIStyle &p_to, float p_t, const SizeContext &p_context, AstraUIStyle &r_style) {
+	switch (p_prop) {
+		case ANIMATED_BACKGROUND_COLOR:
+			r_style.background_color = mix(p_from.background_color, p_to.background_color, p_t);
+			break;
+		case ANIMATED_BORDER_COLOR:
+			r_style.border_color = mix(p_from.border_color, p_to.border_color, p_t);
+			break;
+		case ANIMATED_COLOR:
+			r_style.text_color = mix(p_from.text_color, p_to.text_color, p_t);
+			break;
+		case ANIMATED_BACKGROUND_COLOR_END:
+			r_style.background_color_end = mix(p_from.background_color_end, p_to.background_color_end, p_t);
+			break;
+		case ANIMATED_SHADOW_COLOR:
+			r_style.shadow_color = mix(p_from.shadow_color, p_to.shadow_color, p_t);
+			break;
+		case ANIMATED_OPACITY:
+			r_style.opacity = mix(p_from.opacity, p_to.opacity, p_t);
+			break;
+		case ANIMATED_TRANSFORM:
+			r_style.transform_x = mix(p_from.transform_x, p_to.transform_x, p_t);
+			r_style.transform_y = mix(p_from.transform_y, p_to.transform_y, p_t);
+			r_style.transform_scale = mix(p_from.transform_scale, p_to.transform_scale, p_t);
+			break;
+		case ANIMATED_WIDTH:
+			r_style.width = mix_size(p_from.width, p_to.width, p_t, p_context, p_context.percent_width);
+			break;
+		case ANIMATED_HEIGHT:
+			r_style.height = mix_size(p_from.height, p_to.height, p_t, p_context, p_context.percent_height);
+			break;
+		case ANIMATED_MIN_WIDTH:
+			r_style.min_width = mix_size(p_from.min_width, p_to.min_width, p_t, p_context, p_context.percent_width);
+			break;
+		case ANIMATED_MIN_HEIGHT:
+			r_style.min_height = mix_size(p_from.min_height, p_to.min_height, p_t, p_context, p_context.percent_height);
+			break;
+		case ANIMATED_MAX_WIDTH:
+			r_style.max_width = mix_size(p_from.max_width, p_to.max_width, p_t, p_context, p_context.percent_width);
+			break;
+		case ANIMATED_MAX_HEIGHT:
+			r_style.max_height = mix_size(p_from.max_height, p_to.max_height, p_t, p_context, p_context.percent_height);
+			break;
+	}
+}
+
+// Whether a node's width is set or comes from its parent, and not from its content.
+bool has_own_width(YGNodeConstRef p_node) {
+	auto is_set = [](YGValue p_value) { return p_value.unit == YGUnitPoint || p_value.unit == YGUnitPercent; };
+	const YGValue width = YGNodeStyleGetWidth(p_node);
+	YGNodeConstRef parent = YGNodeGetParent(const_cast<YGNodeRef>(p_node));
+	if (width.unit == YGUnitPoint || !parent) {
+		return true;
+	}
+	if (width.unit == YGUnitPercent) {
+		return has_own_width(parent);
+	}
+	if (YGNodeStyleGetPositionType(p_node) == YGPositionTypeAbsolute) {
+		return is_set(YGNodeStyleGetPosition(p_node, YGEdgeLeft)) && is_set(YGNodeStyleGetPosition(p_node, YGEdgeRight)) && has_own_width(parent);
+	}
+	const YGFlexDirection direction = YGNodeStyleGetFlexDirection(parent);
+	const YGAlign align_self = YGNodeStyleGetAlignSelf(p_node);
+	const YGAlign align = align_self == YGAlignAuto ? YGNodeStyleGetAlignItems(parent) : align_self;
+	if (direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse) {
+		return align == YGAlignStretch && has_own_width(parent);
+	}
+	// In a row, a panel with a flex-basis has that width, and a growing one takes the space that is left as well.
+	const bool grows = YGNodeStyleGetFlexGrow(p_node) > 0.0f;
+	const YGValue basis = YGNodeStyleGetFlexBasis(p_node);
+	if (is_set(basis)) {
+		return (basis.unit == YGUnitPoint && !grows) || has_own_width(parent);
+	}
+	// Without one it starts from its content, which can widen it unless it shrinks back. In a scrolling row it doesn't:
+	// sync_yoga_style() sets flex-shrink to 0 there. In a wrapping row it can move to a line of its own instead.
+	const bool shrinks = YGNodeStyleGetFlexShrink(p_node) > 0.0f && YGNodeStyleGetFlexWrap(parent) == YGWrapNoWrap;
+	return grows && shrinks && has_own_width(parent);
+}
+
+// Percentages count from the parent's inside, as of the last layout.
+SizeContext get_size_context(const AstraUIPanel *p_panel, const AstraUIPanel *p_parent, float p_vw, float p_vh) {
+	SizeContext context;
+	context.vw = p_vw;
+	context.vh = p_vh;
+	if (!p_parent || p_parent->grid.is_grid) {
+		return context;
+	}
+	YGNodeConstRef node = p_parent->yg_node;
+	auto inside = [&](float p_size, YGEdge p_a, YGEdge p_b) {
+		float size = p_size - YGNodeLayoutGetBorder(node, p_a) - YGNodeLayoutGetBorder(node, p_b);
+		if (p_panel->style.position_type != ASTRA_UI_POSITION_ABSOLUTE) {
+			size -= YGNodeLayoutGetPadding(node, p_a) + YGNodeLayoutGetPadding(node, p_b);
+		}
+		return size > 0.0f ? size : NAN;
+	};
+	// Otherwise the parent's size may come from this very panel.
+	if (has_own_width(node)) {
+		context.percent_width = inside(YGNodeLayoutGetWidth(node), YGEdgeLeft, YGEdgeRight);
+	} else if (YGNodeStyleGetMinWidth(node).unit == YGUnitPoint) {
+		// The laid-out width can be more than this, but then it comes from the content.
+		context.percent_width = inside(YGNodeStyleGetMinWidth(node).value, YGEdgeLeft, YGEdgeRight);
+	}
+	if (is_length(p_parent->style.height)) {
+		context.percent_height = inside(YGNodeLayoutGetHeight(node), YGEdgeTop, YGEdgeBottom);
+	}
+	return context;
+}
+
+void copy_animated_props(uint32_t p_props, const AstraUIStyle &p_from, AstraUIStyle &r_to) {
+	for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
+		if (p_props & prop) {
+			mix_prop(prop, p_from, p_from, 0.0f, SizeContext(), r_to);
+		}
+	}
+}
+
+// The animated properties behind AstraCSSCurrentColor bits.
+uint32_t animated_props_from_current_color(uint32_t p_current_color) {
+	uint32_t props = 0;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BACKGROUND) props |= ANIMATED_BACKGROUND_COLOR;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END) props |= ANIMATED_BACKGROUND_COLOR_END;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_BORDER) props |= ANIMATED_BORDER_COLOR;
+	if (p_current_color & ASTRA_CSS_CURRENT_COLOR_SHADOW) props |= ANIMATED_SHADOW_COLOR;
+	return props;
+}
+
+void set_animated_color(uint32_t p_prop, const AstraUIColor &p_color, AstraUIStyle &r_style) {
+	switch (p_prop) {
+		case ANIMATED_COLOR: r_style.text_color = p_color; break;
+		case ANIMATED_BACKGROUND_COLOR: r_style.background_color = p_color; break;
+		case ANIMATED_BORDER_COLOR: r_style.border_color = p_color; break;
+		case ANIMATED_BACKGROUND_COLOR_END: r_style.background_color_end = p_color; break;
+		case ANIMATED_SHADOW_COLOR: r_style.shadow_color = p_color; break;
+		default: break;
+	}
+}
+
+bool same_value(const AstraUIValue &p_a, const AstraUIValue &p_b) {
+	return p_a.value == p_b.value && p_a.unit == p_b.unit;
+}
+
+bool same_animated_look(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	return same_color(p_a.background_color, p_b.background_color) && same_color(p_a.border_color, p_b.border_color) &&
+			same_color(p_a.background_color_end, p_b.background_color_end) && same_color(p_a.shadow_color, p_b.shadow_color) &&
+			same_color(p_a.text_color, p_b.text_color) && p_a.opacity == p_b.opacity && p_a.transform_x == p_b.transform_x &&
+			p_a.transform_y == p_b.transform_y && p_a.transform_scale == p_b.transform_scale;
+}
+
+bool same_animated_sizes(const AstraUIStyle &p_a, const AstraUIStyle &p_b) {
+	return same_value(p_a.width, p_b.width) && same_value(p_a.height, p_b.height) && same_value(p_a.min_width, p_b.min_width) &&
+			same_value(p_a.min_height, p_b.min_height) && same_value(p_a.max_width, p_b.max_width) && same_value(p_a.max_height, p_b.max_height);
+}
+
+void free_canvas_items(AstraUIPanel *p_panel) {
+	RenderingServer *rs = RenderingServer::get_singleton();
+	for (uint64_t *rid : { &p_panel->glass_ci_rid, &p_panel->sdf_ci_rid, &p_panel->text_ci_rid, &p_panel->text_group_ci_rid, &p_panel->screen_copy_ci_rid, &p_panel->content_ci_rid, &p_panel->own_ci_rid }) {
+		if (*rid != 0 && rs) {
+			rs->free_rid(RID::from_uint64(*rid));
+			*rid = 0;
+		}
+	}
+}
+
 } // namespace
 
 AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
@@ -143,18 +414,7 @@ AstraUIRootState::AstraUIRootState(uint64_t p_canvas_item_rid_id) :
 AstraUIRootState::~AstraUIRootState() {
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value) {
-			if (kv.value->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->glass_ci_rid));
-			}
-			if (kv.value->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->sdf_ci_rid));
-			}
-			if (kv.value->content_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->content_ci_rid));
-			}
-			if (kv.value->own_ci_rid != 0 && RenderingServer::get_singleton()) {
-				RenderingServer::get_singleton()->free_rid(RID::from_uint64(kv.value->own_ci_rid));
-			}
+			free_canvas_items(kv.value);
 			if (kv.value->yg_node) {
 				YGNodeFree(kv.value->yg_node);
 			}
@@ -181,6 +441,10 @@ AstraUIRootState::~AstraUIRootState() {
 	if (sdf_shader_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(sdf_shader_rid));
 		sdf_shader_rid = 0;
+	}
+	if (cursor_screen_copy_ci_rid != 0 && RenderingServer::get_singleton()) {
+		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_screen_copy_ci_rid));
+		cursor_screen_copy_ci_rid = 0;
 	}
 	if (cursor_ci_rid != 0 && RenderingServer::get_singleton()) {
 		RenderingServer::get_singleton()->free_rid(RID::from_uint64(cursor_ci_rid));
@@ -250,22 +514,7 @@ void AstraUIRootState::destroy_panel(int64_t p_id) {
 		focused_panel_id = 0;
 	}
 
-	if (panel->glass_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->glass_ci_rid));
-		panel->glass_ci_rid = 0;
-	}
-	if (panel->sdf_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->sdf_ci_rid));
-		panel->sdf_ci_rid = 0;
-	}
-	if (panel->content_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->content_ci_rid));
-		panel->content_ci_rid = 0;
-	}
-	if (panel->own_ci_rid != 0 && RenderingServer::get_singleton()) {
-		RenderingServer::get_singleton()->free_rid(RID::from_uint64(panel->own_ci_rid));
-		panel->own_ci_rid = 0;
-	}
+	free_canvas_items(panel);
 	if (panel->yg_node) {
 		YGNodeFree(panel->yg_node);
 	}
@@ -299,6 +548,7 @@ void AstraUIRootState::insert_child(int64_t p_parent_id, int64_t p_child_id, int
 		YGNodeSetMeasureFunc(parent->yg_node, nullptr);
 	}
 	YGNodeInsertChild(parent->yg_node, child->yg_node, static_cast<size_t>(idx));
+	restart_animations(child);
 	layout_dirty = true;
 	paint_dirty = true;
 }
@@ -426,11 +676,13 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	}
 	panel->has_inline_style = true;
 	panel->dirty_style = false;
+	panel->clear_animation();
 	if (panel->style.font_size != p_style.font_size || panel->style.white_space_nowrap != p_style.white_space_nowrap) {
 		mark_text_metrics_dirty(panel);
 	}
 	panel->style = p_style;
-	panel->target_style = p_style;
+	panel->style.text_shadow_count = std::clamp(p_style.text_shadow_count, 0, ASTRA_UI_MAX_TEXT_SHADOWS);
+	panel->target_style = panel->style;
 	// A style struct sets every property it has. The font family is not one of them.
 	panel->inherited_props &= ASTRA_UI_INHERIT_FONT_FAMILY;
 	panel->current_color = 0;
@@ -474,17 +726,26 @@ void AstraUIRootState::step_transitions(float p_dt) {
 	refresh_emboldened_fonts();
 	if (AstraUIPanel *root = get_panel(root_panel_id)) {
 		for (int64_t child_id : root->children) {
-			step_panel(get_panel(child_id), p_dt);
+			step_panel(get_panel(child_id), p_dt, false);
 		}
 	}
 }
 
 // Parents go first, because children inherit from the parent's style of this frame.
-void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
+void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt, bool p_parent_hidden) {
 	if (!p) {
 		return;
 	}
-	if (p->dirty_style && !p->has_inline_style) {
+	// Rules, inheritance and transitions work on the panel's own values; the animated ones go on top at the end.
+	if (AstraUIAnimation *animation = p->animation) {
+		animation->shown = p->style;
+		if (animation->applied) {
+			copy_animated_props(animation->applied, animation->base, p->style);
+			animation->applied = 0;
+		}
+	}
+	const bool restyle = p->dirty_style && !p->has_inline_style;
+	if (restyle) {
 		resolve_panel_style(p);
 	}
 	inherit_from_parent(p);
@@ -531,6 +792,15 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 		}
 	}
 
+	const bool hidden = p_parent_hidden || p->style.display == ASTRA_UI_DISPLAY_NONE;
+	if (p->animation) {
+		if (hidden) {
+			suspend_animation(p);
+		} else {
+			step_animation(p, p_dt, restyle);
+		}
+	}
+
 	// Smooth scroll inertia decay
 	if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && (std::abs(p->scroll_vel_x) > 0.5f || std::abs(p->scroll_vel_y) > 0.5f) && p_dt > 0.0f) {
 		set_scroll(p->id, p->scroll_x + p->scroll_vel_x * p_dt, p->scroll_y + p->scroll_vel_y * p_dt);
@@ -542,7 +812,7 @@ void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
 	}
 
 	for (int64_t child_id : p->children) {
-		step_panel(get_panel(child_id), p_dt);
+		step_panel(get_panel(child_id), p_dt, hidden);
 	}
 }
 
@@ -573,7 +843,8 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	String cursor_str;
 	AstraGridDef grid_def;
 	float blur = 0.0f;
-	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str);
+	AstraCSSAnimation animation;
+	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str, &animation);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
 		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
@@ -585,7 +856,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 			}
 			String prop = decl.substr(0, colon).strip_edges().to_lower();
 			String val = decl.substr(colon + 1).strip_edges();
-			AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, cascade, &bg_image, var_ovr, &stylesheet.font_faces, &grid_def, &blur, &cursor_str);
+			AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, cascade, &bg_image, var_ovr, &stylesheet.font_faces, &grid_def, &blur, &cursor_str, &animation);
 		}
 	}
 	p->grid = grid_def;
@@ -622,6 +893,11 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_WEIGHT;
 		resolved.font_weight = p->style.font_weight;
 	}
+	// An invalid list is dropped as a whole, so it doesn't stop the inheritance.
+	if (cascade.text_shadow != AstraCSSSource::VALUE) {
+		p->inherited_props |= ASTRA_UI_INHERIT_TEXT_SHADOW;
+		copy_text_shadows(p->style, resolved);
+	}
 	const String font_path = cascade.font_family == AstraCSSSource::VALUE ? cascade.font_path : p->api_font_path;
 	if (font_path.is_empty() && inherits(cascade.font_family)) {
 		p->inherited_props |= ASTRA_UI_INHERIT_FONT_FAMILY;
@@ -653,6 +929,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		p->style.transform_y = prev_ty;
 		p->style.transform_scale = prev_ts;
 	}
+	update_animation(p, animation);
 	update_font_ref(p);
 	sync_yoga_style(p);
 	p->dirty_paint = true;
@@ -660,13 +937,158 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	paint_dirty = true;
 }
 
+void AstraUIRootState::update_animation(AstraUIPanel *p, const AstraCSSAnimation &p_css) {
+	const AstraCSSKeyframes *keyframes = p_css.name.is_empty() ? nullptr : stylesheet.find_keyframes(p_css.name, viewport_width);
+	if (!keyframes) {
+		p->clear_animation();
+		return;
+	}
+	// Only another name starts it again. Other changes apply to the running animation.
+	if (p->animation && p->animation->css.name != p_css.name) {
+		p->clear_animation();
+	}
+	if (!p->animation) {
+		p->animation = memnew(AstraUIAnimation);
+	}
+	AstraUIAnimation *animation = p->animation;
+	animation->css = p_css;
+	animation->props = 0;
+	animation->frames.clear();
+	const HashMap<String, String> *overrides = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
+	for (const AstraCSSKeyframe &keyframe : keyframes->frames) {
+		AstraUIAnimation::Frame frame;
+		frame.offset = keyframe.offset;
+		astra_ui_style_default(&frame.style);
+		AstraCSSCascade cascade;
+		for (const AstraCSSDecl &decl : keyframe.declarations) {
+			const uint32_t prop = animated_prop_from_css(decl.property);
+			if (prop != 0 && AstraUIStyleSheet::apply_declaration(decl.property, decl.value, stylesheet.variables, frame.style, cascade, nullptr, overrides)) {
+				frame.props |= prop;
+			}
+		}
+		frame.current_color = frame.props & animated_props_from_current_color(cascade.current_color);
+		if (cascade.color == AstraCSSSource::PARENT) {
+			frame.current_color |= ANIMATED_COLOR;
+		}
+		animation->props |= frame.props;
+		animation->frames.push_back(frame);
+	}
+}
+
+void AstraUIRootState::step_animation(AstraUIPanel *p, float p_dt, bool p_restyled) {
+	AstraUIAnimation *animation = p->animation;
+	animation->time = animation->started ? animation->time + p_dt : 0.0;
+	animation->started = true;
+
+	float progress = 0.0f;
+	if (animation->css.get_progress(animation->time, progress)) {
+		uint32_t props = animation->props;
+		// What the panel sets to currentColor follows an animated color.
+		const uint32_t follows = (props & ANIMATED_COLOR) ? animated_props_from_current_color(p->current_color) : 0;
+		props |= follows;
+		copy_animated_props(props, p->style, animation->base);
+		animation->applied = props;
+		SizeContext context;
+		if (animation->props & ANIMATED_SIZES) {
+			context = get_size_context(p, get_panel(p->parent_id), viewport_width, viewport_height);
+		}
+		for (uint32_t prop = 1; prop < ANIMATED_END; prop <<= 1) {
+			if (!(props & prop)) {
+				continue;
+			}
+			const AstraUIColor current = prop == ANIMATED_COLOR ? get_inherited_style(p).text_color : p->style.text_color;
+			if (!(animation->props & prop)) {
+				set_animated_color(prop, current, p->style);
+				continue;
+			}
+			for (AstraUIAnimation::Frame &frame : animation->frames) {
+				if (frame.current_color & prop) {
+					set_animated_color(prop, current, frame.style);
+				}
+			}
+			// Between the nearest keyframes that set this property. The panel's own value stands in for a missing 0% or 100%.
+			const AstraUIStyle *own = &animation->base;
+			AstraUIStyle own_now;
+			if (follows & prop) {
+				set_animated_color(prop, current, own_now);
+				own = &own_now;
+			}
+			const AstraUIStyle *from = own;
+			const AstraUIStyle *to = own;
+			float from_offset = 0.0f;
+			float to_offset = 1.0f;
+			for (const AstraUIAnimation::Frame &frame : animation->frames) {
+				if (!(frame.props & prop)) {
+					continue;
+				}
+				if (frame.offset > progress) {
+					to = &frame.style;
+					to_offset = frame.offset;
+					break;
+				}
+				from = &frame.style;
+				from_offset = frame.offset;
+			}
+			const float span = to_offset - from_offset;
+			mix_prop(prop, *from, *to, span > 0.0f ? animation->css.ease((progress - from_offset) / span) : 0.0f, context, p->style);
+		}
+	}
+
+	if (p_restyled) {
+		// resolve_panel_style() marked everything dirty, but gave Yoga the panel's own sizes.
+		if (animation->applied && (animation->props & ANIMATED_SIZES)) {
+			sync_yoga_style(p);
+		}
+		return;
+	}
+	const bool resized = !same_animated_sizes(animation->shown, p->style);
+	if (resized) {
+		sync_yoga_style(p);
+		layout_dirty = true;
+	}
+	if (resized || !same_animated_look(animation->shown, p->style)) {
+		p->dirty_paint = true;
+		paint_dirty = true;
+	}
+}
+
+void AstraUIRootState::restart_animations(AstraUIPanel *p) {
+	if (p->animation) {
+		p->animation->started = false;
+	}
+	for (int64_t child_id : p->children) {
+		if (AstraUIPanel *child = get_panel(child_id)) {
+			restart_animations(child);
+		}
+	}
+}
+
+// For a panel that isn't displayed, itself or through a parent. The animation starts again once it is.
+void AstraUIRootState::suspend_animation(AstraUIPanel *p) {
+	if (!p->animation->started) {
+		return;
+	}
+	p->animation->started = false;
+	// step_panel() has put the panel's own values back. Yoga and the canvas need them by the time it is displayed,
+	// and displaying it again makes the root dirty anyway.
+	sync_yoga_style(p);
+	p->dirty_paint = true;
+}
+
+// The style a panel inherits from: its parent's, or the defaults below the root panel.
+const AstraUIStyle &AstraUIRootState::get_inherited_style(const AstraUIPanel *p) const {
+	static const AstraUIStyle initial = [] {
+		AstraUIStyle style;
+		astra_ui_style_default(&style);
+		return style;
+	}();
+	const AstraUIPanel *parent = p->parent_id != root_panel_id ? get_panel(p->parent_id) : nullptr;
+	return parent ? parent->style : initial;
+}
+
 void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 	const AstraUIPanel *parent = p->parent_id != root_panel_id ? get_panel(p->parent_id) : nullptr;
-	AstraUIStyle initial;
-	if (!parent) {
-		astra_ui_style_default(&initial);
-	}
-	const AstraUIStyle &from = parent ? parent->style : initial;
+	const AstraUIStyle &from = get_inherited_style(p);
 
 	if (p->inherited_props & ASTRA_UI_INHERIT_COLOR) {
 		const AstraUIColor &color = from.text_color;
@@ -689,6 +1111,12 @@ void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
 		p->style.font_weight = from.font_weight;
 		p->target_style.font_weight = from.font_weight;
 		update_font_ref(p);
+	}
+	if ((p->inherited_props & ASTRA_UI_INHERIT_TEXT_SHADOW) && !same_text_shadows(p->style, from)) {
+		copy_text_shadows(from, p->style);
+		copy_text_shadows(from, p->target_style);
+		p->dirty_paint = true;
+		paint_dirty = true;
 	}
 	if (p->inherited_props & ASTRA_UI_INHERIT_FONT_FAMILY) {
 		apply_font_path(p, parent ? parent->font_path : String());
@@ -1107,7 +1535,7 @@ int64_t AstraUIRootState::hit_test(float p_x, float p_y) const {
 }
 
 int64_t AstraUIRootState::hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const {
-	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE) {
+	if (!p_panel || p_panel->style.display == ASTRA_UI_DISPLAY_NONE || p_panel->is_scaled_away()) {
 		return 0;
 	}
 

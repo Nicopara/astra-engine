@@ -24,7 +24,7 @@ public partial class AbiAudit : Node
         ["astra_particles"] = 1,
         ["astra_pcg"] = 1,
         ["astra_physx_abi"] = 2,
-        ["astra_ui"] = 2,
+        ["astra_ui"] = 3,
         ["astra_vfx_sandbox"] = 1,
         ["astra_voxel"] = 4,
         ["astra_world"] = 2,

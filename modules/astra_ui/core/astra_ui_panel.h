@@ -11,13 +11,35 @@
 
 #include <yoga/Yoga.h>
 
+#include <cmath>
+
 // Text properties a panel takes from its parent unless its own rules, inline style or API calls set them.
 enum AstraUIInheritedProp : uint32_t {
 	ASTRA_UI_INHERIT_COLOR = 1 << 0,
 	ASTRA_UI_INHERIT_FONT_SIZE = 1 << 1,
 	ASTRA_UI_INHERIT_FONT_FAMILY = 1 << 2,
 	ASTRA_UI_INHERIT_FONT_WEIGHT = 1 << 3,
-	ASTRA_UI_INHERIT_ALL = (1 << 4) - 1,
+	ASTRA_UI_INHERIT_TEXT_SHADOW = 1 << 4,
+	ASTRA_UI_INHERIT_ALL = (1 << 5) - 1,
+};
+
+// The running or finished animation of a panel. Panels without one have none of this.
+struct AstraUIAnimation {
+	struct Frame {
+		float offset = 0.0f;
+		uint32_t props = 0; // Which AstraUIAnimatedProp the keyframe sets in style.
+		uint32_t current_color = 0; // Which of them are the text color, or for the text color itself, the parent's.
+		AstraUIStyle style{};
+	};
+
+	AstraCSSAnimation css;
+	Vector<Frame> frames;
+	uint32_t props = 0; // Of all frames.
+	double time = 0.0;
+	bool started = false;
+	uint32_t applied = 0; // The props that have animated values in the panel's style; base has its own.
+	AstraUIStyle base{};
+	AstraUIStyle shown{}; // The panel's style in the previous frame.
 };
 
 // Notes that a font changed. It is an object of its own because a signal needs one to call.
@@ -61,12 +83,19 @@ struct AstraUIPanel {
 	Vector<String> classes;
 	bool has_inline_style = false;
 	bool dirty_style = false;
+	AstraUIAnimation *animation = nullptr;
 
 	Vector<int64_t> children;
 	uint64_t own_ci_rid = 0;
 	uint64_t glass_ci_rid = 0;
 	uint64_t sdf_ci_rid = 0;
 	uint64_t content_ci_rid = 0;
+	// Half-transparent text with shadows: a canvas group and the text in it.
+	uint64_t text_group_ci_rid = 0;
+	uint64_t text_ci_rid = 0;
+	bool text_group_visible = false;
+	uint64_t screen_copy_ci_rid = 0; // Under glass, see update_screen_copy().
+	bool copies_screen = false;
 	float backdrop_blur = 0.0f;
 	uint64_t texture_rid_id = 0;
 	uint64_t material_rid_id = 0;
@@ -74,6 +103,7 @@ struct AstraUIPanel {
 	float last_paint_y = -1.0f;
 	float last_paint_w = -1.0f;
 	float last_paint_h = -1.0f;
+	float last_paint_opacity = -1.0f; // With the opacity of its parents.
 
 	// Computed layout in root space
 	float abs_x = 0.0f;
@@ -91,6 +121,20 @@ struct AstraUIPanel {
 	int32_t caret_pos = 0;
 	int32_t sel_start = -1;
 	bool dirty_paint = true;
+
+	AstraUIPanel() = default;
+	AstraUIPanel(const AstraUIPanel &) = delete;
+	AstraUIPanel &operator=(const AstraUIPanel &) = delete;
+	~AstraUIPanel() { clear_animation(); }
+	// At scale 0 nothing is drawn, including children, and nothing takes the pointer.
+	bool is_scaled_away() const { return std::abs(style.transform_scale) < 0.0001f; }
+
+	void clear_animation() {
+		if (animation) {
+			memdelete(animation);
+			animation = nullptr;
+		}
+	}
 };
 
 class AstraUIRootState {
@@ -117,6 +161,10 @@ public:
 	bool water_cursor_enabled = false;
 	int32_t water_cursor_quality = 2;
 	uint64_t cursor_ci_rid = 0;
+	uint64_t cursor_screen_copy_ci_rid = 0;
+	bool cursor_copies_screen = false;
+	bool cursor_after_text_group = false;
+	bool shows_text_groups = false; // As of the last render.
 	uint64_t cursor_prompt_ci_rid = 0;
 	uint64_t cursor_shader_rid = 0;
 	uint64_t cursor_material_rid = 0;
@@ -200,12 +248,17 @@ public:
 	void feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers);
 
 private:
-	void step_panel(AstraUIPanel *p_panel, float p_dt);
+	void step_panel(AstraUIPanel *p_panel, float p_dt, bool p_parent_hidden);
+	void restart_animations(AstraUIPanel *p_panel);
+	void suspend_animation(AstraUIPanel *p_panel);
 	void resolve_panel_style(AstraUIPanel *p_panel);
+	void update_animation(AstraUIPanel *p_panel, const AstraCSSAnimation &p_css);
+	void step_animation(AstraUIPanel *p_panel, float p_dt, bool p_restyled);
 	void inherit_from_parent(AstraUIPanel *p_panel);
 	Ref<Font> load_font(const String &p_res_path);
 	Ref<Font> embolden(const String &p_res_path, const Ref<Font> &p_font);
 	void update_font_ref(AstraUIPanel *p_panel);
+	const AstraUIStyle &get_inherited_style(const AstraUIPanel *p_panel) const;
 	void apply_current_color(AstraUIPanel *p_panel);
 	void refresh_emboldened_fonts();
 	void apply_font_path(AstraUIPanel *p_panel, const String &p_res_path);

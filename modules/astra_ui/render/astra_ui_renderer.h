@@ -4,6 +4,6 @@
 
 class AstraUIRenderer {
 public:
-	static void render(AstraUIRootState *p_root);
+	static void render(AstraUIRootState *p_root, bool p_others_show_text_groups);
 	static void render_cursor(AstraUIRootState *p_root);
 };

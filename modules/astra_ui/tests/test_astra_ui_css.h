@@ -3,6 +3,7 @@
 #include "tests/test_macros.h"
 
 #include "../astra_ui_abi.h"
+#include "astra_ui_frame_probe.h"
 
 #include "core/io/dir_access.h"
 #include "core/io/resource_loader.h"
@@ -10,6 +11,7 @@
 #include "scene/resources/font.h"
 #include "scene/resources/theme.h"
 #include "scene/theme/theme_db.h"
+#include "servers/rendering/rendering_server.h"
 #include "tests/test_utils.h"
 
 #include <cstring>
@@ -22,8 +24,8 @@ struct UITree {
 	int64_t root = 0;
 	int64_t body = 0;
 
-	explicit UITree(const char *p_css) {
-		root = astra_ui_create_root(0);
+	explicit UITree(const char *p_css, uint64_t p_canvas_item = 0) {
+		root = astra_ui_create_root(p_canvas_item);
 		astra_ui_root_set_viewport_size(root, 800.0f, 600.0f);
 		astra_ui_root_set_stylesheet(root, p_css);
 		body = astra_ui_root_get_root_panel(root);
@@ -781,6 +783,1026 @@ TEST_CASE("[AstraUI] font-size refuses functions nested too deep, and clamp() wi
 	CHECK(size_of("sized too_deep") == 18.0f);
 	CHECK(size_of("sized too_deep_bound") == 18.0f);
 	CHECK(size_of("sized far_too_deep") == 18.0f);
+}
+
+TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline") {
+	UITree t(R"(
+.outline { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000000, -1px 1px 0 #000, 1px 1px 0 #ff0000; }
+.glow { text-shadow: 0 2px 6px rgba(0, 255, 0, 0.5), 3px 4px #0000ff; }
+.color-first { text-shadow: #ff0000 1px 2px; }
+.none { text-shadow: 1px 1px #000; }
+.none { text-shadow: none; }
+.bad { text-shadow: 5px 6px #ff0000; }
+.bad { text-shadow: 1px 1px #000, 2px #000; }
+.bad { text-shadow: 1px; }
+.bad { text-shadow: 1px 1px -2px #000; }
+.many { text-shadow: 1px 0 #000, 2px 0 #000, 3px 0 #000, 4px 0 #000, 5px 0 #000, 6px 0 #000, 7px 0 #000, 8px 0 #000, 9px 0 #000; }
+)");
+	int64_t outline = t.add(t.body, "label", "outline", "x");
+	int64_t glow = t.add(t.body, "label", "glow", "x");
+	int64_t color_first = t.add(t.body, "label", "color-first", "x");
+	int64_t none = t.add(t.body, "label", "none", "x");
+	int64_t bad = t.add(t.body, "label", "bad", "x");
+	int64_t many = t.add(t.body, "label", "many", "x");
+	int64_t plain = t.add(t.body, "label", "", "x");
+	t.step();
+
+	AstraUIStyle s = t.style(outline);
+	REQUIRE(s.text_shadow_count == 4);
+	const float x[4] = { -1.0f, 1.0f, -1.0f, 1.0f };
+	const float y[4] = { -1.0f, -1.0f, 1.0f, 1.0f };
+	for (int i = 0; i < 4; ++i) {
+		CHECK(s.text_shadow_x[i] == x[i]);
+		CHECK(s.text_shadow_y[i] == y[i]);
+		CHECK(s.text_shadow_blur[i] == 0.0f);
+		CHECK(is_rgb(s.text_shadow_color[i], i == 3 ? 1.0f : 0.0f, 0.0f, 0.0f));
+		CHECK(s.text_shadow_color[i].a == 1.0f);
+	}
+
+	s = t.style(glow);
+	REQUIRE(s.text_shadow_count == 2);
+	CHECK(s.text_shadow_y[0] == 2.0f);
+	CHECK(s.text_shadow_blur[0] == 6.0f);
+	CHECK(is_rgb(s.text_shadow_color[0], 0.0f, 1.0f, 0.0f));
+	CHECK(s.text_shadow_color[0].a == 0.5f);
+	CHECK(s.text_shadow_x[1] == 3.0f);
+	CHECK(s.text_shadow_blur[1] == 0.0f);
+	CHECK(is_rgb(s.text_shadow_color[1], 0.0f, 0.0f, 1.0f));
+
+	CHECK(t.style(color_first).text_shadow_count == 1);
+	CHECK(t.style(color_first).text_shadow_y[0] == 2.0f);
+	CHECK(t.style(none).text_shadow_count == 0);
+	CHECK(t.style(plain).text_shadow_count == 0);
+	CHECK(t.style(many).text_shadow_count == ASTRA_UI_MAX_TEXT_SHADOWS);
+	// An invalid list is dropped as a whole, and the earlier rule stays.
+	REQUIRE(t.style(bad).text_shadow_count == 1);
+	CHECK(t.style(bad).text_shadow_x[0] == 5.0f);
+}
+
+TEST_CASE("[AstraUI] A text-shadow without a color follows the text color") {
+	UITree t(R"(
+.hud { text-shadow: 1px 2px 3px, 4px 5px #ff0000; }
+.keyword { text-shadow: currentColor 1px 1px; }
+)");
+	int64_t hud = t.add(t.body, "div", "hud");
+	int64_t text = t.add(hud, "label", "", "x");
+	int64_t keyword = t.add(t.body, "label", "keyword", "x");
+	t.step();
+	for (int64_t id : { hud, text }) {
+		const AstraUIStyle s = t.style(id);
+		REQUIRE(s.text_shadow_count == 2);
+		CHECK(s.text_shadow_blur[0] == 3.0f);
+		CHECK(s.text_shadow_color[0].a < 0.0f); // Stands for the text color, also for whoever inherits it.
+		CHECK(s.text_shadow_color[1].a == 1.0f);
+	}
+	REQUIRE(t.style(keyword).text_shadow_count == 1);
+	CHECK(t.style(keyword).text_shadow_color[0].a < 0.0f);
+}
+
+TEST_CASE("[AstraUI] text-shadow inherits like color") {
+	UITree t(R"(
+.hud { width: 200px; height: 200px; text-shadow: 1px 1px #000, -1px -1px #000; }
+.hud:hover { text-shadow: 2px 2px 4px #ff0000; }
+.off { text-shadow: none; }
+)");
+	int64_t hud = t.add(t.body, "div", "hud");
+	int64_t text = t.add(t.add(hud, "div", ""), "label", "", "Hello");
+	int64_t off = t.add(hud, "div", "off");
+	int64_t off_text = t.add(off, "label", "", "Hello");
+	int64_t outside = t.add(t.body, "label", "", "Hello");
+	t.step();
+	CHECK(t.style(text).text_shadow_count == 2);
+	CHECK(t.style(text).text_shadow_x[1] == -1.0f);
+	CHECK(t.style(off).text_shadow_count == 0);
+	CHECK(t.style(off_text).text_shadow_count == 0);
+	CHECK(t.style(outside).text_shadow_count == 0);
+
+	t.move(100.0f, 150.0f);
+	REQUIRE(t.style(text).text_shadow_count == 1);
+	CHECK(t.style(text).text_shadow_blur[0] == 4.0f);
+	CHECK(is_rgb(t.style(text).text_shadow_color[0], 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(off_text).text_shadow_count == 0);
+
+	astra_ui_panel_append_child(t.root, t.body, text);
+	t.step();
+	CHECK(t.style(text).text_shadow_count == 0);
+}
+
+static bool is_near(float p_a, float p_b) {
+	return Math::abs(p_a - p_b) < 0.002f;
+}
+
+TEST_CASE("[AstraUI] An animation passes through its keyframes at the right times") {
+	UITree t(R"(
+@keyframes grow {
+	0% { width: 100px; background-color: #000000; opacity: 0; transform: translate(0px, 10px); }
+	50% { width: 200px; transform: scale(3); }
+	100% { width: 400px; background-color: #ffffff; opacity: 1; transform: none; }
+}
+.box { width: 10px; height: 10px; background-color: #ff0000; animation: grow 2s linear; }
+)");
+	int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	CHECK(t.style(box).width.value == 100.0f);
+	CHECK(t.width(box) == 100.0f);
+	CHECK(is_rgb(t.style(box).background_color, 0.0f, 0.0f, 0.0f));
+	CHECK(t.style(box).transform_y == 10.0f);
+	CHECK(t.style(box).transform_scale == 1.0f);
+	t.step(0.5f); // 25%
+	CHECK(is_near(t.style(box).width.value, 150.0f));
+	CHECK(is_near(t.style(box).opacity, 0.25f));
+	CHECK(is_near(t.style(box).transform_scale, 2.0f));
+	CHECK(is_near(t.style(box).transform_y, 5.0f));
+	t.step(0.5f); // 50%
+	CHECK(is_near(t.style(box).width.value, 200.0f));
+	CHECK(t.width(box) == 200.0f);
+	// The middle keyframe doesn't set the color, so it runs from the first to the last.
+	CHECK(is_rgb(t.style(box).background_color, 0.5f, 0.5f, 0.5f));
+	CHECK(is_near(t.style(box).transform_scale, 3.0f));
+	t.step(0.5f); // 75%
+	CHECK(is_near(t.style(box).width.value, 300.0f));
+	t.step(0.4999f);
+	CHECK(t.style(box).width.value > 399.0f);
+	CHECK(is_rgb(t.style(box).background_color, 1.0f, 1.0f, 1.0f));
+	// Without a fill mode the panel's own style is back after the end.
+	t.step(0.1f);
+	CHECK(t.style(box).width.value == 10.0f);
+	CHECK(t.width(box) == 10.0f);
+	CHECK(is_rgb(t.style(box).background_color, 1.0f, 0.0f, 0.0f));
+	CHECK(t.style(box).opacity == 1.0f);
+}
+
+TEST_CASE("[AstraUI] Animation iteration count and direction") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.box { opacity: 0.5; animation: fade 1s linear; }
+.pulse { animation: fade 1s linear infinite alternate; }
+.reverse { animation-direction: reverse; }
+.twice { animation-iteration-count: 2; }
+.alt-reverse { animation: fade 1s linear infinite alternate-reverse; }
+)");
+	int64_t pulse = t.add(t.body, "div", "box pulse");
+	int64_t reverse = t.add(t.body, "div", "box reverse");
+	int64_t twice = t.add(t.body, "div", "box twice");
+	int64_t alt_reverse = t.add(t.body, "div", "box alt-reverse");
+	t.step();
+	t.step(0.25f);
+	CHECK(is_near(t.style(pulse).opacity, 0.25f));
+	CHECK(is_near(t.style(reverse).opacity, 0.75f));
+	CHECK(is_near(t.style(alt_reverse).opacity, 0.75f));
+	t.step(1.0f); // 1.25 s
+	CHECK(is_near(t.style(pulse).opacity, 0.75f));
+	CHECK(t.style(reverse).opacity == 0.5f);
+	CHECK(is_near(t.style(twice).opacity, 0.25f));
+	CHECK(is_near(t.style(alt_reverse).opacity, 0.25f));
+	t.step(1.0f); // 2.25 s
+	CHECK(is_near(t.style(pulse).opacity, 0.25f));
+	CHECK(t.style(twice).opacity == 0.5f);
+	t.step(3601.0f);
+	CHECK(is_near(t.style(pulse).opacity, 0.75f));
+}
+
+TEST_CASE("[AstraUI] Animation delay and fill mode") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 0.8; } }
+.box { opacity: 0.5; animation: fade 1s linear 1s; }
+.forwards { animation-fill-mode: forwards; }
+.backwards { animation-fill-mode: backwards; }
+.both { animation-fill-mode: both; }
+.back-and-forth { animation: fade 1s linear 1s 2 alternate forwards; }
+.instant { animation: fade 0s forwards; }
+.late { animation-delay: -500ms; }
+)");
+	int64_t none = t.add(t.body, "div", "box");
+	int64_t forwards = t.add(t.body, "div", "box forwards");
+	int64_t backwards = t.add(t.body, "div", "box backwards");
+	int64_t both = t.add(t.body, "div", "box both");
+	int64_t back_and_forth = t.add(t.body, "div", "box back-and-forth");
+	int64_t instant = t.add(t.body, "div", "box instant");
+	int64_t late = t.add(t.body, "div", "box late");
+	t.step();
+	CHECK(is_near(t.style(late).opacity, 0.4f)); // A negative delay starts part of the way through.
+	t.step(0.5f);
+	CHECK(t.style(none).opacity == 0.5f);
+	CHECK(t.style(forwards).opacity == 0.5f);
+	CHECK(t.style(backwards).opacity == 0.0f);
+	CHECK(t.style(both).opacity == 0.0f);
+	CHECK(t.style(instant).opacity == 0.8f);
+	t.step(1.0f); // Half of the animation.
+	CHECK(is_near(t.style(none).opacity, 0.4f));
+	CHECK(is_near(t.style(both).opacity, 0.4f));
+	for (int i = 0; i < 3; ++i) {
+		t.step(10.0f);
+		CHECK(t.style(none).opacity == 0.5f);
+		CHECK(t.style(forwards).opacity == 0.8f);
+		CHECK(t.style(backwards).opacity == 0.5f);
+		CHECK(t.style(both).opacity == 0.8f);
+		CHECK(t.style(back_and_forth).opacity == 0.0f);
+	}
+}
+
+TEST_CASE("[AstraUI] Animation timing functions ease between two keyframes") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes steps { from { opacity: 0; } 50% { opacity: 0.5; } to { opacity: 1; } }
+.ease { animation: fade 1s; }
+.in { animation: fade 1s ease-in; }
+.out { animation: fade 1s ease-out; }
+.in-out { animation: fade 1s ease-in-out; }
+.linear { animation: fade 1s; animation-timing-function: linear; }
+.per-frame { animation: steps 1s ease-in; }
+)");
+	int64_t ease = t.add(t.body, "div", "ease");
+	int64_t in = t.add(t.body, "div", "in");
+	int64_t out = t.add(t.body, "div", "out");
+	int64_t in_out = t.add(t.body, "div", "in-out");
+	int64_t linear = t.add(t.body, "div", "linear");
+	int64_t per_frame = t.add(t.body, "div", "per-frame");
+	t.step();
+	t.step(0.25f);
+	CHECK(is_near(t.style(ease).opacity, 0.4085f));
+	CHECK(is_near(t.style(in_out).opacity, 0.1292f));
+	CHECK(is_near(t.style(linear).opacity, 0.25f));
+	CHECK(is_near(t.style(per_frame).opacity, 0.3154f * 0.5f)); // Halfway to the 50% keyframe.
+	t.step(0.25f);
+	CHECK(is_near(t.style(ease).opacity, 0.8024f));
+	CHECK(is_near(t.style(in).opacity, 0.3154f));
+	CHECK(is_near(t.style(out).opacity, 0.6846f));
+	CHECK(is_near(t.style(in_out).opacity, 0.5f));
+	CHECK(is_near(t.style(per_frame).opacity, 0.5f));
+}
+
+TEST_CASE("[AstraUI] Animation parsing: longhands, missing ends, selector lists, variables, @media") {
+	UITree t(R"(
+:root { --peak: 0.9; }
+@keyframes dip { 25%, 75% { opacity: 0.2; } }
+@keyframes to-var { to { opacity: var(--peak); } }
+@keyframes sized { to { opacity: 0.1; } }
+@media (max-width: 500px) { @keyframes sized { to { opacity: 0.7; } } }
+.dip { opacity: 0.6; animation-name: dip; animation-duration: 1000ms; animation-timing-function: linear; }
+.var { animation: linear both to-var 1s; }
+.sized { animation: sized 1s forwards; }
+.unknown { opacity: 0.6; animation: nothing 1s infinite; }
+.bad { opacity: 0.6; animation: dip 1s bogus words; }
+.off { animation: none; }
+)");
+	int64_t dip = t.add(t.body, "div", "dip");
+	int64_t var = t.add(t.body, "div", "var");
+	int64_t sized = t.add(t.body, "div", "sized");
+	int64_t unknown = t.add(t.body, "div", "unknown");
+	int64_t bad = t.add(t.body, "div", "bad");
+	int64_t off = t.add(t.body, "div", "dip off");
+	int64_t inline_box = t.add(t.body, "div", "");
+	astra_ui_panel_set_inline_css(t.root, inline_box, "opacity: 0.6; animation: dip 1s linear");
+	t.step();
+	CHECK(is_near(t.style(dip).opacity, 0.6f));
+	t.step(0.125f);
+	CHECK(is_near(t.style(dip).opacity, 0.4f)); // From the panel's own value to 0.2.
+	CHECK(is_near(t.style(inline_box).opacity, 0.4f));
+	t.step(0.375f);
+	CHECK(is_near(t.style(dip).opacity, 0.2f));
+	CHECK(t.style(unknown).opacity == 0.6f);
+	CHECK(t.style(bad).opacity == 0.6f);
+	CHECK(t.style(off).opacity == 0.6f);
+	t.step(0.375f);
+	CHECK(is_near(t.style(dip).opacity, 0.4f));
+	t.step(1.0f);
+	CHECK(is_near(t.style(var).opacity, 0.9f));
+	CHECK(is_near(t.style(sized).opacity, 0.1f));
+	astra_ui_root_set_css_var(t.root, "--peak", "0.3");
+	astra_ui_root_set_viewport_size(t.root, 400.0f, 600.0f);
+	t.step();
+	CHECK(is_near(t.style(var).opacity, 0.3f));
+	CHECK(is_near(t.style(sized).opacity, 0.7f));
+}
+
+TEST_CASE("[AstraUI] An animation restarts only when its name changes") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes grow { from { width: 100px; } to { width: 200px; } }
+.box { width: 50px; height: 50px; animation: fade 1s linear forwards; }
+.box:hover { background-color: #ff0000; }
+.red { background-color: #ff0000; }
+.slow { animation-duration: 2s; }
+.grow { animation-name: grow; }
+.still { animation-name: none; }
+)");
+	int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.5f);
+	CHECK(is_near(t.style(box).opacity, 0.5f));
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box red");
+	t.step(0.25f);
+	CHECK(is_near(t.style(box).opacity, 0.75f));
+	t.move(10.0f, 10.0f);
+	REQUIRE(is_rgb(t.style(box).background_color, 1.0f, 0.0f, 0.0f));
+	CHECK(is_near(t.style(box).opacity, 0.75f));
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box slow");
+	t.step();
+	CHECK(is_near(t.style(box).opacity, 0.375f)); // The same 0.75 s of a longer animation.
+	t.step(5.0f);
+	CHECK(t.style(box).opacity == 1.0f);
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box");
+	t.step();
+	CHECK(t.style(box).opacity == 1.0f); // Finished, and it stays finished.
+
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box grow");
+	t.step(0.5f); // The frame that starts it shows its beginning.
+	CHECK(t.width(box) == 100.0f);
+	t.step(0.5f);
+	CHECK(t.width(box) == 150.0f);
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box still");
+	t.step();
+	CHECK(t.width(box) == 50.0f);
+	CHECK(t.style(box).opacity == 1.0f);
+
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box grow");
+	t.step();
+	t.step(0.5f);
+	AstraUIStyle s{};
+	astra_ui_style_default(&s);
+	s.width = { 30.0f, ASTRA_UI_UNIT_PX };
+	astra_ui_panel_set_style(t.root, box, &s); // A style struct has no animation.
+	t.step(0.1f);
+	CHECK(t.width(box) == 30.0f);
+}
+
+TEST_CASE("[AstraUI] An animation leaves a transition alone, and children inherit the animated color") {
+	UITree t(R"(
+@keyframes flash { from { color: #ffffff; } to { color: #ff0000; } }
+.menu { color: #000000; }
+.flash { animation: flash 1s linear; transition: 4s; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t text = t.add(menu, "label", "", "Hello");
+	t.step();
+	REQUIRE(is_rgb(t.style(text).text_color, 0.0f, 0.0f, 0.0f));
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "menu flash");
+	t.step();
+	CHECK(is_rgb(t.style(text).text_color, 1.0f, 1.0f, 1.0f));
+	t.step(0.5f);
+	CHECK(is_rgb(t.style(text).text_color, 1.0f, 0.5f, 0.5f));
+	// The transition had nothing to do, so it doesn't ease back from the animated color.
+	t.step(1.0f);
+	CHECK(is_rgb(t.style(menu).text_color, 0.0f, 0.0f, 0.0f));
+	CHECK(is_rgb(t.style(text).text_color, 0.0f, 0.0f, 0.0f));
+}
+
+TEST_CASE("[SceneTree][AstraUI] Panels that don't animate aren't touched each frame") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes fade { from { opacity: 0.2; } to { opacity: 1; } }
+@keyframes grow { from { width: 10px; } to { width: 20px; } }
+.box { width: 50px; height: 50px; background-color: #ff0000; }
+.fade { animation: fade 1s linear; }
+.grow { animation: grow 1s linear forwards; }
+.hidden { display: none; }
+)",
+				canvas_item.get_id());
+		int64_t still = t.add(t.body, "div", "box", "Hello");
+		t.step();
+		t.step(0.1f);
+		AstraUIFrameProbe probe = astra_ui_test_step(t.root, still, 0.1f);
+		CHECK_FALSE(probe.panel_animates);
+		CHECK_FALSE(probe.panel_dirty);
+		CHECK_FALSE(probe.paint_dirty);
+		CHECK_FALSE(probe.layout_dirty);
+
+		int64_t fading = t.add(t.body, "div", "box fade");
+		int64_t child = t.add(fading, "label", "", "Hello");
+		t.step();
+		t.step(0.5f);
+		CHECK(is_near(astra_ui_test_step(t.root, child, 0.0f).painted_opacity, 0.6f)); // It fades with its parent.
+		probe = astra_ui_test_step(t.root, fading, 0.1f);
+		CHECK(probe.panel_animates);
+		CHECK(probe.panel_dirty);
+		CHECK(probe.paint_dirty);
+		CHECK_FALSE(probe.layout_dirty); // Opacity needs no layout.
+		CHECK_FALSE(astra_ui_test_step(t.root, still, 0.0f).panel_dirty);
+
+		// A finished animation is as quiet as none, also when it holds its last frame.
+		astra_ui_panel_set_meta(t.root, fading, "div", "", "box grow");
+		t.step();
+		t.step(0.5f);
+		CHECK(astra_ui_test_step(t.root, fading, 0.1f).layout_dirty);
+		t.step(1.0f);
+		CHECK(t.width(fading) == 20.0f);
+		probe = astra_ui_test_step(t.root, fading, 0.1f);
+		CHECK_FALSE(probe.panel_dirty);
+		CHECK_FALSE(probe.paint_dirty);
+		CHECK_FALSE(probe.layout_dirty);
+
+		// So is one on a hidden panel.
+		astra_ui_panel_set_meta(t.root, fading, "div", "", "box fade hidden");
+		t.step();
+		probe = astra_ui_test_step(t.root, fading, 0.1f);
+		CHECK(probe.panel_animates);
+		CHECK_FALSE(probe.paint_dirty);
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] Sizes in different units animate smoothly where both are lengths") {
+	UITree t(R"(
+@keyframes load { from { width: 0; } to { width: 100%; } }
+@keyframes unload { from { width: 50%; } to { width: 0px; } }
+@keyframes open { from { width: 100px; } to { width: 50%; } }
+@keyframes view { from { width: 10vw; } to { width: 180px; } }
+@keyframes unknown { from { width: auto; } to { width: 100px; } }
+@keyframes tall { from { height: 20px; } to { height: 50%; } }
+.parent { width: 420px; padding: 10px; align-items: flex-start; }
+.fixed { height: 220px; }
+.box { width: 30px; height: 10px; }
+.load { animation: load 1s linear; }
+.unload { animation: unload 1s linear; }
+.open { animation: open 1s linear forwards; }
+.view { animation: view 1s linear; }
+.unknown { animation: unknown 1s linear; }
+.tall { animation: tall 1s linear; }
+)");
+	int64_t parent = t.add(t.body, "div", "parent fixed");
+	int64_t load = t.add(parent, "div", "box load");
+	int64_t unload = t.add(parent, "div", "box unload");
+	int64_t open = t.add(parent, "div", "box open");
+	int64_t view = t.add(parent, "div", "box view");
+	int64_t unknown = t.add(parent, "div", "box unknown");
+	int64_t tall = t.add(parent, "div", "box tall");
+	int64_t in_auto = t.add(t.add(t.body, "div", "parent"), "div", "box tall");
+	t.step();
+	CHECK(t.width(load) == 0.0f);
+	CHECK(t.width(unload) == 200.0f);
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		CHECK(Math::abs(t.width(load) - 40.0f * i) <= 1.0f);
+		CHECK(Math::abs(t.width(unload) - 20.0f * (10 - i)) <= 1.0f);
+		CHECK(Math::abs(t.width(open) - (100.0f + 10.0f * i)) <= 1.0f); // To half of the parent's 400 px inside.
+		CHECK(Math::abs(t.width(view) - (80.0f + 10.0f * i)) <= 1.0f);
+	}
+	CHECK(is_near(t.style(tall).height.value, 92.0f));
+	// Nothing lies between auto and a length, or a percentage of a parent without a height. They switch halfway.
+	CHECK(t.style(unknown).width.value == 100.0f);
+	CHECK(t.style(in_auto).height.unit == ASTRA_UI_UNIT_PERCENT);
+	t.step(1.0f);
+	CHECK(t.style(open).width.unit == ASTRA_UI_UNIT_PERCENT); // The end is the keyframe itself, so it follows the parent.
+	CHECK(t.width(open) == 200.0f);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Scale 0 draws nothing, and a small scale is drawn small") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes appear { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes vanish { to { transform: scale(0); } }
+.box { width: 1000px; height: 50px; background-color: #ff0000; }
+.appear { animation: appear 1s linear; }
+.vanish { animation: vanish 1s linear forwards; }
+)",
+				canvas_item.get_id());
+		int64_t appear = t.add(t.body, "div", "box appear");
+		int64_t vanish = t.add(t.body, "div", "box vanish");
+		auto painted = [&](int64_t p_id) { return astra_ui_test_step(t.root, p_id, 0.0f).painted_width; };
+		t.step();
+		CHECK(painted(appear) == 0.0f);
+		CHECK(painted(vanish) == 1000.0f);
+		t.step(0.005f);
+		CHECK(Math::abs(painted(appear) - 5.0f) < 0.1f);
+		t.step(0.495f);
+		CHECK(Math::abs(painted(appear) - 500.0f) < 0.1f);
+		t.step(2.0f);
+		CHECK(painted(appear) == 1000.0f);
+		CHECK(painted(vanish) == 0.0f);
+		t.step(2.0f);
+		CHECK(painted(vanish) == 0.0f);
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] A panel at scale 0 takes no pointer") {
+	UITree t(".menu { width: 100px; height: 100px; } .item { width: 50px; height: 50px; } .gone { transform: scale(0); }");
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t item = t.add(menu, "div", "item");
+	t.step();
+	t.move(10.0f, 10.0f);
+	CHECK(astra_ui_root_get_hovered_panel(t.root) == item);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "menu gone");
+	t.step();
+	t.move(11.0f, 11.0f);
+	const int64_t hovered = astra_ui_root_get_hovered_panel(t.root);
+	CHECK(hovered != item);
+	CHECK(hovered != menu);
+}
+
+TEST_CASE("[SceneTree][AstraUI] An animation inside a hidden parent marks nothing dirty") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes grow { from { width: 10px; background-color: #ff0000; } to { width: 20px; background-color: #0000ff; } }
+.grow { height: 10px; animation: grow 1s linear infinite; }
+.hidden { display: none; }
+)",
+				canvas_item.get_id());
+		int64_t menu = t.add(t.body, "div", "");
+		int64_t box = t.add(t.add(menu, "div", ""), "div", "grow");
+		t.step();
+		t.step(0.5f);
+		CHECK(t.width(box) == 15.0f);
+		astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+		t.step(0.1f);
+		for (int i = 0; i < 3; ++i) {
+			const AstraUIFrameProbe probe = astra_ui_test_step(t.root, box, 0.1f);
+			CHECK(probe.panel_animates);
+			CHECK_FALSE(probe.paint_dirty);
+			CHECK_FALSE(probe.layout_dirty);
+		}
+		astra_ui_panel_set_meta(t.root, menu, "div", "", "");
+		t.step();
+		CHECK(t.width(box) == 10.0f);
+		t.step(0.5f);
+		CHECK(t.width(box) == 15.0f);
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] An animation starts again when its panel is shown or attached again") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.box { opacity: 0.5; animation: fade 1s linear forwards; }
+.hidden { display: none; }
+.red { background-color: #ff0000; }
+)");
+	int64_t menu = t.add(t.body, "div", "");
+	int64_t box = t.add(menu, "div", "box");
+	auto play = [&](float p_from) {
+		CHECK(is_near(t.style(box).opacity, p_from));
+		t.step(0.25f);
+		CHECK(is_near(t.style(box).opacity, p_from + 0.25f));
+	};
+	t.step();
+	play(0.0f);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "red");
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box red");
+	t.step();
+	play(0.25f); // Other changes don't restart it.
+	t.step(5.0f);
+	CHECK(t.style(box).opacity == 1.0f);
+
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box hidden");
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, box, "div", "", "box");
+	t.step(0.1f);
+	play(0.0f);
+
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, menu, "div", "", "");
+	t.step(0.1f);
+	play(0.0f);
+
+	astra_ui_panel_remove_child(t.root, t.body, menu);
+	t.step(0.1f);
+	astra_ui_panel_append_child(t.root, t.body, menu);
+	t.step(0.1f);
+	play(0.0f);
+
+	// Attached again before the next frame, as part of its parent.
+	astra_ui_panel_remove_child(t.root, t.body, menu);
+	astra_ui_panel_append_child(t.root, t.body, menu);
+	t.step(0.1f);
+	play(0.0f);
+}
+
+TEST_CASE("[AstraUI] A transition runs on unseen under an animation of the same property") {
+	UITree t(R"(
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+.box { opacity: 1; transition: 1s; }
+.dim { opacity: 0.2; }
+.fade { animation: fade 1s linear; }
+)");
+	int64_t animated = t.add(t.body, "div", "box");
+	int64_t plain = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.1f);
+	astra_ui_panel_set_meta(t.root, animated, "div", "", "box dim fade");
+	astra_ui_panel_set_meta(t.root, plain, "div", "", "box dim");
+	t.step();
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		CHECK(is_near(t.style(animated).opacity, 0.1f * i));
+	}
+	CHECK(t.style(plain).opacity > 0.25f); // Still on its way to 0.2.
+	for (int i = 0; i < 3; ++i) {
+		t.step(0.11f);
+		CHECK(t.style(animated).opacity == t.style(plain).opacity);
+	}
+}
+
+TEST_CASE("[AstraUI] Reloading the stylesheet without the @keyframes ends the animation") {
+	const char *box_css = ".box { width: 50px; height: 50px; animation: grow 1s linear infinite; }";
+	const String with_keyframes = String("@keyframes grow { from { width: 100px; } to { width: 200px; } } ") + box_css;
+	UITree t(with_keyframes.utf8().get_data());
+	int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.5f);
+	CHECK(t.width(box) == 150.0f);
+	astra_ui_root_set_stylesheet(t.root, box_css);
+	t.step(0.1f);
+	CHECK(t.width(box) == 50.0f);
+	t.step(0.1f);
+	CHECK(t.width(box) == 50.0f);
+	astra_ui_root_set_stylesheet(t.root, with_keyframes.utf8().get_data());
+	t.step(0.1f);
+	CHECK(t.width(box) == 100.0f);
+}
+
+TEST_CASE("[AstraUI] Destroying panels in the middle of their animation") {
+	UITree t(R"(
+@keyframes grow { from { width: 100px; } to { width: 200px; } }
+.box { height: 50px; animation: grow 1s linear infinite; }
+)");
+	int64_t parent = t.add(t.body, "div", "box");
+	int64_t child = t.add(parent, "div", "box");
+	int64_t other = t.add(t.body, "div", "box");
+	t.step();
+	t.step(0.25f);
+	astra_ui_destroy_panel(t.root, child);
+	t.step(0.25f);
+	CHECK(t.width(parent) == 150.0f);
+	t.add(parent, "div", "box");
+	t.step();
+	astra_ui_destroy_panel(t.root, parent);
+	t.step(0.25f);
+	CHECK(t.width(other) == 175.0f);
+	AstraUIStyle s{};
+	CHECK(astra_ui_panel_get_computed_style(t.root, parent, &s) == 0);
+}
+
+TEST_CASE("[SceneTree][AstraUI] Only glass drawn after a visible faded label copies the screen") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	RID other_canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	RID material = RenderingServer::get_singleton()->material_create();
+	{
+		const char *css = R"(
+.box { width: 100px; height: 30px; }
+.glass { backdrop-filter: blur(8px); }
+.label { text-shadow: 1px 1px 0 #000000; }
+.faded { opacity: 0.5; }
+.hidden { display: none; }
+.clip { overflow: hidden; }
+)";
+		UITree t(css, canvas_item.get_id());
+		UITree other(css, other_canvas_item.get_id());
+		astra_ui_root_set_water_cursor_enabled(t.root, 1);
+		int64_t before = t.add(t.body, "div", "box glass");
+		int64_t menu = t.add(t.body, "div", "");
+		int64_t label = t.add(menu, "label", "box label", "Hi");
+		int64_t clip = t.add(t.body, "div", "box clip");
+		int64_t clipped = t.add(clip, "div", "box glass");
+		int64_t plain = t.add(t.body, "div", "box");
+		astra_ui_panel_set_material(t.root, plain, material.get_id());
+		int64_t after = t.add(t.body, "div", "box glass");
+		int64_t last = t.add(t.body, "div", "box glass");
+		int64_t elsewhere = other.add(other.body, "div", "box glass");
+		auto copies = [](const UITree &p_tree, int64_t p_id) { return astra_ui_test_step(p_tree.root, p_id, 0.0f).copies_screen; };
+		auto check_none = [&]() {
+			for (int64_t id : { before, clipped, plain, after, last }) {
+				CHECK_FALSE(copies(t, id));
+			}
+			CHECK_FALSE(copies(other, elsewhere));
+			CHECK_FALSE(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+		};
+		t.move(5.0f, 5.0f);
+		other.step();
+		check_none();
+
+		astra_ui_panel_set_meta(t.root, label, "label", "", "box label faded");
+		t.step();
+		other.step(); // Idle by itself, but its canvas may be the same.
+		CHECK_FALSE(copies(t, before));
+		CHECK(copies(t, clipped));
+		CHECK_FALSE(copies(t, plain));
+		CHECK(copies(t, after)); // The clipped one may be skipped, so it doesn't count.
+		CHECK_FALSE(copies(t, last)); // Shares the copy, as it does without a faded label.
+		CHECK(copies(other, elsewhere));
+		CHECK_FALSE(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+
+		// Without glass after the label, the cursor is the first to read the screen.
+		for (int64_t id : { clipped, after, last }) {
+			astra_ui_panel_set_meta(t.root, id, "div", "", "box");
+		}
+		t.step();
+		CHECK(astra_ui_test_step(t.root, last, 0.0f).cursor_copies_screen);
+		for (int64_t id : { clipped, after, last }) {
+			astra_ui_panel_set_meta(t.root, id, "div", "", "box glass");
+		}
+
+		SUBCASE("The fade ends") {
+			astra_ui_panel_set_meta(t.root, label, "label", "", "box label");
+		}
+		SUBCASE("The label is hidden") {
+			astra_ui_panel_set_meta(t.root, menu, "div", "", "hidden");
+		}
+		SUBCASE("The label is destroyed") {
+			astra_ui_destroy_panel(t.root, label);
+		}
+		t.step();
+		other.step();
+		check_none();
+	}
+	{
+		// A root that goes away takes its faded labels with it.
+		const char *css = ".glass { width: 100px; height: 30px; backdrop-filter: blur(8px); } .faded { width: 100px; height: 30px; text-shadow: 1px 1px 0 #000000; opacity: 0.5; }";
+		UITree t(css, canvas_item.get_id());
+		int64_t glass = t.add(t.body, "div", "glass");
+		{
+			UITree other(css, other_canvas_item.get_id());
+			other.add(other.body, "label", "faded", "Hi");
+			other.step();
+			t.step();
+			CHECK(astra_ui_test_step(t.root, glass, 0.0f).copies_screen);
+		}
+		t.step();
+		CHECK_FALSE(astra_ui_test_step(t.root, glass, 0.0f).copies_screen);
+	}
+	RenderingServer::get_singleton()->free_rid(material);
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+	RenderingServer::get_singleton()->free_rid(other_canvas_item);
+}
+
+TEST_CASE("[AstraUI] A width animation doesn't feed back through a parent that shrinks to its content") {
+	UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.shrink { position: absolute; flex-direction: row; height: 20px; }
+.block { width: 400px; }
+.pinned { position: absolute; left: 10px; right: 10px; height: 20px; }
+.sibling { width: 100px; height: 10px; flex-shrink: 0; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear; }
+)");
+	int64_t shrink = t.add(t.body, "div", "shrink");
+	t.add(shrink, "div", "sibling");
+	int64_t in_shrink = t.add(shrink, "div", "bar");
+	int64_t in_stretched = t.add(t.add(t.add(t.body, "div", "block"), "div", ""), "div", "bar");
+	int64_t in_pinned = t.add(t.add(t.body, "div", "pinned"), "div", "bar");
+	t.step();
+	for (int i = 1; i <= 4; ++i) {
+		t.step(0.1f);
+		CHECK(t.width(in_shrink) == 40.0f); // Switches halfway instead.
+		CHECK(Math::abs(t.width(in_stretched) - (40.0f + 36.0f * i)) <= 1.0f);
+		CHECK(Math::abs(t.width(in_pinned) - (40.0f + 74.0f * i)) <= 1.0f); // To 780 px, 10 px from both sides.
+	}
+}
+
+TEST_CASE("[AstraUI] text-shadow takes inherit and unset, and currentColor stays with each panel's own color") {
+	UITree t(R"(
+:root { --i: inherit; --cc: currentColor; }
+.menu { color: #ff0000; text-shadow: 1px 1px var(--cc), 2px 2px #00ff00; }
+.set { text-shadow: 5px 5px #000; }
+.set.s { text-shadow: inherit; }
+.set.u { text-shadow: unset; }
+.set.v { text-shadow: var(--i); }
+.set.s.again { text-shadow: 7px 7px #000; }
+.bad { text-shadow: nonsense; }
+.set.bad { text-shadow: nonsense; }
+.blue { color: #0000ff; }
+)");
+	int64_t menu = t.add(t.body, "div", "menu");
+	const char *inherits[] = { "set s", "set u", "set v", "bad", "", "blue" };
+	for (const char *classes : inherits) {
+		CAPTURE(String(classes));
+		int64_t id = t.add(menu, "label", classes, "x");
+		t.step();
+		REQUIRE(t.style(id).text_shadow_count == 2);
+		CHECK(t.style(id).text_shadow_color[0].a < 0.0f); // The color of the panel it is drawn on.
+		CHECK(is_rgb(t.style(id).text_shadow_color[1], 0.0f, 1.0f, 0.0f));
+	}
+	int64_t again = t.add(menu, "label", "set s again", "x");
+	int64_t set_bad = t.add(menu, "label", "set bad", "x");
+	int64_t inlined = t.add(menu, "label", "set", "x");
+	astra_ui_panel_set_inline_css(t.root, inlined, "text-shadow: inherit");
+	int64_t outside = t.add(t.body, "label", "set s", "x");
+	t.step();
+	REQUIRE(t.style(again).text_shadow_count == 1);
+	CHECK(t.style(again).text_shadow_x[0] == 7.0f);
+	REQUIRE(t.style(set_bad).text_shadow_count == 1);
+	CHECK(t.style(set_bad).text_shadow_x[0] == 5.0f);
+	CHECK(t.style(inlined).text_shadow_count == 2);
+	CHECK(t.style(outside).text_shadow_count == 0);
+}
+
+TEST_CASE("[SceneTree][AstraUI] currentColor and inherit work with animated colors") {
+	RID canvas_item = RenderingServer::get_singleton()->canvas_item_create();
+	{
+		UITree t(R"(
+@keyframes redden { from { color: #000000; } to { color: #ff0000; } }
+@keyframes fill { from { background-color: #000000; border-color: currentColor; } to { background-color: currentColor; border-color: currentColor; } }
+@keyframes back { from { color: #000000; } to { color: inherit; } }
+.redden { color: #0000ff; animation: redden 1s linear forwards; }
+.follow { background: linear-gradient(currentColor, currentColor); border-color: currentColor; box-shadow: 1px 1px 2px currentColor; }
+.fill { color: #00ff00; animation: fill 1s linear forwards; }
+.menu { color: #ff0000; }
+.back { color: #0000ff; animation: back 1s linear forwards; }
+.once { color: #0000ff; animation: redden 1s linear; }
+)",
+				canvas_item.get_id());
+		int64_t redden = t.add(t.body, "div", "redden follow");
+		int64_t child = t.add(redden, "div", "follow");
+		int64_t fill = t.add(t.body, "div", "fill");
+		int64_t back = t.add(t.add(t.body, "div", "menu"), "div", "back");
+		int64_t once = t.add(t.body, "div", "once follow");
+		t.step();
+		t.step(0.5f);
+		for (int64_t id : { redden, child, once }) {
+			const AstraUIStyle s = t.style(id);
+			CHECK(is_rgb(s.text_color, 0.5f, 0.0f, 0.0f));
+			CHECK(is_rgb(s.background_color, 0.5f, 0.0f, 0.0f));
+			CHECK(is_rgb(s.background_color_end, 0.5f, 0.0f, 0.0f));
+			CHECK(is_rgb(s.border_color, 0.5f, 0.0f, 0.0f));
+			CHECK(is_rgb(s.shadow_color, 0.5f, 0.0f, 0.0f));
+		}
+		CHECK(is_rgb(t.style(fill).background_color, 0.0f, 0.5f, 0.0f));
+		CHECK(is_rgb(t.style(fill).border_color, 0.0f, 1.0f, 0.0f));
+		CHECK(is_rgb(t.style(back).text_color, 0.5f, 0.0f, 0.0f));
+		t.step(1.0f);
+		CHECK(is_rgb(t.style(redden).background_color, 1.0f, 0.0f, 0.0f));
+		CHECK(is_rgb(t.style(back).text_color, 1.0f, 0.0f, 0.0f));
+		// Without a fill mode the panel's own color is back, in all of them.
+		CHECK(is_rgb(t.style(once).text_color, 0.0f, 0.0f, 1.0f));
+		CHECK(is_rgb(t.style(once).background_color, 0.0f, 0.0f, 1.0f));
+		CHECK(is_rgb(t.style(once).shadow_color, 0.0f, 0.0f, 1.0f));
+		// Nothing changes any more, so nothing is redrawn.
+		t.step(0.1f);
+		for (int64_t id : { redden, child, fill, back, once }) {
+			const AstraUIFrameProbe probe = astra_ui_test_step(t.root, id, 0.1f);
+			CHECK_FALSE(probe.panel_dirty);
+			CHECK_FALSE(probe.paint_dirty);
+		}
+	}
+	RenderingServer::get_singleton()->free_rid(canvas_item);
+}
+
+TEST_CASE("[AstraUI] A width animation is smooth inside a parent that its container sizes") {
+	UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.row { width: 600px; flex-direction: row; height: 20px; }
+.label { width: 100px; height: 10px; flex-shrink: 0; }
+.track { flex: 1 1 0; height: 20px; }
+.grow_only { flex-grow: 1; height: 20px; }
+.basis { flex-basis: 500px; flex-shrink: 0; height: 20px; }
+.min { position: absolute; min-width: 500px; flex-direction: row; height: 20px; }
+.shrink { height: 20px; flex-direction: row; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear forwards; }
+)");
+	int64_t bars[4];
+	const char *parents[3] = { "track", "grow_only", "basis" };
+	for (int i = 0; i < 3; ++i) {
+		int64_t row = t.add(t.body, "div", "row");
+		t.add(row, "div", "label");
+		bars[i] = t.add(t.add(row, "div", parents[i]), "div", "bar");
+	}
+	int64_t min_parent = t.add(t.body, "div", "min");
+	t.add(min_parent, "div", "label");
+	bars[3] = t.add(min_parent, "div", "bar");
+	// In a row, but sized by its content.
+	int64_t row = t.add(t.body, "div", "row");
+	int64_t shrink = t.add(row, "div", "shrink");
+	t.add(shrink, "div", "label");
+	int64_t in_shrink = t.add(shrink, "div", "bar");
+	t.step();
+	for (int i = 1; i <= 9; ++i) {
+		t.step(0.1f);
+		for (int k = 0; k < 4; ++k) {
+			CAPTURE(k);
+			CHECK(Math::abs(t.width(bars[k]) - (40.0f + 46.0f * i)) <= 1.0f);
+		}
+		if (i < 5) {
+			CHECK(t.width(in_shrink) == 40.0f);
+		}
+	}
+	t.step(0.2f);
+	for (int k = 0; k < 3; ++k) {
+		CHECK(t.width(bars[k]) == 500.0f);
+	}
+}
+
+TEST_CASE("[AstraUI] A missing keyframe end that is currentColor takes the animated color") {
+	UITree t(R"(
+@keyframes to_blue { from { color: #ffffff; } to { color: #ffffff; border-color: #0000ff; background-color: #0000ff; } }
+@keyframes from_blue { from { color: #ffffff; border-color: #0000ff; } to { color: #ffffff; } }
+@keyframes still { to { border-color: #0000ff; } }
+.c { color: #000000; border-color: currentColor; }
+.to_blue { animation: to_blue 1s linear; }
+.from_blue { animation: from_blue 1s linear forwards; }
+.still { color: #ff0000; animation: still 1s linear; }
+.own { background-color: #00ff00; }
+)");
+	int64_t to_blue = t.add(t.body, "div", "c own to_blue");
+	int64_t from_blue = t.add(t.body, "div", "c from_blue");
+	int64_t still = t.add(t.body, "div", "c still");
+	t.step();
+	CHECK(is_rgb(t.style(to_blue).border_color, 1.0f, 1.0f, 1.0f));
+	CHECK(is_rgb(t.style(to_blue).background_color, 0.0f, 1.0f, 0.0f)); // Has a color of its own.
+	CHECK(is_rgb(t.style(from_blue).border_color, 0.0f, 0.0f, 1.0f));
+	CHECK(is_rgb(t.style(still).border_color, 1.0f, 0.0f, 0.0f));
+	t.step(0.5f);
+	CHECK(is_rgb(t.style(to_blue).border_color, 0.5f, 0.5f, 1.0f));
+	CHECK(is_rgb(t.style(from_blue).border_color, 0.5f, 0.5f, 1.0f));
+	CHECK(is_rgb(t.style(still).border_color, 0.5f, 0.0f, 0.5f));
+	t.step(1.0f);
+	CHECK(is_rgb(t.style(to_blue).border_color, 0.0f, 0.0f, 0.0f)); // The panel's own again.
+	CHECK(is_rgb(t.style(from_blue).border_color, 1.0f, 1.0f, 1.0f));
+}
+
+TEST_CASE("[AstraUI] Relative font sizes hold during an animation, also when the viewport changes") {
+	UITree t(R"(
+@keyframes load { from { width: 10vmin; font-size: max(50px, 9vmax); } to { width: 200px; font-size: 5vmin; } }
+@keyframes tint { from { color: #000000; } to { color: #ff0000; } }
+.menu { font-size: clamp(10px, max(2vmin, 1vw), 40px); }
+.load { height: 20px; animation: load 1s linear; }
+.own { font-size: min(200%, 5vmax); }
+.tint { font-size: max(1em, 3vmin); border-color: currentColor; animation: tint 1s linear; }
+)");
+	astra_ui_root_set_viewport_size(t.root, 1000.0f, 800.0f);
+	int64_t menu = t.add(t.body, "div", "menu");
+	int64_t load = t.add(menu, "label", "load", "x");
+	int64_t own = t.add(menu, "label", "load own", "x");
+	int64_t tint = t.add(menu, "label", "tint", "x");
+	t.step();
+	t.step(0.5f);
+	// A font-size in a keyframe is ignored, so each panel keeps its own.
+	CHECK(t.style(load).font_size == 16.0f);
+	CHECK(t.style(own).font_size == 32.0f);
+	CHECK(t.style(tint).font_size == 24.0f);
+	CHECK(t.width(load) == 140.0f); // 80 to 200 px
+	CHECK(is_rgb(t.style(tint).border_color, 0.5f, 0.0f, 0.0f));
+
+	astra_ui_root_set_viewport_size(t.root, 600.0f, 1000.0f);
+	t.step(0.25f);
+	CHECK(t.style(load).font_size == 12.0f);
+	CHECK(t.style(own).font_size == 24.0f);
+	CHECK(t.style(tint).font_size == 18.0f);
+	CHECK(t.width(load) == 165.0f); // 60 to 200 px
+	CHECK(is_rgb(t.style(tint).border_color, 0.75f, 0.0f, 0.0f)); // And the animation goes on.
+	t.step(1.0f);
+	CHECK(t.style(load).font_size == 12.0f);
+	CHECK(t.style(own).font_size == 24.0f);
+	CHECK(t.style(tint).font_size == 18.0f);
+}
+
+TEST_CASE("[AstraUI] A width animation doesn't feed back through a growing parent that its content can widen") {
+	for (int fps : { 20, 60, 240 }) {
+		CAPTURE(fps);
+		UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.row { width: 600px; flex-direction: row; height: 20px; }
+.scroll { overflow: scroll; }
+.wrap { flex-wrap: wrap; }
+.label { width: 100px; height: 10px; flex-shrink: 0; }
+.track { flex-grow: 1; flex-direction: row; height: 20px; }
+.rigid { flex-shrink: 0; }
+.shorthand { flex: 1 0 auto; }
+.zero { flex: 1 0 0; }
+.sized { flex: 1 0 200px; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear forwards; }
+)");
+		auto add_bar = [&](const char *p_row, const char *p_track) {
+			int64_t row = t.add(t.body, "div", p_row);
+			t.add(row, "div", "label");
+			int64_t track = t.add(row, "div", p_track);
+			t.add(track, "div", "label");
+			return t.add(track, "div", "bar");
+		};
+		const int64_t switching[] = {
+			add_bar("row", "track rigid"),
+			add_bar("row", "track shorthand"),
+			add_bar("row scroll", "track"),
+			add_bar("row wrap", "track rigid"),
+			add_bar("row wrap", "track"),
+		};
+		const int64_t smooth[] = {
+			add_bar("row", "track"),
+			add_bar("row", "track zero"),
+			add_bar("row", "track sized"),
+			add_bar("row wrap", "track sized"),
+		};
+		t.step();
+		for (int i = 1; i < fps; ++i) {
+			t.step(1.0f / fps);
+			if (i == fps / 4) {
+				for (int64_t bar : switching) {
+					CHECK(t.width(bar) == 40.0f);
+				}
+				for (int64_t bar : smooth) {
+					CHECK(Math::abs(t.width(bar) - 155.0f) <= 1.0f); // A quarter of the way to 500 px.
+				}
+			}
+			for (int64_t bar : switching) {
+				REQUIRE(t.width(bar) <= 700.0f); // Never wider than at the end.
+			}
+			for (int64_t bar : smooth) {
+				REQUIRE(t.width(bar) <= 501.0f);
+			}
+		}
+	}
 }
 
 } // namespace TestAstraUICss
