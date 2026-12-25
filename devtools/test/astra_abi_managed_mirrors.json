@@ -408,6 +408,18 @@
     "size": 144
   },
   {
+    "native": "AstraWorldGalaxyProfile",
+    "managed": "AstraWorldGalaxyProfile",
+    "assembly": "Astra.World",
+    "size": 48
+  },
+  {
+    "native": "AstraWorldStarSummary",
+    "managed": "AstraWorldStarSummary",
+    "assembly": "Astra.World",
+    "size": 88
+  },
+  {
     "native": "AstraActiveRagdollJointDesc",
     "managed": "AstraRagdollJoint",
     "assembly": "Astra.Animation",

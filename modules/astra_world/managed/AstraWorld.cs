@@ -530,4 +530,296 @@ public static unsafe class AstraWorldSystem
         ApplyArchetypePalette(ref dna);
         return dna;
     }
+
+    public static float SampleGalaxyDensity(in AstraWorldGalaxyProfile profile, double xLy, double yLy, double zLy)
+    {
+        if (AstraWorldAbi.HasGalaxyCatalog)
+        {
+            fixed (AstraWorldGalaxyProfile* p = &profile)
+                return AstraWorldAbi.SampleGalaxyDensityFn(p, xLy, yLy, zLy);
+        }
+        return SampleGalaxyDensityManaged(profile, xLy, yLy, zLy);
+    }
+
+    public static int EstimateCellStarCount(in AstraWorldGalaxyProfile profile, int cellX, int cellY, int cellZ)
+    {
+        if (AstraWorldAbi.HasGalaxyCatalog)
+        {
+            fixed (AstraWorldGalaxyProfile* p = &profile)
+                return AstraWorldAbi.EstimateCellStarCountFn(p, cellX, cellY, cellZ);
+        }
+        return EstimateCellStarCountManaged(profile, cellX, cellY, cellZ);
+    }
+
+    public static int GenerateCellStars(in AstraWorldGalaxyProfile profile, int cellX, int cellY, int cellZ, Span<AstraWorldStarSummary> outStars)
+    {
+        if (outStars.IsEmpty) return 0;
+        if (AstraWorldAbi.HasGalaxyCatalog)
+        {
+            fixed (AstraWorldGalaxyProfile* p = &profile)
+            fixed (AstraWorldStarSummary* s = outStars)
+                return AstraWorldAbi.GenerateCellStarsFn(p, cellX, cellY, cellZ, s, outStars.Length);
+        }
+        return GenerateCellStarsManaged(profile, cellX, cellY, cellZ, outStars);
+    }
+
+    public static int SampleGalaxyDensityGrid(
+        in AstraWorldGalaxyProfile profile,
+        double minXLy, double minZLy,
+        double stepXLy, double stepZLy,
+        double yLy,
+        int nx, int nz,
+        Span<float> outDensities)
+    {
+        if (outDensities.IsEmpty || nx <= 0 || nz <= 0) return 0;
+        if (AstraWorldAbi.HasGalaxyCatalog)
+        {
+            fixed (AstraWorldGalaxyProfile* p = &profile)
+            fixed (float* d = outDensities)
+                return AstraWorldAbi.SampleGalaxyDensityGridFn(p, minXLy, minZLy, stepXLy, stepZLy, yLy, nx, nz, d, outDensities.Length);
+        }
+        return SampleGalaxyDensityGridManaged(profile, minXLy, minZLy, stepXLy, stepZLy, yLy, nx, nz, outDensities);
+    }
+
+    internal static AstraWorldGalaxyProfile SanitizeGalaxyProfileManaged(in AstraWorldGalaxyProfile profile)
+    {
+        AstraWorldGalaxyProfile p = profile;
+        if (p.Morphology < (int)AstraWorldGalaxyMorphology.BarredSpiral || p.Morphology > (int)AstraWorldGalaxyMorphology.Ring)
+            p.Morphology = (int)AstraWorldGalaxyMorphology.BarredSpiral;
+        p.RadiusLy = p.RadiusLy <= 0.0f ? 52850.0f : MathF.Max(p.RadiusLy, 100.0f);
+        p.DiskThicknessLy = p.DiskThicknessLy <= 0.0f ? 1500.0f : MathF.Max(p.DiskThicknessLy, 50.0f);
+        p.BulgeRadiusLy = p.BulgeRadiusLy <= 0.0f ? 8000.0f : MathF.Max(p.BulgeRadiusLy, 50.0f);
+        p.ArmCount = p.ArmCount <= 0 ? 4 : Math.Clamp(p.ArmCount, 1, 12);
+        p.ArmTwist = p.ArmTwist <= 0.0f ? 4.2f : p.ArmTwist;
+        p.BarLengthLy = p.BarLengthLy <= 0.0f ? 13000.0f : p.BarLengthLy;
+        p.CellSizeLy = p.CellSizeLy <= 0.0f ? 16.0f : MathF.Max(p.CellSizeLy, 0.25f);
+        p.StarDensityScale = p.StarDensityScale <= 0.0f ? 1.0f : Math.Clamp(p.StarDensityScale, 0.01f, 10.0f);
+        return p;
+    }
+
+    private static double SmoothstepD(double edge0, double edge1, double x)
+    {
+        if (edge1 <= edge0) return x >= edge1 ? 1.0 : 0.0;
+        double t = Math.Clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+        return t * t * (3.0 - 2.0 * t);
+    }
+
+    internal static float SampleGalaxyDensityManaged(in AstraWorldGalaxyProfile profile, double xLy, double yLy, double zLy)
+    {
+        AstraWorldGalaxyProfile p = SanitizeGalaxyProfileManaged(profile);
+        double radius = p.RadiusLy;
+        double maxR = radius * 1.15;
+        double rXzSq = xLy * xLy + zLy * zLy;
+        double rXz = Math.Sqrt(rXzSq);
+        if (rXz >= maxR) return 0.0f;
+
+        double bulgeR = p.BulgeRadiusLy;
+        double thickness = p.DiskThicknessLy;
+        bool is3dSpheroid = p.Morphology == (int)AstraWorldGalaxyMorphology.Elliptical || p.Morphology == (int)AstraWorldGalaxyMorphology.DwarfCluster;
+        double yLimit = is3dSpheroid ? maxR : Math.Max(thickness * 6.0, bulgeR * 2.0);
+        if (Math.Abs(yLy) >= yLimit) return 0.0f;
+
+        double taper = (1.0 - SmoothstepD(radius * 0.90, maxR, rXz)) *
+                       (1.0 - SmoothstepD(yLimit * 0.75, yLimit, Math.Abs(yLy)));
+        if (taper <= 0.0) return 0.0f;
+
+        ulong galHash = SplitMix64(p.UniverseSeed ^ ((ulong)p.GalaxyId * 0x517cc1b727220a95UL));
+        double galaxyPhase = ((galHash >> 40) & 0xFFFFFFUL) / (double)0x1000000UL * (Math.PI * 2.0);
+        double r3d = Math.Sqrt(rXzSq + yLy * yLy);
+
+        double raw;
+        if (p.Morphology == (int)AstraWorldGalaxyMorphology.Elliptical)
+        {
+            double a = radius * 0.35;
+            double b = radius * 0.24;
+            double c = radius * 0.30;
+            double rEll = Math.Sqrt((xLy * xLy) / (a * a) + (yLy * yLy) / (b * b) + (zLy * zLy) / (c * c));
+            raw = Math.Exp(-Math.Pow(rEll, 0.75) * 1.8);
+        }
+        else if (p.Morphology == (int)AstraWorldGalaxyMorphology.DwarfCluster)
+        {
+            double coreR = radius * 0.28;
+            double baseD = Math.Exp(-r3d / coreR);
+            double clumpFreq = 4.5 / Math.Max(coreR, 1.0);
+            double clump = 0.65 + 0.35 * Math.Sin(xLy * clumpFreq + galaxyPhase) *
+                           Math.Cos(zLy * clumpFreq - galaxyPhase * 0.5) *
+                           Math.Cos(yLy * clumpFreq * 1.3);
+            raw = baseD * Math.Clamp(clump, 0.2, 1.2);
+        }
+        else
+        {
+            double bulgeD = Math.Exp(-0.5 * (rXzSq / (bulgeR * bulgeR * 0.25) + (yLy * yLy) / (bulgeR * bulgeR * 0.12)));
+            double diskVertical = Math.Exp(-Math.Abs(yLy) / (thickness * 0.45));
+            double diskRadial = Math.Exp(-rXz / (radius * 0.32));
+            double halo = 0.04 * Math.Exp(-r3d / (radius * 0.45));
+
+            if (p.Morphology == (int)AstraWorldGalaxyMorphology.Ring)
+            {
+                double ringR = radius * 0.62;
+                double ringW = Math.Max(radius * 0.12, 100.0);
+                double dRing = (rXz - ringR) / ringW;
+                double ringD = Math.Exp(-0.5 * dRing * dRing);
+                raw = Math.Max(bulgeD * 0.65, ringD * diskVertical * 0.85 + 0.08 * diskRadial * diskVertical) + halo;
+            }
+            else
+            {
+                double barD = 0.0;
+                if (p.Morphology == (int)AstraWorldGalaxyMorphology.BarredSpiral)
+                {
+                    double ca = Math.Cos(galaxyPhase);
+                    double sa = Math.Sin(galaxyPhase);
+                    double bx = xLy * ca + zLy * sa;
+                    double bz = -xLy * sa + zLy * ca;
+                    double barHalf = Math.Max(p.BarLengthLy * 0.5, 100.0);
+                    double barWidth = Math.Max(bulgeR * 0.35, 100.0);
+                    barD = Math.Exp(-0.5 * ((bx * bx) / (barHalf * barHalf) + (bz * bz) / (barWidth * barWidth) +
+                                            (yLy * yLy) / (thickness * thickness * 0.5)));
+                }
+
+                double theta = Math.Atan2(zLy, xLy) - galaxyPhase;
+                double logR = Math.Log(1.0 + rXz / Math.Max(bulgeR * 0.5, 100.0));
+                double armPhase = p.ArmCount * (theta - p.ArmTwist * logR);
+                double armWave = 0.5 + 0.5 * Math.Cos(armPhase);
+                double armFactor = armWave * armWave;
+                double armStart = p.Morphology == (int)AstraWorldGalaxyMorphology.BarredSpiral ? bulgeR * 0.35 : bulgeR * 0.15;
+                double armBlend = SmoothstepD(armStart, bulgeR * 0.95, rXz);
+                double diskWithArms = diskRadial * (0.28 + 0.72 * ((1.0 - armBlend) + armBlend * (0.18 + 0.82 * armFactor)));
+
+                raw = Math.Max(bulgeD * 0.95, barD * 0.85) + diskWithArms * diskVertical * 0.72 + halo;
+            }
+        }
+
+        double scaled = raw * taper * p.StarDensityScale;
+        return (float)Math.Clamp(scaled, 0.0, 1.0);
+    }
+
+    internal static int EstimateCellStarCountManaged(in AstraWorldGalaxyProfile profile, int cellX, int cellY, int cellZ)
+    {
+        AstraWorldGalaxyProfile p = SanitizeGalaxyProfileManaged(profile);
+        double cell = p.CellSizeLy;
+        double cx = (cellX + 0.5) * cell;
+        double cy = (cellY + 0.5) * cell;
+        double cz = (cellZ + 0.5) * cell;
+        float density = SampleGalaxyDensityManaged(p, cx, cy, cz);
+        if (density <= 0.0005f) return 0;
+
+        ulong galHash = SplitMix64(p.UniverseSeed ^ ((ulong)p.GalaxyId * 0x517cc1b727220a95UL));
+        ulong cellHash = DeriveSeedManaged(galHash, (uint)cellX, (uint)cellY, (uint)cellZ);
+        float u01 = ((cellHash >> 40) & 0xFFFFFFUL) / (float)0x1000000UL;
+        float scaled = density * 48.0f * p.StarDensityScale;
+        if (scaled < 1.0f) return u01 < scaled ? 1 : 0;
+        return Math.Clamp((int)Math.Floor(scaled + u01), 0, 128);
+    }
+
+    internal static int GenerateCellStarsManaged(in AstraWorldGalaxyProfile profile, int cellX, int cellY, int cellZ, Span<AstraWorldStarSummary> outStars)
+    {
+        if (outStars.IsEmpty) return 0;
+        AstraWorldGalaxyProfile p = SanitizeGalaxyProfileManaged(profile);
+        int total = EstimateCellStarCountManaged(p, cellX, cellY, cellZ);
+        int n = Math.Min(total, outStars.Length);
+        double cell = p.CellSizeLy;
+
+        for (int i = 0; i < n; i++)
+        {
+            var addr = new AstraWorldPlanetAddress
+            {
+                UniverseSeed = p.UniverseSeed,
+                GalaxyId = p.GalaxyId,
+                SysX = cellX,
+                SysY = cellY,
+                SysZ = cellZ,
+                PlanetIndex = (uint)i,
+            };
+
+            ulong rng = HashPlanetAddressManaged(addr);
+            ref AstraWorldStarSummary star = ref outStars[i];
+            star.Address = addr;
+            star.X_Ly = (cellX + RandRange(ref rng, 0.0f, 1.0f)) * cell;
+            star.Y_Ly = (cellY + RandRange(ref rng, 0.0f, 1.0f)) * cell;
+            star.Z_Ly = (cellZ + RandRange(ref rng, 0.0f, 1.0f)) * cell;
+
+            float specRoll = RandRange(ref rng, 0.0f, 1.0f);
+            if (specRoll < 0.002f)
+            {
+                star.StarClass = 0;
+                star.TemperatureK = RandRange(ref rng, 30000.0f, 45000.0f);
+                star.Luminosity = RandRange(ref rng, 10000.0f, 80000.0f);
+                star.R = 0.58f; star.G = 0.72f; star.B = 1.00f;
+            }
+            else if (specRoll < 0.012f)
+            {
+                star.StarClass = 1;
+                star.TemperatureK = RandRange(ref rng, 10500.0f, 28000.0f);
+                star.Luminosity = RandRange(ref rng, 25.0f, 1000.0f);
+                star.R = 0.68f; star.G = 0.80f; star.B = 1.00f;
+            }
+            else if (specRoll < 0.042f)
+            {
+                star.StarClass = 2;
+                star.TemperatureK = RandRange(ref rng, 7500.0f, 10000.0f);
+                star.Luminosity = RandRange(ref rng, 5.0f, 25.0f);
+                star.R = 0.85f; star.G = 0.90f; star.B = 1.00f;
+            }
+            else if (specRoll < 0.112f)
+            {
+                star.StarClass = 3;
+                star.TemperatureK = RandRange(ref rng, 6000.0f, 7400.0f);
+                star.Luminosity = RandRange(ref rng, 1.5f, 5.0f);
+                star.R = 0.98f; star.G = 0.96f; star.B = 0.88f;
+            }
+            else if (specRoll < 0.252f)
+            {
+                star.StarClass = 4;
+                star.TemperatureK = RandRange(ref rng, 5200.0f, 5950.0f);
+                star.Luminosity = RandRange(ref rng, 0.6f, 1.5f);
+                star.R = 1.00f; star.G = 0.93f; star.B = 0.74f;
+            }
+            else if (specRoll < 0.482f)
+            {
+                star.StarClass = 5;
+                star.TemperatureK = RandRange(ref rng, 3700.0f, 5150.0f);
+                star.Luminosity = RandRange(ref rng, 0.1f, 0.6f);
+                star.R = 1.00f; star.G = 0.76f; star.B = 0.48f;
+            }
+            else
+            {
+                star.StarClass = 6;
+                star.TemperatureK = RandRange(ref rng, 2400.0f, 3650.0f);
+                star.Luminosity = RandRange(ref rng, 0.002f, 0.1f);
+                star.R = 1.00f; star.G = 0.52f; star.B = 0.32f;
+            }
+
+            rng = SplitMix64(rng);
+            star.PlanetCount = 1 + (int)(rng % 12UL);
+
+            float habProb = (star.StarClass >= 3 && star.StarClass <= 5) ? 0.35f : (star.StarClass == 6 ? 0.08f : 0.02f);
+            float habRoll = RandRange(ref rng, 0.0f, 1.0f);
+            float binRoll = RandRange(ref rng, 0.0f, 1.0f);
+            star.Flags = (habRoll < habProb ? 1U : 0U) | (binRoll < 0.25f ? 2U : 0U);
+        }
+        return n;
+    }
+
+    internal static int SampleGalaxyDensityGridManaged(
+        in AstraWorldGalaxyProfile profile,
+        double minXLy, double minZLy,
+        double stepXLy, double stepZLy,
+        double yLy,
+        int nx, int nz,
+        Span<float> outDensities)
+    {
+        if (outDensities.IsEmpty || nx <= 0 || nz <= 0) return 0;
+        AstraWorldGalaxyProfile p = SanitizeGalaxyProfileManaged(profile);
+        int written = 0;
+        for (int iz = 0; iz < nz && written < outDensities.Length; iz++)
+        {
+            double z = minZLy + iz * stepZLy;
+            for (int ix = 0; ix < nx && written < outDensities.Length; ix++)
+            {
+                double x = minXLy + ix * stepXLy;
+                outDensities[written++] = SampleGalaxyDensityManaged(p, x, yLy, z);
+            }
+        }
+        return written;
+    }
 }

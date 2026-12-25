@@ -83,5 +83,7 @@
   "AstraWorldPcgPoint": 40,
   "AstraWorldPlanetAddress": 32,
   "AstraWorldPlanetGenProfile": 32,
-  "AstraWorldPlanetDna": 144
+  "AstraWorldPlanetDna": 144,
+  "AstraWorldGalaxyProfile": 48,
+  "AstraWorldStarSummary": 88
 }

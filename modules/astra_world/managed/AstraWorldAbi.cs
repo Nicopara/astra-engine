@@ -92,11 +92,69 @@ public struct AstraWorldPlanetDna
     public float DeepR, DeepG, DeepB;
 }
 
+public enum AstraWorldGalaxyMorphology : int
+{
+    BarredSpiral = 0,
+    Spiral = 1,
+    Elliptical = 2,
+    DwarfCluster = 3,
+    Ring = 4,
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraWorldGalaxyProfile
+{
+    public ulong UniverseSeed;
+    public uint GalaxyId;
+    public int Morphology;
+    public float RadiusLy;
+    public float DiskThicknessLy;
+    public float BulgeRadiusLy;
+    public int ArmCount;
+    public float ArmTwist;
+    public float BarLengthLy;
+    public float CellSizeLy;
+    public float StarDensityScale;
+
+    public static AstraWorldGalaxyProfile MilkyWayDefault(ulong universeSeed = 0x9e3779b97f4a7c15UL, uint galaxyId = 0) => new()
+    {
+        UniverseSeed = universeSeed,
+        GalaxyId = galaxyId,
+        Morphology = (int)AstraWorldGalaxyMorphology.BarredSpiral,
+        RadiusLy = 52850.0f,
+        DiskThicknessLy = 1500.0f,
+        BulgeRadiusLy = 8000.0f,
+        ArmCount = 4,
+        ArmTwist = 4.2f,
+        BarLengthLy = 13000.0f,
+        CellSizeLy = 16.0f,
+        StarDensityScale = 1.0f,
+    };
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraWorldStarSummary
+{
+    public AstraWorldPlanetAddress Address;
+    public double X_Ly;
+    public double Y_Ly;
+    public double Z_Ly;
+    public float Luminosity;
+    public float TemperatureK;
+    public float R;
+    public float G;
+    public float B;
+    public int StarClass;
+    public int PlanetCount;
+    public uint Flags;
+}
+
 public static unsafe class AstraWorldAbi
 {
     public static bool IsAvailable { get; }
     public static bool HasSeedHierarchy { get; }
     public static bool HasPlanetGenProfile { get; }
+    public static bool HasGalaxyCatalog { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldSectorCoord, float, float, float, double, int, AstraWorldRebaseResult> CheckRebaseFn;
@@ -110,6 +168,10 @@ public static unsafe class AstraWorldAbi
     public static readonly delegate* unmanaged[Cdecl]<byte*, ulong, AstraWorldPlanetAddress*, int> ParsePortalCodeFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetDna> GeneratePlanetDnaFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetGenProfile*, AstraWorldPlanetDna> GeneratePlanetDnaExFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, double, double, double, float> SampleGalaxyDensityFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, int, int, int, int> EstimateCellStarCountFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, int, int, int, AstraWorldStarSummary*, int, int> GenerateCellStarsFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, double, double, double, double, double, int, int, float*, int, int> SampleGalaxyDensityGridFn;
 
     static AstraWorldAbi()
     {
@@ -160,6 +222,18 @@ public static unsafe class AstraWorldAbi
             {
                 GeneratePlanetDnaExFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetGenProfile*, AstraWorldPlanetDna>)dnaExFn;
                 HasPlanetGenProfile = true;
+            }
+
+            if (NativeLibrary.TryGetExport(lib, "astra_world_sample_galaxy_density", out nint galDensFn) &&
+                NativeLibrary.TryGetExport(lib, "astra_world_estimate_cell_star_count", out nint galCountFn) &&
+                NativeLibrary.TryGetExport(lib, "astra_world_generate_cell_stars", out nint galStarsFn) &&
+                NativeLibrary.TryGetExport(lib, "astra_world_sample_galaxy_density_grid", out nint galGridFn))
+            {
+                SampleGalaxyDensityFn = (delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, double, double, double, float>)galDensFn;
+                EstimateCellStarCountFn = (delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, int, int, int, int>)galCountFn;
+                GenerateCellStarsFn = (delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, int, int, int, AstraWorldStarSummary*, int, int>)galStarsFn;
+                SampleGalaxyDensityGridFn = (delegate* unmanaged[Cdecl]<AstraWorldGalaxyProfile*, double, double, double, double, double, int, int, float*, int, int>)galGridFn;
+                HasGalaxyCatalog = true;
             }
         }
     }

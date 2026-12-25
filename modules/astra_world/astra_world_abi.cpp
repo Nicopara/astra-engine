@@ -476,4 +476,266 @@ ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet
 	return dna;
 }
 
+static AstraWorldGalaxyProfile sanitize_galaxy_profile(const AstraWorldGalaxyProfile *profile) {
+	AstraWorldGalaxyProfile p{};
+	if (profile) {
+		p = *profile;
+	} else {
+		p.universe_seed = 0x9e3779b97f4a7c15ULL;
+		p.galaxy_id = 0;
+		p.morphology = ASTRA_WORLD_GALAXY_BARRED_SPIRAL;
+	}
+	if (p.morphology < ASTRA_WORLD_GALAXY_BARRED_SPIRAL || p.morphology > ASTRA_WORLD_GALAXY_RING) {
+		p.morphology = ASTRA_WORLD_GALAXY_BARRED_SPIRAL;
+	}
+	p.radius_ly = (p.radius_ly <= 0.0f) ? 52850.0f : std::max(p.radius_ly, 100.0f);
+	p.disk_thickness_ly = (p.disk_thickness_ly <= 0.0f) ? 1500.0f : std::max(p.disk_thickness_ly, 50.0f);
+	p.bulge_radius_ly = (p.bulge_radius_ly <= 0.0f) ? 8000.0f : std::max(p.bulge_radius_ly, 50.0f);
+	p.arm_count = (p.arm_count <= 0) ? 4 : std::clamp(p.arm_count, 1, 12);
+	p.arm_twist = (p.arm_twist <= 0.0f) ? 4.2f : p.arm_twist;
+	p.bar_length_ly = (p.bar_length_ly <= 0.0f) ? 13000.0f : p.bar_length_ly;
+	p.cell_size_ly = (p.cell_size_ly <= 0.0f) ? 16.0f : std::max(p.cell_size_ly, 0.25f);
+	p.star_density_scale = (p.star_density_scale <= 0.0f) ? 1.0f : std::clamp(p.star_density_scale, 0.01f, 10.0f);
+	return p;
+}
+
+static inline double smoothstep_d(double edge0, double edge1, double x) {
+	if (edge1 <= edge0) return x >= edge1 ? 1.0 : 0.0;
+	double t = std::clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+	return t * t * (3.0 - 2.0 * t);
+}
+
+static float sample_galaxy_density_impl(const AstraWorldGalaxyProfile &p, double x_ly, double y_ly, double z_ly) {
+	const double radius = (double)p.radius_ly;
+	const double max_r = radius * 1.15;
+	const double r_xz_sq = x_ly * x_ly + z_ly * z_ly;
+	const double r_xz = std::sqrt(r_xz_sq);
+	if (r_xz >= max_r) {
+		return 0.0f;
+	}
+
+	const double bulge_r = (double)p.bulge_radius_ly;
+	const double thickness = (double)p.disk_thickness_ly;
+	const bool is_3d_spheroid = (p.morphology == ASTRA_WORLD_GALAXY_ELLIPTICAL || p.morphology == ASTRA_WORLD_GALAXY_DWARF_CLUSTER);
+	const double y_limit = is_3d_spheroid ? max_r : std::max(thickness * 6.0, bulge_r * 2.0);
+	if (std::abs(y_ly) >= y_limit) {
+		return 0.0f;
+	}
+
+	const double taper = (1.0 - smoothstep_d(radius * 0.90, max_r, r_xz)) *
+		(1.0 - smoothstep_d(y_limit * 0.75, y_limit, std::abs(y_ly)));
+	if (taper <= 0.0) {
+		return 0.0f;
+	}
+
+	const uint64_t gal_hash = splitmix64(p.universe_seed ^ ((uint64_t)p.galaxy_id * 0x517cc1b727220a95ULL));
+	const double galaxy_phase = (double)((gal_hash >> 40) & 0xFFFFFFULL) / (double)0x1000000ULL * (double)TWO_PI;
+	const double r_3d = std::sqrt(r_xz_sq + y_ly * y_ly);
+
+	double raw = 0.0;
+	if (p.morphology == ASTRA_WORLD_GALAXY_ELLIPTICAL) {
+		const double a = radius * 0.35;
+		const double b = radius * 0.24;
+		const double c = radius * 0.30;
+		const double r_ell = std::sqrt((x_ly * x_ly) / (a * a) + (y_ly * y_ly) / (b * b) + (z_ly * z_ly) / (c * c));
+		raw = std::exp(-std::pow(r_ell, 0.75) * 1.8);
+	} else if (p.morphology == ASTRA_WORLD_GALAXY_DWARF_CLUSTER) {
+		const double core_r = radius * 0.28;
+		const double base_d = std::exp(-r_3d / core_r);
+		const double clump_freq = 4.5 / std::max(core_r, 1.0);
+		const double clump = 0.65 + 0.35 * std::sin(x_ly * clump_freq + galaxy_phase) *
+			std::cos(z_ly * clump_freq - galaxy_phase * 0.5) *
+			std::cos(y_ly * clump_freq * 1.3);
+		raw = base_d * std::clamp(clump, 0.2, 1.2);
+	} else {
+		// Disk morphologies: BarredSpiral (0), Spiral (1), Ring (4)
+		const double bulge_d = std::exp(-0.5 * (r_xz_sq / (bulge_r * bulge_r * 0.25) + (y_ly * y_ly) / (bulge_r * bulge_r * 0.12)));
+		const double disk_vertical = std::exp(-std::abs(y_ly) / (thickness * 0.45));
+		const double disk_radial = std::exp(-r_xz / (radius * 0.32));
+		const double halo = 0.04 * std::exp(-r_3d / (radius * 0.45));
+
+		if (p.morphology == ASTRA_WORLD_GALAXY_RING) {
+			const double ring_r = radius * 0.62;
+			const double ring_w = std::max(radius * 0.12, 100.0);
+			const double ring_d = std::exp(-0.5 * ((r_xz - ring_r) / ring_w) * ((r_xz - ring_r) / ring_w));
+			raw = std::max(bulge_d * 0.65, ring_d * disk_vertical * 0.85 + 0.08 * disk_radial * disk_vertical) + halo;
+		} else {
+			double bar_d = 0.0;
+			if (p.morphology == ASTRA_WORLD_GALAXY_BARRED_SPIRAL) {
+				const double ca = std::cos(galaxy_phase);
+				const double sa = std::sin(galaxy_phase);
+				const double bx = x_ly * ca + z_ly * sa;
+				const double bz = -x_ly * sa + z_ly * ca;
+				const double bar_half = std::max((double)p.bar_length_ly * 0.5, 100.0);
+				const double bar_width = std::max(bulge_r * 0.35, 100.0);
+				bar_d = std::exp(-0.5 * ((bx * bx) / (bar_half * bar_half) + (bz * bz) / (bar_width * bar_width) +
+					(y_ly * y_ly) / (thickness * thickness * 0.5)));
+			}
+
+			const double theta = std::atan2(z_ly, x_ly) - galaxy_phase;
+			const double log_r = std::log(1.0 + r_xz / std::max(bulge_r * 0.5, 100.0));
+			const double arm_phase = (double)p.arm_count * (theta - (double)p.arm_twist * log_r);
+			const double arm_wave = 0.5 + 0.5 * std::cos(arm_phase);
+			const double arm_factor = arm_wave * arm_wave;
+			const double arm_start = (p.morphology == ASTRA_WORLD_GALAXY_BARRED_SPIRAL) ? bulge_r * 0.35 : bulge_r * 0.15;
+			const double arm_blend = smoothstep_d(arm_start, bulge_r * 0.95, r_xz);
+			const double disk_with_arms = disk_radial * (0.28 + 0.72 * ((1.0 - arm_blend) + arm_blend * (0.18 + 0.82 * arm_factor)));
+
+			raw = std::max(bulge_d * 0.95, bar_d * 0.85) + disk_with_arms * disk_vertical * 0.72 + halo;
+		}
+	}
+
+	const double scaled = raw * taper * (double)p.star_density_scale;
+	return (float)std::clamp(scaled, 0.0, 1.0);
+}
+
+static int32_t estimate_cell_star_count_impl(const AstraWorldGalaxyProfile &p, int32_t cell_x, int32_t cell_y, int32_t cell_z) {
+	const double cell = (double)p.cell_size_ly;
+	const double cx = ((double)cell_x + 0.5) * cell;
+	const double cy = ((double)cell_y + 0.5) * cell;
+	const double cz = ((double)cell_z + 0.5) * cell;
+	const float density = sample_galaxy_density_impl(p, cx, cy, cz);
+	if (density <= 0.0005f) {
+		return 0;
+	}
+
+	const uint64_t gal_hash = splitmix64(p.universe_seed ^ ((uint64_t)p.galaxy_id * 0x517cc1b727220a95ULL));
+	const uint64_t cell_hash = astra_world_derive_seed(
+		gal_hash,
+		(uint64_t)(uint32_t)cell_x,
+		(uint64_t)(uint32_t)cell_y,
+		(uint64_t)(uint32_t)cell_z);
+	const float u01 = (float)((cell_hash >> 40) & 0xFFFFFFULL) / (float)0x1000000ULL;
+	const float scaled = density * 48.0f * p.star_density_scale;
+	if (scaled < 1.0f) {
+		return (u01 < scaled) ? 1 : 0;
+	}
+	return std::clamp((int32_t)std::floor(scaled + u01), 0, 128);
+}
+
+ASTRA_WORLD_API float ASTRA_WORLD_CALL astra_world_sample_galaxy_density(
+		const AstraWorldGalaxyProfile *profile,
+		double x_ly,
+		double y_ly,
+		double z_ly) {
+	const AstraWorldGalaxyProfile p = sanitize_galaxy_profile(profile);
+	return sample_galaxy_density_impl(p, x_ly, y_ly, z_ly);
+}
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_estimate_cell_star_count(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z) {
+	const AstraWorldGalaxyProfile p = sanitize_galaxy_profile(profile);
+	return estimate_cell_star_count_impl(p, cell_x, cell_y, cell_z);
+}
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_generate_cell_stars(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z,
+		AstraWorldStarSummary *out_stars,
+		int32_t max_stars) {
+	if (!out_stars || max_stars <= 0) {
+		return 0;
+	}
+	const AstraWorldGalaxyProfile p = sanitize_galaxy_profile(profile);
+	const int32_t total = estimate_cell_star_count_impl(p, cell_x, cell_y, cell_z);
+	const int32_t n = std::min(total, max_stars);
+	const double cell = (double)p.cell_size_ly;
+
+	for (int32_t i = 0; i < n; ++i) {
+		AstraWorldPlanetAddress addr{};
+		addr.universe_seed = p.universe_seed;
+		addr.galaxy_id = p.galaxy_id;
+		addr.sys_x = cell_x;
+		addr.sys_y = cell_y;
+		addr.sys_z = cell_z;
+		addr.planet_index = (uint32_t)i;
+
+		uint64_t rng = astra_world_planet_address_hash(&addr);
+
+		AstraWorldStarSummary &star = out_stars[i];
+		star.address = addr;
+		star.x_ly = ((double)cell_x + (double)rand_range(rng, 0.0f, 1.0f)) * cell;
+		star.y_ly = ((double)cell_y + (double)rand_range(rng, 0.0f, 1.0f)) * cell;
+		star.z_ly = ((double)cell_z + (double)rand_range(rng, 0.0f, 1.0f)) * cell;
+
+		const float spec_roll = rand_range(rng, 0.0f, 1.0f);
+		if (spec_roll < 0.002f) {
+			star.star_class = 0; // O
+			star.temperature_k = rand_range(rng, 30000.0f, 45000.0f);
+			star.luminosity = rand_range(rng, 10000.0f, 80000.0f);
+			set_rgb(star.r, star.g, star.b, 0.58f, 0.72f, 1.00f);
+		} else if (spec_roll < 0.012f) {
+			star.star_class = 1; // B
+			star.temperature_k = rand_range(rng, 10500.0f, 28000.0f);
+			star.luminosity = rand_range(rng, 25.0f, 1000.0f);
+			set_rgb(star.r, star.g, star.b, 0.68f, 0.80f, 1.00f);
+		} else if (spec_roll < 0.042f) {
+			star.star_class = 2; // A
+			star.temperature_k = rand_range(rng, 7500.0f, 10000.0f);
+			star.luminosity = rand_range(rng, 5.0f, 25.0f);
+			set_rgb(star.r, star.g, star.b, 0.85f, 0.90f, 1.00f);
+		} else if (spec_roll < 0.112f) {
+			star.star_class = 3; // F
+			star.temperature_k = rand_range(rng, 6000.0f, 7400.0f);
+			star.luminosity = rand_range(rng, 1.5f, 5.0f);
+			set_rgb(star.r, star.g, star.b, 0.98f, 0.96f, 0.88f);
+		} else if (spec_roll < 0.252f) {
+			star.star_class = 4; // G
+			star.temperature_k = rand_range(rng, 5200.0f, 5950.0f);
+			star.luminosity = rand_range(rng, 0.6f, 1.5f);
+			set_rgb(star.r, star.g, star.b, 1.00f, 0.93f, 0.74f);
+		} else if (spec_roll < 0.482f) {
+			star.star_class = 5; // K
+			star.temperature_k = rand_range(rng, 3700.0f, 5150.0f);
+			star.luminosity = rand_range(rng, 0.1f, 0.6f);
+			set_rgb(star.r, star.g, star.b, 1.00f, 0.76f, 0.48f);
+		} else {
+			star.star_class = 6; // M
+			star.temperature_k = rand_range(rng, 2400.0f, 3650.0f);
+			star.luminosity = rand_range(rng, 0.002f, 0.1f);
+			set_rgb(star.r, star.g, star.b, 1.00f, 0.52f, 0.32f);
+		}
+
+		rng = splitmix64(rng);
+		star.planet_count = 1 + (int32_t)(rng % 12ULL);
+
+		const float hab_prob = (star.star_class >= 3 && star.star_class <= 5) ? 0.35f : (star.star_class == 6 ? 0.08f : 0.02f);
+		const float hab_roll = rand_range(rng, 0.0f, 1.0f);
+		const float bin_roll = rand_range(rng, 0.0f, 1.0f);
+		star.flags = ((hab_roll < hab_prob) ? 1U : 0U) | ((bin_roll < 0.25f) ? 2U : 0U);
+	}
+	return n;
+}
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_sample_galaxy_density_grid(
+		const AstraWorldGalaxyProfile *profile,
+		double min_x_ly,
+		double min_z_ly,
+		double step_x_ly,
+		double step_z_ly,
+		double y_ly,
+		int32_t nx,
+		int32_t nz,
+		float *out_densities,
+		int32_t capacity) {
+	if (!out_densities || nx <= 0 || nz <= 0 || capacity <= 0) {
+		return 0;
+	}
+	const AstraWorldGalaxyProfile p = sanitize_galaxy_profile(profile);
+	int32_t written = 0;
+	for (int32_t iz = 0; iz < nz && written < capacity; ++iz) {
+		const double z = min_z_ly + (double)iz * step_z_ly;
+		for (int32_t ix = 0; ix < nx && written < capacity; ++ix) {
+			const double x = min_x_ly + (double)ix * step_x_ly;
+			out_densities[written++] = sample_galaxy_density_impl(p, x, y_ly, z);
+		}
+	}
+	return written;
+}
+
 } // extern "C"

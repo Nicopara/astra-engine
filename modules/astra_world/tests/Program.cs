@@ -284,7 +284,134 @@ if (AstraWorldAbi.IsAvailable)
     Assert(pEarth.TerrainAmplitudeM > 1000f, $"Expected macro amplitude > 1km, got {pEarth.TerrainAmplitudeM}");
 }
 
-Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA" +
+// ============================================================================
+// Phase 2: Milky Way-scale Galaxy Density Field & Lazy Star-Cell Catalog
+// ============================================================================
+{
+    var mw = AstraWorldGalaxyProfile.MilkyWayDefault(AstraWorldSystem.ParseSeed("milky-way-phase2"), 0);
+
+    // 1. Bulge > mid-disk > rim > void == 0
+    float dBulge = AstraWorldSystem.SampleGalaxyDensity(mw, 0.0, 0.0, 0.0);
+    float dMid = AstraWorldSystem.SampleGalaxyDensity(mw, 25000.0, 0.0, 0.0);
+    float dRim = AstraWorldSystem.SampleGalaxyDensity(mw, 50000.0, 0.0, 0.0);
+    float dVoid = AstraWorldSystem.SampleGalaxyDensity(mw, 65000.0, 0.0, 0.0);
+    float dHighVoid = AstraWorldSystem.SampleGalaxyDensity(mw, 0.0, 20000.0, 0.0);
+    Assert(dBulge > 0.85f && dBulge <= 1.0f, $"Bulge density unexpected: {dBulge}");
+    Assert(dBulge > dMid && dMid > dRim && dRim > 0.0f, $"Expected bulge > mid > rim > 0, got {dBulge}, {dMid}, {dRim}");
+    Assert(dVoid == 0.0f && dHighVoid == 0.0f, $"Void density must be 0, got radial={dVoid}, vertical={dHighVoid}");
+
+    // 2. Spiral arms > inter-arm gaps at r = 25,000 ly
+    float minArm = float.MaxValue, maxArm = 0.0f;
+    for (int i = 0; i < 64; i++)
+    {
+        double theta = (Math.PI * 2.0 * i) / 64.0;
+        float d = AstraWorldSystem.SampleGalaxyDensity(mw, 25000.0 * Math.Cos(theta), 0.0, 25000.0 * Math.Sin(theta));
+        minArm = Math.Min(minArm, d);
+        maxArm = Math.Max(maxArm, d);
+    }
+    Assert(maxArm > minArm * 1.5f, $"Expected spiral arms > inter-arm gaps, got max={maxArm}, min={minArm}");
+
+    // 3. All 5 morphologies valid & bounded, Ring has peak > inner gap
+    foreach (AstraWorldGalaxyMorphology morph in Enum.GetValues<AstraWorldGalaxyMorphology>())
+    {
+        var prof = mw;
+        prof.Morphology = (int)morph;
+        float dc = AstraWorldSystem.SampleGalaxyDensity(prof, 0.0, 0.0, 0.0);
+        float dv = AstraWorldSystem.SampleGalaxyDensity(prof, 65000.0, 0.0, 0.0);
+        Assert(dc > 0.0f && dc <= 1.0f, $"Morphology {morph} center density out of range: {dc}");
+        Assert(dv == 0.0f, $"Morphology {morph} void density must be 0: {dv}");
+    }
+    var ringProf = mw;
+    ringProf.Morphology = (int)AstraWorldGalaxyMorphology.Ring;
+    float ringGap = AstraWorldSystem.SampleGalaxyDensity(ringProf, 16000.0, 0.0, 0.0);
+    float ringPeak = AstraWorldSystem.SampleGalaxyDensity(ringProf, 52850.0 * 0.62, 0.0, 0.0);
+    Assert(ringPeak > ringGap * 2.0f, $"Ring peak ({ringPeak}) should exceed inner gap ({ringGap})");
+
+    // 4. Deterministic cell star estimation & generation
+    int voidCount = AstraWorldSystem.EstimateCellStarCount(mw, 5000, 0, 5000);
+    Assert(voidCount == 0, $"Void cell must have 0 stars, got {voidCount}");
+
+    int coreCount = AstraWorldSystem.EstimateCellStarCount(mw, 0, 0, 0);
+    Assert(coreCount > 0 && coreCount <= 128, $"Core cell count out of range: {coreCount}");
+
+    AstraWorldStarSummary[] starsA = new AstraWorldStarSummary[128];
+    AstraWorldStarSummary[] starsB = new AstraWorldStarSummary[128];
+    int nA = AstraWorldSystem.GenerateCellStars(mw, 12, -1, 34, starsA);
+    int nB = AstraWorldSystem.GenerateCellStars(mw, 12, -1, 34, starsB);
+    Assert(nA == nB && nA > 0, $"Cell star generation must be deterministic and non-empty in disk: {nA} vs {nB}");
+    for (int i = 0; i < nA; i++)
+    {
+        Assert(SameStarSummary(starsA[i], starsB[i]), $"Star {i} determinism mismatch");
+        Assert(starsA[i].X_Ly >= 12 * 16.0 && starsA[i].X_Ly <= 13 * 16.0, $"Star {i} X out of cell");
+        Assert(starsA[i].Y_Ly >= -1 * 16.0 && starsA[i].Y_Ly <= 0.0, $"Star {i} Y out of cell");
+        Assert(starsA[i].Z_Ly >= 34 * 16.0 && starsA[i].Z_Ly <= 35 * 16.0, $"Star {i} Z out of cell");
+        Assert(starsA[i].StarClass >= 0 && starsA[i].StarClass <= 6, $"Invalid star class: {starsA[i].StarClass}");
+        Assert(starsA[i].PlanetCount >= 1 && starsA[i].PlanetCount <= 12, $"Invalid planet count: {starsA[i].PlanetCount}");
+        Assert(starsA[i].Address.SysX == 12 && starsA[i].Address.SysY == -1 && starsA[i].Address.SysZ == 34 && starsA[i].Address.PlanetIndex == (uint)i,
+            $"Star {i} address mismatch");
+    }
+
+    // 5. Portal-code range safety at ±52,850 ly (cell_size = 16 ly -> ±3303 cells, well within int16)
+    int rimCellPos = (int)Math.Floor(52850.0 / 16.0);
+    int rimCellNeg = (int)Math.Floor(-52850.0 / 16.0);
+    Assert(rimCellPos <= short.MaxValue && rimCellNeg >= short.MinValue, $"Rim cells out of int16 range: {rimCellNeg}..{rimCellPos}");
+    var rimAddrPos = new AstraWorldPlanetAddress { UniverseSeed = mw.UniverseSeed, GalaxyId = mw.GalaxyId, SysX = rimCellPos, SysY = 0, SysZ = rimCellNeg, PlanetIndex = 0 };
+    string rimPortal = AstraWorldSystem.FormatPortalCode(rimAddrPos);
+    Assert(AstraWorldSystem.TryParsePortalCode(rimPortal, mw.UniverseSeed, out var rimParsed) &&
+           rimParsed.SysX == rimCellPos && rimParsed.SysY == 0 && rimParsed.SysZ == rimCellNeg,
+           $"Portal code roundtrip failed at galaxy rim (±52,850 ly): {rimPortal}");
+
+    // 6. Batch grid sampler
+    float[] grid = new float[16 * 16];
+    int gw = AstraWorldSystem.SampleGalaxyDensityGrid(mw, -40000.0, -40000.0, 5000.0, 5000.0, 0.0, 16, 16, grid);
+    Assert(gw == 256, $"Expected 256 grid samples, got {gw}");
+    for (int iz = 0; iz < 16; iz++)
+    {
+        for (int ix = 0; ix < 16; ix++)
+        {
+            float single = AstraWorldSystem.SampleGalaxyDensity(mw, -40000.0 + ix * 5000.0, 0.0, -40000.0 + iz * 5000.0);
+            Assert(MathF.Abs(grid[iz * 16 + ix] - single) < 1e-6f, $"Grid mismatch at ({ix},{iz})");
+        }
+    }
+
+    // 7. Native C++ vs Managed C# parity when native library is loaded
+    if (AstraWorldAbi.HasGalaxyCatalog)
+    {
+        foreach (AstraWorldGalaxyMorphology morph in Enum.GetValues<AstraWorldGalaxyMorphology>())
+        {
+            var prof = mw;
+            prof.Morphology = (int)morph;
+            for (int s = -2; s <= 2; s++)
+            {
+                double x = s * 14500.0;
+                double y = s * 250.0;
+                double z = -s * 9500.0;
+                float dn = AstraWorldSystem.SampleGalaxyDensity(prof, x, y, z);
+                float dm = AstraWorldSystem.SampleGalaxyDensityManaged(prof, x, y, z);
+                Assert(MathF.Abs(dn - dm) < 1e-5f, $"Galaxy density parity mismatch ({morph}) at ({x},{y},{z}): {dn} vs {dm}");
+            }
+        }
+
+        int[] cellCoords = { 0, 12, -150, 2000, -3100 };
+        foreach (int cx in cellCoords)
+        {
+            int cn = AstraWorldSystem.EstimateCellStarCount(mw, cx, 0, -cx / 2);
+            int cm = AstraWorldSystem.EstimateCellStarCountManaged(mw, cx, 0, -cx / 2);
+            Assert(cn == cm, $"Cell star count parity mismatch at cx={cx}: {cn} vs {cm}");
+
+            AstraWorldStarSummary[] sn = new AstraWorldStarSummary[128];
+            AstraWorldStarSummary[] sm = new AstraWorldStarSummary[128];
+            int gn = AstraWorldSystem.GenerateCellStars(mw, cx, 0, -cx / 2, sn);
+            int gm = AstraWorldSystem.GenerateCellStarsManaged(mw, cx, 0, -cx / 2, sm);
+            Assert(gn == gm, $"GenerateCellStars count parity mismatch at cx={cx}: {gn} vs {gm}");
+            for (int i = 0; i < gn; i++)
+                Assert(SameStarSummary(sn[i], sm[i], 1e-4f), $"GenerateCellStars parity mismatch at cx={cx}, star={i}");
+        }
+        Console.WriteLine("AstraWorldNative: Phase 2 Galaxy Catalog parity OK");
+    }
+}
+
+Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA, GalaxyCatalog" +
     (AstraWorldAbi.IsAvailable ? ", Native Parity + Golden)" : ")"));
 
 // ============================================================================
@@ -308,6 +435,20 @@ static bool SamePcgPoint(AstraWorldPcgPoint a, AstraWorldPcgPoint b)
 static bool SameAddress(AstraWorldPlanetAddress a, AstraWorldPlanetAddress b)
     => a.UniverseSeed == b.UniverseSeed && a.GalaxyId == b.GalaxyId && a.SysX == b.SysX
         && a.SysY == b.SysY && a.SysZ == b.SysZ && a.PlanetIndex == b.PlanetIndex;
+
+static bool SameStarSummary(AstraWorldStarSummary a, AstraWorldStarSummary b, float tol = 0.0f)
+    => SameAddress(a.Address, b.Address)
+        && Math.Abs(a.X_Ly - b.X_Ly) <= tol
+        && Math.Abs(a.Y_Ly - b.Y_Ly) <= tol
+        && Math.Abs(a.Z_Ly - b.Z_Ly) <= tol
+        && MathF.Abs(a.Luminosity - b.Luminosity) <= tol
+        && MathF.Abs(a.TemperatureK - b.TemperatureK) <= tol
+        && MathF.Abs(a.R - b.R) <= tol
+        && MathF.Abs(a.G - b.G) <= tol
+        && MathF.Abs(a.B - b.B) <= tol
+        && a.StarClass == b.StarClass
+        && a.PlanetCount == b.PlanetCount
+        && a.Flags == b.Flags;
 
 static ulong DeriveSeedRef(ulong parentSeed, ulong saltA, ulong saltB, ulong saltC)
 {

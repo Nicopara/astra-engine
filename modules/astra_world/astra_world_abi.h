@@ -90,6 +90,43 @@ typedef struct AstraWorldPlanetDna {
 	float deep_r, deep_g, deep_b;
 } AstraWorldPlanetDna;
 
+typedef enum AstraWorldGalaxyMorphology {
+	ASTRA_WORLD_GALAXY_BARRED_SPIRAL = 0,
+	ASTRA_WORLD_GALAXY_SPIRAL = 1,
+	ASTRA_WORLD_GALAXY_ELLIPTICAL = 2,
+	ASTRA_WORLD_GALAXY_DWARF_CLUSTER = 3,
+	ASTRA_WORLD_GALAXY_RING = 4
+} AstraWorldGalaxyMorphology;
+
+typedef struct AstraWorldGalaxyProfile {
+	uint64_t universe_seed;
+	uint32_t galaxy_id;
+	int32_t morphology;         // AstraWorldGalaxyMorphology
+	float radius_ly;            // default 52850.0f (~105,700 ly diameter)
+	float disk_thickness_ly;    // default 1500.0f
+	float bulge_radius_ly;      // default 8000.0f
+	int32_t arm_count;          // default 4
+	float arm_twist;            // default 4.2f
+	float bar_length_ly;        // default 13000.0f
+	float cell_size_ly;         // default 16.0f
+	float star_density_scale;   // default 1.0f
+} AstraWorldGalaxyProfile;
+
+typedef struct AstraWorldStarSummary {
+	AstraWorldPlanetAddress address;
+	double x_ly;
+	double y_ly;
+	double z_ly;
+	float luminosity;
+	float temperature_k;
+	float r;
+	float g;
+	float b;
+	int32_t star_class;   // 0=O, 1=B, 2=A, 3=F, 4=G, 5=K, 6=M
+	int32_t planet_count; // 1..12
+	uint32_t flags;       // bit 0 = habitable-zone candidate, bit 1 = binary/companion
+} AstraWorldStarSummary;
+
 ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_abi_version(void);
 
 // Discrete sector floating-origin rebasing (exact integer multiples of sector_size_m)
@@ -162,6 +199,39 @@ ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet
 ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna_ex(
 		const AstraWorldPlanetAddress *addr,
 		const AstraWorldPlanetGenProfile *profile);
+
+// Phase 2: Stateless Milky Way-scale galaxy density field & lazy star-cell catalog
+ASTRA_WORLD_API float ASTRA_WORLD_CALL astra_world_sample_galaxy_density(
+		const AstraWorldGalaxyProfile *profile,
+		double x_ly,
+		double y_ly,
+		double z_ly);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_estimate_cell_star_count(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_generate_cell_stars(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z,
+		AstraWorldStarSummary *out_stars,
+		int32_t max_stars);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_sample_galaxy_density_grid(
+		const AstraWorldGalaxyProfile *profile,
+		double min_x_ly,
+		double min_z_ly,
+		double step_x_ly,
+		double step_z_ly,
+		double y_ly,
+		int32_t nx,
+		int32_t nz,
+		float *out_densities,
+		int32_t capacity);
 
 #ifdef __cplusplus
 }
