@@ -1725,4 +1725,61 @@ TEST_CASE("[AstraUI] Relative font sizes hold during an animation, also when the
 	CHECK(t.style(tint).font_size == 18.0f);
 }
 
+TEST_CASE("[AstraUI] A width animation doesn't feed back through a growing parent that its content can widen") {
+	for (int fps : { 20, 60, 240 }) {
+		CAPTURE(fps);
+		UITree t(R"(
+@keyframes grow { from { width: 40px; } to { width: 100%; } }
+.row { width: 600px; flex-direction: row; height: 20px; }
+.scroll { overflow: scroll; }
+.wrap { flex-wrap: wrap; }
+.label { width: 100px; height: 10px; flex-shrink: 0; }
+.track { flex-grow: 1; flex-direction: row; height: 20px; }
+.rigid { flex-shrink: 0; }
+.shorthand { flex: 1 0 auto; }
+.zero { flex: 1 0 0; }
+.sized { flex: 1 0 200px; }
+.bar { height: 10px; flex-shrink: 0; animation: grow 1s linear forwards; }
+)");
+		auto add_bar = [&](const char *p_row, const char *p_track) {
+			int64_t row = t.add(t.body, "div", p_row);
+			t.add(row, "div", "label");
+			int64_t track = t.add(row, "div", p_track);
+			t.add(track, "div", "label");
+			return t.add(track, "div", "bar");
+		};
+		const int64_t switching[] = {
+			add_bar("row", "track rigid"),
+			add_bar("row", "track shorthand"),
+			add_bar("row scroll", "track"),
+			add_bar("row wrap", "track rigid"),
+			add_bar("row wrap", "track"),
+		};
+		const int64_t smooth[] = {
+			add_bar("row", "track"),
+			add_bar("row", "track zero"),
+			add_bar("row", "track sized"),
+			add_bar("row wrap", "track sized"),
+		};
+		t.step();
+		for (int i = 1; i < fps; ++i) {
+			t.step(1.0f / fps);
+			if (i == fps / 4) {
+				for (int64_t bar : switching) {
+					CHECK(t.width(bar) == 40.0f);
+				}
+				for (int64_t bar : smooth) {
+					CHECK(Math::abs(t.width(bar) - 155.0f) <= 1.0f); // A quarter of the way to 500 px.
+				}
+			}
+			for (int64_t bar : switching) {
+				REQUIRE(t.width(bar) <= 700.0f); // Never wider than at the end.
+			}
+			for (int64_t bar : smooth) {
+				REQUIRE(t.width(bar) <= 501.0f);
+			}
+		}
+	}
+}
+
 } // namespace TestAstraUICss

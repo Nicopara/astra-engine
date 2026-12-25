@@ -296,13 +296,16 @@ bool has_own_width(YGNodeConstRef p_node) {
 	if (direction == YGFlexDirectionColumn || direction == YGFlexDirectionColumnReverse) {
 		return align == YGAlignStretch && has_own_width(parent);
 	}
-	// In a row, a growing panel takes the space that is left, and one with a flex-basis has that width.
+	// In a row, a panel with a flex-basis has that width, and a growing one takes the space that is left as well.
 	const bool grows = YGNodeStyleGetFlexGrow(p_node) > 0.0f;
 	const YGValue basis = YGNodeStyleGetFlexBasis(p_node);
-	if (basis.unit == YGUnitPoint && !grows) {
-		return true;
+	if (is_set(basis)) {
+		return (basis.unit == YGUnitPoint && !grows) || has_own_width(parent);
 	}
-	return (grows || basis.unit == YGUnitPercent) && has_own_width(parent);
+	// Without one it starts from its content, which can widen it unless it shrinks back. In a scrolling row it doesn't:
+	// sync_yoga_style() sets flex-shrink to 0 there. In a wrapping row it can move to a line of its own instead.
+	const bool shrinks = YGNodeStyleGetFlexShrink(p_node) > 0.0f && YGNodeStyleGetFlexWrap(parent) == YGWrapNoWrap;
+	return grows && shrinks && has_own_width(parent);
 }
 
 // Percentages count from the parent's inside, as of the last layout.

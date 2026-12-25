@@ -1,5 +1,11 @@
 # Update log
 
+## 2026-12-25 (Astra.UI, growing parents)
+
+* **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units no longer overshoot inside a growing parent that can't shrink (`flex: 1 0 auto`, or in a scrolling or wrapping row). The previous fix let these through: 1850 px at 240 fps where the end is 700.
+* **Lesson**: a feedback through the last layout grows with the frame rate, so its test runs at 20, 60 and 240 fps.
+* **Verified**: full suite 1616 of 1616, runtime ABI audit 260 of 260 with 0 failures.
+
 ## 2026-12-24 (Astra.UI, final review)
 
 * **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units animate smoothly again inside growing (`flex: 1`) parents, and a missing 0% or 100% of a `currentColor` property takes the animated color.
