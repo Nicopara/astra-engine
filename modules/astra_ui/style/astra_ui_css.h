@@ -23,12 +23,37 @@ struct AstraCSSRuleSegment {
 	bool direct_child = false; // true for 'A > B', false for 'A B'
 };
 
+// One "(feature: value)" of a media query.
+struct AstraCSSMediaCondition {
+	enum Feature : uint8_t {
+		PORTRAIT,
+		LANDSCAPE,
+		MIN_WIDTH,
+		MAX_WIDTH,
+		MIN_HEIGHT,
+		MAX_HEIGHT,
+		MIN_ASPECT_RATIO,
+		MAX_ASPECT_RATIO,
+	};
+	Feature feature = PORTRAIT;
+	float value = 0.0f; // Pixels, or the width of an aspect ratio.
+	float ratio_height = 1.0f;
+
+	bool matches(float p_viewport_width, float p_viewport_height) const;
+};
+
+// One @media block. It applies when its parent block does and all conditions of at least one of its queries hold.
+struct AstraCSSMedia {
+	Vector<Vector<AstraCSSMediaCondition>> queries;
+	int32_t parent = -1; // The @media around this one in AstraUIStyleSheet::media, always at a lower index. -1 for none.
+	bool applies = false; // At the viewport size last given to the stylesheet.
+};
+
 struct AstraCSSRule {
 	Vector<AstraCSSRuleSegment> chain; // [0..N-1], last element is target
 	int32_t specificity = 0;
 	int32_t order = 0;
-	float min_vp_width = 0.0f;
-	float max_vp_width = 1e9f;
+	int32_t media = -1; // The @media it is in, in AstraUIStyleSheet::media. -1 for none.
 	Vector<AstraCSSDecl> declarations;
 };
 
@@ -39,9 +64,21 @@ struct AstraCSSKeyframe {
 
 struct AstraCSSKeyframes {
 	String name;
-	float min_vp_width = 0.0f;
-	float max_vp_width = 1e9f;
+	int32_t media = -1;
 	Vector<AstraCSSKeyframe> frames; // By ascending offset, each offset once.
+};
+
+struct AstraCSSVariable {
+	String name;
+	String value;
+	int32_t media = -1;
+};
+
+struct AstraCSSFontFace {
+	String family;
+	String path;
+	bool bold = false;
+	int32_t media = -1;
 };
 
 enum AstraCSSTiming {
@@ -153,23 +190,29 @@ class AstraUIStyleSheet {
 public:
 	static constexpr int32_t BOLD_WEIGHT = 600; // From this weight up, text and font faces count as bold.
 
+	// These three hold what applies at the current viewport size.
 	HashMap<String, String> variables;
 	HashMap<String, String> font_faces; // Family to its regular face, or its only one.
 	HashMap<String, String> bold_faces; // Path in font_faces to the same family's bold face. A family with only a bold face maps to itself.
 	Vector<AstraCSSRule> rules;
 	Vector<AstraCSSKeyframes> keyframes;
+	Vector<AstraCSSMedia> media;
+	Vector<AstraCSSVariable> declared_variables; // In source order, like the faces.
+	Vector<AstraCSSFontFace> declared_font_faces;
 	// The parts of rules that require a state of an ancestor (.btn:hover in ".btn:hover .label").
 	Vector<AstraCSSSimpleSelector> ancestor_state_selectors;
 
-	void parse(const String &p_css);
+	void parse(const String &p_css, float p_viewport_width, float p_viewport_height);
 	void clear();
+	// Evaluates every @media for a new viewport size. Returns whether one of them started or stopped applying.
+	bool update_media(float p_viewport_width, float p_viewport_height);
+	bool media_applies(int32_t p_media) const { return p_media < 0 || media[p_media].applies; }
 	// Whether some rule styles descendants of p_node by one of its p_flags states.
 	bool state_affects_descendants(AstraCSSPanelNode p_node, uint32_t p_flags) const;
 
 	// p_ancestors[0] is the target panel, p_ancestors[1] is its parent, etc.
 	void resolve_style(
 			const Vector<AstraCSSPanelNode> &p_ancestors,
-			float p_viewport_width,
 			AstraUIStyle &r_style,
 			String *r_bg_image = nullptr,
 			const HashMap<String, String> *p_var_overrides = nullptr,
@@ -179,11 +222,14 @@ public:
 			String *r_cursor = nullptr,
 			AstraCSSAnimation *r_animation = nullptr) const;
 
-	// The last @keyframes with this name that applies at this viewport width, or null.
-	const AstraCSSKeyframes *find_keyframes(const String &p_name, float p_viewport_width) const;
+	// The last @keyframes with this name that applies at the current viewport size, or null.
+	const AstraCSSKeyframes *find_keyframes(const String &p_name) const;
 
 	// font-size and font-family go to r_cascade only.
 	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, AstraCSSCascade &r_cascade, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr, AstraCSSAnimation *r_animation = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
+
+private:
+	void collect_variables_and_faces();
 };

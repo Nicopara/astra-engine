@@ -3,12 +3,17 @@
 #include "tests/test_macros.h"
 
 #include "../astra_ui_abi.h"
+#include "../nodes/astra_ui_root.h"
 #include "astra_ui_frame_probe.h"
 
 #include "core/io/dir_access.h"
 #include "core/io/resource_loader.h"
 #include "core/io/resource_saver.h"
+#include "scene/main/scene_tree.h"
+#include "scene/main/viewport.h"
+#include "scene/main/window.h"
 #include "scene/resources/font.h"
+#include "scene/resources/image_texture.h"
 #include "scene/resources/theme.h"
 #include "scene/theme/theme_db.h"
 #include "servers/rendering/rendering_server.h"
@@ -1802,6 +1807,309 @@ TEST_CASE("[AstraUI] A width animation doesn't feed back through a growing paren
 				REQUIRE(t.width(bar) <= 501.0f);
 			}
 		}
+	}
+}
+
+// Whether a rule inside "@media <query>" applies at a viewport size.
+static bool media_applies(const char *p_query, float p_width, float p_height) {
+	const String css = String(".box { font-size: 10px; }\n@media ") + p_query + " { .box { font-size: 20px; } }";
+	UITree t(css.utf8().get_data());
+	astra_ui_root_set_viewport_size(t.root, p_width, p_height);
+	const int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	return t.style(box).font_size == 20.0f;
+}
+
+TEST_CASE("[AstraUI] @media orientation: portrait includes a square viewport") {
+	CHECK(media_applies("(orientation: portrait)", 1080, 1920));
+	CHECK(media_applies("(orientation: portrait)", 800, 800));
+	CHECK_FALSE(media_applies("(orientation: portrait)", 1920, 1080));
+	CHECK(media_applies("(orientation: landscape)", 1920, 1080));
+	CHECK_FALSE(media_applies("(orientation: landscape)", 800, 800));
+	CHECK_FALSE(media_applies("(orientation: landscape)", 1080, 1920));
+	CHECK(media_applies("( ORIENTATION :Portrait )", 1080, 1920));
+	CHECK_FALSE(media_applies("(orientation: sideways)", 1080, 1920));
+	CHECK_FALSE(media_applies("(orientation: sideways)", 1920, 1080));
+}
+
+TEST_CASE("[AstraUI] @media width and height bounds include their limit") {
+	CHECK(media_applies("(min-width: 600px)", 600, 400));
+	CHECK_FALSE(media_applies("(min-width: 600px)", 599, 400));
+	CHECK(media_applies("(max-width: 600px)", 600, 400));
+	CHECK_FALSE(media_applies("(max-width: 600px)", 601, 400));
+	CHECK(media_applies("(max-width: 600)", 600, 400)); // Without a unit, as before.
+	CHECK(media_applies("(min-height: 600px)", 400, 600));
+	CHECK_FALSE(media_applies("(min-height: 600px)", 1000, 599));
+	CHECK(media_applies("(max-height: 600px)", 1000, 600));
+	CHECK_FALSE(media_applies("(max-height: 600px)", 400, 601));
+	CHECK_FALSE(media_applies("(min-height: tall)", 1000, 1000));
+}
+
+TEST_CASE("[AstraUI] @media aspect-ratio bounds take W/H and a plain number") {
+	CHECK(media_applies("(min-aspect-ratio: 16/9)", 1920, 1080));
+	CHECK(media_applies("(max-aspect-ratio: 16 / 9)", 1920, 1080));
+	CHECK(media_applies("(min-aspect-ratio: 16/9)", 2400, 1080));
+	CHECK_FALSE(media_applies("(max-aspect-ratio: 16/9)", 2400, 1080));
+	CHECK_FALSE(media_applies("(min-aspect-ratio: 16/9)", 1024, 768));
+	CHECK(media_applies("(max-aspect-ratio: 3/4)", 1080, 1920));
+	CHECK(media_applies("(min-aspect-ratio: 1.5)", 1200, 800));
+	CHECK_FALSE(media_applies("(min-aspect-ratio: 1.5)", 1199, 800));
+	for (const char *bad : { "(min-aspect-ratio: 16/)", "(min-aspect-ratio: /9)", "(min-aspect-ratio: 1/1/1)", "(min-aspect-ratio: -1/2)", "(min-aspect-ratio: 1px/2)", "(min-aspect-ratio: wide)", "(min-aspect-ratio:)" }) {
+		CAPTURE(bad);
+		CHECK_FALSE(media_applies(bad, 1920, 1080));
+	}
+}
+
+TEST_CASE("[AstraUI] @media conditions joined by and all have to hold, one query of a list is enough") {
+	const char *phone = "screen and (orientation: portrait) and (max-width: 600px)";
+	CHECK(media_applies(phone, 400, 800));
+	CHECK_FALSE(media_applies(phone, 700, 800));
+	CHECK_FALSE(media_applies(phone, 400, 300));
+	const char *window = "(min-width: 400px) AND (max-width: 800px)\n\tand (min-height: 300px)";
+	CHECK(media_applies(window, 600, 300));
+	CHECK_FALSE(media_applies(window, 300, 300));
+	CHECK_FALSE(media_applies(window, 900, 300));
+	CHECK_FALSE(media_applies(window, 600, 200));
+
+	const char *list = "(max-width: 300px), all and (orientation: portrait) and (max-width: 600px) , (min-height: 2000px)";
+	CHECK(media_applies(list, 300, 200));
+	CHECK(media_applies(list, 600, 700));
+	CHECK(media_applies(list, 3000, 2000));
+	CHECK_FALSE(media_applies(list, 600, 500));
+
+	CHECK(media_applies("screen", 800, 600));
+	CHECK(media_applies("all", 800, 600));
+	CHECK(media_applies("only screen and (min-width: 1px)", 800, 600));
+	CHECK(media_applies("", 800, 600));
+}
+
+TEST_CASE("[AstraUI] An @media query that is not understood does not apply, and leaves the rest of its list alone") {
+	for (const char *bad : { "print", "(hover: hover)", "(min-width: 1px) and (prefers-reduced-motion: reduce)", "(min-width: 1em)",
+				 "(min-width: 1px) or (min-width: 2px)", "not print", "not all", "only", "and", "screen and", "and (min-width: 1px)",
+				 "(min-width: 1px) and", "(min-width: 1px) and and (min-width: 1px)", "(min-width: 1px) (min-width: 1px)",
+				 "screen (min-width: 1px)", "(min-width: 1px) and screen", "screen and all", "()", "(", ")", "(min-width: 1px", "min-width: 1px)",
+				 "((min-width: 1px))", "(orientation)", "(width >= 1px)", ",", "(a: b, screen, c)" }) {
+		CAPTURE(bad);
+		CHECK_FALSE(media_applies(bad, 800, 600));
+	}
+	CHECK(media_applies("print, (hover: hover), (min-width: 1px)", 800, 600));
+	CHECK(media_applies("screen, (nonsense", 800, 600));
+
+	// The rules after it still count.
+	UITree t(R"(
+@media (hover: hover) { .box { font-size: 30px; } @media (min-width: 1px) { .box { font-size: 40px; } } }
+.box { font-size: 12px; }
+)");
+	const int64_t box = t.add(t.body, "div", "box");
+	t.step();
+	CHECK(t.style(box).font_size == 12.0f);
+}
+
+TEST_CASE("[AstraUI] Nested @media needs the conditions of every level") {
+	UITree t(R"(
+.box { font-size: 10px; }
+@media (orientation: portrait), (min-width: 1000px) {
+	.box { font-size: 20px; }
+	@media (min-height: 500px), (max-height: 100px) {
+		.box { font-size: 30px; }
+		@media (max-width: 1200px) { .box { font-size: 40px; } }
+	}
+	.after { font-size: 25px; }
+}
+.last { font-size: 15px; }
+)");
+	const int64_t box = t.add(t.body, "div", "box");
+	const int64_t after = t.add(t.body, "div", "box after");
+	const int64_t last = t.add(t.body, "div", "box after last");
+	auto size_at = [&](int64_t p_panel, float p_width, float p_height) {
+		astra_ui_root_set_viewport_size(t.root, p_width, p_height);
+		t.step();
+		return t.style(p_panel).font_size;
+	};
+	CHECK(size_at(box, 800, 600) == 10.0f); // The inner conditions alone don't count.
+	CHECK(size_at(box, 300, 400) == 20.0f);
+	CHECK(size_at(box, 1300, 600) == 30.0f);
+	CHECK(size_at(box, 1300, 100) == 30.0f);
+	CHECK(size_at(box, 1100, 600) == 40.0f);
+	CHECK(size_at(box, 400, 600) == 40.0f);
+	CHECK(size_at(after, 400, 600) == 25.0f);
+	CHECK(size_at(after, 800, 600) == 10.0f);
+	CHECK(size_at(last, 400, 600) == 15.0f);
+}
+
+TEST_CASE("[AstraUI] Rotating the viewport switches styles and layout both ways without a new stylesheet") {
+	UITree t(R"(
+.hud { width: 100%; height: 100%; flex-direction: row; font-size: 16px; }
+.side { width: 200px; height: 50px; background-color: #ff0000; }
+@media (orientation: portrait) {
+	.hud { flex-direction: column; font-size: 24px; }
+	.side { width: 100%; background-color: #0000ff; }
+}
+)");
+	const int64_t hud = t.add(t.body, "div", "hud");
+	const int64_t side = t.add(hud, "div", "side");
+	const int64_t text = t.add(side, "span", "");
+	const int64_t inline_box = t.add(hud, "div", "side");
+	astra_ui_panel_set_inline_css(t.root, inline_box, "height: 60px");
+	for (int i = 0; i < 2; ++i) {
+		astra_ui_root_set_viewport_size(t.root, 800.0f, 400.0f);
+		t.step();
+		CHECK(t.style(hud).flex_direction == ASTRA_UI_FLEX_ROW);
+		CHECK(t.width(side) == 200.0f);
+		CHECK(t.width(inline_box) == 200.0f);
+		CHECK(is_rgb(t.style(side).background_color, 1.0f, 0.0f, 0.0f));
+		CHECK(t.style(text).font_size == 16.0f);
+		astra_ui_root_set_viewport_size(t.root, 400.0f, 800.0f);
+		t.step();
+		CHECK(t.style(hud).flex_direction == ASTRA_UI_FLEX_COLUMN);
+		CHECK(t.width(side) == 400.0f);
+		CHECK(t.width(inline_box) == 400.0f);
+		CHECK(is_rgb(t.style(side).background_color, 0.0f, 0.0f, 1.0f));
+		CHECK(t.style(text).font_size == 24.0f);
+	}
+	// Only the height changes.
+	astra_ui_root_set_viewport_size(t.root, 400.0f, 300.0f);
+	t.step();
+	CHECK(t.width(side) == 200.0f);
+	// A sheet set after the resize is evaluated for the current size.
+	astra_ui_root_set_stylesheet(t.root, "@media (orientation: landscape) { .side { width: 70px; } } @media (orientation: portrait) { .side { width: 90px; } }");
+	t.step();
+	CHECK(t.width(side) == 70.0f);
+}
+
+TEST_CASE("[AstraUI] Variables and @keyframes inside @media follow the viewport") {
+	UITree t(R"(
+:root { --gap: 10px; --size: 11px; }
+@media (orientation: portrait) {
+	:root { --gap: 30px; }
+	@keyframes glow { from, to { opacity: 0.2; } }
+}
+@media (orientation: landscape) { @keyframes glow { from, to { opacity: 0.8; } } }
+@media (hover: hover) { :root { --size: 99px; } @keyframes glow { from, to { opacity: 0.5; } } }
+.box { width: var(--gap); font-size: var(--size); animation: glow 1s infinite; }
+)");
+	const int64_t box = t.add(t.body, "div", "box");
+	for (int i = 0; i < 2; ++i) {
+		astra_ui_root_set_viewport_size(t.root, 800.0f, 400.0f);
+		t.step();
+		CHECK(t.width(box) == 10.0f);
+		CHECK(t.style(box).font_size == 11.0f);
+		CHECK(is_near(t.style(box).opacity, 0.8f));
+		astra_ui_root_set_viewport_size(t.root, 400.0f, 800.0f);
+		t.step();
+		CHECK(t.width(box) == 30.0f);
+		CHECK(is_near(t.style(box).opacity, 0.2f));
+	}
+}
+
+TEST_CASE("[SceneTree][AstraUI] @font-face inside @media follows the viewport") {
+	const String wide = save_spaced_font("astra_ui_media_wide.tres", 40);
+	const String narrow = save_spaced_font("astra_ui_media_narrow.tres", 0);
+	const String css = "@font-face { font-family: Hud; src: url(" + narrow + "); }\n@media (orientation: portrait) { @font-face { font-family: Hud; src: url(" + wide +
+			"); } }\n.menu { font-family: Hud; align-items: flex-start; }";
+	UITree t(css.utf8().get_data());
+	const int64_t label = t.add(t.add(t.body, "div", "menu"), "label", "", "Hello");
+	t.step();
+	const float landscape = t.width(label);
+	astra_ui_root_set_viewport_size(t.root, 600.0f, 800.0f);
+	t.step();
+	CHECK(t.width(label) > landscape + 100.0f);
+	astra_ui_root_set_viewport_size(t.root, 800.0f, 600.0f);
+	t.step();
+	CHECK(t.width(label) == landscape);
+}
+
+TEST_CASE("[SceneTree][AstraUI] A background-image goes away with its rule, and uncovers the texture set by code") {
+	Ref<ImageTexture> texture = ImageTexture::create_from_image(Image::create_empty(4, 4, false, Image::FORMAT_RGBA8));
+	const String path = TestUtils::get_temp_path("astra_ui_media_image.tres");
+	REQUIRE(ResourceSaver::save(texture, path) == OK);
+	const String css = "@media (orientation: portrait) { .box { background-image: url(" + path + "); } }";
+	UITree t(css.utf8().get_data());
+	const int64_t box = t.add(t.body, "div", "box");
+	const int64_t image = t.add(t.body, "div", "box");
+	const uint64_t own = texture->get_rid().get_id();
+	astra_ui_panel_set_texture(t.root, image, own);
+	auto texture_of = [&](int64_t p_panel) { return astra_ui_test_step(t.root, p_panel, 0.0f).texture; };
+	for (int i = 0; i < 2; ++i) {
+		astra_ui_root_set_viewport_size(t.root, 800.0f, 600.0f);
+		t.step();
+		CHECK(texture_of(box) == 0);
+		CHECK(texture_of(image) == own);
+		astra_ui_root_set_viewport_size(t.root, 600.0f, 800.0f);
+		t.step();
+		CHECK(texture_of(box) != 0);
+		CHECK(texture_of(image) == texture_of(box));
+	}
+}
+
+TEST_CASE("[SceneTree][AstraUI] An AstraUIRoot switches @media styles when its viewport rotates") {
+	SubViewport *viewport = memnew(SubViewport);
+	viewport->set_size(Size2i(1920, 1080));
+	AstraUIRoot *node = memnew(AstraUIRoot);
+	viewport->add_child(node);
+	SceneTree::get_singleton()->get_root()->add_child(viewport);
+	node->set_stylesheet(".box { font-size: 10px; } @media (orientation: portrait) and (max-aspect-ratio: 9/16) { .box { font-size: 20px; } }");
+	const int64_t root = node->get_root_id();
+	const int64_t box = astra_ui_create_panel(root);
+	astra_ui_panel_set_meta(root, box, "div", "", "box");
+	astra_ui_panel_append_child(root, node->get_root_panel_id(), box);
+	auto font_size = [&]() {
+		SceneTree::get_singleton()->process(0);
+		AstraUIStyle s{};
+		astra_ui_panel_get_computed_style(root, box, &s);
+		return s.font_size;
+	};
+	CHECK(font_size() == 10.0f);
+	viewport->set_size(Size2i(1080, 1920));
+	CHECK(font_size() == 20.0f);
+	viewport->set_size(Size2i(1920, 1080));
+	CHECK(font_size() == 10.0f);
+	memdelete(viewport);
+}
+
+TEST_CASE("[SceneTree][AstraUI] background-image: none removes the image of a weaker rule") {
+	Ref<ImageTexture> texture = ImageTexture::create_from_image(Image::create_empty(4, 4, false, Image::FORMAT_RGBA8));
+	const String path = TestUtils::get_temp_path("astra_ui_none_image.tres");
+	REQUIRE(ResourceSaver::save(texture, path) == OK);
+	const String url = "background-image: url(" + path + ");";
+	const String css = ":root { --image: none; } .box { " + url + " } .plain { background-image: None; } .var { background-image: var(--image); } .plain.again { " + url +
+			" } .bad { background-image: nonsense; } @media (orientation: portrait) { .box { background-image: none; } }";
+	UITree t(css.utf8().get_data());
+	const int64_t box = t.add(t.body, "div", "box");
+	const int64_t plain = t.add(t.body, "div", "box plain");
+	const int64_t var = t.add(t.body, "div", "box var");
+	const int64_t again = t.add(t.body, "div", "box plain again");
+	const int64_t bad = t.add(t.body, "div", "box bad");
+	const int64_t inline_box = t.add(t.body, "div", "box");
+	astra_ui_panel_set_inline_css(t.root, inline_box, "background-image: none");
+	const int64_t image = t.add(t.body, "div", "box plain");
+	const uint64_t own = texture->get_rid().get_id();
+	astra_ui_panel_set_texture(t.root, image, own);
+	auto texture_of = [&](int64_t p_panel) { return astra_ui_test_step(t.root, p_panel, 0.0f).texture; };
+	for (int i = 0; i < 2; ++i) {
+		astra_ui_root_set_viewport_size(t.root, 800.0f, 600.0f);
+		t.step();
+		CHECK(texture_of(box) != 0);
+		CHECK(texture_of(plain) == 0);
+		CHECK(texture_of(var) == 0);
+		CHECK(texture_of(again) != 0);
+		CHECK(texture_of(bad) != 0); // Not understood, so the weaker rule stays.
+		CHECK(texture_of(inline_box) == 0);
+		CHECK(texture_of(image) == own); // Only CSS images are removed.
+		astra_ui_root_set_viewport_size(t.root, 600.0f, 800.0f);
+		t.step();
+		CHECK(texture_of(box) == 0);
+	}
+}
+
+TEST_CASE("[AstraUI] @media takes and right after a closing parenthesis, as minifiers write it") {
+	CHECK(media_applies("(min-width:1px)and (max-width:900px)", 800, 600));
+	CHECK_FALSE(media_applies("(min-width:1px)and (max-width:700px)", 800, 600));
+	CHECK(media_applies("screen and (min-width:1px)and (orientation:landscape)AND (min-height:1px),print", 800, 600));
+	// "and(" is a function in CSS, and two conditions need an "and".
+	for (const char *bad : { "(min-width:1px)and(max-width:900px)", "(min-width:1px) and(max-width:900px)", "(min-width:1px)(max-width:900px)", "(min-width:1px)and", "(min-width:1px)or (max-width:900px)", "((min-width:1px)and (max-width:900px))" }) {
+		CAPTURE(bad);
+		CHECK_FALSE(media_applies(bad, 800, 600));
 	}
 }
 

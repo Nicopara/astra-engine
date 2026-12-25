@@ -575,8 +575,43 @@ void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
 	paint_dirty = true;
 }
 
+void AstraUIRootState::set_viewport_size(float p_width, float p_height) {
+	const float width = std::max(1.0f, p_width);
+	const float height = std::max(1.0f, p_height);
+	if (viewport_width == width && viewport_height == height) {
+		return;
+	}
+	viewport_width = width;
+	viewport_height = height;
+	const bool media_changed = stylesheet.update_media(width, height);
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (!kv.value) {
+			continue;
+		}
+		if (media_changed) {
+			update_font_ref(kv.value); // Another bold face may apply now.
+		}
+		if (kv.key == root_panel_id) {
+			continue;
+		}
+		if (!kv.value->has_inline_style) {
+			kv.value->dirty_style = true;
+		} else {
+			set_style(kv.key, kv.value->style);
+		}
+	}
+	layout_dirty = true;
+	paint_dirty = true;
+	if (const AstraUIPanel *root_panel = get_panel(root_panel_id)) {
+		AstraUIStyle s = root_panel->style;
+		s.width = { viewport_width, ASTRA_UI_UNIT_PX };
+		s.height = { viewport_height, ASTRA_UI_UNIT_PX };
+		set_style(root_panel_id, s);
+	}
+}
+
 void AstraUIRootState::set_stylesheet(const String &p_css) {
-	stylesheet.parse(p_css);
+	stylesheet.parse(p_css, viewport_width, viewport_height);
 	emboldened_fonts.clear();
 	Vector<String> failed_fonts;
 	for (const KeyValue<String, Ref<Font>> &kv : font_cache) {
@@ -844,7 +879,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 	AstraGridDef grid_def;
 	float blur = 0.0f;
 	AstraCSSAnimation animation;
-	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str, &animation);
+	stylesheet.resolve_style(ancestors, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str, &animation);
 	if (!p->inline_css.is_empty()) {
 		Vector<String> decls = p->inline_css.split(";");
 		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
@@ -867,7 +902,12 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 		paint_dirty = true;
 	}
 	if (!bg_image.is_empty()) {
+		const uint64_t own_texture = p->has_css_texture ? p->own_texture_rid_id : p->texture_rid_id;
 		set_texture_path(p->id, bg_image);
+		p->has_css_texture = true;
+		p->own_texture_rid_id = own_texture;
+	} else if (p->has_css_texture) {
+		set_texture(p->id, p->own_texture_rid_id);
 	}
 	p->current_color = cascade.current_color;
 	// Inherited properties keep their current value here; inherit_from_parent() runs next and re-measures only on a change.
@@ -938,7 +978,7 @@ void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
 }
 
 void AstraUIRootState::update_animation(AstraUIPanel *p, const AstraCSSAnimation &p_css) {
-	const AstraCSSKeyframes *keyframes = p_css.name.is_empty() ? nullptr : stylesheet.find_keyframes(p_css.name, viewport_width);
+	const AstraCSSKeyframes *keyframes = p_css.name.is_empty() ? nullptr : stylesheet.find_keyframes(p_css.name);
 	if (!keyframes) {
 		p->clear_animation();
 		return;
@@ -1178,7 +1218,11 @@ void AstraUIRootState::set_text(int64_t p_panel_id, const String &p_text) {
 
 void AstraUIRootState::set_texture(int64_t p_panel_id, uint64_t p_texture_rid_id) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
-	if (!panel || panel->texture_rid_id == p_texture_rid_id) {
+	if (!panel) {
+		return;
+	}
+	panel->has_css_texture = false;
+	if (panel->texture_rid_id == p_texture_rid_id) {
 		return;
 	}
 	panel->texture_rid_id = p_texture_rid_id;
