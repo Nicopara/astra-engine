@@ -106,3 +106,4 @@ What worked is in [successes](/successes/).
 * [Builds were only checked in folders that had built before](/mistakes/checked-only-on-a-used-machine.md) - fresh clone, empty package cache, read the CI result
 
 * [A new native ABI was merged without running the ABI harness](/mistakes/new-abi-merged-without-the-abi-harness.md) - run the harness after any ABI change, with the changed assembly built in Release
+* [A test meant to crash the engine took the machine down](/mistakes/crash-test-without-a-memory-limit.md) - run such tests under a memory limit, just past the edge
