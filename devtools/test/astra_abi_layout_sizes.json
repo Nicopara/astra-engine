@@ -69,6 +69,7 @@
   "AstraVfxSandboxBakeConfigPod": 48,
   "AstraVoxelPlanetDesc": 56,
   "AstraVoxelPlanetExDesc": 104,
+  "AstraVoxelBodyShapeDesc": 16,
   "AstraVoxelEditOp": 48,
   "AstraVoxelChunkKey": 32,
   "AstraVoxelCapsuleEditOp": 72,

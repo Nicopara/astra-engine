@@ -318,6 +318,12 @@
     "size": 104
   },
   {
+    "native": "AstraVoxelBodyShapeDesc",
+    "managed": "AstraVoxelBodyShapeDesc",
+    "assembly": "Astra.Voxel",
+    "size": 16
+  },
+  {
     "native": "AstraVoxelEditOp",
     "managed": "AstraVoxelEditOp",
     "assembly": "Astra.Voxel",

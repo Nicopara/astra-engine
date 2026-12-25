@@ -25,6 +25,24 @@ public enum AstraVoxelBrushProfile
     GeologicalFull = 3,
 }
 
+public enum AstraVoxelBodyShape
+{
+    Sphere = 0,
+    Capsule = 1,      // ParamA = half_length_m, ParamB = tube_radius_m
+    Disk = 2,         // ParamA = disk_radius_m, ParamB = half_thickness_m
+    Torus = 3,        // ParamA = major_radius_m, ParamB = minor_radius_m
+    HollowShell = 4,  // ParamA = outer_radius_m, ParamB = shell_thickness_m
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraVoxelBodyShapeDesc
+{
+    public int Shape;
+    public int Reserved;
+    public float ParamA;
+    public float ParamB;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct AstraVoxelPlanetDesc
 {
@@ -210,6 +228,8 @@ public static unsafe class AstraVoxelAbi
     public static readonly delegate* unmanaged[Cdecl]<long, double, double, double, float, float, float, int, int, int, float*, int, float*, int> SampleSdfGridFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraVoxelTerrainColumnsDesc*, float*, byte*, uint*, int, int> GenerateTerrainColumnsFn;
     public static bool HasTerrainColumns { get; private set; }
+    public static readonly delegate* unmanaged[Cdecl]<long, AstraVoxelBodyShapeDesc*, int> SetPlanetShapeFn;
+    public static bool HasBodyShape { get; private set; }
 
     static AstraVoxelAbi()
     {
@@ -301,6 +321,12 @@ public static unsafe class AstraVoxelAbi
         {
             GenerateTerrainColumnsFn = (delegate* unmanaged[Cdecl]<AstraVoxelTerrainColumnsDesc*, float*, byte*, uint*, int, int>)terrainColumnsFn;
             HasTerrainColumns = true;
+        }
+
+        if (NativeLibrary.TryGetExport(lib, "astra_voxel_set_planet_shape", out nint setShapeFn))
+        {
+            SetPlanetShapeFn = (delegate* unmanaged[Cdecl]<long, AstraVoxelBodyShapeDesc*, int>)setShapeFn;
+            HasBodyShape = true;
         }
     }
 }

@@ -89,6 +89,7 @@ static_assert(sizeof(AstraVfxSandboxTelemetryPod) == 64, "AstraVfxSandboxTelemet
 static_assert(sizeof(AstraVfxSandboxBakeConfigPod) == 48, "AstraVfxSandboxBakeConfigPod ABI layout");
 static_assert(sizeof(AstraVoxelPlanetDesc) == 56, "AstraVoxelPlanetDesc ABI layout");
 static_assert(sizeof(AstraVoxelPlanetExDesc) == 104, "AstraVoxelPlanetExDesc ABI layout");
+static_assert(sizeof(AstraVoxelBodyShapeDesc) == 16, "AstraVoxelBodyShapeDesc ABI layout");
 static_assert(sizeof(AstraVoxelEditOp) == 48, "AstraVoxelEditOp ABI layout");
 static_assert(sizeof(AstraVoxelChunkKey) == 32, "AstraVoxelChunkKey ABI layout");
 static_assert(sizeof(AstraVoxelCapsuleEditOp) == 72, "AstraVoxelCapsuleEditOp ABI layout");
