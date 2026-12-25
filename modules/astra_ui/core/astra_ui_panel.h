@@ -98,6 +98,8 @@ struct AstraUIPanel {
 	bool copies_screen = false;
 	float backdrop_blur = 0.0f;
 	uint64_t texture_rid_id = 0;
+	bool has_css_texture = false; // texture_rid_id is from background-image.
+	uint64_t own_texture_rid_id = 0; // With has_css_texture: the texture set by code, which comes back without the rule.
 	uint64_t material_rid_id = 0;
 	float last_paint_x = -1.0f;
 	float last_paint_y = -1.0f;
@@ -214,6 +216,7 @@ public:
 	void insert_child(int64_t p_parent_id, int64_t p_child_id, int32_t p_index);
 	void remove_child(int64_t p_parent_id, int64_t p_child_id);
 
+	void set_viewport_size(float p_width, float p_height);
 	void set_stylesheet(const String &p_css);
 	void set_css_var(const String &p_name, const String &p_value);
 	void clear_css_vars();

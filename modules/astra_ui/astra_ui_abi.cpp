@@ -114,28 +114,8 @@ void ASTRA_UI_CALL astra_ui_destroy_root(int64_t root_id) {
 }
 
 void ASTRA_UI_CALL astra_ui_root_set_viewport_size(int64_t root_id, float width, float height) {
-	AstraUIRootState *state = find_root(root_id);
-	if (!state) {
-		return;
-	}
-	if (state->viewport_width == width && state->viewport_height == height) {
-		return;
-	}
-	state->viewport_width = std::max(1.0f, width);
-	state->viewport_height = std::max(1.0f, height);
-	for (KeyValue<int64_t, AstraUIPanel *> &kv : state->panels) {
-		if (kv.value && kv.key != state->root_panel_id) {
-			if (!kv.value->has_inline_style) kv.value->dirty_style = true;
-			else state->set_style(kv.key, kv.value->style);
-		}
-	}
-	state->layout_dirty = true;
-	state->paint_dirty = true;
-	if (AstraUIPanel *root_panel = state->get_panel(state->root_panel_id)) {
-		AstraUIStyle s = root_panel->style;
-		s.width = { state->viewport_width, ASTRA_UI_UNIT_PX };
-		s.height = { state->viewport_height, ASTRA_UI_UNIT_PX };
-		state->set_style(state->root_panel_id, s);
+	if (AstraUIRootState *state = find_root(root_id)) {
+		state->set_viewport_size(width, height);
 	}
 }
 
@@ -451,6 +431,7 @@ AstraUIFrameProbe astra_ui_test_step(int64_t p_root_id, int64_t p_panel_id, floa
 		probe.panel_dirty = panel->dirty_paint;
 		probe.copies_screen = panel->copies_screen;
 		probe.cursor_copies_screen = state->cursor_copies_screen;
+		probe.texture = panel->texture_rid_id;
 		probe.painted_width = panel->last_paint_w;
 		probe.painted_opacity = panel->last_paint_opacity;
 		probe.panel_animates = panel->animation != nullptr;

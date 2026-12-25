@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A test run that ran nothing exited with 0](/mistakes/test-run-exit-zero-without-running.md) - require doctest's summary; for split runs compare assertion counts with one full run
+
 * [A filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md) - print the exit code first, check the output file exists; run engine tests from bin/
 
 * [A test build hid that a new ABI export was dropped by the linker](/mistakes/test-build-hid-a-dropped-export.md) - check nm -D on the build without tests; give a new ABI .cpp a link anchor named outside the export pattern

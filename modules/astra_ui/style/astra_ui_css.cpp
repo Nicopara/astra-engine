@@ -371,11 +371,6 @@ Vector<AstraCSSKeyframe> parse_keyframes(const String &p_body) {
 	return frames;
 }
 
-struct FontFamilyFaces {
-	String regular;
-	String bold;
-};
-
 AstraCSSSimpleSelector parse_simple_selector(const String &p_sel, int32_t &r_spec) {
 	AstraCSSSimpleSelector out;
 	String s = p_sel.strip_edges();
@@ -464,10 +459,7 @@ bool simple_matches(const AstraCSSSimpleSelector &p_sel, const AstraCSSPanelNode
 	return true;
 }
 
-bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p_ancestors, float p_viewport_width) {
-	if (p_viewport_width < p_rule.min_vp_width || p_viewport_width > p_rule.max_vp_width) {
-		return false;
-	}
+bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p_ancestors) {
 	if (p_rule.chain.is_empty() || p_ancestors.is_empty()) {
 		return false;
 	}
@@ -507,15 +499,95 @@ bool rule_matches(const AstraCSSRule &p_rule, const Vector<AstraCSSPanelNode> &p
 	return true;
 }
 
-void parse_css_block(
-		const String &p_clean,
-		float p_min_vp,
-		float p_max_vp,
-		int32_t &r_order,
-		HashMap<String, String> &r_vars,
-		HashMap<String, FontFamilyFaces> &r_fonts,
-		Vector<AstraCSSKeyframes> &r_keyframes,
-		Vector<AstraCSSRule> &r_rules) {
+// p_part is "(feature: value)" in lower case.
+bool parse_media_condition(const String &p_part, AstraCSSMediaCondition &r_condition) {
+	const int colon = p_part.find_char(':');
+	if (!p_part.begins_with("(") || !p_part.ends_with(")") || colon < 0) {
+		return false;
+	}
+	const String feature = p_part.substr(1, colon - 1).strip_edges();
+	const String value = p_part.substr(colon + 1, p_part.length() - colon - 2).strip_edges();
+	if (feature == "orientation") {
+		r_condition.feature = value == "portrait" ? AstraCSSMediaCondition::PORTRAIT : AstraCSSMediaCondition::LANDSCAPE;
+		return value == "portrait" || value == "landscape";
+	}
+	if (feature == "min-aspect-ratio" || feature == "max-aspect-ratio") {
+		r_condition.feature = feature == "min-aspect-ratio" ? AstraCSSMediaCondition::MIN_ASPECT_RATIO : AstraCSSMediaCondition::MAX_ASPECT_RATIO;
+		const Vector<String> sides = value.split("/");
+		float *targets[2] = { &r_condition.value, &r_condition.ratio_height };
+		if (sides.size() > 2) {
+			return false;
+		}
+		for (int i = 0; i < sides.size(); ++i) {
+			const String side = sides[i].strip_edges();
+			if (!side.is_valid_float() || side.to_float() < 0.0) {
+				return false;
+			}
+			*targets[i] = static_cast<float>(side.to_float());
+		}
+		return true;
+	}
+	if (feature == "min-width") {
+		r_condition.feature = AstraCSSMediaCondition::MIN_WIDTH;
+	} else if (feature == "max-width") {
+		r_condition.feature = AstraCSSMediaCondition::MAX_WIDTH;
+	} else if (feature == "min-height") {
+		r_condition.feature = AstraCSSMediaCondition::MIN_HEIGHT;
+	} else if (feature == "max-height") {
+		r_condition.feature = AstraCSSMediaCondition::MAX_HEIGHT;
+	} else {
+		return false;
+	}
+	return parse_px_float(value, r_condition.value);
+}
+
+// "[[only] screen|all] [and] (feature: value) [and (feature: value)]...". Returns false for anything else.
+bool parse_media_query(const String &p_query, Vector<AstraCSSMediaCondition> &r_conditions) {
+	const Vector<String> parts = split_top_level(p_query.to_lower(), ' ');
+	int i = 0;
+	const bool only = !parts.is_empty() && parts[0] == "only";
+	if (only) {
+		i++;
+	}
+	const bool has_type = i < parts.size() && (parts[i] == "screen" || parts[i] == "all");
+	if (has_type) {
+		i++;
+	} else if (only || parts.is_empty()) {
+		return false;
+	}
+	bool needs_and = has_type;
+	while (i < parts.size()) {
+		if (needs_and && parts[i++] != "and") {
+			return false;
+		}
+		AstraCSSMediaCondition condition;
+		if (i == parts.size() || !parse_media_condition(parts[i++], condition)) {
+			return false;
+		}
+		r_conditions.push_back(condition);
+		needs_and = true;
+	}
+	return true;
+}
+
+// A query that isn't understood never matches, so it is left out. The others in the list still count.
+Vector<Vector<AstraCSSMediaCondition>> parse_media_queries(const String &p_list) {
+	Vector<Vector<AstraCSSMediaCondition>> queries;
+	if (p_list.is_empty()) {
+		queries.push_back({}); // "@media { }" always applies.
+		return queries;
+	}
+	for (const String &query : split_top_level(p_list, ',')) {
+		Vector<AstraCSSMediaCondition> conditions;
+		if (parse_media_query(query, conditions)) {
+			queries.push_back(conditions);
+		}
+	}
+	return queries;
+}
+
+// p_media is the @media that p_clean is the body of, or -1.
+void parse_css_block(const String &p_clean, int32_t p_media, int32_t &r_order, AstraUIStyleSheet &r_sheet) {
 	int len = p_clean.length();
 	int i = 0;
 
@@ -542,33 +614,20 @@ void parse_css_block(
 		i = close + 1;
 
 		if (sel_block.to_lower().begins_with("@media")) {
-			float min_w = p_min_vp;
-			float max_w = p_max_vp;
-			int lp = sel_block.find_char('(');
-			int rp = sel_block.find_char(')');
-			if (lp >= 0 && rp > lp) {
-				String cond = sel_block.substr(lp + 1, rp - lp - 1).to_lower();
-				int col = cond.find_char(':');
-				if (col > 0) {
-					String k = cond.substr(0, col).strip_edges();
-					float px = 0.0f;
-					if (parse_px_float(cond.substr(col + 1), px)) {
-						if (k == "min-width") min_w = std::max(min_w, px);
-						else if (k == "max-width") max_w = std::min(max_w, px);
-					}
-				}
-			}
-			parse_css_block(body, min_w, max_w, r_order, r_vars, r_fonts, r_keyframes, r_rules);
+			AstraCSSMedia media;
+			media.queries = parse_media_queries(sel_block.substr(6).strip_edges());
+			media.parent = p_media;
+			r_sheet.media.push_back(media);
+			parse_css_block(body, r_sheet.media.size() - 1, r_order, r_sheet);
 			continue;
 		}
 
 		if (sel_block.to_lower().begins_with("@keyframes")) {
 			AstraCSSKeyframes keyframes;
 			keyframes.name = sel_block.substr(10).strip_edges();
-			keyframes.min_vp_width = p_min_vp;
-			keyframes.max_vp_width = p_max_vp;
+			keyframes.media = p_media;
 			keyframes.frames = parse_keyframes(body);
-			r_keyframes.push_back(keyframes);
+			r_sheet.keyframes.push_back(keyframes);
 			continue;
 		}
 
@@ -600,8 +659,7 @@ void parse_css_block(
 				}
 			}
 			if (!fam.is_empty() && !src_path.is_empty()) {
-				FontFamilyFaces &faces = r_fonts[fam.to_lower()];
-				(weight >= AstraUIStyleSheet::BOLD_WEIGHT ? faces.bold : faces.regular) = src_path;
+				r_sheet.declared_font_faces.push_back({ fam.to_lower(), src_path, weight >= AstraUIStyleSheet::BOLD_WEIGHT, p_media });
 			}
 			continue;
 		}
@@ -609,7 +667,7 @@ void parse_css_block(
 		Vector<AstraCSSDecl> decls;
 		for (const AstraCSSDecl &decl : parse_declarations(body)) {
 			if (decl.property.begins_with("--")) {
-				r_vars.insert(decl.property, decl.value);
+				r_sheet.declared_variables.push_back({ decl.property, decl.value, p_media });
 			} else {
 				decls.push_back(decl);
 			}
@@ -622,10 +680,9 @@ void parse_css_block(
 		Vector<String> selectors = sel_block.split(",", false);
 		for (const String &sel : selectors) {
 			AstraCSSRule rule = parse_single_selector(sel, r_order++);
-			rule.min_vp_width = p_min_vp;
-			rule.max_vp_width = p_max_vp;
+			rule.media = p_media;
 			rule.declarations = decls;
-			r_rules.push_back(rule);
+			r_sheet.rules.push_back(rule);
 		}
 	}
 }
@@ -638,21 +695,96 @@ void AstraUIStyleSheet::clear() {
 	bold_faces.clear();
 	rules.clear();
 	keyframes.clear();
+	media.clear();
+	declared_variables.clear();
+	declared_font_faces.clear();
 	ancestor_state_selectors.clear();
 }
 
-void AstraUIStyleSheet::parse(const String &p_css) {
-	clear();
-	String clean = strip_comments(p_css);
-	int32_t order = 0;
-	HashMap<String, FontFamilyFaces> families;
-	parse_css_block(clean, 0.0f, 1e9f, order, variables, families, keyframes, rules);
-	for (const KeyValue<String, FontFamilyFaces> &kv : families) {
+bool AstraCSSMediaCondition::matches(float p_viewport_width, float p_viewport_height) const {
+	// Both sides of the comparison of two ratios, multiplied out so that 1920 x 1080 is exactly 16/9.
+	const double viewport_ratio = static_cast<double>(p_viewport_width) * ratio_height;
+	const double ratio = static_cast<double>(value) * p_viewport_height;
+	switch (feature) {
+		case PORTRAIT:
+			return p_viewport_height >= p_viewport_width;
+		case LANDSCAPE:
+			return p_viewport_height < p_viewport_width;
+		case MIN_WIDTH:
+			return p_viewport_width >= value;
+		case MAX_WIDTH:
+			return p_viewport_width <= value;
+		case MIN_HEIGHT:
+			return p_viewport_height >= value;
+		case MAX_HEIGHT:
+			return p_viewport_height <= value;
+		case MIN_ASPECT_RATIO:
+			return viewport_ratio >= ratio;
+		case MAX_ASPECT_RATIO:
+			return viewport_ratio <= ratio;
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::update_media(float p_viewport_width, float p_viewport_height) {
+	bool changed = false;
+	for (AstraCSSMedia &block : media) {
+		bool applies = false;
+		if (media_applies(block.parent)) {
+			for (const Vector<AstraCSSMediaCondition> &query : block.queries) {
+				applies = true;
+				for (const AstraCSSMediaCondition &condition : query) {
+					applies = applies && condition.matches(p_viewport_width, p_viewport_height);
+				}
+				if (applies) {
+					break;
+				}
+			}
+		}
+		changed = changed || applies != block.applies;
+		block.applies = applies;
+	}
+	if (changed) {
+		collect_variables_and_faces();
+	}
+	return changed;
+}
+
+void AstraUIStyleSheet::collect_variables_and_faces() {
+	variables.clear();
+	font_faces.clear();
+	bold_faces.clear();
+	for (const AstraCSSVariable &variable : declared_variables) {
+		if (media_applies(variable.media)) {
+			variables.insert(variable.name, variable.value);
+		}
+	}
+	struct Faces {
+		String regular;
+		String bold;
+	};
+	HashMap<String, Faces> families;
+	for (const AstraCSSFontFace &face : declared_font_faces) {
+		if (media_applies(face.media)) {
+			Faces &faces = families[face.family];
+			(face.bold ? faces.bold : faces.regular) = face.path;
+		}
+	}
+	for (const KeyValue<String, Faces> &kv : families) {
 		const String &path = kv.value.regular.is_empty() ? kv.value.bold : kv.value.regular;
 		font_faces.insert(kv.key, path);
 		if (!kv.value.bold.is_empty()) {
 			bold_faces.insert(path, kv.value.bold);
 		}
+	}
+}
+
+void AstraUIStyleSheet::parse(const String &p_css, float p_viewport_width, float p_viewport_height) {
+	clear();
+	int32_t order = 0;
+	parse_css_block(strip_comments(p_css), -1, order, *this);
+	if (!update_media(p_viewport_width, p_viewport_height)) {
+		collect_variables_and_faces();
 	}
 	for (const AstraCSSRule &rule : rules) {
 		for (int i = 0; i + 1 < rule.chain.size(); ++i) {
@@ -675,7 +807,6 @@ bool AstraUIStyleSheet::state_affects_descendants(AstraCSSPanelNode p_node, uint
 
 void AstraUIStyleSheet::resolve_style(
 		const Vector<AstraCSSPanelNode> &p_ancestors,
-		float p_viewport_width,
 		AstraUIStyle &r_style,
 		String *r_bg_image,
 		const HashMap<String, String> *p_var_overrides,
@@ -686,7 +817,7 @@ void AstraUIStyleSheet::resolve_style(
 		AstraCSSAnimation *r_animation) const {
 	Vector<const AstraCSSRule *> matched;
 	for (int i = 0; i < rules.size(); ++i) {
-		if (rule_matches(rules[i], p_ancestors, p_viewport_width)) {
+		if (media_applies(rules[i].media) && rule_matches(rules[i], p_ancestors)) {
 			matched.push_back(&rules[i]);
 		}
 	}
@@ -708,10 +839,10 @@ void AstraUIStyleSheet::resolve_style(
 	}
 }
 
-const AstraCSSKeyframes *AstraUIStyleSheet::find_keyframes(const String &p_name, float p_viewport_width) const {
+const AstraCSSKeyframes *AstraUIStyleSheet::find_keyframes(const String &p_name) const {
 	for (int i = keyframes.size() - 1; i >= 0; --i) {
 		const AstraCSSKeyframes &k = keyframes[i];
-		if (k.name == p_name && p_viewport_width >= k.min_vp_width && p_viewport_width <= k.max_vp_width) {
+		if (k.name == p_name && media_applies(k.media)) {
 			return &k;
 		}
 	}

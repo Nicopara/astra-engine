@@ -17,13 +17,13 @@ namespace TestAstraUICursor {
 
 TEST_CASE("[Astra.UI] CSS cursor parsing, tag defaults, and contextual prompts") {
 	AstraUIStyleSheet sheet;
-	sheet.parse(".custom-grab { cursor: grab; } .hidden-cursor { cursor: none; }");
+	sheet.parse(".custom-grab { cursor: grab; } .hidden-cursor { cursor: none; }", 1280.0f, 720.0f);
 
 	AstraUIStyle st{};
 	String cursor_out;
 	Vector<AstraCSSPanelNode> ancestors;
 	ancestors.push_back({ "div", "", { "custom-grab" }, 0 });
-	sheet.resolve_style(ancestors, 1280.0f, st, nullptr, nullptr, nullptr, nullptr, nullptr, &cursor_out);
+	sheet.resolve_style(ancestors, st, nullptr, nullptr, nullptr, nullptr, nullptr, &cursor_out);
 	CHECK(cursor_out == "grab");
 
 	int64_t root_id = astra_ui_create_root(0);

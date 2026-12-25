@@ -1,5 +1,12 @@
 # Update log
 
+## 2026-12-25 (Astra.UI media queries)
+
+* **Added**: [`@media`](/project/astra-ui-media-queries.md) with orientation, height and aspect ratio, `and`, lists and nesting. Styles switch when the viewport is resized or rotated.
+* **Fixed**: variables and `@font-face` inside `@media` follow its condition, and a `background-image` goes away with its rule.
+* **Verified**: full suite 1628 of 1628. No ABI change.
+* **Mistake**: [an exit code of 0 from a test run that ran nothing](/mistakes/test-run-exit-zero-without-running.md).
+
 ## 2026-12-25 (Astra.UI, growing parents)
 
 * **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units no longer overshoot inside a growing parent that can't shrink (`flex: 1 0 auto`, or in a scrolling or wrapping row). The previous fix let these through: 1850 px at 240 fps where the end is 700.
