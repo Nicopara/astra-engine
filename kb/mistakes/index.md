@@ -1,5 +1,7 @@
 # Mistakes
 
+* [A filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md) - print the exit code first, check the output file exists; run engine tests from bin/
+
 * [A test build hid that a new ABI export was dropped by the linker](/mistakes/test-build-hid-a-dropped-export.md) - check nm -D on the build without tests; give a new ABI .cpp a link anchor named outside the export pattern
 
 * [A GPU-buffer change was checked only against the headless renderer](/mistakes/headless-renderer-hid-draw-validation.md) - the dummy RenderingServer skips draw validation; assert its invariants in tests and draw on a real GPU before installing
@@ -104,3 +106,4 @@ What worked is in [successes](/successes/).
 * [Builds were only checked in folders that had built before](/mistakes/checked-only-on-a-used-machine.md) - fresh clone, empty package cache, read the CI result
 
 * [A new native ABI was merged without running the ABI harness](/mistakes/new-abi-merged-without-the-abi-harness.md) - run the harness after any ABI change, with the changed assembly built in Release
+* [A test meant to crash the engine took the machine down](/mistakes/crash-test-without-a-memory-limit.md) - run such tests under a memory limit, just past the edge

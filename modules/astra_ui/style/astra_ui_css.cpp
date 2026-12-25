@@ -1,5 +1,7 @@
 #include "astra_ui_css.h"
 
+#include "core/math/color.h"
+
 #include <algorithm>
 #include <cctype>
 
@@ -132,6 +134,51 @@ bool parse_duration_sec(const String &p_val, float &r_sec) {
 	r_sec = static_cast<float>(s.to_float());
 	return true;
 }
+
+bool parse_font_weight(const String &p_val, int32_t &r_weight) {
+	const String s = p_val.strip_edges().to_lower();
+	if (s == "normal") {
+		r_weight = 400;
+		return true;
+	}
+	if (s == "bold") {
+		r_weight = 700;
+		return true;
+	}
+	if (!s.is_valid_float()) {
+		return false;
+	}
+	const float weight = static_cast<float>(s.to_float());
+	if (weight < 1.0f || weight > 1000.0f) {
+		return false;
+	}
+	r_weight = static_cast<int32_t>(weight);
+	return true;
+}
+
+// Color's table has every CSS color, but keeps the X11 values under four of the names and spells a few differently.
+bool parse_named_color(const String &p_name, AstraUIColor &r_color) {
+	String name = p_name.replace("grey", "gray");
+	if (name == "gray" || name == "green" || name == "maroon" || name == "purple") {
+		name = "web" + name;
+	} else if (name == "lightgoldenrodyellow") {
+		name = "lightgoldenrod";
+	} else if (name == "navy") {
+		name = "navyblue";
+	}
+	const int idx = Color::find_named_color(name);
+	if (idx < 0) {
+		return false;
+	}
+	const Color c = Color::get_named_color(idx);
+	r_color = { c.r, c.g, c.b, c.a };
+	return true;
+}
+
+struct FontFamilyFaces {
+	String regular;
+	String bold;
+};
 
 AstraCSSSimpleSelector parse_simple_selector(const String &p_sel, int32_t &r_spec) {
 	AstraCSSSimpleSelector out;
@@ -270,7 +317,7 @@ void parse_css_block(
 		float p_max_vp,
 		int32_t &r_order,
 		HashMap<String, String> &r_vars,
-		HashMap<String, String> &r_fonts,
+		HashMap<String, FontFamilyFaces> &r_fonts,
 		Vector<AstraCSSRule> &r_rules) {
 	int len = p_clean.length();
 	int i = 0;
@@ -321,6 +368,7 @@ void parse_css_block(
 		if (sel_block.to_lower() == "@font-face") {
 			String fam;
 			String src_path;
+			int32_t weight = 400;
 			Vector<String> lines = body.split(";", false);
 			for (const String &raw_decl : lines) {
 				int colon = raw_decl.find_char(':');
@@ -332,6 +380,8 @@ void parse_css_block(
 					if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
 						fam = fam.substr(1, fam.length() - 2);
 					}
+				} else if (prop == "font-weight") {
+					parse_font_weight(val, weight);
 				} else if (prop == "src") {
 					String vl = val.to_lower();
 					if (vl.begins_with("url(") && vl.ends_with(")")) {
@@ -343,7 +393,8 @@ void parse_css_block(
 				}
 			}
 			if (!fam.is_empty() && !src_path.is_empty()) {
-				r_fonts.insert(fam.to_lower(), src_path);
+				FontFamilyFaces &faces = r_fonts[fam.to_lower()];
+				(weight >= AstraUIStyleSheet::BOLD_WEIGHT ? faces.bold : faces.regular) = src_path;
 			}
 			continue;
 		}
@@ -384,14 +435,41 @@ void parse_css_block(
 void AstraUIStyleSheet::clear() {
 	variables.clear();
 	font_faces.clear();
+	bold_faces.clear();
 	rules.clear();
+	ancestor_state_selectors.clear();
 }
 
 void AstraUIStyleSheet::parse(const String &p_css) {
 	clear();
 	String clean = strip_comments(p_css);
 	int32_t order = 0;
-	parse_css_block(clean, 0.0f, 1e9f, order, variables, font_faces, rules);
+	HashMap<String, FontFamilyFaces> families;
+	parse_css_block(clean, 0.0f, 1e9f, order, variables, families, rules);
+	for (const KeyValue<String, FontFamilyFaces> &kv : families) {
+		const String &path = kv.value.regular.is_empty() ? kv.value.bold : kv.value.regular;
+		font_faces.insert(kv.key, path);
+		if (!kv.value.bold.is_empty()) {
+			bold_faces.insert(path, kv.value.bold);
+		}
+	}
+	for (const AstraCSSRule &rule : rules) {
+		for (int i = 0; i + 1 < rule.chain.size(); ++i) {
+			if (rule.chain[i].sel.required_state_flags != 0) {
+				ancestor_state_selectors.push_back(rule.chain[i].sel);
+			}
+		}
+	}
+}
+
+bool AstraUIStyleSheet::state_affects_descendants(AstraCSSPanelNode p_node, uint32_t p_flags) const {
+	p_node.state_flags = UINT32_MAX; // Match on tag, id and classes only.
+	for (const AstraCSSSimpleSelector &sel : ancestor_state_selectors) {
+		if ((sel.required_state_flags & p_flags) && simple_matches(sel, p_node)) {
+			return true;
+		}
+	}
+	return false;
 }
 
 void AstraUIStyleSheet::resolve_style(
@@ -400,7 +478,7 @@ void AstraUIStyleSheet::resolve_style(
 		AstraUIStyle &r_style,
 		String *r_bg_image,
 		const HashMap<String, String> *p_var_overrides,
-		String *r_font_path,
+		AstraCSSCascade *r_cascade,
 		AstraGridDef *r_grid,
 		float *r_backdrop_blur,
 		String *r_cursor) const {
@@ -419,9 +497,11 @@ void AstraUIStyleSheet::resolve_style(
 		}
 		return a->order < b->order;
 	});
+	AstraCSSCascade unused;
+	AstraCSSCascade &cascade = r_cascade ? *r_cascade : unused;
 	for (const AstraCSSRule *r : matched) {
 		for (const AstraCSSDecl &d : r->declarations) {
-			apply_declaration(d.property, d.value, variables, r_style, r_bg_image, p_var_overrides, &font_faces, r_font_path, r_grid, r_backdrop_blur, r_cursor);
+			apply_declaration(d.property, d.value, variables, r_style, cascade, r_bg_image, p_var_overrides, &font_faces, r_grid, r_backdrop_blur, r_cursor);
 		}
 	}
 }
@@ -442,6 +522,13 @@ bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) 
 	}
 	if (s.begins_with("#")) {
 		String hex = s.substr(1);
+		if (hex.length() == 3 || hex.length() == 4) {
+			String full;
+			for (int i = 0; i < hex.length(); ++i) {
+				full += String::chr(hex[i]) + String::chr(hex[i]);
+			}
+			hex = full;
+		}
 		if (hex.length() == 6 || hex.length() == 8) {
 			int r = hex_val(hex[0]) * 16 + hex_val(hex[1]);
 			int g = hex_val(hex[2]) * 16 + hex_val(hex[3]);
@@ -466,8 +553,9 @@ bool AstraUIStyleSheet::parse_color(const String &p_val, AstraUIColor &r_color) 
 			r_color = { r, g, b, a };
 			return true;
 		}
+		return false;
 	}
-	return false;
+	return parse_named_color(s, r_color);
 }
 
 bool AstraUIStyleSheet::parse_value(const String &p_val, AstraUIValue &r_val) {
@@ -559,9 +647,220 @@ static Vector<String> parse_grid_tracks(const String &p_val) {
 	return out;
 }
 
-bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, String *r_font_path, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor) {
+using FontSizeNode = AstraCSSFontSize::Node;
+
+static float resolve_font_size_node(const Vector<FontSizeNode> &p_nodes, int &r_index, const AstraCSSFontContext &p_context) {
+	const FontSizeNode &node = p_nodes[r_index++];
+	const float vw = p_context.viewport_width;
+	const float vh = p_context.viewport_height;
+	switch (node.op) {
+		case AstraCSSFontSize::PX: return node.value;
+		case AstraCSSFontSize::EM: return node.value * p_context.parent_size;
+		case AstraCSSFontSize::VW: return node.value * vw / 100.0f;
+		case AstraCSSFontSize::VH: return node.value * vh / 100.0f;
+		case AstraCSSFontSize::VMIN: return node.value * MIN(vw, vh) / 100.0f;
+		case AstraCSSFontSize::VMAX: return node.value * MAX(vw, vh) / 100.0f;
+		case AstraCSSFontSize::MIN_OF:
+		case AstraCSSFontSize::MAX_OF: break;
+	}
+	float result = resolve_font_size_node(p_nodes, r_index, p_context);
+	for (int32_t i = 1; i < node.operands; ++i) {
+		const float v = resolve_font_size_node(p_nodes, r_index, p_context);
+		result = node.op == AstraCSSFontSize::MIN_OF ? MIN(result, v) : MAX(result, v);
+	}
+	return result;
+}
+
+bool AstraCSSFontSize::is_relative() const {
+	for (const Node &node : nodes) {
+		if (node.op >= EM && node.op <= VMAX) {
+			return true;
+		}
+	}
+	return nodes.is_empty();
+}
+
+float AstraCSSFontSize::resolve(const AstraCSSFontContext &p_context) const {
+	if (nodes.is_empty()) {
+		return p_context.parent_size;
+	}
+	int index = 0;
+	return MAX(0.0f, resolve_font_size_node(nodes, index, p_context));
+}
+
+static bool parse_font_length(const String &p_val, FontSizeNode &r_node) {
+	if (p_val.contains_char('(')) {
+		return false; // parse_value() would take the middle of a clamp().
+	}
+	if (p_val.ends_with("em") && !p_val.ends_with("rem")) {
+		const String num = p_val.substr(0, p_val.length() - 2).strip_edges();
+		if (!num.is_valid_float()) return false;
+		r_node = { AstraCSSFontSize::EM, static_cast<float>(num.to_float()) };
+		return true;
+	}
+	AstraUIValue val;
+	if (!AstraUIStyleSheet::parse_value(p_val, val)) return false;
+	switch (val.unit) {
+		case ASTRA_UI_UNIT_PX: r_node = { AstraCSSFontSize::PX, val.value }; return true;
+		case ASTRA_UI_UNIT_PERCENT: r_node = { AstraCSSFontSize::EM, val.value / 100.0f }; return true;
+		case ASTRA_UI_UNIT_VW: r_node = { AstraCSSFontSize::VW, val.value }; return true;
+		case ASTRA_UI_UNIT_VH: r_node = { AstraCSSFontSize::VH, val.value }; return true;
+		case ASTRA_UI_UNIT_VMIN: r_node = { AstraCSSFontSize::VMIN, val.value }; return true;
+		case ASTRA_UI_UNIT_VMAX: r_node = { AstraCSSFontSize::VMAX, val.value }; return true;
+		default: return false;
+	}
+}
+
+// Splits the inside of a function at its own commas, not those of functions in it. False if the parentheses don't match.
+static bool split_arguments(const String &p_inner, Vector<String> &r_args) {
+	int depth = 0;
+	int start = 0;
+	for (int i = 0; i < p_inner.length(); ++i) {
+		const char32_t c = p_inner[i];
+		if (c == '(') {
+			++depth;
+		} else if (c == ')') {
+			if (--depth < 0) {
+				return false;
+			}
+		} else if (c == ',' && depth == 0) {
+			r_args.push_back(p_inner.substr(start, i - start));
+			start = i + 1;
+		}
+	}
+	r_args.push_back(p_inner.substr(start));
+	return depth == 0;
+}
+
+// Appends the nodes of a value in lower case. On false, r_nodes is unchanged.
+static bool parse_font_size_nodes(const String &p_val, Vector<FontSizeNode> &r_nodes) {
+	const String s = p_val.strip_edges();
+	const bool is_clamp = s.begins_with("clamp(");
+	const bool is_min = s.begins_with("min(");
+	if (!is_clamp && !is_min && !s.begins_with("max(")) {
+		FontSizeNode node;
+		if (!parse_font_length(s, node)) {
+			return false;
+		}
+		r_nodes.push_back(node);
+		return true;
+	}
+	const int open = s.find_char('(');
+	Vector<String> args;
+	if (!s.ends_with(")") || !split_arguments(s.substr(open + 1, s.length() - open - 2), args)) {
+		return false;
+	}
+	if (!is_clamp) {
+		Vector<FontSizeNode> nodes;
+		nodes.push_back({ is_min ? AstraCSSFontSize::MIN_OF : AstraCSSFontSize::MAX_OF, 0.0f, static_cast<int32_t>(args.size()) });
+		for (const String &arg : args) {
+			if (!parse_font_size_nodes(arg, nodes)) {
+				return false;
+			}
+		}
+		r_nodes.append_array(nodes);
+		return true;
+	}
+	Vector<FontSizeNode> low;
+	Vector<FontSizeNode> middle;
+	Vector<FontSizeNode> high;
+	if (args.size() != 3 || !parse_font_size_nodes(args[1], middle)) {
+		return false;
+	}
+	// A bound that isn't understood, such as calc(), is ignored.
+	if (parse_font_size_nodes(args[0], low)) {
+		r_nodes.push_back({ AstraCSSFontSize::MAX_OF, 0.0f, 2 });
+		r_nodes.append_array(low);
+	}
+	if (parse_font_size_nodes(args[2], high)) {
+		r_nodes.push_back({ AstraCSSFontSize::MIN_OF, 0.0f, 2 });
+		r_nodes.append_array(high);
+	}
+	r_nodes.append_array(middle);
+	return true;
+}
+
+static bool parse_font_size(const String &p_val, AstraCSSFontSize &r_size) {
+	// Parsing recurses into nested functions and copies the rest of the value each time, so a broken stylesheet could
+	// use up the memory or the stack.
+	constexpr int MAX_DEPTH = 32;
+	int depth = 0;
+	for (int i = 0; i < p_val.length(); ++i) {
+		if (p_val[i] == '(' && ++depth > MAX_DEPTH) {
+			return false;
+		}
+		if (p_val[i] == ')') {
+			--depth;
+		}
+	}
+	AstraCSSFontSize size;
+	if (!parse_font_size_nodes(p_val.to_lower(), size.nodes)) {
+		return false;
+	}
+	// A plain negative length is refused; the result of a function is raised to 0 instead.
+	if (!p_val.contains_char('(') && size.nodes[0].value < 0.0f) {
+		return false;
+	}
+	r_size = size;
+	return true;
+}
+
+static bool parse_font_family(const String &p_val, const HashMap<String, String> *p_fonts, String &r_font_path) {
+	String fam = p_val.strip_edges();
+	if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
+		fam = fam.substr(1, fam.length() - 2);
+	}
+	if (p_fonts) {
+		if (const HashMap<String, String>::ConstIterator fit = p_fonts->find(fam.to_lower())) {
+			r_font_path = fit->value;
+			return true;
+		}
+	}
+	if (fam.begins_with("res://") || fam.begins_with("user://")) {
+		r_font_path = fam;
+		return true;
+	}
+	return false;
+}
+
+bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, AstraCSSCascade &r_cascade, String *r_bg_image, const HashMap<String, String> *p_var_overrides, const HashMap<String, String> *p_fonts, AstraGridDef *r_grid, float *r_backdrop_blur, String *r_cursor) {
 	String v = resolve_vars(p_val, p_vars, p_var_overrides);
 	String vl = v.to_lower();
+
+	// Sets an inherited property. A value the parser doesn't understand leaves what weaker declarations set.
+	auto apply_inherited = [&vl](AstraCSSSource &r_source, bool p_parsed) {
+		if (vl == "inherit" || vl == "unset") {
+			r_source = AstraCSSSource::PARENT;
+			return true;
+		}
+		if (p_parsed) {
+			r_source = AstraCSSSource::VALUE;
+		} else if (r_source == AstraCSSSource::NONE) {
+			r_source = AstraCSSSource::UNKNOWN;
+		}
+		return p_parsed;
+	};
+	if (p_prop == "color") {
+		if (vl == "currentcolor") {
+			vl = "inherit"; // For color itself, currentColor is the parent's color.
+		}
+		return apply_inherited(r_cascade.color, parse_color(v, r_style.text_color));
+	}
+	if (p_prop == "font-size") return apply_inherited(r_cascade.font_size, parse_font_size(v, r_cascade.font_size_value));
+	if (p_prop == "font-weight") return apply_inherited(r_cascade.font_weight, parse_font_weight(v, r_style.font_weight));
+	if (p_prop == "font-family") return apply_inherited(r_cascade.font_family, parse_font_family(v, p_fonts, r_cascade.font_path));
+
+	auto apply_color = [&r_cascade](const String &p_color, AstraUIColor &r_color, uint32_t p_current_color_bit) {
+		if (p_color.strip_edges().to_lower() == "currentcolor") {
+			r_cascade.current_color |= p_current_color_bit;
+			return true;
+		}
+		if (!parse_color(p_color, r_color)) {
+			return false;
+		}
+		r_cascade.current_color &= ~p_current_color_bit;
+		return true;
+	};
 
 	if (p_prop == "cursor" && r_cursor) {
 		*r_cursor = vl.strip_edges();
@@ -607,23 +906,6 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 				r_style.gap_column = g1;
 				return true;
 			}
-		}
-	}
-
-	if (p_prop == "font-family" && r_font_path) {
-		String fam = v.strip_edges();
-		if ((fam.begins_with("\"") && fam.ends_with("\"")) || (fam.begins_with("'") && fam.ends_with("'"))) {
-			fam = fam.substr(1, fam.length() - 2);
-		}
-		if (p_fonts) {
-			if (const HashMap<String, String>::ConstIterator fit = p_fonts->find(fam.to_lower())) {
-				*r_font_path = fit->value;
-				return true;
-			}
-		}
-		if (fam.begins_with("res://") || fam.begins_with("user://")) {
-			*r_font_path = fam;
-			return true;
 		}
 	}
 
@@ -797,18 +1079,17 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 				color_idx = 1;
 			}
 			if (color_idx + 1 < stops.size() &&
-					parse_color(resolve_vars(stops[color_idx], p_vars, p_var_overrides), r_style.background_color) &&
-					parse_color(resolve_vars(stops[color_idx + 1], p_vars, p_var_overrides), r_style.background_color_end)) {
+					apply_color(resolve_vars(stops[color_idx], p_vars, p_var_overrides), r_style.background_color, ASTRA_CSS_CURRENT_COLOR_BACKGROUND) &&
+					apply_color(resolve_vars(stops[color_idx + 1], p_vars, p_var_overrides), r_style.background_color_end, ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END)) {
 				r_style.background_gradient_angle = angle;
 				r_style.has_gradient = 1;
 				return true;
 			}
 		}
 		r_style.has_gradient = 0;
-		return parse_color(v, r_style.background_color);
+		return apply_color(v, r_style.background_color, ASTRA_CSS_CURRENT_COLOR_BACKGROUND);
 	}
-	if (p_prop == "border-color") return parse_color(v, r_style.border_color);
-	if (p_prop == "color") return parse_color(v, r_style.text_color);
+	if (p_prop == "border-color") return apply_color(v, r_style.border_color, ASTRA_CSS_CURRENT_COLOR_BORDER);
 
 	if (p_prop == "border-width") {
 		float bw = 0.0f;
@@ -846,7 +1127,6 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 		r_style.focusable = (vl == "true" || vl == "1") ? 1 : 0;
 		return true;
 	}
-	if (p_prop == "font-size") return parse_px_float(v, r_style.font_size);
 	if (p_prop == "text-align") {
 		if (vl == "center") r_style.text_align = ASTRA_UI_TEXT_CENTER;
 		else if (vl == "right") r_style.text_align = ASTRA_UI_TEXT_RIGHT;
@@ -877,7 +1157,7 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 			parse_px_float(parts[0], r_style.shadow_offset_x);
 			parse_px_float(parts[1], r_style.shadow_offset_y);
 			parse_px_float(parts[2], r_style.shadow_blur);
-			parse_color(parts[3], r_style.shadow_color);
+			apply_color(parts[3], r_style.shadow_color, ASTRA_CSS_CURRENT_COLOR_SHADOW);
 			return true;
 		}
 	}

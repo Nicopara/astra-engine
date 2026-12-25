@@ -1,6 +1,7 @@
 #include "astra_ui_panel.h"
 
 #include "core/io/resource_loader.h"
+#include "core/object/callable_mp.h"
 #include "scene/resources/font.h"
 #include "scene/theme/theme_db.h"
 #include "servers/display/display_server.h"
@@ -326,6 +327,21 @@ void AstraUIRootState::remove_child(int64_t p_parent_id, int64_t p_child_id) {
 
 void AstraUIRootState::set_stylesheet(const String &p_css) {
 	stylesheet.parse(p_css);
+	emboldened_fonts.clear();
+	Vector<String> failed_fonts;
+	for (const KeyValue<String, Ref<Font>> &kv : font_cache) {
+		if (kv.value.is_null()) {
+			failed_fonts.push_back(kv.key);
+		}
+	}
+	for (const String &path : failed_fonts) {
+		font_cache.erase(path); // Try again: the file may have been added since.
+	}
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			update_font_ref(kv.value); // The new sheet may name other bold faces.
+		}
+	}
 	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
 		if (kv.value && !kv.value->has_inline_style && kv.key != root_panel_id) {
 			kv.value->dirty_style = true;
@@ -388,13 +404,17 @@ void AstraUIRootState::set_panel_meta(int64_t p_panel_id, const String &p_tag, c
 	if (!panel) {
 		return;
 	}
+	// Once renamed, the panel may no longer match the rule that styles its descendants by its state.
+	const bool restyle_descendants = state_affects_descendants(panel, panel->state_flags);
 	panel->tag = p_tag.to_lower();
 	panel->id_attr = p_id_attr;
 	panel->classes.clear();
 	for (const String &cls : p_classes.split(" ", false)) {
 		panel->classes.push_back(cls);
 	}
-	if (!panel->has_inline_style) {
+	if (restyle_descendants || state_affects_descendants(panel, panel->state_flags)) {
+		mark_subtree_style_dirty(panel);
+	} else if (!panel->has_inline_style) {
 		panel->dirty_style = true;
 	}
 }
@@ -406,8 +426,15 @@ void AstraUIRootState::set_style(int64_t p_panel_id, const AstraUIStyle &p_style
 	}
 	panel->has_inline_style = true;
 	panel->dirty_style = false;
+	if (panel->style.font_size != p_style.font_size || panel->style.white_space_nowrap != p_style.white_space_nowrap) {
+		mark_text_metrics_dirty(panel);
+	}
 	panel->style = p_style;
 	panel->target_style = p_style;
+	// A style struct sets every property it has. The font family is not one of them.
+	panel->inherited_props &= ASTRA_UI_INHERIT_FONT_FAMILY;
+	panel->current_color = 0;
+	update_font_ref(panel);
 	sync_yoga_style(panel);
 	panel->dirty_paint = true;
 	layout_dirty = true;
@@ -444,6 +471,25 @@ void AstraUIRootState::step_transitions(float p_dt) {
 		const float target_hover = (cur == "pointer" || cur == "text" || cur == "grab" || cur == "grabbing") ? 1.0f : 0.0f;
 		hover_blend += (target_hover - hover_blend) * std::min(1.0f, p_dt * 14.0f);
 	}
+	refresh_emboldened_fonts();
+	if (AstraUIPanel *root = get_panel(root_panel_id)) {
+		for (int64_t child_id : root->children) {
+			step_panel(get_panel(child_id), p_dt);
+		}
+	}
+}
+
+// Parents go first, because children inherit from the parent's style of this frame.
+void AstraUIRootState::step_panel(AstraUIPanel *p, float p_dt) {
+	if (!p) {
+		return;
+	}
+	if (p->dirty_style && !p->has_inline_style) {
+		resolve_panel_style(p);
+	}
+	inherit_from_parent(p);
+	apply_current_color(p);
+
 	auto lerp_f = [](float a, float b, float t) { return a + (b - a) * t; };
 	auto lerp_c = [&](const AstraUIColor &a, const AstraUIColor &b, float t, bool &r_changed) {
 		if (std::abs(a.r - b.r) < 0.002f && std::abs(a.g - b.g) < 0.002f && std::abs(a.b - b.b) < 0.002f && std::abs(a.a - b.a) < 0.002f) {
@@ -453,140 +499,236 @@ void AstraUIRootState::step_transitions(float p_dt) {
 		return AstraUIColor{ lerp_f(a.r, b.r, t), lerp_f(a.g, b.g, t), lerp_f(a.b, b.b, t), lerp_f(a.a, b.a, t) };
 	};
 
-	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
-		AstraUIPanel *p = kv.value;
-		if (!p || kv.key == root_panel_id) {
-			continue;
+	if (p->target_style.transition_duration > 0.001f && p_dt > 0.0f) {
+		float t = std::clamp(p_dt / p->target_style.transition_duration, 0.0f, 1.0f);
+		bool changed = false;
+		p->style.background_color = lerp_c(p->style.background_color, p->target_style.background_color, t, changed);
+		p->style.border_color = lerp_c(p->style.border_color, p->target_style.border_color, t, changed);
+		p->style.text_color = lerp_c(p->style.text_color, p->target_style.text_color, t, changed);
+		if (std::abs(p->style.opacity - p->target_style.opacity) > 0.002f) {
+			p->style.opacity = lerp_f(p->style.opacity, p->target_style.opacity, t);
+			changed = true;
+		} else {
+			p->style.opacity = p->target_style.opacity;
 		}
-		if (p->dirty_style && !p->has_inline_style) {
-			p->dirty_style = false;
-			AstraUIStyle resolved{};
-			astra_ui_style_default(&resolved);
-			if (p->tag == "p" || p->tag == "span" || p->tag == "b" || p->tag == "strong" || p->tag == "em") {
-				if (p->tag == "span" || !p->children.is_empty()) {
-					resolved.flex_direction = ASTRA_UI_FLEX_ROW;
-					resolved.flex_wrap = ASTRA_UI_WRAP_WRAP;
-					resolved.align_items = ASTRA_UI_ALIGN_BASELINE;
-				}
-				if (AstraUIPanel *parent = p->parent_id != 0 ? get_panel(p->parent_id) : nullptr) {
-					if (parent->id != root_panel_id) {
-						resolved.text_color = parent->style.text_color;
-						resolved.font_size = parent->style.font_size;
-						if (p->font_path.is_empty() && !parent->font_path.is_empty()) {
-							set_font_path(p->id, parent->font_path);
-						}
-					}
-				}
-			}
-			Vector<AstraCSSPanelNode> ancestors;
-			const AstraUIPanel *cur_p = p;
-			while (cur_p) {
-				ancestors.push_back({ cur_p->tag, cur_p->id_attr, cur_p->classes, cur_p->state_flags });
-				cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
-			}
-			String bg_image;
-			String font_path;
-			String cursor_str;
-			AstraGridDef grid_def;
-			float blur = 0.0f;
-			stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &font_path, &grid_def, &blur, &cursor_str);
-			if (!p->inline_css.is_empty()) {
-				Vector<String> decls = p->inline_css.split(";");
-				const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
-				for (int di = 0; di < decls.size(); ++di) {
-					String decl = decls[di].strip_edges();
-					int colon = decl.find(":");
-					if (colon <= 0) {
-						continue;
-					}
-					String prop = decl.substr(0, colon).strip_edges().to_lower();
-					String val = decl.substr(colon + 1).strip_edges();
-					AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, &bg_image, var_ovr, &stylesheet.font_faces, &font_path, &grid_def, &blur, &cursor_str);
-				}
-			}
-			p->grid = grid_def;
-			p->css_cursor = cursor_str;
-			if (p->backdrop_blur != blur) {
-				p->backdrop_blur = blur;
-				p->dirty_paint = true;
-				paint_dirty = true;
-			}
-			if (!bg_image.is_empty()) {
-				set_texture_path(p->id, bg_image);
-			}
-			if (!font_path.is_empty()) {
-				set_font_path(p->id, font_path);
-			}
-			p->target_style = resolved;
-			if (resolved.transition_duration <= 0.001f) {
-				p->style = resolved;
-			} else {
-				// Apply non-interpolated layout/structural properties immediately
-				AstraUIStyle cur = p->style;
-				AstraUIColor prev_bg = cur.background_color;
-				AstraUIColor prev_bc = cur.border_color;
-				AstraUIColor prev_tc = cur.text_color;
-				float prev_op = cur.opacity;
-				float prev_tx = cur.transform_x;
-				float prev_ty = cur.transform_y;
-				float prev_ts = cur.transform_scale;
-				p->style = resolved;
-				p->style.background_color = prev_bg;
-				p->style.border_color = prev_bc;
-				p->style.text_color = prev_tc;
-				p->style.opacity = prev_op;
-				p->style.transform_x = prev_tx;
-				p->style.transform_y = prev_ty;
-				p->style.transform_scale = prev_ts;
-			}
-			sync_yoga_style(p);
+		if (std::abs(p->style.transform_scale - p->target_style.transform_scale) > 0.002f) {
+			p->style.transform_scale = lerp_f(p->style.transform_scale, p->target_style.transform_scale, t);
+			changed = true;
+		} else {
+			p->style.transform_scale = p->target_style.transform_scale;
+		}
+		if (std::abs(p->style.transform_x - p->target_style.transform_x) > 0.05f || std::abs(p->style.transform_y - p->target_style.transform_y) > 0.05f) {
+			p->style.transform_x = lerp_f(p->style.transform_x, p->target_style.transform_x, t);
+			p->style.transform_y = lerp_f(p->style.transform_y, p->target_style.transform_y, t);
+			changed = true;
+		} else {
+			p->style.transform_x = p->target_style.transform_x;
+			p->style.transform_y = p->target_style.transform_y;
+		}
+		if (changed) {
 			p->dirty_paint = true;
-			layout_dirty = true;
 			paint_dirty = true;
 		}
+	}
 
-		if (p->target_style.transition_duration > 0.001f && p_dt > 0.0f) {
-			float t = std::clamp(p_dt / p->target_style.transition_duration, 0.0f, 1.0f);
-			bool changed = false;
-			p->style.background_color = lerp_c(p->style.background_color, p->target_style.background_color, t, changed);
-			p->style.border_color = lerp_c(p->style.border_color, p->target_style.border_color, t, changed);
-			p->style.text_color = lerp_c(p->style.text_color, p->target_style.text_color, t, changed);
-			if (std::abs(p->style.opacity - p->target_style.opacity) > 0.002f) {
-				p->style.opacity = lerp_f(p->style.opacity, p->target_style.opacity, t);
-				changed = true;
-			} else {
-				p->style.opacity = p->target_style.opacity;
-			}
-			if (std::abs(p->style.transform_scale - p->target_style.transform_scale) > 0.002f) {
-				p->style.transform_scale = lerp_f(p->style.transform_scale, p->target_style.transform_scale, t);
-				changed = true;
-			} else {
-				p->style.transform_scale = p->target_style.transform_scale;
-			}
-			if (std::abs(p->style.transform_x - p->target_style.transform_x) > 0.05f || std::abs(p->style.transform_y - p->target_style.transform_y) > 0.05f) {
-				p->style.transform_x = lerp_f(p->style.transform_x, p->target_style.transform_x, t);
-				p->style.transform_y = lerp_f(p->style.transform_y, p->target_style.transform_y, t);
-				changed = true;
-			} else {
-				p->style.transform_x = p->target_style.transform_x;
-				p->style.transform_y = p->target_style.transform_y;
-			}
-			if (changed) {
-				p->dirty_paint = true;
-				paint_dirty = true;
-			}
-		}
+	// Smooth scroll inertia decay
+	if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && (std::abs(p->scroll_vel_x) > 0.5f || std::abs(p->scroll_vel_y) > 0.5f) && p_dt > 0.0f) {
+		set_scroll(p->id, p->scroll_x + p->scroll_vel_x * p_dt, p->scroll_y + p->scroll_vel_y * p_dt);
+		float damping = std::exp(-10.0f * p_dt);
+		p->scroll_vel_x *= damping;
+		p->scroll_vel_y *= damping;
+		if (std::abs(p->scroll_vel_x) <= 0.5f) p->scroll_vel_x = 0.0f;
+		if (std::abs(p->scroll_vel_y) <= 0.5f) p->scroll_vel_y = 0.0f;
+	}
 
-		// Smooth scroll inertia decay
-		if (p->style.overflow == ASTRA_UI_OVERFLOW_SCROLL && (std::abs(p->scroll_vel_x) > 0.5f || std::abs(p->scroll_vel_y) > 0.5f) && p_dt > 0.0f) {
-			set_scroll(p->id, p->scroll_x + p->scroll_vel_x * p_dt, p->scroll_y + p->scroll_vel_y * p_dt);
-			float damping = std::exp(-10.0f * p_dt);
-			p->scroll_vel_x *= damping;
-			p->scroll_vel_y *= damping;
-			if (std::abs(p->scroll_vel_x) <= 0.5f) p->scroll_vel_x = 0.0f;
-			if (std::abs(p->scroll_vel_y) <= 0.5f) p->scroll_vel_y = 0.0f;
+	for (int64_t child_id : p->children) {
+		step_panel(get_panel(child_id), p_dt);
+	}
+}
+
+void AstraUIRootState::resolve_panel_style(AstraUIPanel *p) {
+	p->dirty_style = false;
+	AstraUIStyle resolved{};
+	astra_ui_style_default(&resolved);
+	const bool is_text_tag = p->tag == "p" || p->tag == "span" || p->tag == "b" || p->tag == "strong" || p->tag == "em";
+	if (is_text_tag) {
+		if (p->tag == "span" || !p->children.is_empty()) {
+			resolved.flex_direction = ASTRA_UI_FLEX_ROW;
+			resolved.flex_wrap = ASTRA_UI_WRAP_WRAP;
+			resolved.align_items = ASTRA_UI_ALIGN_BASELINE;
 		}
 	}
+	AstraCSSCascade cascade;
+	if (p->tag == "b" || p->tag == "strong") {
+		resolved.font_weight = 700;
+		cascade.font_weight = AstraCSSSource::VALUE;
+	}
+	Vector<AstraCSSPanelNode> ancestors;
+	const AstraUIPanel *cur_p = p;
+	while (cur_p) {
+		ancestors.push_back({ cur_p->tag, cur_p->id_attr, cur_p->classes, cur_p->state_flags });
+		cur_p = cur_p->parent_id != 0 ? get_panel(cur_p->parent_id) : nullptr;
+	}
+	String bg_image;
+	String cursor_str;
+	AstraGridDef grid_def;
+	float blur = 0.0f;
+	stylesheet.resolve_style(ancestors, viewport_width, resolved, &bg_image, css_var_overrides.is_empty() ? nullptr : &css_var_overrides, &cascade, &grid_def, &blur, &cursor_str);
+	if (!p->inline_css.is_empty()) {
+		Vector<String> decls = p->inline_css.split(";");
+		const HashMap<String, String> *var_ovr = css_var_overrides.is_empty() ? nullptr : &css_var_overrides;
+		for (int di = 0; di < decls.size(); ++di) {
+			String decl = decls[di].strip_edges();
+			int colon = decl.find(":");
+			if (colon <= 0) {
+				continue;
+			}
+			String prop = decl.substr(0, colon).strip_edges().to_lower();
+			String val = decl.substr(colon + 1).strip_edges();
+			AstraUIStyleSheet::apply_declaration(prop, val, stylesheet.variables, resolved, cascade, &bg_image, var_ovr, &stylesheet.font_faces, &grid_def, &blur, &cursor_str);
+		}
+	}
+	p->grid = grid_def;
+	p->css_cursor = cursor_str;
+	if (p->backdrop_blur != blur) {
+		p->backdrop_blur = blur;
+		p->dirty_paint = true;
+		paint_dirty = true;
+	}
+	if (!bg_image.is_empty()) {
+		set_texture_path(p->id, bg_image);
+	}
+	p->current_color = cascade.current_color;
+	// Inherited properties keep their current value here; inherit_from_parent() runs next and re-measures only on a change.
+	p->inherited_props = 0;
+	// With only unknown values, the default stays, as it did before these properties were inherited. The text tags always
+	// inherited them.
+	auto inherits = [&](AstraCSSSource p_source) {
+		return p_source == AstraCSSSource::NONE || p_source == AstraCSSSource::PARENT || (p_source == AstraCSSSource::UNKNOWN && is_text_tag);
+	};
+	if (inherits(cascade.color)) {
+		p->inherited_props |= ASTRA_UI_INHERIT_COLOR;
+		resolved.text_color = p->style.text_color;
+	}
+	const bool own_font_size = cascade.font_size == AstraCSSSource::VALUE;
+	if (own_font_size && !cascade.font_size_value.is_relative()) {
+		resolved.font_size = cascade.font_size_value.resolve(AstraCSSFontContext());
+	} else if (own_font_size || inherits(cascade.font_size)) {
+		p->inherited_props |= ASTRA_UI_INHERIT_FONT_SIZE;
+		p->font_size = own_font_size ? cascade.font_size_value : AstraCSSFontSize();
+		resolved.font_size = p->style.font_size;
+	}
+	if (cascade.font_weight != AstraCSSSource::VALUE) {
+		p->inherited_props |= ASTRA_UI_INHERIT_FONT_WEIGHT;
+		resolved.font_weight = p->style.font_weight;
+	}
+	const String font_path = cascade.font_family == AstraCSSSource::VALUE ? cascade.font_path : p->api_font_path;
+	if (font_path.is_empty() && inherits(cascade.font_family)) {
+		p->inherited_props |= ASTRA_UI_INHERIT_FONT_FAMILY;
+	} else {
+		apply_font_path(p, font_path);
+	}
+	if (p->style.font_size != resolved.font_size || p->style.white_space_nowrap != resolved.white_space_nowrap) {
+		mark_text_metrics_dirty(p);
+	}
+	p->target_style = resolved;
+	if (resolved.transition_duration <= 0.001f) {
+		p->style = resolved;
+	} else {
+		// Apply non-interpolated layout/structural properties immediately
+		AstraUIStyle cur = p->style;
+		AstraUIColor prev_bg = cur.background_color;
+		AstraUIColor prev_bc = cur.border_color;
+		AstraUIColor prev_tc = cur.text_color;
+		float prev_op = cur.opacity;
+		float prev_tx = cur.transform_x;
+		float prev_ty = cur.transform_y;
+		float prev_ts = cur.transform_scale;
+		p->style = resolved;
+		p->style.background_color = prev_bg;
+		p->style.border_color = prev_bc;
+		p->style.text_color = prev_tc;
+		p->style.opacity = prev_op;
+		p->style.transform_x = prev_tx;
+		p->style.transform_y = prev_ty;
+		p->style.transform_scale = prev_ts;
+	}
+	update_font_ref(p);
+	sync_yoga_style(p);
+	p->dirty_paint = true;
+	layout_dirty = true;
+	paint_dirty = true;
+}
+
+void AstraUIRootState::inherit_from_parent(AstraUIPanel *p) {
+	const AstraUIPanel *parent = p->parent_id != root_panel_id ? get_panel(p->parent_id) : nullptr;
+	AstraUIStyle initial;
+	if (!parent) {
+		astra_ui_style_default(&initial);
+	}
+	const AstraUIStyle &from = parent ? parent->style : initial;
+
+	if (p->inherited_props & ASTRA_UI_INHERIT_COLOR) {
+		const AstraUIColor &color = from.text_color;
+		p->target_style.text_color = color;
+		const AstraUIColor &cur = p->style.text_color;
+		// With a transition of its own, the panel eases towards the inherited color instead.
+		if (p->target_style.transition_duration <= 0.001f && (cur.r != color.r || cur.g != color.g || cur.b != color.b || cur.a != color.a)) {
+			p->style.text_color = color;
+			p->dirty_paint = true;
+			paint_dirty = true;
+		}
+	}
+	const float font_size = p->font_size.resolve({ from.font_size, viewport_width, viewport_height });
+	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_SIZE) && p->style.font_size != font_size) {
+		p->style.font_size = font_size;
+		p->target_style.font_size = font_size;
+		mark_text_metrics_dirty(p);
+	}
+	if ((p->inherited_props & ASTRA_UI_INHERIT_FONT_WEIGHT) && p->style.font_weight != from.font_weight) {
+		p->style.font_weight = from.font_weight;
+		p->target_style.font_weight = from.font_weight;
+		update_font_ref(p);
+	}
+	if (p->inherited_props & ASTRA_UI_INHERIT_FONT_FAMILY) {
+		apply_font_path(p, parent ? parent->font_path : String());
+	}
+}
+
+void AstraUIRootState::apply_current_color(AstraUIPanel *p) {
+	if (p->current_color == 0) {
+		return;
+	}
+	auto follow = [&](uint32_t p_bit, AstraUIColor AstraUIStyle::*p_field, bool p_eased) {
+		if (!(p->current_color & p_bit)) {
+			return;
+		}
+		// An eased color shares the text color's target, so that the two ease together.
+		const AstraUIColor &color = p_eased ? p->target_style.text_color : p->style.text_color;
+		p->target_style.*p_field = color;
+		AstraUIColor &cur = p->style.*p_field;
+		if (!p_eased && (cur.r != color.r || cur.g != color.g || cur.b != color.b || cur.a != color.a)) {
+			cur = color;
+			p->dirty_paint = true;
+			paint_dirty = true;
+		}
+	};
+	// The background and border colors have transitions, the other two don't.
+	const bool eased = p->target_style.transition_duration > 0.001f;
+	follow(ASTRA_CSS_CURRENT_COLOR_BACKGROUND, &AstraUIStyle::background_color, eased);
+	follow(ASTRA_CSS_CURRENT_COLOR_BORDER, &AstraUIStyle::border_color, eased);
+	follow(ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END, &AstraUIStyle::background_color_end, false);
+	follow(ASTRA_CSS_CURRENT_COLOR_SHADOW, &AstraUIStyle::shadow_color, false);
+}
+
+void AstraUIRootState::mark_text_metrics_dirty(AstraUIPanel *p_panel) {
+	// Yoga caches measured sizes, and only a node with a measure function may be marked.
+	if (YGNodeHasMeasureFunc(p_panel->yg_node)) {
+		YGNodeMarkDirty(p_panel->yg_node);
+	}
+	p_panel->dirty_paint = true;
+	layout_dirty = true;
+	paint_dirty = true;
 }
 
 void AstraUIRootState::set_text(int64_t p_panel_id, const String &p_text) {
@@ -636,29 +778,105 @@ void AstraUIRootState::set_texture_path(int64_t p_panel_id, const String &p_res_
 
 void AstraUIRootState::set_font_path(int64_t p_panel_id, const String &p_res_path) {
 	AstraUIPanel *panel = get_panel(p_panel_id);
-	if (!panel || panel->font_path == p_res_path) {
+	if (!panel) {
 		return;
 	}
-	if (!p_res_path.is_empty() && !font_cache.has(p_res_path)) {
-		Ref<Resource> res = ResourceLoader::load(p_res_path);
-		Ref<Font> fnt = res;
-		if (fnt.is_valid()) {
-			font_cache.insert(p_res_path, fnt);
+	panel->api_font_path = p_res_path;
+	if (p_res_path.is_empty()) {
+		// Fall back to what the rules set or the parent has.
+		panel->inherited_props |= ASTRA_UI_INHERIT_FONT_FAMILY;
+		panel->dirty_style = true;
+	} else {
+		panel->inherited_props &= ~ASTRA_UI_INHERIT_FONT_FAMILY;
+	}
+	apply_font_path(panel, p_res_path);
+}
+
+void AstraUIRootState::apply_font_path(AstraUIPanel *p_panel, const String &p_res_path) {
+	if (p_panel->font_path != p_res_path) {
+		p_panel->font_path = p_res_path;
+		update_font_ref(p_panel);
+	}
+}
+
+Ref<Font> AstraUIRootState::load_font(const String &p_res_path) {
+	if (p_res_path.is_empty()) {
+		return Ref<Font>();
+	}
+	if (const HashMap<String, Ref<Font>>::ConstIterator it = font_cache.find(p_res_path)) {
+		return it->value;
+	}
+	Ref<Font> font = ResourceLoader::load(p_res_path);
+	font_cache.insert(p_res_path, font); // A failed load too, so that it isn't tried again on every restyle.
+	return font;
+}
+
+void AstraUIRootState::update_font_ref(AstraUIPanel *p_panel) {
+	Ref<Font> font;
+	const bool bold = p_panel->style.font_weight >= AstraUIStyleSheet::BOLD_WEIGHT;
+	if (bold) {
+		if (const HashMap<String, String>::ConstIterator it = stylesheet.bold_faces.find(p_panel->font_path)) {
+			font = load_font(it->value);
 		}
 	}
-	panel->font_path = p_res_path;
-	panel->font_ref.unref();
-	if (!p_res_path.is_empty()) {
-		if (const HashMap<String, Ref<Font>>::ConstIterator fit = font_cache.find(p_res_path)) {
-			panel->font_ref = fit->value;
+	if (font.is_null()) {
+		font = load_font(p_panel->font_path);
+		if (bold) {
+			font = embolden(p_panel->font_path, font);
 		}
 	}
-	if (panel->yg_node && !panel->text.is_empty()) {
-		YGNodeMarkDirty(panel->yg_node);
-		layout_dirty = true;
+	if (p_panel->font_ref != font) {
+		p_panel->font_ref = font;
+		mark_text_metrics_dirty(p_panel);
 	}
-	panel->dirty_paint = true;
-	paint_dirty = true;
+}
+
+void AstraUIRootState::refresh_emboldened_fonts() {
+	Vector<String> stale;
+	for (const KeyValue<String, AstraUIEmboldenedFont> &kv : emboldened_fonts) {
+		if (kv.value.watcher.is_valid() && kv.value.watcher->changed) {
+			stale.push_back(kv.key);
+		}
+	}
+	if (stale.is_empty()) {
+		return;
+	}
+	for (const String &path : stale) {
+		emboldened_fonts.erase(path);
+	}
+	for (KeyValue<int64_t, AstraUIPanel *> &kv : panels) {
+		if (kv.value) {
+			update_font_ref(kv.value);
+		}
+	}
+}
+
+Ref<Font> AstraUIRootState::embolden(const String &p_res_path, const Ref<Font> &p_font) {
+	Ref<Font> base = p_font;
+	if (base.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
+		base = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
+	}
+	if (base.is_null()) {
+		return base;
+	}
+	AstraUIEmboldenedFont &bold = emboldened_fonts[p_res_path];
+	if (bold.source != base) {
+		bold = AstraUIEmboldenedFont();
+		bold.source = base;
+		// A variation around another variation ignores the inner one's spacing and axes, so change a copy of it instead.
+		const Ref<FontVariation> base_variation = base;
+		if (base_variation.is_valid()) {
+			bold.font = base_variation->duplicate();
+			bold.watcher.instantiate();
+			base->connect_changed(callable_mp(bold.watcher.ptr(), &AstraUIFontWatcher::on_changed));
+		} else {
+			bold.font.instantiate();
+			bold.font->set_base_font(base);
+		}
+		// 0.8 is the editor's strength for fonts that need a clear difference.
+		bold.font->set_variation_embolden(bold.font->get_variation_embolden() + 0.8f);
+	}
+	return bold.font;
 }
 
 void AstraUIRootState::set_material(int64_t p_panel_id, uint64_t p_material_rid_id) {
@@ -958,23 +1176,60 @@ void AstraUIRootState::push_event(int32_t p_type, int64_t p_target_id, float p_x
 	event_queue.push_back(ev);
 }
 
+void AstraUIRootState::mark_subtree_style_dirty(AstraUIPanel *p_panel) {
+	p_panel->dirty_style = true;
+	for (int64_t child_id : p_panel->children) {
+		if (AstraUIPanel *child = get_panel(child_id)) {
+			mark_subtree_style_dirty(child);
+		}
+	}
+}
+
+bool AstraUIRootState::state_affects_descendants(const AstraUIPanel *p_panel, uint32_t p_flags) const {
+	return p_flags != 0 && stylesheet.state_affects_descendants({ p_panel->tag, p_panel->id_attr, p_panel->classes, 0 }, p_flags);
+}
+
+void AstraUIRootState::set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled) {
+	const uint32_t flags = p_enabled ? (p_panel->state_flags | p_flag) : (p_panel->state_flags & ~p_flag);
+	if (flags == p_panel->state_flags) {
+		return;
+	}
+	p_panel->state_flags = flags;
+	if (state_affects_descendants(p_panel, p_flag)) {
+		mark_subtree_style_dirty(p_panel);
+	} else {
+		p_panel->dirty_style = true;
+	}
+}
+
+void AstraUIRootState::set_state_chain(Vector<int64_t> &r_chain, int64_t p_panel_id, uint32_t p_flag) {
+	Vector<int64_t> next;
+	for (const AstraUIPanel *p = get_panel(p_panel_id); p; p = get_panel(p->parent_id)) {
+		next.push_back(p->id);
+	}
+	for (int64_t id : r_chain) {
+		AstraUIPanel *p = next.has(id) ? nullptr : get_panel(id);
+		if (p) {
+			set_panel_state(p, p_flag, false);
+		}
+	}
+	for (int64_t id : next) {
+		set_panel_state(get_panel(id), p_flag, true);
+	}
+	r_chain = next;
+}
+
 void AstraUIRootState::set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers) {
+	// Not only when the innermost panel changes: destroying or moving it changes which ancestors are hovered.
+	set_state_chain(hovered_chain, p_new_id, ASTRA_UI_STATE_HOVERED);
 	if (hovered_panel_id == p_new_id) {
 		return;
 	}
 	if (hovered_panel_id != 0) {
-		if (AstraUIPanel *old_p = get_panel(hovered_panel_id)) {
-			old_p->state_flags &= ~ASTRA_UI_STATE_HOVERED;
-			old_p->dirty_style = true;
-		}
 		push_event(ASTRA_UI_EVENT_POINTER_LEAVE, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
 	}
 	hovered_panel_id = p_new_id;
 	if (hovered_panel_id != 0) {
-		if (AstraUIPanel *new_p = get_panel(hovered_panel_id)) {
-			new_p->state_flags |= ASTRA_UI_STATE_HOVERED;
-			new_p->dirty_style = true;
-		}
 		push_event(ASTRA_UI_EVENT_POINTER_ENTER, hovered_panel_id, p_x, p_y, 0, 0, 0, p_modifiers);
 	}
 }
@@ -985,16 +1240,14 @@ void AstraUIRootState::set_focused_panel(int64_t p_new_id) {
 	}
 	if (focused_panel_id != 0) {
 		if (AstraUIPanel *old_p = get_panel(focused_panel_id)) {
-			old_p->state_flags &= ~ASTRA_UI_STATE_FOCUSED;
-			old_p->dirty_style = true;
+			set_panel_state(old_p, ASTRA_UI_STATE_FOCUSED, false);
 		}
 		push_event(ASTRA_UI_EVENT_BLUR, focused_panel_id);
 	}
 	focused_panel_id = p_new_id;
 	if (focused_panel_id != 0) {
 		if (AstraUIPanel *new_p = get_panel(focused_panel_id)) {
-			new_p->state_flags |= ASTRA_UI_STATE_FOCUSED;
-			new_p->dirty_style = true;
+			set_panel_state(new_p, ASTRA_UI_STATE_FOCUSED, true);
 			if (tts_on_focus) {
 				if (DisplayServer *ds = DisplayServer::get_singleton()) {
 					String spoken = !new_p->aria_label.is_empty() ? new_p->aria_label : new_p->text;
@@ -1119,9 +1372,8 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 			}
 		}
 		active_panel_id = hit;
+		set_state_chain(active_chain, hit, ASTRA_UI_STATE_ACTIVE);
 		if (AstraUIPanel *p = get_panel(hit)) {
-			p->state_flags |= ASTRA_UI_STATE_ACTIVE;
-			p->dirty_style = true;
 			if (p->style.focusable) {
 				set_focused_panel(hit);
 			}
@@ -1132,10 +1384,7 @@ void AstraUIRootState::feed_mouse_button(float p_x, float p_y, int32_t p_button,
 	} else {
 		int64_t prev_active = active_panel_id;
 		active_panel_id = 0;
-		if (AstraUIPanel *p = get_panel(prev_active)) {
-			p->state_flags &= ~ASTRA_UI_STATE_ACTIVE;
-			p->dirty_style = true;
-		}
+		set_state_chain(active_chain, 0, ASTRA_UI_STATE_ACTIVE);
 		if (hit != 0) {
 			push_event(ASTRA_UI_EVENT_POINTER_UP, hit, p_x, p_y, p_button, 0, 0, p_modifiers);
 			if (hit == prev_active && p_button == 1 && !was_touch_scroll) {

@@ -25,7 +25,7 @@ AstraUIRootState *find_root(int64_t p_root_id) {
 } // namespace
 
 int32_t ASTRA_UI_CALL astra_ui_abi_version(void) {
-	return 1;
+	return ASTRA_UI_ABI_VERSION;
 }
 
 void ASTRA_UI_CALL astra_ui_style_default(AstraUIStyle *out_style) {
@@ -70,6 +70,7 @@ void ASTRA_UI_CALL astra_ui_style_default(AstraUIStyle *out_style) {
 	out_style->font_size = 16.0f;
 	out_style->text_align = ASTRA_UI_TEXT_LEFT;
 	out_style->transform_scale = 1.0f;
+	out_style->font_weight = 400;
 }
 
 int64_t ASTRA_UI_CALL astra_ui_create_root(uint64_t canvas_item_rid_id) {
@@ -293,12 +294,7 @@ int32_t ASTRA_UI_CALL astra_ui_panel_hit_test_char(int64_t root_id, int64_t pane
 	if (!p || p->text.is_empty()) {
 		return 0;
 	}
-	Ref<Font> font;
-	if (!p->font_path.is_empty()) {
-		if (const HashMap<String, Ref<Font>>::ConstIterator fit = state->font_cache.find(p->font_path)) {
-			font = fit->value;
-		}
-	}
+	Ref<Font> font = p->font_ref;
 	if (font.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
 		font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
 	}
@@ -388,6 +384,16 @@ uint32_t ASTRA_UI_CALL astra_ui_panel_get_state_flags(int64_t root_id, int64_t p
 	}
 	const AstraUIPanel *p = state->get_panel(panel_id);
 	return p ? p->state_flags : 0;
+}
+
+int32_t ASTRA_UI_CALL astra_ui_panel_get_computed_style(int64_t root_id, int64_t panel_id, AstraUIStyle *out_style) {
+	AstraUIRootState *state = find_root(root_id);
+	const AstraUIPanel *p = state ? state->get_panel(panel_id) : nullptr;
+	if (!p || !out_style) {
+		return 0;
+	}
+	*out_style = p->style;
+	return 1;
 }
 
 void ASTRA_UI_CALL astra_ui_root_step_and_render(int64_t root_id, float dt) {

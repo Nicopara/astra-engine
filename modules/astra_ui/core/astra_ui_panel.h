@@ -11,6 +11,31 @@
 
 #include <yoga/Yoga.h>
 
+// Text properties a panel takes from its parent unless its own rules, inline style or API calls set them.
+enum AstraUIInheritedProp : uint32_t {
+	ASTRA_UI_INHERIT_COLOR = 1 << 0,
+	ASTRA_UI_INHERIT_FONT_SIZE = 1 << 1,
+	ASTRA_UI_INHERIT_FONT_FAMILY = 1 << 2,
+	ASTRA_UI_INHERIT_FONT_WEIGHT = 1 << 3,
+	ASTRA_UI_INHERIT_ALL = (1 << 4) - 1,
+};
+
+// Notes that a font changed. It is an object of its own because a signal needs one to call.
+class AstraUIFontWatcher : public RefCounted {
+	GDSOFTCLASS(AstraUIFontWatcher, RefCounted);
+
+public:
+	bool changed = false;
+	void on_changed() { changed = true; }
+};
+
+// A bold stand-in for a font that has no bold face.
+struct AstraUIEmboldenedFont {
+	Ref<Font> source;
+	Ref<FontVariation> font;
+	Ref<AstraUIFontWatcher> watcher; // Set when font is a copy of source, which later changes to source don't reach.
+};
+
 struct AstraUIPanel {
 	int64_t id = 0;
 	int64_t parent_id = 0;
@@ -20,8 +45,12 @@ struct AstraUIPanel {
 	AstraUIStyle target_style{};
 	AstraGridDef grid;
 	String text;
-	String font_path;
-	Ref<Font> font_ref;
+	String font_path; // In effect: from CSS, from the API or inherited.
+	String api_font_path; // Set with set_font_path(); used when no rule sets a font.
+	Ref<Font> font_ref; // font_path at the panel's weight. Null means the theme's default font at normal weight.
+	uint32_t inherited_props = ASTRA_UI_INHERIT_ALL;
+	AstraCSSFontSize font_size; // How an inherited font size follows from the parent's or the viewport.
+	uint32_t current_color = 0; // AstraCSSCurrentColor
 	String tag;
 	String id_attr;
 	String role;
@@ -104,6 +133,9 @@ public:
 	int64_t hovered_panel_id = 0;
 	int64_t active_panel_id = 0;
 	int64_t focused_panel_id = 0;
+	// The hovered and the pressed panel followed by their ancestors: all of them match :hover and :active.
+	Vector<int64_t> hovered_chain;
+	Vector<int64_t> active_chain;
 	int64_t dragging_scroll_panel_id = 0;
 	float drag_scroll_start_y = 0.0f;
 	float drag_scroll_start_offset_y = 0.0f;
@@ -119,6 +151,7 @@ public:
 	HashMap<int64_t, AstraUIPanel *> panels;
 	HashMap<String, Ref<Texture2D>> texture_cache;
 	HashMap<String, Ref<Font>> font_cache;
+	HashMap<String, AstraUIEmboldenedFont> emboldened_fonts; // By path of the regular font; empty for the default font.
 	HashMap<String, String> css_var_overrides;
 	Vector<AstraUIEvent> event_queue;
 	AstraUIStyleSheet stylesheet;
@@ -167,10 +200,25 @@ public:
 	void feed_key(int32_t p_keycode, uint32_t p_unicode, bool p_pressed, int32_t p_modifiers);
 
 private:
+	void step_panel(AstraUIPanel *p_panel, float p_dt);
+	void resolve_panel_style(AstraUIPanel *p_panel);
+	void inherit_from_parent(AstraUIPanel *p_panel);
+	Ref<Font> load_font(const String &p_res_path);
+	Ref<Font> embolden(const String &p_res_path, const Ref<Font> &p_font);
+	void update_font_ref(AstraUIPanel *p_panel);
+	void apply_current_color(AstraUIPanel *p_panel);
+	void refresh_emboldened_fonts();
+	void apply_font_path(AstraUIPanel *p_panel, const String &p_res_path);
+	void mark_text_metrics_dirty(AstraUIPanel *p_panel);
 	void sync_yoga_style(AstraUIPanel *p_panel);
 	void compute_abs_rects(AstraUIPanel *p_panel, float p_parent_x, float p_parent_y, float p_scroll_ox, float p_scroll_oy);
 	int64_t hit_test_recursive(const AstraUIPanel *p_panel, float p_x, float p_y, float p_clip_x, float p_clip_y, float p_clip_w, float p_clip_h) const;
 	void push_event(int32_t p_type, int64_t p_target_id, float p_x = 0.0f, float p_y = 0.0f, int32_t p_button = 0, int32_t p_keycode = 0, uint32_t p_unicode = 0, int32_t p_modifiers = 0, float p_dx = 0.0f, float p_dy = 0.0f);
+	void mark_subtree_style_dirty(AstraUIPanel *p_panel);
+	bool state_affects_descendants(const AstraUIPanel *p_panel, uint32_t p_flags) const;
+	// Every change of AstraUIPanel::state_flags goes through here, so that descendants matched through the panel restyle.
+	void set_panel_state(AstraUIPanel *p_panel, uint32_t p_flag, bool p_enabled);
+	void set_state_chain(Vector<int64_t> &r_chain, int64_t p_panel_id, uint32_t p_flag);
 	void set_hovered_panel(int64_t p_new_id, float p_x, float p_y, int32_t p_modifiers);
 	void set_focused_panel(int64_t p_new_id);
 	friend void ASTRA_UI_CALL astra_ui_root_focus_panel(int64_t root_id, int64_t panel_id);

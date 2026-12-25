@@ -333,12 +333,7 @@ void fragment() {
 		// Text & Caret/Selection rendering
 		bool is_focused_input = (p_panel->state_flags & ASTRA_UI_STATE_FOCUSED) && (p_panel->tag == "input" || p_panel->tag == "textarea");
 		if (!p_panel->text.is_empty() || is_focused_input) {
-			Ref<Font> font;
-			if (!p_panel->font_path.is_empty()) {
-				if (const HashMap<String, Ref<Font>>::ConstIterator fit = p_root->font_cache.find(p_panel->font_path)) {
-					font = fit->value;
-				}
-			}
+			Ref<Font> font = p_panel->font_ref;
 			if (font.is_null() && ThemeDB::get_singleton() && ThemeDB::get_singleton()->get_default_theme().is_valid()) {
 				font = ThemeDB::get_singleton()->get_default_theme()->get_default_font();
 			}

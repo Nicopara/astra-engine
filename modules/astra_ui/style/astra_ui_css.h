@@ -32,6 +32,62 @@ struct AstraCSSRule {
 	Vector<AstraCSSDecl> declarations;
 };
 
+// What a font size can be relative to.
+struct AstraCSSFontContext {
+	float parent_size = 0.0f;
+	float viewport_width = 0.0f;
+	float viewport_height = 0.0f;
+};
+
+// A font-size value: lengths, and min() or max() of them. clamp(a, b, c) is max(a, min(b, c)).
+struct AstraCSSFontSize {
+	enum Op : uint8_t {
+		PX, // Factors of what the length is relative to.
+		EM, // Percentages too: 100% is 1em.
+		VW,
+		VH,
+		VMIN,
+		VMAX,
+		MIN_OF, // Of the operands that follow.
+		MAX_OF,
+	};
+	struct Node {
+		Op op = PX;
+		float value = 0.0f;
+		int32_t operands = 0; // Of MIN_OF and MAX_OF.
+	};
+	Vector<Node> nodes; // Each function before its operands. Empty means the parent's size.
+
+	bool is_relative() const;
+	float resolve(const AstraCSSFontContext &p_context) const; // Never negative.
+};
+
+// Where the value of an inherited property comes from, after the declarations applied so far.
+enum class AstraCSSSource : uint8_t {
+	NONE, // No declaration.
+	UNKNOWN, // Only declarations the parser doesn't understand.
+	VALUE,
+	PARENT, // "inherit" or "unset".
+};
+
+enum AstraCSSCurrentColor : uint32_t {
+	ASTRA_CSS_CURRENT_COLOR_BACKGROUND = 1 << 0,
+	ASTRA_CSS_CURRENT_COLOR_BACKGROUND_END = 1 << 1,
+	ASTRA_CSS_CURRENT_COLOR_BORDER = 1 << 2,
+	ASTRA_CSS_CURRENT_COLOR_SHADOW = 1 << 3,
+};
+
+// What the declarations of one panel leave open until its parent's style and its own color are known.
+struct AstraCSSCascade {
+	AstraCSSSource color = AstraCSSSource::NONE;
+	AstraCSSSource font_size = AstraCSSSource::NONE;
+	AstraCSSSource font_weight = AstraCSSSource::NONE;
+	AstraCSSSource font_family = AstraCSSSource::NONE;
+	AstraCSSFontSize font_size_value; // With font_size == VALUE.
+	String font_path; // With font_family == VALUE.
+	uint32_t current_color = 0; // AstraCSSCurrentColor: the properties set to currentColor.
+};
+
 struct AstraGridDef {
 	bool is_grid = false;
 	Vector<String> columns;
@@ -49,12 +105,19 @@ struct AstraCSSPanelNode {
 
 class AstraUIStyleSheet {
 public:
+	static constexpr int32_t BOLD_WEIGHT = 600; // From this weight up, text and font faces count as bold.
+
 	HashMap<String, String> variables;
-	HashMap<String, String> font_faces;
+	HashMap<String, String> font_faces; // Family to its regular face, or its only one.
+	HashMap<String, String> bold_faces; // Path in font_faces to the same family's bold face. A family with only a bold face maps to itself.
 	Vector<AstraCSSRule> rules;
+	// The parts of rules that require a state of an ancestor (.btn:hover in ".btn:hover .label").
+	Vector<AstraCSSSimpleSelector> ancestor_state_selectors;
 
 	void parse(const String &p_css);
 	void clear();
+	// Whether some rule styles descendants of p_node by one of its p_flags states.
+	bool state_affects_descendants(AstraCSSPanelNode p_node, uint32_t p_flags) const;
 
 	// p_ancestors[0] is the target panel, p_ancestors[1] is its parent, etc.
 	void resolve_style(
@@ -63,12 +126,13 @@ public:
 			AstraUIStyle &r_style,
 			String *r_bg_image = nullptr,
 			const HashMap<String, String> *p_var_overrides = nullptr,
-			String *r_font_path = nullptr,
+			AstraCSSCascade *r_cascade = nullptr,
 			AstraGridDef *r_grid = nullptr,
 			float *r_backdrop_blur = nullptr,
 			String *r_cursor = nullptr) const;
 
-	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, String *r_font_path = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr);
+	// font-size and font-family go to r_cascade only.
+	static bool apply_declaration(const String &p_prop, const String &p_val, const HashMap<String, String> &p_vars, AstraUIStyle &r_style, AstraCSSCascade &r_cascade, String *r_bg_image = nullptr, const HashMap<String, String> *p_var_overrides = nullptr, const HashMap<String, String> *p_fonts = nullptr, AstraGridDef *r_grid = nullptr, float *r_backdrop_blur = nullptr, String *r_cursor = nullptr);
 	static bool parse_color(const String &p_val, AstraUIColor &r_color);
 	static bool parse_value(const String &p_val, AstraUIValue &r_val);
 };
