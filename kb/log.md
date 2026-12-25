@@ -4,7 +4,8 @@
 
 * **Added**: [`@media`](/project/astra-ui-media-queries.md) with orientation, height and aspect ratio, `and`, lists and nesting. Styles switch when the viewport is resized or rotated.
 * **Fixed**: variables and `@font-face` inside `@media` follow its condition, and a `background-image` goes away with its rule.
-* **Verified**: full suite 1628 of 1628. No ABI change.
+* **Fixed after review**: `background-image: none` removes the image, and `(a)and (b)` without a space is accepted.
+* **Verified**: full suite 1630 of 1630. No ABI change.
 * **Mistake**: [an exit code of 0 from a test run that ran nothing](/mistakes/test-run-exit-zero-without-running.md).
 
 ## 2026-12-25 (Astra.UI, growing parents)

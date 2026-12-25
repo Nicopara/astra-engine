@@ -6,7 +6,7 @@ tags: [astra_ui, css]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-25. 10 new cases failed on the old parser (50 of 60 passed) and pass now; 1 more covers AstraUIRoot in a resized SubViewport. 61 of 61 [AstraUI] cases pass. Full suite 1628 of 1628, headless Linux build.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-25. 10 new cases failed on the old parser (50 of 60 passed) and pass now; 1 more covers AstraUIRoot in a resized SubViewport. 2 more from the review failed first. 63 of 63 [AstraUI] cases pass. Full suite 1630 of 1630, headless Linux build.
 generated: { by: claude_code/claude-opus-5-6, at: 2026-12-25T00:00:00Z }
 ---
 
@@ -31,6 +31,9 @@ The syntax is in the module README. Follows [the animation work](/project/astra-
 * With several conditions, all count. Before, only the first did.
 * A `background-image` stayed on the panel after its rule stopped applying, also with `:hover`. It now goes away, and a
   texture set by code comes back.
+* `background-image: none` used to be ignored, so a query couldn't remove an image. It now removes the image of a
+  weaker rule. A sheet that already has such a line changes look: check those screens.
+* `(a)and (b)` is accepted, as minifiers write it. `(a)and(b)` is not, as in CSS.
 
 # Not supported
 

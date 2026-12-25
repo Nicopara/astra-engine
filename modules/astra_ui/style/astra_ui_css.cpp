@@ -543,7 +543,8 @@ bool parse_media_condition(const String &p_part, AstraCSSMediaCondition &r_condi
 
 // "[[only] screen|all] [and] (feature: value) [and (feature: value)]...". Returns false for anything else.
 bool parse_media_query(const String &p_query, Vector<AstraCSSMediaCondition> &r_conditions) {
-	const Vector<String> parts = split_top_level(p_query.to_lower(), ' ');
+	// Minified sheets have "(a)and (b)", which is valid. "(a)and(b)" isn't: "and(" starts a function.
+	const Vector<String> parts = split_top_level(p_query.to_lower().replace(")", ") "), ' ');
 	int i = 0;
 	const bool only = !parts.is_empty() && parts[0] == "only";
 	if (only) {
@@ -1334,6 +1335,10 @@ bool AstraUIStyleSheet::apply_declaration(const String &p_prop, const String &p_
 	}
 
 	if (p_prop == "background-image" && r_bg_image) {
+		if (vl == "none") {
+			*r_bg_image = String();
+			return true;
+		}
 		if (vl.begins_with("url(") && vl.ends_with(")")) {
 			String inner = v.substr(4, v.length() - 5).strip_edges();
 			if ((inner.begins_with("\"") && inner.ends_with("\"")) || (inner.begins_with("'") && inner.ends_with("'"))) {

@@ -2067,4 +2067,50 @@ TEST_CASE("[SceneTree][AstraUI] An AstraUIRoot switches @media styles when its v
 	memdelete(viewport);
 }
 
+TEST_CASE("[SceneTree][AstraUI] background-image: none removes the image of a weaker rule") {
+	Ref<ImageTexture> texture = ImageTexture::create_from_image(Image::create_empty(4, 4, false, Image::FORMAT_RGBA8));
+	const String path = TestUtils::get_temp_path("astra_ui_none_image.tres");
+	REQUIRE(ResourceSaver::save(texture, path) == OK);
+	const String url = "background-image: url(" + path + ");";
+	const String css = ":root { --image: none; } .box { " + url + " } .plain { background-image: None; } .var { background-image: var(--image); } .plain.again { " + url +
+			" } .bad { background-image: nonsense; } @media (orientation: portrait) { .box { background-image: none; } }";
+	UITree t(css.utf8().get_data());
+	const int64_t box = t.add(t.body, "div", "box");
+	const int64_t plain = t.add(t.body, "div", "box plain");
+	const int64_t var = t.add(t.body, "div", "box var");
+	const int64_t again = t.add(t.body, "div", "box plain again");
+	const int64_t bad = t.add(t.body, "div", "box bad");
+	const int64_t inline_box = t.add(t.body, "div", "box");
+	astra_ui_panel_set_inline_css(t.root, inline_box, "background-image: none");
+	const int64_t image = t.add(t.body, "div", "box plain");
+	const uint64_t own = texture->get_rid().get_id();
+	astra_ui_panel_set_texture(t.root, image, own);
+	auto texture_of = [&](int64_t p_panel) { return astra_ui_test_step(t.root, p_panel, 0.0f).texture; };
+	for (int i = 0; i < 2; ++i) {
+		astra_ui_root_set_viewport_size(t.root, 800.0f, 600.0f);
+		t.step();
+		CHECK(texture_of(box) != 0);
+		CHECK(texture_of(plain) == 0);
+		CHECK(texture_of(var) == 0);
+		CHECK(texture_of(again) != 0);
+		CHECK(texture_of(bad) != 0); // Not understood, so the weaker rule stays.
+		CHECK(texture_of(inline_box) == 0);
+		CHECK(texture_of(image) == own); // Only CSS images are removed.
+		astra_ui_root_set_viewport_size(t.root, 600.0f, 800.0f);
+		t.step();
+		CHECK(texture_of(box) == 0);
+	}
+}
+
+TEST_CASE("[AstraUI] @media takes and right after a closing parenthesis, as minifiers write it") {
+	CHECK(media_applies("(min-width:1px)and (max-width:900px)", 800, 600));
+	CHECK_FALSE(media_applies("(min-width:1px)and (max-width:700px)", 800, 600));
+	CHECK(media_applies("screen and (min-width:1px)and (orientation:landscape)AND (min-height:1px),print", 800, 600));
+	// "and(" is a function in CSS, and two conditions need an "and".
+	for (const char *bad : { "(min-width:1px)and(max-width:900px)", "(min-width:1px) and(max-width:900px)", "(min-width:1px)(max-width:900px)", "(min-width:1px)and", "(min-width:1px)or (max-width:900px)", "((min-width:1px)and (max-width:900px))" }) {
+		CAPTURE(bad);
+		CHECK_FALSE(media_applies(bad, 800, 600));
+	}
+}
+
 } // namespace TestAstraUICss
