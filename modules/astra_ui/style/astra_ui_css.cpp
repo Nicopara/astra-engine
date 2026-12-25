@@ -781,12 +781,24 @@ static bool parse_font_size_nodes(const String &p_val, Vector<FontSizeNode> &r_n
 }
 
 static bool parse_font_size(const String &p_val, AstraCSSFontSize &r_size) {
+	// Parsing recurses into nested functions and copies the rest of the value each time, so a broken stylesheet could
+	// use up the memory or the stack.
+	constexpr int MAX_DEPTH = 32;
+	int depth = 0;
+	for (int i = 0; i < p_val.length(); ++i) {
+		if (p_val[i] == '(' && ++depth > MAX_DEPTH) {
+			return false;
+		}
+		if (p_val[i] == ')') {
+			--depth;
+		}
+	}
 	AstraCSSFontSize size;
 	if (!parse_font_size_nodes(p_val.to_lower(), size.nodes)) {
 		return false;
 	}
 	// A plain negative length is refused; the result of a function is raised to 0 instead.
-	if (size.nodes.size() == 1 && size.nodes[0].value < 0.0f) {
+	if (!p_val.contains_char('(') && size.nodes[0].value < 0.0f) {
 		return false;
 	}
 	r_size = size;
