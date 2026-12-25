@@ -6,7 +6,7 @@ tags: [astra_ui, css, abi, fonts]
 status: stable
 sources:
   - id: native
-    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 6 more for the edge cases below. 22 of 22 pass after, and the full suite passes 1589 of 1589.
+    title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 7 more for the edge cases below. 23 of 23 pass after, and the full suite passes 1590 of 1590.
   - id: gpu
     title: Before and after captures of one scene on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480), 2026-12-24.
 generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
@@ -40,7 +40,8 @@ generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 * **`font-size: clamp()`** once refused the whole declaration when a bound was in `vw`, `vh`, `%` or `calc()`, although
   such bounds had been ignored before and the middle value used. Viewport units and percentages now resolve every step,
   so they follow a resize; a bound that can't be parsed is ignored. Splitting at every comma also broke bounds with
-  `min()` or `max()`; sizes are now parsed as nested functions, and `clamp(a, b, c)` is `max(a, min(b, c))`. A middle value in `calc()` is still refused.
+  `min()` or `max()`; sizes are now parsed as nested functions, and `clamp(a, b, c)` is `max(a, min(b, c))`.
+  Parsing recurses, and a review overflowed an 8 MB stack with 10000 nested `clamp()`, so more than 32 are refused. A middle value in `calc()` is still refused.
 * **`font-size: 0em`** computes to zero, but text of 1 px or less is still drawn at 16 px, as before. The first version used 0 to mean "no em".
 * Found on the way: a change of only the font size left Yoga's cached text size in place. It is now measured again.
 

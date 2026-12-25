@@ -762,6 +762,29 @@ TEST_CASE("[AstraUI] font-size takes min(), max(), vmin and vmax, also inside cl
 	CHECK(t.style(vmax_bound).font_size == 40.0f);
 }
 
+TEST_CASE("[AstraUI] font-size refuses functions nested too deep, and clamp() without usable bounds is never negative") {
+	auto nested = [](int p_depth) { return String("max(").repeat(p_depth) + "20px" + String(")").repeat(p_depth); };
+	const String css = String(".sized { font-size: 18px; }\n") +
+			".sized.deepest { font-size: " + nested(32) + "; }\n" +
+			".sized.too_deep { font-size: " + nested(33) + "; }\n" +
+			".sized.too_deep_bound { font-size: clamp(" + nested(32) + ", 30px, 40px); }\n" +
+			".sized.far_too_deep { font-size: " + nested(1000) + "; }\n" +
+			".sized.negative { font-size: clamp(calc(1px + 1vw), -5px, calc(1px + 1vw)); }\n" +
+			".sized.plain_negative { font-size: -5px; }\n";
+	UITree t(css.utf8().get_data());
+	auto size_of = [&](const char *p_classes) {
+		int64_t id = t.add(t.body, "div", p_classes);
+		t.step();
+		return t.style(id).font_size;
+	};
+	CHECK(size_of("sized deepest") == 20.0f);
+	CHECK(size_of("sized plain_negative") == 18.0f);
+	CHECK(size_of("sized negative") == 0.0f);
+	CHECK(size_of("sized too_deep") == 18.0f);
+	CHECK(size_of("sized too_deep_bound") == 18.0f);
+	CHECK(size_of("sized far_too_deep") == 18.0f);
+}
+
 TEST_CASE("[AstraUI] text-shadow parses a list, so four shadows make an outline") {
 	UITree t(R"(
 .outline { text-shadow: -1px -1px 0 #000, 1px -1px 0 #000000, -1px 1px 0 #000, 1px 1px 0 #ff0000; }

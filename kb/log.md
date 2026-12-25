@@ -4,7 +4,8 @@
 
 * **Fixed** in [Astra.UI](/project/astra-ui-animation-text-shadow.md): widths in mixed units no longer overshoot inside a growing parent that can't shrink (`flex: 1 0 auto`, or in a scrolling or wrapping row). The previous fix let these through: 1850 px at 240 fps where the end is 700.
 * **Lesson**: a feedback through the last layout grows with the frame rate, so its test runs at 20, 60 and 240 fps.
-* **Verified**: full suite 1616 of 1616, runtime ABI audit 260 of 260 with 0 failures.
+* **Merged**: the depth limit for nested [font size](/project/astra-ui-css-parity.md) functions.
+* **Verified**: full suite 1617 of 1617, runtime ABI audit 260 of 260 with 0 failures.
 
 ## 2026-12-24 (Astra.UI, final review)
 
@@ -41,8 +42,9 @@
 ## 2026-12-24 (Astra.UI CSS parity)
 
 * **Fixed**: [`:hover` and `:active` on ancestors, restyling of descendants, inheritance of text properties, and `font-weight`](/project/astra-ui-css-parity.md) in Astra.UI. ABI version 2: engine and managed assemblies must be updated together.
-* **Verified**: 22 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1589 of 1589 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
+* **Verified**: 23 new `[AstraUI]` native cases, each fix seen failing first. Full suite: 1590 of 1590 cases pass. ABI layout audit: 84 structs, 0 failures. Before and after captures on an RX 6800.
 * **Mistake**: [a filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md).
+* **Mistake**: [a test meant to crash the engine took the machine down](/mistakes/crash-test-without-a-memory-limit.md).
 
 ## 2026-12-23 (native terrain columns)
 
