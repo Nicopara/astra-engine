@@ -45,6 +45,75 @@ static inline void set_rgb(float &r, float &g, float &b, float rv, float gv, flo
 	b = bv;
 }
 
+static void apply_archetype_palette(AstraWorldPlanetDna &dna) {
+	switch (dna.archetype) {
+		case 0: // Temperate
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.28f, 0.62f, 0.96f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.55f, 0.78f, 0.95f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.08f, 0.42f, 0.72f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.24f, 0.64f, 0.30f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.46f, 0.34f, 0.22f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.28f, 0.30f, 0.34f);
+			break;
+		case 1: // Desert
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.92f, 0.68f, 0.42f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.95f, 0.78f, 0.56f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.18f, 0.55f, 0.58f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.86f, 0.66f, 0.36f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.68f, 0.36f, 0.22f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.36f, 0.24f, 0.20f);
+			break;
+		case 2: // Ice
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.52f, 0.80f, 0.98f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.78f, 0.90f, 0.99f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.15f, 0.55f, 0.78f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.88f, 0.94f, 0.99f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.46f, 0.68f, 0.86f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.32f, 0.46f);
+			break;
+		case 3: // Volcanic
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.42f, 0.16f, 0.12f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.58f, 0.24f, 0.16f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.98f, 0.32f, 0.05f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.18f, 0.16f, 0.18f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.42f, 0.18f, 0.12f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.85f, 0.26f, 0.08f);
+			break;
+		case 4: // Toxic
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.48f, 0.74f, 0.24f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.60f, 0.82f, 0.32f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.42f, 0.85f, 0.18f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.45f, 0.68f, 0.24f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.34f, 0.40f, 0.28f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.28f, 0.20f);
+			break;
+		case 5: // AlienLush
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.34f, 0.78f, 0.86f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.66f, 0.52f, 0.88f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.12f, 0.72f, 0.68f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.22f, 0.76f, 0.62f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.58f, 0.32f, 0.74f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.24f, 0.26f, 0.38f);
+			break;
+		case 6: // BarrenMoon
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.04f, 0.05f, 0.08f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.12f, 0.13f, 0.16f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.20f, 0.22f, 0.26f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.54f, 0.54f, 0.56f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.36f, 0.36f, 0.40f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.22f, 0.25f);
+			break;
+		default: // Oceanic
+			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.18f, 0.66f, 0.98f);
+			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.46f, 0.82f, 0.96f);
+			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.04f, 0.54f, 0.82f);
+			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.84f, 0.78f, 0.56f);
+			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.26f, 0.62f, 0.44f);
+			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.16f, 0.26f, 0.36f);
+			break;
+	}
+}
+
 } // namespace
 
 extern "C" {
@@ -295,72 +364,115 @@ ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet
 	dna.atmosphere_density = (dna.archetype == 6) ? rand_range(rng, 0.02f, 0.15f) : rand_range(rng, 0.65f, 1.35f);
 	dna.hazard_intensity = (dna.archetype == 0 || dna.archetype == 5) ? rand_range(rng, 0.0f, 0.25f) : rand_range(rng, 0.35f, 1.0f);
 
-	switch (dna.archetype) {
-		case 0: // Temperate
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.28f, 0.62f, 0.96f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.55f, 0.78f, 0.95f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.08f, 0.42f, 0.72f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.24f, 0.64f, 0.30f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.46f, 0.34f, 0.22f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.28f, 0.30f, 0.34f);
+	apply_archetype_palette(dna);
+	return dna;
+}
+
+ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna_ex(
+		const AstraWorldPlanetAddress *addr,
+		const AstraWorldPlanetGenProfile *profile) {
+	if (!profile) {
+		return astra_world_generate_planet_dna(addr);
+	}
+
+	AstraWorldPlanetDna dna{};
+	uint64_t pseed = astra_world_planet_address_hash(addr);
+	dna.planet_seed = pseed;
+	dna.terrain_seed = (uint32_t)(astra_world_derive_seed(pseed, 1, 0, 0) & 0xFFFFFFFFULL);
+	dna.biome_seed   = (uint32_t)(astra_world_derive_seed(pseed, 2, 0, 0) & 0xFFFFFFFFULL);
+	dna.cave_seed    = (uint32_t)(astra_world_derive_seed(pseed, 3, 0, 0) & 0xFFFFFFFFULL);
+	dna.scatter_seed = (uint32_t)(astra_world_derive_seed(pseed, 4, 0, 0) & 0xFFFFFFFFULL);
+	dna.poi_seed     = (uint32_t)(astra_world_derive_seed(pseed, 5, 0, 0) & 0xFFFFFFFFULL);
+
+	uint64_t rng = splitmix64(pseed ^ 0xA1B2C3D4E5F60718ULL);
+	dna.archetype = (profile->archetype_override >= 0)
+		? (profile->archetype_override % 8)
+		: (int32_t)((rng >> 16) % 8ULL);
+
+	double min_r = 1600.0;
+	double max_r = 5200.0;
+	switch (profile->scale_band) {
+		case ASTRA_WORLD_SCALE_MICRO_PLANETOID:
+			min_r = 15.0;
+			max_r = 250.0;
 			break;
-		case 1: // Desert
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.92f, 0.68f, 0.42f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.95f, 0.78f, 0.56f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.18f, 0.55f, 0.58f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.86f, 0.66f, 0.36f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.68f, 0.36f, 0.22f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.36f, 0.24f, 0.20f);
+		case ASTRA_WORLD_SCALE_SATELLITE:
+			min_r = 500.0;
+			max_r = 200000.0;
 			break;
-		case 2: // Ice
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.52f, 0.80f, 0.98f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.78f, 0.90f, 0.99f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.15f, 0.55f, 0.78f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.88f, 0.94f, 0.99f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.46f, 0.68f, 0.86f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.32f, 0.46f);
+		case ASTRA_WORLD_SCALE_PLANET:
+			min_r = 200000.0;
+			max_r = 15000000.0;
 			break;
-		case 3: // Volcanic
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.42f, 0.16f, 0.12f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.58f, 0.24f, 0.16f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.98f, 0.32f, 0.05f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.18f, 0.16f, 0.18f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.42f, 0.18f, 0.12f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.85f, 0.26f, 0.08f);
+		case ASTRA_WORLD_SCALE_GAS_GIANT:
+			min_r = 15000000.0;
+			max_r = 30000000.0;
 			break;
-		case 4: // Toxic
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.48f, 0.74f, 0.24f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.60f, 0.82f, 0.32f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.42f, 0.85f, 0.18f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.45f, 0.68f, 0.24f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.34f, 0.40f, 0.28f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.28f, 0.20f);
-			break;
-		case 5: // AlienLush
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.34f, 0.78f, 0.86f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.66f, 0.52f, 0.88f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.12f, 0.72f, 0.68f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.22f, 0.76f, 0.62f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.58f, 0.32f, 0.74f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.24f, 0.26f, 0.38f);
-			break;
-		case 6: // BarrenMoon
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.04f, 0.05f, 0.08f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.12f, 0.13f, 0.16f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.20f, 0.22f, 0.26f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.54f, 0.54f, 0.56f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.36f, 0.36f, 0.40f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.22f, 0.22f, 0.25f);
-			break;
-		default: // Oceanic
-			set_rgb(dna.sky_r, dna.sky_g, dna.sky_b, 0.18f, 0.66f, 0.98f);
-			set_rgb(dna.fog_r, dna.fog_g, dna.fog_b, 0.46f, 0.82f, 0.96f);
-			set_rgb(dna.water_r, dna.water_g, dna.water_b, 0.04f, 0.54f, 0.82f);
-			set_rgb(dna.primary_r, dna.primary_g, dna.primary_b, 0.84f, 0.78f, 0.56f);
-			set_rgb(dna.secondary_r, dna.secondary_g, dna.secondary_b, 0.26f, 0.62f, 0.44f);
-			set_rgb(dna.deep_r, dna.deep_g, dna.deep_b, 0.16f, 0.26f, 0.36f);
+		default: // ASTRA_WORLD_SCALE_AUTO
+			if (profile->min_radius_m > 0.0 && profile->max_radius_m <= 0.0) {
+				min_r = profile->min_radius_m;
+				max_r = profile->min_radius_m;
+			} else if (profile->max_radius_m > 0.0 && profile->min_radius_m <= 0.0) {
+				min_r = profile->max_radius_m;
+				max_r = profile->max_radius_m;
+			}
 			break;
 	}
+
+	if (profile->min_radius_m > 0.0) {
+		min_r = profile->min_radius_m;
+	}
+	if (profile->max_radius_m > 0.0) {
+		max_r = profile->max_radius_m;
+	}
+	min_r = std::clamp(min_r, 10.0, 30000000.0);
+	max_r = std::clamp(max_r, min_r, 30000000.0);
+
+	float r_t = rand_range(rng, 0.0f, 1.0f);
+	dna.radius_m = min_r + (double)r_t * (max_r - min_r);
+	if (dna.archetype == 6 && profile->min_radius_m <= 0.0 && profile->max_radius_m <= 0.0) {
+		dna.radius_m = std::max(10.0, dna.radius_m * 0.65);
+	}
+
+	if (profile->amplitude_ratio > 0.0f) {
+		dna.terrain_amplitude_m = (float)(dna.radius_m * (double)profile->amplitude_ratio);
+	} else if (dna.radius_m < 500.0) {
+		dna.terrain_amplitude_m = std::max(1.2f, (float)dna.radius_m * rand_range(rng, 0.06f, 0.16f));
+	} else if (dna.radius_m < 10000.0) {
+		dna.terrain_amplitude_m = (float)dna.radius_m * rand_range(rng, 0.03f, 0.08f);
+	} else {
+		dna.terrain_amplitude_m = std::min(25000.0f, (float)dna.radius_m * rand_range(rng, 0.004f, 0.02f));
+	}
+
+	if (dna.radius_m < 2000.0) {
+		dna.macro_frequency = rand_range(rng, 2.2f, 4.8f) / (float)dna.radius_m;
+	} else {
+		dna.macro_frequency = rand_range(rng, 0.00025f, 0.0014f);
+	}
+
+	dna.cave_strength = rand_range(rng, 0.25f, 0.85f);
+	dna.overhang_strength = rand_range(rng, 0.15f, 0.75f);
+
+	float sea_base = (dna.archetype == 7) ? rand_range(rng, 12.0f, 45.0f)
+		: (dna.archetype == 1 || dna.archetype == 6) ? -250.0f
+		: rand_range(rng, -25.0f, 15.0f);
+	if (dna.radius_m < 2000.0) {
+		sea_base *= (float)(dna.radius_m / 3000.0);
+	}
+	dna.sea_level_offset_m = sea_base;
+
+	if (profile->gravity_override_mps2 > 0.0f) {
+		dna.gravity_mps2 = profile->gravity_override_mps2;
+	} else if (profile->scale_band == ASTRA_WORLD_SCALE_GAS_GIANT || dna.radius_m >= 15000000.0) {
+		dna.gravity_mps2 = rand_range(rng, 14.0f, 26.0f);
+	} else {
+		dna.gravity_mps2 = (dna.archetype == 6) ? rand_range(rng, 2.5f, 5.5f) : rand_range(rng, 7.5f, 13.5f);
+	}
+
+	dna.atmosphere_density = (dna.archetype == 6) ? rand_range(rng, 0.02f, 0.15f) : rand_range(rng, 0.65f, 1.35f);
+	dna.hazard_intensity = (dna.archetype == 0 || dna.archetype == 5) ? rand_range(rng, 0.0f, 0.25f) : rand_range(rng, 0.35f, 1.0f);
+
+	apply_archetype_palette(dna);
 	return dna;
 }
 

@@ -18,6 +18,7 @@ private:
 		float surface_gravity = 9.81f;
 		float soi_radius = 250.0f;
 		int priority = 0;
+		int falloff_mode = 0;
 	};
 
 	struct BoxSource {
@@ -40,6 +41,12 @@ protected:
 	static void _bind_methods();
 
 public:
+	enum FalloffMode {
+		FALLOFF_INVERSE_SQUARE = 0,
+		FALLOFF_CONSTANT_INSIDE_SOI = 1,
+		FALLOFF_LINEAR = 2,
+	};
+
 	static AstraGravityServer *get_singleton() { return singleton; }
 
 	AstraGravityServer();
@@ -53,8 +60,11 @@ public:
 			float p_surface_radius,
 			float p_surface_gravity = 9.81f,
 			float p_soi_radius = 0.0f,
-			int p_priority = 0);
+			int p_priority = 0,
+			int p_falloff_mode = 0);
 	void update_planet_center(uint64_t p_handle, const Vector3 &p_center);
+	void set_planet_falloff_mode(uint64_t p_handle, int p_falloff_mode);
+	int get_planet_falloff_mode(uint64_t p_handle) const;
 
 	uint64_t register_gravity_box(
 			const Transform3D &p_transform,
@@ -72,3 +82,5 @@ public:
 	Basis get_surface_basis(const Vector3 &p_position, const Vector3 &p_forward_hint = Vector3(0.0f, 0.0f, -1.0f)) const;
 	PackedVector3Array get_gravity_batch(const PackedVector3Array &p_positions) const;
 };
+
+VARIANT_ENUM_CAST(AstraGravityServer::FalloffMode);

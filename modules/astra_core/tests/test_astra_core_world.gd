@@ -81,6 +81,18 @@ func _init() -> void:
 	assert(AstraGravityServer.get_up(Vector3(100, -100, 0)).is_equal_approx(Vector3(0, 1, 0)), "Ship gravity box should override planet radial gravity")
 	AstraGravityServer.unregister_gravity_source(ship_box)
 	AstraGravityServer.unregister_gravity_source(planet)
+
+	# 9. AstraGravityServer falloff modes (0=InverseSquare, 1=ConstantInsideSoi, 2=Linear)
+	var p_const := AstraGravityServer.register_planet(Vector3.ZERO, 15.0, 10.0, 50.0, 0, AstraGravityServer.FALLOFF_CONSTANT_INSIDE_SOI)
+	assert(AstraGravityServer.get_planet_falloff_mode(p_const) == AstraGravityServer.FALLOFF_CONSTANT_INSIDE_SOI, "Falloff mode getter mismatch")
+	var g_mid := AstraGravityServer.get_gravity(Vector3(0, 30, 0)).length() # inside 80% SOI (<= 40m)
+	assert(absf(g_mid - 10.0) < 0.01, "ConstantInsideSoi should keep full surface gravity inside 80% SOI, got " + str(g_mid))
+	var g_fade := AstraGravityServer.get_gravity(Vector3(0, 45, 0)).length() # outer 20% SOI (40..50m)
+	assert(g_fade > 0.0 and g_fade < 10.0, "ConstantInsideSoi should smoothly fade in outer 20% SOI, got " + str(g_fade))
+	AstraGravityServer.set_planet_falloff_mode(p_const, AstraGravityServer.FALLOFF_LINEAR)
+	var g_lin := AstraGravityServer.get_gravity(Vector3(0, 32.5, 0)).length() # halfway between 15m and 50m -> 5.0
+	assert(absf(g_lin - 5.0) < 0.01, "Linear falloff halfway should be 5.0, got " + str(g_lin))
+	AstraGravityServer.unregister_gravity_source(p_const)
 	print("AstraGravityServer OK")
 
 	print("ALL ASTRA CORE & WORLD TESTS PASSED")

@@ -48,6 +48,23 @@ typedef struct AstraWorldPlanetAddress {
 	uint32_t planet_index;
 } AstraWorldPlanetAddress;
 
+typedef enum AstraWorldScaleBand {
+	ASTRA_WORLD_SCALE_AUTO = 0,
+	ASTRA_WORLD_SCALE_MICRO_PLANETOID = 1,
+	ASTRA_WORLD_SCALE_SATELLITE = 2,
+	ASTRA_WORLD_SCALE_PLANET = 3,
+	ASTRA_WORLD_SCALE_GAS_GIANT = 4
+} AstraWorldScaleBand;
+
+typedef struct AstraWorldPlanetGenProfile {
+	double min_radius_m;         // <= 0 uses scale_band default
+	double max_radius_m;         // <= 0 uses scale_band default
+	float amplitude_ratio;       // <= 0 derives from scale/archetype
+	float gravity_override_mps2; // <= 0 derives from archetype/scale
+	int32_t archetype_override;  // < 0 derives from seed (0..7)
+	int32_t scale_band;          // AstraWorldScaleBand (0 = Auto)
+} AstraWorldPlanetGenProfile;
+
 typedef struct AstraWorldPlanetDna {
 	uint64_t planet_seed;
 	uint32_t terrain_seed;
@@ -140,6 +157,11 @@ ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_parse_portal_code(
 // Deterministic NMS Planet DNA generator
 ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna(
 		const AstraWorldPlanetAddress *addr);
+
+// Parameterized Planet DNA generator supporting 10 m micro-planetoids up to 30,000 km gas giants
+ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna_ex(
+		const AstraWorldPlanetAddress *addr,
+		const AstraWorldPlanetGenProfile *profile);
 
 #ifdef __cplusplus
 }

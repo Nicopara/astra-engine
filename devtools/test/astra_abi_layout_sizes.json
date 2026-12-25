@@ -82,5 +82,6 @@
   "AstraWorldRebaseResult": 48,
   "AstraWorldPcgPoint": 40,
   "AstraWorldPlanetAddress": 32,
+  "AstraWorldPlanetGenProfile": 32,
   "AstraWorldPlanetDna": 144
 }

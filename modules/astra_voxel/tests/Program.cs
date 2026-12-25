@@ -528,7 +528,61 @@ try
             out _, out _, out _),
         "A padded side of 67 (65 cells) is above the supported range and must be rejected");
 
-    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, RestoreSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks, Heightfield Mesh/Capsule/.acaps/SampleSdfGrid)");
+    // 5. Dynamic Planet Scale SDF & Meshing (15m, 100m, 6371km)
+    AstraVoxelSystem.ClearPlanets();
+    foreach (double testRadius in new[] { 15.0, 100.0, 6_371_000.0 })
+    {
+        float amp = testRadius < 500.0 ? (float)(testRadius * 0.1) : 120f;
+        float freq = testRadius < 2000.0 ? (3.5f / (float)testRadius) : 0.0007f;
+        float voxSize = testRadius <= 25.0 ? 0.5f : 1.0f;
+        var scaleDesc = new AstraVoxelPlanetExDesc
+        {
+            Base = new AstraVoxelPlanetDesc
+            {
+                CenterX = 0,
+                CenterY = 0,
+                CenterZ = 0,
+                RadiusM = testRadius,
+                TerrainAmplitudeM = amp,
+                MacroFrequency = freq,
+                CaveStrength = 0.75f,
+                BaseVoxelSizeM = voxSize,
+                ChunkSpan = 16,
+                Seed = 4242,
+            },
+            UniverseSeed = 1UL,
+            GalaxyId = 1,
+            SysX = 0,
+            SysY = 0,
+            SysZ = 0,
+            PlanetIndex = 0,
+            BiomeSeed = 111,
+            CaveSeed = 222,
+            OverhangStrength = 0.5f,
+            SeaLevelOffsetM = 0f,
+            Archetype = 0,
+        };
+        using var sp = new AstraVoxelPlanet(scaleDesc);
+        float sCore = sp.EvaluateSdf(0, 0, 0, out _);
+        Assert(float.IsFinite(sCore) && sCore < -5f, $"Scale {testRadius}m: core SDF must be solid negative, got {sCore}");
+
+        double farDist = testRadius + Math.Max(20.0, amp * 3.0);
+        float sOut = sp.EvaluateSdf(farDist, 0, 0, out _);
+        Assert(float.IsFinite(sOut) && sOut > 5f, $"Scale {testRadius}m: outside SDF must be positive air, got {sOut}");
+
+        double chunkM = scaleDesc.Base.ChunkSpan * scaleDesc.Base.BaseVoxelSizeM;
+        long cxSurf = (long)Math.Floor(testRadius / chunkM);
+        var sVerts = new AstraVoxelVertex[16384];
+        var sIndices = new int[65536];
+        bool meshed = sp.MeshChunk(0, cxSurf, 0, 0, 0, sVerts, sIndices, out int svc, out int sic);
+        Assert(meshed, $"Scale {testRadius}m: MeshChunk failed");
+        if (AstraVoxelAbi.IsAvailable)
+        {
+            Assert(svc > 0 && sic > 0, $"Scale {testRadius}m: expected non-empty native surface mesh at chunk ({cxSurf},0,0), got v={svc}, i={sic}");
+        }
+    }
+
+    Console.WriteLine("PASS: AstraVoxelTests (3D spherical planet SDF, CarveSphere, RestoreSphere, .avox region save & reload, Ex Biome/Delta, WaterChunks, Heightfield Mesh/Capsule/.acaps/SampleSdfGrid, DynamicPlanetScale)");
 }
 finally
 {

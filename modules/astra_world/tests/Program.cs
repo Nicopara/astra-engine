@@ -219,6 +219,69 @@ if (AstraWorldAbi.IsAvailable)
     }
 
     Console.WriteLine("AstraWorldNative: parity OK (CheckRebase, AbsToLocal, Scatter, Underground, Seed, Derive, AddressHash, PortalCode) + PlanetDNA golden x32");
+
+    // GeneratePlanetDnaEx native vs managed parity across 15m, 100m, 6371km
+    if (AstraWorldAbi.HasPlanetGenProfile)
+    {
+        var exAddr = new AstraWorldPlanetAddress { UniverseSeed = 0xCAFEBABE12345678UL, GalaxyId = 3, SysX = 12, SysY = -4, SysZ = 99, PlanetIndex = 2 };
+        var profiles = new[]
+        {
+            new AstraWorldPlanetGenProfile { MinRadiusM = 15.0, MaxRadiusM = 15.0, AmplitudeRatio = 0.1f, GravityOverrideMps2 = 8.5f, ArchetypeOverride = 2, ScaleBand = (int)AstraWorldScaleBand.MicroPlanetoid },
+            new AstraWorldPlanetGenProfile { MinRadiusM = 100.0, MaxRadiusM = 100.0, AmplitudeRatio = 0.0f, GravityOverrideMps2 = 0.0f, ArchetypeOverride = -1, ScaleBand = (int)AstraWorldScaleBand.MicroPlanetoid },
+            new AstraWorldPlanetGenProfile { MinRadiusM = 6_371_000.0, MaxRadiusM = 6_371_000.0, AmplitudeRatio = 0.0f, GravityOverrideMps2 = 9.81f, ArchetypeOverride = 0, ScaleBand = (int)AstraWorldScaleBand.Planet },
+        };
+        for (int i = 0; i < profiles.Length; i++)
+        {
+            var nat = AstraWorldSystem.GeneratePlanetDnaEx(exAddr, profiles[i]);
+            var man = AstraWorldSystem.GeneratePlanetDnaExManaged(exAddr, profiles[i]);
+            Assert(Math.Abs(nat.RadiusM - man.RadiusM) < 1e-6, $"GeneratePlanetDnaEx radius parity mismatch at {i}: {nat.RadiusM} vs {man.RadiusM}");
+            Assert(nat.Archetype == man.Archetype, $"GeneratePlanetDnaEx archetype parity mismatch at {i}");
+            Assert(Math.Abs(nat.TerrainAmplitudeM - man.TerrainAmplitudeM) < 1e-4f, $"GeneratePlanetDnaEx amp parity mismatch at {i}");
+            Assert(Math.Abs(nat.MacroFrequency - man.MacroFrequency) < 1e-6f, $"GeneratePlanetDnaEx freq parity mismatch at {i}");
+            Assert(Math.Abs(nat.GravityMps2 - man.GravityMps2) < 1e-5f, $"GeneratePlanetDnaEx gravity parity mismatch at {i}");
+        }
+        Console.WriteLine("AstraWorldNative: GeneratePlanetDnaEx parity OK (15m, 100m, 6371km)");
+    }
+}
+
+// Managed GeneratePlanetDnaEx scale tests (15m, 100m, 6371km)
+{
+    var exAddr = new AstraWorldPlanetAddress { UniverseSeed = 0xCAFEBABE12345678UL, GalaxyId = 3, SysX = 12, SysY = -4, SysZ = 99, PlanetIndex = 2 };
+    var p15 = AstraWorldSystem.GeneratePlanetDnaExManaged(exAddr, new AstraWorldPlanetGenProfile
+    {
+        MinRadiusM = 15.0,
+        MaxRadiusM = 15.0,
+        AmplitudeRatio = 0.1f,
+        GravityOverrideMps2 = 7.5f,
+        ArchetypeOverride = 5,
+        ScaleBand = (int)AstraWorldScaleBand.MicroPlanetoid,
+    });
+    Assert(Math.Abs(p15.RadiusM - 15.0) < 1e-6, $"Expected 15m radius, got {p15.RadiusM}");
+    Assert(Math.Abs(p15.TerrainAmplitudeM - 1.5f) < 1e-4f, $"Expected 1.5m amplitude, got {p15.TerrainAmplitudeM}");
+    Assert(Math.Abs(p15.GravityMps2 - 7.5f) < 1e-4f, $"Expected 7.5 gravity, got {p15.GravityMps2}");
+    Assert(p15.Archetype == 5, $"Expected archetype 5, got {p15.Archetype}");
+    Assert(p15.RadiusM * p15.MacroFrequency >= 2.0 && p15.RadiusM * p15.MacroFrequency <= 5.5,
+        $"Expected coherent 15m noise_scale, got {p15.RadiusM * p15.MacroFrequency}");
+
+    var p100 = AstraWorldSystem.GeneratePlanetDnaExManaged(exAddr, new AstraWorldPlanetGenProfile
+    {
+        MinRadiusM = 100.0,
+        MaxRadiusM = 100.0,
+        ArchetypeOverride = -1,
+        ScaleBand = (int)AstraWorldScaleBand.MicroPlanetoid,
+    });
+    Assert(Math.Abs(p100.RadiusM - 100.0) < 1e-6, $"Expected 100m radius, got {p100.RadiusM}");
+    Assert(p100.TerrainAmplitudeM >= 5.0f && p100.TerrainAmplitudeM <= 20.0f, $"Unexpected 100m amplitude {p100.TerrainAmplitudeM}");
+
+    var pEarth = AstraWorldSystem.GeneratePlanetDnaExManaged(exAddr, new AstraWorldPlanetGenProfile
+    {
+        MinRadiusM = 6_371_000.0,
+        MaxRadiusM = 6_371_000.0,
+        ArchetypeOverride = -1,
+        ScaleBand = (int)AstraWorldScaleBand.Planet,
+    });
+    Assert(Math.Abs(pEarth.RadiusM - 6_371_000.0) < 1e-3, $"Expected 6371km radius, got {pEarth.RadiusM}");
+    Assert(pEarth.TerrainAmplitudeM > 1000f, $"Expected macro amplitude > 1km, got {pEarth.TerrainAmplitudeM}");
 }
 
 Console.WriteLine("PASS: AstraWorldTests (Rebase, PCG Scatter, Underground Points, Seed Hierarchy, Portal Codes, PlanetDNA" +

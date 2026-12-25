@@ -20,7 +20,8 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     {
         if (desc.ChunkSpan < 4) desc.ChunkSpan = 16;
         if (desc.BaseVoxelSizeM <= 0.05f) desc.BaseVoxelSizeM = 1.0f;
-        if (desc.RadiusM < 50.0) desc.RadiusM = 6_371_000.0;
+        if (desc.RadiusM <= 0.0) desc.RadiusM = 6_371_000.0;
+        else if (desc.RadiusM < 10.0) desc.RadiusM = 10.0;
         _desc = desc;
         _planetId = AstraVoxelSystem.CreatePlanet(ref _desc);
     }
@@ -29,7 +30,8 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     {
         if (exDesc.Base.ChunkSpan < 4) exDesc.Base.ChunkSpan = 16;
         if (exDesc.Base.BaseVoxelSizeM <= 0.05f) exDesc.Base.BaseVoxelSizeM = 1.0f;
-        if (exDesc.Base.RadiusM < 50.0) exDesc.Base.RadiusM = 6_371_000.0;
+        if (exDesc.Base.RadiusM <= 0.0) exDesc.Base.RadiusM = 6_371_000.0;
+        else if (exDesc.Base.RadiusM < 10.0) exDesc.Base.RadiusM = 10.0;
         _desc = exDesc.Base;
         _planetId = AstraVoxelSystem.CreatePlanetEx(ref exDesc);
     }
@@ -1030,21 +1032,33 @@ public static unsafe class AstraVoxelSystem
         double invR = r > 1e-6 ? 1.0 / r : 1.0;
         double ux = dx * invR, uy = dy * invR, uz = dz * invR;
 
+        bool isMicro = desc.RadiusM < 2000.0;
+        double scaleRatio = isMicro ? Math.Clamp(desc.RadiusM / 2000.0, 0.005, 1.0) : 1.0;
+
         double noiseScale = Math.Max(1.0, desc.RadiusM * (double)MathF.Max(1e-5f, desc.MacroFrequency));
+        if (desc.RadiusM < 500.0)
+        {
+            noiseScale = Math.Clamp(noiseScale, 2.5, 16.0);
+        }
         float h = Fbm3D(ux * noiseScale, uy * noiseScale, uz * noiseScale, desc.Seed, 4);
 
         double surfR = desc.RadiusM + (double)h * (double)desc.TerrainAmplitudeM;
         float sdf = (float)(r - surfR);
-        int mat = sdf < -8f ? 2 : 1;
+        float stratumDepth = isMicro ? MathF.Max(0.8f, 8f * (float)scaleRatio) : 8f;
+        int mat = sdf < -stratumDepth ? 2 : 1;
 
         uint cseed = desc.Seed + 777U;
-        if (desc.CaveStrength > 0.01f && sdf < -1.5f && sdf > -140f)
+        float caveMinDepth = isMicro ? MathF.Max(0.5f, 1.5f * (float)scaleRatio) : 1.5f;
+        float caveMaxDepth = isMicro ? MathF.Min((float)desc.RadiusM * 0.55f, MathF.Max(3.5f, 140f * (float)scaleRatio)) : 140f;
+        if (desc.CaveStrength > 0.01f && sdf < -caveMinDepth && sdf > -caveMaxDepth)
         {
-            float caveN = ValueNoise3D(wx * 0.045, wy * 0.045, wz * 0.045, cseed);
+            double caveFreq = isMicro ? (0.045 * Math.Clamp(2000.0 / desc.RadiusM, 1.0, 12.0)) : 0.045;
+            float caveCarveScale = isMicro ? MathF.Max(2.5f, 18f * (float)scaleRatio) : 18f;
+            float caveN = ValueNoise3D(wx * caveFreq, wy * caveFreq, wz * caveFreq, cseed);
             float thresh = 0.68f - Math.Clamp(desc.CaveStrength, 0f, 1f) * 0.25f;
             if (caveN > thresh)
             {
-                sdf = MathF.Max(sdf, (caveN - thresh) * 18f);
+                sdf = MathF.Max(sdf, (caveN - thresh) * caveCarveScale);
             }
         }
 

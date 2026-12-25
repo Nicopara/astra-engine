@@ -21,7 +21,8 @@ uint64_t AstraGravityServer::register_planet(
 		float p_surface_radius,
 		float p_surface_gravity,
 		float p_soi_radius,
-		int p_priority) {
+		int p_priority,
+		int p_falloff_mode) {
 	PlanetSource ps;
 	ps.id = next_handle++;
 	ps.center = p_center;
@@ -29,8 +30,28 @@ uint64_t AstraGravityServer::register_planet(
 	ps.surface_gravity = p_surface_gravity;
 	ps.soi_radius = p_soi_radius > 0.0f ? p_soi_radius : (ps.surface_radius * 2.5f);
 	ps.priority = p_priority;
+	ps.falloff_mode = CLAMP(p_falloff_mode, (int)FALLOFF_INVERSE_SQUARE, (int)FALLOFF_LINEAR);
 	planets.push_back(ps);
 	return ps.id;
+}
+
+void AstraGravityServer::set_planet_falloff_mode(uint64_t p_handle, int p_falloff_mode) {
+	int clamped = CLAMP(p_falloff_mode, (int)FALLOFF_INVERSE_SQUARE, (int)FALLOFF_LINEAR);
+	for (uint32_t i = 0; i < planets.size(); i++) {
+		if (planets[i].id == p_handle) {
+			planets[i].falloff_mode = clamped;
+			return;
+		}
+	}
+}
+
+int AstraGravityServer::get_planet_falloff_mode(uint64_t p_handle) const {
+	for (uint32_t i = 0; i < planets.size(); i++) {
+		if (planets[i].id == p_handle) {
+			return planets[i].falloff_mode;
+		}
+	}
+	return FALLOFF_INVERSE_SQUARE;
 }
 
 void AstraGravityServer::update_planet_center(uint64_t p_handle, const Vector3 &p_center) {
@@ -136,10 +157,19 @@ Vector3 AstraGravityServer::get_gravity(const Vector3 &p_position) const {
 		float dist = Math::sqrt(dist_sq);
 		Vector3 radial_dir = to_pos / dist;
 		float g_mag = p.surface_gravity;
-		if (dist > p.surface_radius) {
-			float ratio = p.surface_radius / dist;
-			g_mag *= ratio * ratio;
+		if (p.falloff_mode == FALLOFF_INVERSE_SQUARE) {
+			if (dist > p.surface_radius) {
+				float ratio = p.surface_radius / dist;
+				g_mag *= ratio * ratio;
+			}
+		} else if (p.falloff_mode == FALLOFF_LINEAR) {
+			if (dist > p.surface_radius && p.soi_radius > p.surface_radius) {
+				float t = CLAMP((dist - p.surface_radius) / (p.soi_radius - p.surface_radius), 0.0f, 1.0f);
+				g_mag *= (1.0f - t);
+			}
 		}
+		// FALLOFF_CONSTANT_INSIDE_SOI keeps full surface_gravity across the well,
+		// then fades smoothly over the outer 20% of SOI below.
 		float fade = 1.0f;
 		float fade_start = p.soi_radius * 0.8f;
 		if (dist > fade_start) {
@@ -192,9 +222,15 @@ void AstraGravityServer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("get_default_gravity"), &AstraGravityServer::get_default_gravity);
 	ADD_PROPERTY(PropertyInfo(Variant::VECTOR3, "default_gravity"), "set_default_gravity", "get_default_gravity");
 
-	ClassDB::bind_method(D_METHOD("register_planet", "center", "surface_radius", "surface_gravity", "soi_radius", "priority"),
-			&AstraGravityServer::register_planet, DEFVAL(9.81f), DEFVAL(0.0f), DEFVAL(0));
+	ClassDB::bind_method(D_METHOD("register_planet", "center", "surface_radius", "surface_gravity", "soi_radius", "priority", "falloff_mode"),
+			&AstraGravityServer::register_planet, DEFVAL(9.81f), DEFVAL(0.0f), DEFVAL(0), DEFVAL(0));
 	ClassDB::bind_method(D_METHOD("update_planet_center", "handle", "center"), &AstraGravityServer::update_planet_center);
+	ClassDB::bind_method(D_METHOD("set_planet_falloff_mode", "handle", "falloff_mode"), &AstraGravityServer::set_planet_falloff_mode);
+	ClassDB::bind_method(D_METHOD("get_planet_falloff_mode", "handle"), &AstraGravityServer::get_planet_falloff_mode);
+
+	BIND_ENUM_CONSTANT(FALLOFF_INVERSE_SQUARE);
+	BIND_ENUM_CONSTANT(FALLOFF_CONSTANT_INSIDE_SOI);
+	BIND_ENUM_CONSTANT(FALLOFF_LINEAR);
 
 	ClassDB::bind_method(D_METHOD("register_gravity_box", "transform", "half_extents", "local_gravity", "priority"),
 			&AstraGravityServer::register_gravity_box, DEFVAL(Vector3(0.0f, -9.81f, 0.0f)), DEFVAL(10));

@@ -102,4 +102,5 @@ static_assert(sizeof(AstraWorldSectorCoord) == 24, "AstraWorldSectorCoord ABI la
 static_assert(sizeof(AstraWorldRebaseResult) == 48, "AstraWorldRebaseResult ABI layout");
 static_assert(sizeof(AstraWorldPcgPoint) == 40, "AstraWorldPcgPoint ABI layout");
 static_assert(sizeof(AstraWorldPlanetAddress) == 32, "AstraWorldPlanetAddress ABI layout");
+static_assert(sizeof(AstraWorldPlanetGenProfile) == 32, "AstraWorldPlanetGenProfile ABI layout");
 static_assert(sizeof(AstraWorldPlanetDna) == 144, "AstraWorldPlanetDna ABI layout");

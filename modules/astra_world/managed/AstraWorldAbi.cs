@@ -45,6 +45,26 @@ public struct AstraWorldPlanetAddress
     public uint PlanetIndex;
 }
 
+public enum AstraWorldScaleBand : int
+{
+    Auto = 0,
+    MicroPlanetoid = 1,
+    Satellite = 2,
+    Planet = 3,
+    GasGiant = 4,
+}
+
+[StructLayout(LayoutKind.Sequential)]
+public struct AstraWorldPlanetGenProfile
+{
+    public double MinRadiusM;
+    public double MaxRadiusM;
+    public float AmplitudeRatio;
+    public float GravityOverrideMps2;
+    public int ArchetypeOverride;
+    public int ScaleBand;
+}
+
 [StructLayout(LayoutKind.Sequential)]
 public struct AstraWorldPlanetDna
 {
@@ -76,6 +96,7 @@ public static unsafe class AstraWorldAbi
 {
     public static bool IsAvailable { get; }
     public static bool HasSeedHierarchy { get; }
+    public static bool HasPlanetGenProfile { get; }
 
     public static readonly delegate* unmanaged[Cdecl]<int> AbiVersionFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldSectorCoord, float, float, float, double, int, AstraWorldRebaseResult> CheckRebaseFn;
@@ -88,6 +109,7 @@ public static unsafe class AstraWorldAbi
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, byte*, int, int> FormatPortalCodeFn;
     public static readonly delegate* unmanaged[Cdecl]<byte*, ulong, AstraWorldPlanetAddress*, int> ParsePortalCodeFn;
     public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetDna> GeneratePlanetDnaFn;
+    public static readonly delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetGenProfile*, AstraWorldPlanetDna> GeneratePlanetDnaExFn;
 
     static AstraWorldAbi()
     {
@@ -133,6 +155,12 @@ public static unsafe class AstraWorldAbi
             ParsePortalCodeFn = (delegate* unmanaged[Cdecl]<byte*, ulong, AstraWorldPlanetAddress*, int>)parsePortalFn;
             GeneratePlanetDnaFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetDna>)dnaFn;
             HasSeedHierarchy = true;
+
+            if (NativeLibrary.TryGetExport(lib, "astra_world_generate_planet_dna_ex", out nint dnaExFn))
+            {
+                GeneratePlanetDnaExFn = (delegate* unmanaged[Cdecl]<AstraWorldPlanetAddress*, AstraWorldPlanetGenProfile*, AstraWorldPlanetDna>)dnaExFn;
+                HasPlanetGenProfile = true;
+            }
         }
     }
 }

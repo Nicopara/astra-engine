@@ -298,15 +298,112 @@ public static unsafe class AstraWorldSystem
             fixed (AstraWorldPlanetAddress* p = &addr)
                 return AstraWorldAbi.GeneratePlanetDnaFn(p);
         }
-        ulong pseed = HashPlanetAddress(addr);
+        return GeneratePlanetDnaManaged(addr);
+    }
+
+    public static AstraWorldPlanetDna GeneratePlanetDna(in AstraWorldPlanetAddress addr, in AstraWorldPlanetGenProfile profile)
+        => GeneratePlanetDnaEx(in addr, in profile);
+
+    public static AstraWorldPlanetDna GeneratePlanetDnaEx(in AstraWorldPlanetAddress addr, in AstraWorldPlanetGenProfile profile)
+    {
+        if (AstraWorldAbi.HasPlanetGenProfile)
+        {
+            fixed (AstraWorldPlanetAddress* p = &addr)
+            fixed (AstraWorldPlanetGenProfile* prof = &profile)
+                return AstraWorldAbi.GeneratePlanetDnaExFn(p, prof);
+        }
+        return GeneratePlanetDnaExManaged(addr, profile);
+    }
+
+    private static float RandRange(ref ulong rng, float lo, float hi)
+    {
+        rng = SplitMix64(rng);
+        float t = (float)((rng >> 40) & 0xFFFFFFUL) / (float)0x1000000UL;
+        return lo + t * (hi - lo);
+    }
+
+    private static void ApplyArchetypePalette(ref AstraWorldPlanetDna dna)
+    {
+        switch (dna.Archetype)
+        {
+            case 0:
+                dna.SkyR = 0.28f; dna.SkyG = 0.62f; dna.SkyB = 0.96f;
+                dna.FogR = 0.55f; dna.FogG = 0.78f; dna.FogB = 0.95f;
+                dna.WaterR = 0.08f; dna.WaterG = 0.42f; dna.WaterB = 0.72f;
+                dna.PrimaryR = 0.24f; dna.PrimaryG = 0.64f; dna.PrimaryB = 0.30f;
+                dna.SecondaryR = 0.46f; dna.SecondaryG = 0.34f; dna.SecondaryB = 0.22f;
+                dna.DeepR = 0.28f; dna.DeepG = 0.30f; dna.DeepB = 0.34f;
+                break;
+            case 1:
+                dna.SkyR = 0.92f; dna.SkyG = 0.68f; dna.SkyB = 0.42f;
+                dna.FogR = 0.95f; dna.FogG = 0.78f; dna.FogB = 0.56f;
+                dna.WaterR = 0.18f; dna.WaterG = 0.55f; dna.WaterB = 0.58f;
+                dna.PrimaryR = 0.86f; dna.PrimaryG = 0.66f; dna.PrimaryB = 0.36f;
+                dna.SecondaryR = 0.68f; dna.SecondaryG = 0.36f; dna.SecondaryB = 0.22f;
+                dna.DeepR = 0.36f; dna.DeepG = 0.24f; dna.DeepB = 0.20f;
+                break;
+            case 2:
+                dna.SkyR = 0.52f; dna.SkyG = 0.80f; dna.SkyB = 0.98f;
+                dna.FogR = 0.78f; dna.FogG = 0.90f; dna.FogB = 0.99f;
+                dna.WaterR = 0.15f; dna.WaterG = 0.55f; dna.WaterB = 0.78f;
+                dna.PrimaryR = 0.88f; dna.PrimaryG = 0.94f; dna.PrimaryB = 0.99f;
+                dna.SecondaryR = 0.46f; dna.SecondaryG = 0.68f; dna.SecondaryB = 0.86f;
+                dna.DeepR = 0.22f; dna.DeepG = 0.32f; dna.DeepB = 0.46f;
+                break;
+            case 3:
+                dna.SkyR = 0.42f; dna.SkyG = 0.16f; dna.SkyB = 0.12f;
+                dna.FogR = 0.58f; dna.FogG = 0.24f; dna.FogB = 0.16f;
+                dna.WaterR = 0.98f; dna.WaterG = 0.32f; dna.WaterB = 0.05f;
+                dna.PrimaryR = 0.18f; dna.PrimaryG = 0.16f; dna.PrimaryB = 0.18f;
+                dna.SecondaryR = 0.42f; dna.SecondaryG = 0.18f; dna.SecondaryB = 0.12f;
+                dna.DeepR = 0.85f; dna.DeepG = 0.26f; dna.DeepB = 0.08f;
+                break;
+            case 4:
+                dna.SkyR = 0.48f; dna.SkyG = 0.74f; dna.SkyB = 0.24f;
+                dna.FogR = 0.60f; dna.FogG = 0.82f; dna.FogB = 0.32f;
+                dna.WaterR = 0.42f; dna.WaterG = 0.85f; dna.WaterB = 0.18f;
+                dna.PrimaryR = 0.45f; dna.PrimaryG = 0.68f; dna.PrimaryB = 0.24f;
+                dna.SecondaryR = 0.34f; dna.SecondaryG = 0.40f; dna.SecondaryB = 0.28f;
+                dna.DeepR = 0.22f; dna.DeepG = 0.28f; dna.DeepB = 0.20f;
+                break;
+            case 5:
+                dna.SkyR = 0.34f; dna.SkyG = 0.78f; dna.SkyB = 0.86f;
+                dna.FogR = 0.66f; dna.FogG = 0.52f; dna.FogB = 0.88f;
+                dna.WaterR = 0.12f; dna.WaterG = 0.72f; dna.WaterB = 0.68f;
+                dna.PrimaryR = 0.22f; dna.PrimaryG = 0.76f; dna.PrimaryB = 0.62f;
+                dna.SecondaryR = 0.58f; dna.SecondaryG = 0.32f; dna.SecondaryB = 0.74f;
+                dna.DeepR = 0.24f; dna.DeepG = 0.26f; dna.DeepB = 0.38f;
+                break;
+            case 6:
+                dna.SkyR = 0.04f; dna.SkyG = 0.05f; dna.SkyB = 0.08f;
+                dna.FogR = 0.12f; dna.FogG = 0.13f; dna.FogB = 0.16f;
+                dna.WaterR = 0.20f; dna.WaterG = 0.22f; dna.WaterB = 0.26f;
+                dna.PrimaryR = 0.54f; dna.PrimaryG = 0.54f; dna.PrimaryB = 0.56f;
+                dna.SecondaryR = 0.36f; dna.SecondaryG = 0.36f; dna.SecondaryB = 0.40f;
+                dna.DeepR = 0.22f; dna.DeepG = 0.22f; dna.DeepB = 0.25f;
+                break;
+            default:
+                dna.SkyR = 0.18f; dna.SkyG = 0.66f; dna.SkyB = 0.98f;
+                dna.FogR = 0.46f; dna.FogG = 0.82f; dna.FogB = 0.96f;
+                dna.WaterR = 0.04f; dna.WaterG = 0.54f; dna.WaterB = 0.82f;
+                dna.PrimaryR = 0.84f; dna.PrimaryG = 0.78f; dna.PrimaryB = 0.56f;
+                dna.SecondaryR = 0.26f; dna.SecondaryG = 0.62f; dna.SecondaryB = 0.44f;
+                dna.DeepR = 0.16f; dna.DeepG = 0.26f; dna.DeepB = 0.36f;
+                break;
+        }
+    }
+
+    internal static AstraWorldPlanetDna GeneratePlanetDnaManaged(in AstraWorldPlanetAddress addr)
+    {
+        ulong pseed = HashPlanetAddressManaged(addr);
         return new AstraWorldPlanetDna
         {
             PlanetSeed = pseed,
-            TerrainSeed = (uint)(DeriveSeed(pseed, 1) & 0xFFFFFFFFUL),
-            BiomeSeed = (uint)(DeriveSeed(pseed, 2) & 0xFFFFFFFFUL),
-            CaveSeed = (uint)(DeriveSeed(pseed, 3) & 0xFFFFFFFFUL),
-            ScatterSeed = (uint)(DeriveSeed(pseed, 4) & 0xFFFFFFFFUL),
-            PoiSeed = (uint)(DeriveSeed(pseed, 5) & 0xFFFFFFFFUL),
+            TerrainSeed = (uint)(DeriveSeedManaged(pseed, 1, 0, 0) & 0xFFFFFFFFUL),
+            BiomeSeed = (uint)(DeriveSeedManaged(pseed, 2, 0, 0) & 0xFFFFFFFFUL),
+            CaveSeed = (uint)(DeriveSeedManaged(pseed, 3, 0, 0) & 0xFFFFFFFFUL),
+            ScatterSeed = (uint)(DeriveSeedManaged(pseed, 4, 0, 0) & 0xFFFFFFFFUL),
+            PoiSeed = (uint)(DeriveSeedManaged(pseed, 5, 0, 0) & 0xFFFFFFFFUL),
             RadiusM = 3200.0,
             TerrainAmplitudeM = 160f,
             MacroFrequency = 0.0007f,
@@ -315,5 +412,122 @@ public static unsafe class AstraWorldSystem
             GravityMps2 = 9.81f,
             AtmosphereDensity = 1.0f,
         };
+    }
+
+    internal static AstraWorldPlanetDna GeneratePlanetDnaExManaged(in AstraWorldPlanetAddress addr, in AstraWorldPlanetGenProfile profile)
+    {
+        ulong pseed = HashPlanetAddressManaged(addr);
+        var dna = new AstraWorldPlanetDna
+        {
+            PlanetSeed = pseed,
+            TerrainSeed = (uint)(DeriveSeedManaged(pseed, 1, 0, 0) & 0xFFFFFFFFUL),
+            BiomeSeed = (uint)(DeriveSeedManaged(pseed, 2, 0, 0) & 0xFFFFFFFFUL),
+            CaveSeed = (uint)(DeriveSeedManaged(pseed, 3, 0, 0) & 0xFFFFFFFFUL),
+            ScatterSeed = (uint)(DeriveSeedManaged(pseed, 4, 0, 0) & 0xFFFFFFFFUL),
+            PoiSeed = (uint)(DeriveSeedManaged(pseed, 5, 0, 0) & 0xFFFFFFFFUL),
+        };
+
+        ulong rng = SplitMix64(pseed ^ 0xA1B2C3D4E5F60718UL);
+        dna.Archetype = profile.ArchetypeOverride >= 0
+            ? (profile.ArchetypeOverride % 8)
+            : (int)((rng >> 16) % 8UL);
+
+        double minR = 1600.0;
+        double maxR = 5200.0;
+        switch ((AstraWorldScaleBand)profile.ScaleBand)
+        {
+            case AstraWorldScaleBand.MicroPlanetoid:
+                minR = 15.0;
+                maxR = 250.0;
+                break;
+            case AstraWorldScaleBand.Satellite:
+                minR = 500.0;
+                maxR = 200000.0;
+                break;
+            case AstraWorldScaleBand.Planet:
+                minR = 200000.0;
+                maxR = 15000000.0;
+                break;
+            case AstraWorldScaleBand.GasGiant:
+                minR = 15000000.0;
+                maxR = 30000000.0;
+                break;
+            default:
+                if (profile.MinRadiusM > 0.0 && profile.MaxRadiusM <= 0.0)
+                {
+                    minR = profile.MinRadiusM;
+                    maxR = profile.MinRadiusM;
+                }
+                else if (profile.MaxRadiusM > 0.0 && profile.MinRadiusM <= 0.0)
+                {
+                    minR = profile.MaxRadiusM;
+                    maxR = profile.MaxRadiusM;
+                }
+                break;
+        }
+
+        if (profile.MinRadiusM > 0.0) minR = profile.MinRadiusM;
+        if (profile.MaxRadiusM > 0.0) maxR = profile.MaxRadiusM;
+        minR = Math.Clamp(minR, 10.0, 30000000.0);
+        maxR = Math.Clamp(maxR, minR, 30000000.0);
+
+        float rT = RandRange(ref rng, 0.0f, 1.0f);
+        dna.RadiusM = minR + rT * (maxR - minR);
+        if (dna.Archetype == 6 && profile.MinRadiusM <= 0.0 && profile.MaxRadiusM <= 0.0)
+        {
+            dna.RadiusM = Math.Max(10.0, dna.RadiusM * 0.65);
+        }
+
+        if (profile.AmplitudeRatio > 0.0f)
+        {
+            dna.TerrainAmplitudeM = (float)(dna.RadiusM * profile.AmplitudeRatio);
+        }
+        else if (dna.RadiusM < 500.0)
+        {
+            dna.TerrainAmplitudeM = MathF.Max(1.2f, (float)dna.RadiusM * RandRange(ref rng, 0.06f, 0.16f));
+        }
+        else if (dna.RadiusM < 10000.0)
+        {
+            dna.TerrainAmplitudeM = (float)dna.RadiusM * RandRange(ref rng, 0.03f, 0.08f);
+        }
+        else
+        {
+            dna.TerrainAmplitudeM = MathF.Min(25000.0f, (float)dna.RadiusM * RandRange(ref rng, 0.004f, 0.02f));
+        }
+
+        dna.MacroFrequency = dna.RadiusM < 2000.0
+            ? RandRange(ref rng, 2.2f, 4.8f) / (float)dna.RadiusM
+            : RandRange(ref rng, 0.00025f, 0.0014f);
+
+        dna.CaveStrength = RandRange(ref rng, 0.25f, 0.85f);
+        dna.OverhangStrength = RandRange(ref rng, 0.15f, 0.75f);
+
+        float seaBase = dna.Archetype == 7 ? RandRange(ref rng, 12.0f, 45.0f)
+            : (dna.Archetype == 1 || dna.Archetype == 6) ? -250.0f
+            : RandRange(ref rng, -25.0f, 15.0f);
+        if (dna.RadiusM < 2000.0)
+        {
+            seaBase *= (float)(dna.RadiusM / 3000.0);
+        }
+        dna.SeaLevelOffsetM = seaBase;
+
+        if (profile.GravityOverrideMps2 > 0.0f)
+        {
+            dna.GravityMps2 = profile.GravityOverrideMps2;
+        }
+        else if ((AstraWorldScaleBand)profile.ScaleBand == AstraWorldScaleBand.GasGiant || dna.RadiusM >= 15000000.0)
+        {
+            dna.GravityMps2 = RandRange(ref rng, 14.0f, 26.0f);
+        }
+        else
+        {
+            dna.GravityMps2 = dna.Archetype == 6 ? RandRange(ref rng, 2.5f, 5.5f) : RandRange(ref rng, 7.5f, 13.5f);
+        }
+
+        dna.AtmosphereDensity = dna.Archetype == 6 ? RandRange(ref rng, 0.02f, 0.15f) : RandRange(ref rng, 0.65f, 1.35f);
+        dna.HazardIntensity = (dna.Archetype == 0 || dna.Archetype == 5) ? RandRange(ref rng, 0.0f, 0.25f) : RandRange(ref rng, 0.35f, 1.0f);
+
+        ApplyArchetypePalette(ref dna);
+        return dna;
     }
 }

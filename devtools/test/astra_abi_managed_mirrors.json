@@ -396,6 +396,12 @@
     "size": 32
   },
   {
+    "native": "AstraWorldPlanetGenProfile",
+    "managed": "AstraWorldPlanetGenProfile",
+    "assembly": "Astra.World",
+    "size": 32
+  },
+  {
     "native": "AstraWorldPlanetDna",
     "managed": "AstraWorldPlanetDna",
     "assembly": "Astra.World",
