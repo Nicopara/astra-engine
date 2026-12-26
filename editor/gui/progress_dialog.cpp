@@ -162,6 +162,13 @@ void ProgressDialog::_update_ui() {
 		DisplayServer::get_singleton()->process_events();
 		Main::iteration();
 	}
+	last_ui_update_tick = OS::get_singleton()->get_ticks_usec();
+}
+
+// Each update draws a whole editor frame. A nested task (such as each scene in a reimport) adds
+// several, which can take longer than the work itself, so nested tasks share the usual update rate.
+bool ProgressDialog::_can_skip_ui_update() const {
+	return tasks.size() > 1 && OS::get_singleton()->get_ticks_usec() - last_ui_update_tick < UI_UPDATE_INTERVAL_USEC;
 }
 
 void ProgressDialog::_popup() {
@@ -235,7 +242,9 @@ void ProgressDialog::add_task(const String &p_task, const String &p_label, int p
 	if (p_can_cancel) {
 		cancel->grab_focus();
 	}
-	_update_ui();
+	if (!_can_skip_ui_update()) {
+		_update_ui();
+	}
 }
 
 bool ProgressDialog::task_step(const String &p_task, const String &p_state, int p_step, bool p_force_redraw) {
@@ -244,7 +253,7 @@ bool ProgressDialog::task_step(const String &p_task, const String &p_state, int 
 	Task &t = tasks[p_task];
 	if (!p_force_redraw) {
 		uint64_t tus = OS::get_singleton()->get_ticks_usec();
-		if (tus - t.last_progress_tick < 200000) { //200ms
+		if (tus - t.last_progress_tick < UI_UPDATE_INTERVAL_USEC) {
 			return canceled;
 		}
 	}
@@ -260,6 +269,9 @@ bool ProgressDialog::task_step(const String &p_task, const String &p_state, int 
 	}
 
 	t.state->set_text(p_state);
+	if (_can_skip_ui_update()) {
+		return canceled;
+	}
 	t.last_progress_tick = OS::get_singleton()->get_ticks_usec();
 	_update_ui();
 

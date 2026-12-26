@@ -465,7 +465,8 @@ void EditorExportPlatformAndroid::_check_for_changes_poll_thread(void *ud) {
 		}
 	}
 
-	if (ea->has_runnable_preset.is_set() && EDITOR_GET("export/android/shutdown_adb_on_exit")) {
+	// The settings are already gone when this thread stops together with the editor.
+	if (ea->has_runnable_preset.is_set() && EditorSettings::get_singleton() && EDITOR_GET("export/android/shutdown_adb_on_exit")) {
 		String adb = AndroidSDKManager::get_adb_path();
 		if (!FileAccess::exists(adb)) {
 			return; //adb not configured

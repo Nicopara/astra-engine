@@ -324,9 +324,12 @@ bool godotsharp::hostfxr_resolver::try_get_path_from_dotnet_root(const String &p
 
 bool godotsharp::hostfxr_resolver::try_get_path(String &r_dotnet_root, String &r_fxr_path) {
 	if (!get_dotnet_root_from_env(r_dotnet_root) &&
-			!get_dotnet_self_registered_dir(r_dotnet_root) &&
-			!get_default_installation_dir(r_dotnet_root)) {
-		return false;
+			!get_dotnet_self_registered_dir(r_dotnet_root)) {
+		// The default directory is only a guess: .NET may be installed elsewhere, and the caller
+		// then looks for it in `PATH`. A missing default directory is not an error.
+		if (!get_default_installation_dir(r_dotnet_root) || !DirAccess::exists(Path::join(r_dotnet_root, "host", "fxr"))) {
+			return false;
+		}
 	}
 
 	return try_get_path_from_dotnet_root(r_dotnet_root, r_fxr_path);

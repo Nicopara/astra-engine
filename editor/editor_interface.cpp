@@ -379,7 +379,10 @@ void EditorInterface::make_scene_preview(const String &p_path, Node *p_scene, in
 	}
 
 	EditorResourcePreview::get_singleton()->check_for_invalidation(p_path);
-	EditorFileSystem::get_singleton()->filesystem_changed();
+	// A reimport notifies once when all its files are done. Each notification rebuilds the FileSystem dock.
+	if (!EditorFileSystem::get_singleton()->is_importing()) {
+		EditorFileSystem::get_singleton()->filesystem_changed();
+	}
 }
 
 void EditorInterface::add_root_node(Node *p_node) {

@@ -1,5 +1,9 @@
 # Mistakes
 
+* [A log timestamper that started a process per line inflated a startup timing](/mistakes/per-line-subprocess-inflated-the-timing.md) - timestamp in one process; compare with a run that logs to a file
+
+* [Raising the priority of the import tasks came with a stalled editor open](/mistakes/import-group-priority-stalled-the-open.md) - the low-priority limit keeps workers free; check what a group's tasks wait for, repeat the run
+
 * [A test run that ran nothing exited with 0](/mistakes/test-run-exit-zero-without-running.md) - require doctest's summary; for split runs compare assertion counts with one full run
 
 * [A filter on build output hid that the build had failed](/mistakes/filtered-build-output-hid-the-failure.md) - print the exit code first, check the output file exists; run engine tests from bin/

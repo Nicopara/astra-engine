@@ -1,5 +1,7 @@
 # Successes
 
+* [Sampling the main thread in the project's everyday state](/successes/sample-the-main-thread-in-the-real-state.md) - gdb-launched sampler; the largest editor startup cost only appears once the C# solution is built
+
 * [Golden data from the compiled original](/successes/golden-data-from-the-compiled-original.md) - goldens computed by the built managed code over coverage-searched inputs, stub-first test, both-paths verify in play; float port exact on the first build
 
 * [Profile the path before porting it](/successes/profile-the-path-before-porting.md) - allocation ticks with stacks plus perf with the JIT perf map; showed the code to port never ran in play
