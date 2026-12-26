@@ -51,7 +51,7 @@ did not happen in the timed rounds and was not traced.
 * The crash after `--build-solutions` was seen once, before this work. 11 more incremental builds and 5 quits on
   484ca23080 did not crash. They did show the hazard: the script documentation thread kept loading scripts (23 to 67 of
   them) after teardown had begun, and nothing waited for it. It is now stopped and joined first (2 to 4 scripts, 9 of
-  14 runs exited with 0).
+  9 runs exited with 0).
 
 # Not changed
 
