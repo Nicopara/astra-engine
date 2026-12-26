@@ -4,6 +4,7 @@
 #include "core/math/transform_3d.h"
 #include "core/object/object.h"
 #include "core/templates/local_vector.h"
+#include "core/variant/binder_common.h"
 
 #include <cstdint>
 
