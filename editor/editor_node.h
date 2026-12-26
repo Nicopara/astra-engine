@@ -739,6 +739,7 @@ private:
 	void _remove_all_not_owned_children(Node *p_node, Node *p_owner);
 
 	void _progress_dialog_visibility_changed();
+	void _popup_load_error_dialog();
 	void _load_error_dialog_visibility_changed();
 
 	void _execute_upgrades();

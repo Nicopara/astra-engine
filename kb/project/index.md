@@ -1,5 +1,6 @@
 # Project
 
+* [Editor open time - what it was spent on, and what was changed](/project/editor-open-time.md) - warm 26.6 to 7.9 s, cold 47.1 to 27.1 s: theme refreshes merged per frame, no dock rebuild per scene, previews on expand; exit thread hazard
 * [Astra.UI media queries - orientation, height, aspect ratio, and, lists](/project/astra-ui-media-queries.md) - how `@media` switches on a resize or rotation, what changed for existing sheets, what isn't supported
 * [Astra.UI CSS parity - state, inheritance and font-weight](/project/astra-ui-css-parity.md) - hover and active on ancestors, descendant restyle, inherited text properties, bold faces; ABI version 2; what still differs from CSS
 * [Astra.UI keyframe animations and text-shadow](/project/astra-ui-animation-text-shadow.md) - How they work, what they cost, and what they don't cover.

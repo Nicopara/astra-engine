@@ -65,6 +65,9 @@ class PanelContainer;
 
 class ProgressDialog : public CenterContainer {
 	GDCLASS(ProgressDialog, CenterContainer);
+
+	static constexpr uint64_t UI_UPDATE_INTERVAL_USEC = 200000;
+
 	struct Task {
 		String task;
 		VBoxContainer *vb = nullptr;
@@ -76,6 +79,7 @@ class ProgressDialog : public CenterContainer {
 	Button *cancel = nullptr;
 
 	HashMap<String, Task> tasks;
+	uint64_t last_ui_update_tick = 0;
 	PanelContainer *center_panel = nullptr;
 	VBoxContainer *main = nullptr;
 
@@ -89,6 +93,7 @@ class ProgressDialog : public CenterContainer {
 	void _cancel_pressed();
 
 	void _update_ui();
+	bool _can_skip_ui_update() const;
 	void _reparent_and_show();
 	bool canceled = false;
 

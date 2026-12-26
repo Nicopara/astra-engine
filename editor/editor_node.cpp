@@ -1052,6 +1052,7 @@ void EditorNode::_notification(int p_what) {
 
 		case NOTIFICATION_EXIT_TREE: {
 			singleton->active_plugins.clear();
+			EditorHelp::abort_script_doc_regeneration();
 
 			if (progress_dialog) {
 				progress_dialog->queue_free();
@@ -4343,6 +4344,8 @@ void EditorNode::_exit_editor(int p_exit_code) {
 }
 
 void EditorNode::unload_editor_addons() {
+	EditorHelp::abort_script_doc_regeneration();
+
 	for (const KeyValue<String, EditorPlugin *> &E : addon_name_to_plugin) {
 		print_verbose(vformat("Unloading addon: %s", E.key));
 		remove_editor_plugin(E.value, false);
@@ -5736,7 +5739,7 @@ void EditorNode::add_io_error(const String &p_error) {
 	if (singleton->progress_dialog->is_visible()) {
 		singleton->load_errors_queued_to_display = true;
 	} else {
-		EditorInterface::get_singleton()->popup_dialog_centered_ratio(singleton->load_error_dialog, 0.5);
+		singleton->_popup_load_error_dialog();
 	}
 }
 
@@ -5749,7 +5752,7 @@ void EditorNode::add_io_warning(const String &p_warning) {
 	if (singleton->progress_dialog->is_visible()) {
 		singleton->load_errors_queued_to_display = true;
 	} else {
-		EditorInterface::get_singleton()->popup_dialog_centered_ratio(singleton->load_error_dialog, 0.5);
+		singleton->_popup_load_error_dialog();
 	}
 }
 
@@ -6197,8 +6200,15 @@ void EditorNode::progress_end_task_bg(const String &p_task) {
 void EditorNode::_progress_dialog_visibility_changed() {
 	// Open the io errors after the progress dialog is closed.
 	if (load_errors_queued_to_display && !progress_dialog->is_visible()) {
-		EditorInterface::get_singleton()->popup_dialog_centered_ratio(singleton->load_error_dialog, 0.5);
+		_popup_load_error_dialog();
 		load_errors_queued_to_display = false;
+	}
+}
+
+void EditorNode::_popup_load_error_dialog() {
+	// The dialog stays in the tree while it is open, and it lists every error added so far.
+	if (!load_error_dialog->is_inside_tree()) {
+		EditorInterface::get_singleton()->popup_dialog_centered_ratio(load_error_dialog, 0.5);
 	}
 }
 
@@ -6481,7 +6491,12 @@ void EditorNode::show_warning(const String &p_text, const String &p_title) {
 		warning->set_text(p_text);
 		warning->set_title(p_title);
 		warning->reset_size();
-		EditorInterface::get_singleton()->popup_dialog_centered_clamped(warning, Size2i(), 0.0);
+		if (warning->is_inside_tree()) {
+			// Still open from an earlier warning, for example when several addons fail to load.
+			warning->move_to_center();
+		} else {
+			EditorInterface::get_singleton()->popup_dialog_centered_clamped(warning, Size2i(), 0.0);
+		}
 	} else {
 		WARN_PRINT(p_title + " " + p_text);
 	}

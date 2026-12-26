@@ -1,5 +1,13 @@
 # Update log
 
+## 2026-12-27 (editor open time)
+
+* **Changed**: [the editor opens faster](/project/editor-open-time.md), 26.6 to 7.9 s for an everyday open of a large C# project and 47.1 to 27.1 s cold.
+* **Fixed**: the dialog, threading and exit errors on open, and script documentation loading that went on during exit.
+* **Success**: [sampling the main thread in the project's everyday state](/successes/sample-the-main-thread-in-the-real-state.md).
+* **Mistakes**: [a timestamper with one process per line](/mistakes/per-line-subprocess-inflated-the-timing.md), and [raising the import tasks' priority](/mistakes/import-group-priority-stalled-the-open.md).
+* **Verified**: full suite 1630 of 1630, 263 exports, scene thumbnails pixel-identical.
+
 ## 2026-12-25 (Astra.UI media queries)
 
 * **Added**: [`@media`](/project/astra-ui-media-queries.md) with orientation, height and aspect ratio, `and`, lists and nesting. Styles switch when the viewport is resized or rotated.

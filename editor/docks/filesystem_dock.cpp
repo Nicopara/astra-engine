@@ -349,7 +349,6 @@ void FileSystemDock::_create_tree(TreeItem *p_parent, EditorFileSystemDirectory 
 			if (main_scene_path == file_metadata) {
 				file_item->set_custom_color(0, get_theme_color(SNAME("accent_color"), EditorStringName(Editor)));
 			}
-			EditorResourcePreview::get_singleton()->queue_resource_preview(file_metadata, callable_mp(this, &FileSystemDock::_tree_thumbnail_done).bind(tree_update_id, file_item->get_instance_id()));
 		}
 	} else if (lpath.get_base_dir() == current_path.get_base_dir()) {
 		subdirectory_item->select(0);
@@ -491,6 +490,52 @@ void FileSystemDock::_update_tree(const Vector<String> &p_uncollapsed_paths, boo
 	}
 
 	updating_tree = false;
+
+	tree_previews_requested.clear();
+	_queue_tree_previews();
+}
+
+void FileSystemDock::_tree_item_collapsed(Object *p_item) {
+	TreeItem *item = Object::cast_to<TreeItem>(p_item);
+	if (!updating_tree && item && !item->is_collapsed()) {
+		_queue_tree_previews();
+	}
+}
+
+void FileSystemDock::_queue_tree_previews() {
+	if (tree_previews_queued || display_mode != DISPLAY_MODE_TREE_ONLY) {
+		return;
+	}
+	tree_previews_queued = true;
+	callable_mp(this, &FileSystemDock::_request_tree_previews).call_deferred();
+}
+
+// Generating a preview loads the resource, so only the files in expanded folders ask for one.
+// The others ask when their folder is expanded.
+void FileSystemDock::_request_tree_previews() {
+	tree_previews_queued = false;
+	if (display_mode != DISPLAY_MODE_TREE_ONLY || !resources_item || !tree->get_root()) {
+		return;
+	}
+
+	LocalVector<TreeItem *> folders;
+	folders.push_back(resources_item);
+	while (!folders.is_empty()) {
+		TreeItem *folder = folders[folders.size() - 1];
+		folders.remove_at(folders.size() - 1);
+		if (folder->is_collapsed() || !folder->is_visible()) {
+			continue;
+		}
+		for (TreeItem *child = folder->get_first_child(); child; child = child->get_next()) {
+			const String path = child->get_metadata(0);
+			if (folder_map.has(path)) {
+				folders.push_back(child);
+			} else if (child->is_visible() && !tree_previews_requested.has(child->get_instance_id())) {
+				tree_previews_requested.insert(child->get_instance_id());
+				EditorResourcePreview::get_singleton()->queue_resource_preview(path, callable_mp(this, &FileSystemDock::_tree_thumbnail_done).bind(tree_update_id, child->get_instance_id()));
+			}
+		}
+	}
 }
 
 void FileSystemDock::set_display_mode(DisplayMode p_display_mode) {
@@ -2946,6 +2991,7 @@ void FileSystemDock::_search_changed(const String &p_text, const Control *p_from
 	}
 
 	_update_filtered_items();
+	_queue_tree_previews();
 	if (display_mode == DISPLAY_MODE_HSPLIT || display_mode == DISPLAY_MODE_VSPLIT) {
 		_update_file_list(false);
 	}
@@ -4672,6 +4718,7 @@ FileSystemDock::FileSystemDock() {
 	tree_mc->add_child(tree);
 
 	tree->connect("item_activated", callable_mp(this, &FileSystemDock::_tree_activate_file));
+	tree->connect("item_collapsed", callable_mp(this, &FileSystemDock::_tree_item_collapsed));
 	tree->connect("multi_selected", callable_mp(this, &FileSystemDock::_tree_multi_selected));
 	tree->connect("item_mouse_selected", callable_mp(this, &FileSystemDock::_tree_rmb_select));
 	tree->connect("empty_clicked", callable_mp(this, &FileSystemDock::_tree_empty_click));

@@ -507,12 +507,38 @@ ThemeDB::~ThemeDB() {
 }
 
 void ThemeContext::_emit_changed() {
+#ifdef TOOLS_ENABLED
+	change_queued = false;
+#endif
 	emit_signal(CoreStringName(changed));
 }
 
+void ThemeContext::_theme_changed() {
+#ifdef TOOLS_ENABLED
+	// Every control in the context updates on a change, which takes a large part of a second in the editor.
+	// An addon that sets many items of the editor theme causes one update for the frame, not one per item.
+	if (Engine::get_singleton()->is_editor_hint()) {
+		if (!change_queued) {
+			change_queued = true;
+			callable_mp(this, &ThemeContext::_emit_queued_change).call_deferred();
+		}
+		return;
+	}
+#endif
+	_emit_changed();
+}
+
+#ifdef TOOLS_ENABLED
+void ThemeContext::_emit_queued_change() {
+	if (change_queued) {
+		_emit_changed();
+	}
+}
+#endif
+
 void ThemeContext::set_themes(Vector<Ref<Theme>> &p_themes) {
 	for (const Ref<Theme> &theme : themes) {
-		theme->disconnect_changed(callable_mp(this, &ThemeContext::_emit_changed));
+		theme->disconnect_changed(callable_mp(this, &ThemeContext::_theme_changed));
 	}
 
 	themes.clear();
@@ -523,7 +549,7 @@ void ThemeContext::set_themes(Vector<Ref<Theme>> &p_themes) {
 		}
 
 		themes.push_back(theme);
-		theme->connect_changed(callable_mp(this, &ThemeContext::_emit_changed));
+		theme->connect_changed(callable_mp(this, &ThemeContext::_theme_changed));
 	}
 
 	_emit_changed();

@@ -144,7 +144,6 @@ void ProjectExportDialog::_notification(int p_what) {
 			delete_preset->set_button_icon(presets->get_editor_theme_icon(SNAME("Remove")));
 			patch_add_btn->set_button_icon(get_editor_theme_icon(SNAME("Add")));
 			connect(SceneStringName(confirmed), callable_mp(this, &ProjectExportDialog::_export_pck_zip));
-			_update_export_all();
 		} break;
 	}
 }
@@ -172,6 +171,8 @@ void ProjectExportDialog::popup_export() {
 	_update_presets();
 	if (presets->get_current() >= 0) {
 		_update_current_preset(); // triggers rescan for templates if newly installed
+	} else {
+		_update_export_all();
 	}
 
 	// Restore valid window bounds or pop up at default size.

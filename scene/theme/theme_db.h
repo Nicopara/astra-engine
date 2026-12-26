@@ -206,6 +206,11 @@ class ThemeContext : public Object {
 	Vector<Ref<Theme>> themes;
 
 	void _emit_changed();
+	void _theme_changed();
+#ifdef TOOLS_ENABLED
+	bool change_queued = false;
+	void _emit_queued_change();
+#endif
 
 protected:
 	static void _bind_methods();

@@ -40,6 +40,7 @@
 #include "core/io/resource_saver.h"
 #include "core/object/callable_mp.h"
 #include "core/object/class_db.h"
+#include "core/object/message_queue.h"
 #include "core/object/script_language.h"
 #include "core/os/keyboard.h"
 #include "core/os/os.h"
@@ -3247,6 +3248,10 @@ static void _regenerate_script_doc_cache(bool p_changes) {
 }
 
 void EditorHelp::regenerate_script_doc_cache() {
+	if (_script_doc_regen_aborted.is_set()) {
+		return;
+	}
+
 	if (EditorFileSystem::get_singleton()->is_scanning()) {
 		// Wait until EditorFileSystem scanning is complete to use updated filesystem structure.
 		EditorFileSystem::get_singleton()->connect(SNAME("sources_changed"), callable_mp_static(_regenerate_script_doc_cache), CONNECT_ONE_SHOT);
@@ -3255,6 +3260,7 @@ void EditorHelp::regenerate_script_doc_cache() {
 
 	_wait_for_thread(worker_thread);
 	_wait_for_thread(loader_thread);
+	_script_doc_regen_running.set();
 	loader_thread.start(_regen_script_doc_thread, EditorFileSystem::get_singleton()->get_filesystem());
 }
 
@@ -3284,7 +3290,27 @@ void EditorHelp::_regen_script_doc_thread(void *p_udata) {
 
 	// All ResourceLoader::load() calls are done, so we can no longer deadlock with main thread.
 	// Switch to back to worker_thread from loader_thread to resynchronize access to DocData.
-	worker_thread.start(_finish_regen_script_doc_thread, nullptr);
+	if (!_script_doc_regen_aborted.is_set()) {
+		worker_thread.start(_finish_regen_script_doc_thread, nullptr);
+	}
+	_script_doc_regen_running.clear();
+}
+
+// Must run before the resource loaders and script languages shut down, since the loader thread uses both.
+void EditorHelp::abort_script_doc_regeneration() {
+	_script_doc_regen_aborted.set();
+
+	while (_script_doc_regen_running.is_set()) {
+		// The script being loaded may need the main thread to finish.
+		if (!MessageQueue::get_singleton()->is_flushing()) {
+			MessageQueue::get_singleton()->flush();
+		}
+		OS::get_singleton()->delay_usec(1000);
+	}
+
+	// Normally the worker thread joins the loader thread. When aborted in time, there is no worker thread.
+	_wait_for_thread(worker_thread);
+	_wait_for_thread(loader_thread);
 }
 
 void EditorHelp::_reload_scripts_documentation(EditorFileSystemDirectory *p_dir) {
@@ -3294,6 +3320,9 @@ void EditorHelp::_reload_scripts_documentation(EditorFileSystemDirectory *p_dir)
 	}
 
 	for (int i = 0; i < p_dir->get_file_count(); i++) {
+		if (_script_doc_regen_aborted.is_set()) {
+			return;
+		}
 		if (ClassDB::is_parent_class(p_dir->get_file_type(i), SNAME("Script"))) {
 			Ref<Script> scr = ResourceLoader::load(p_dir->get_file_path(i));
 			if (scr.is_valid()) {

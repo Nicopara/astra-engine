@@ -261,6 +261,8 @@ private:
 
 	bool updating_tree = false;
 	int tree_update_id;
+	bool tree_previews_queued = false;
+	HashSet<ObjectID> tree_previews_requested;
 	FileSystemTree *tree = nullptr;
 	FileSystemList *files = nullptr;
 	bool import_dock_needs_update = false;
@@ -287,6 +289,9 @@ private:
 	void _create_tree(TreeItem *p_parent, EditorFileSystemDirectory *p_dir, const Vector<String> &p_uncollapsed_paths, const Vector<String> &p_selected_paths);
 	void _update_tree(const Vector<String> &p_uncollapsed_paths = Vector<String>(), bool p_uncollapse_root = false, bool p_scroll_to_selected = true, const Vector<String> &p_override_selection = Vector<String>());
 	void _navigate_to_path(const String &p_path, bool p_select_in_favorites = false, bool p_grab_focus = false);
+	void _tree_item_collapsed(Object *p_item);
+	void _queue_tree_previews();
+	void _request_tree_previews();
 	bool _update_filtered_items(TreeItem *p_tree_item = nullptr);
 	void _append_favorite_items();
 
