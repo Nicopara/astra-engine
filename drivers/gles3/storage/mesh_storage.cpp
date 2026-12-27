@@ -2122,6 +2122,98 @@ void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_
 	}
 }
 
+void MeshStorage::_multimesh_set_buffer_range(RID p_multimesh, int p_start_instance, const Vector<float> &p_buffer) {
+	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_COND(p_start_instance < 0);
+
+	bool uses_motion_vectors = RSG::viewport->get_num_viewports_with_motion_vectors() > 0;
+	int buffer_index = uses_motion_vectors ? multimesh->prev_buffer : multimesh->current_buffer;
+
+	int instance_count = 0;
+	if (multimesh->uses_colors || multimesh->uses_custom_data) {
+		uint32_t old_stride = multimesh->xform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+		old_stride += multimesh->uses_colors ? 4 : 0;
+		old_stride += multimesh->uses_custom_data ? 4 : 0;
+		ERR_FAIL_COND(p_buffer.size() % (int)old_stride != 0);
+		instance_count = p_buffer.size() / (int)old_stride;
+		if (instance_count == 0) {
+			return;
+		}
+		ERR_FAIL_COND(p_start_instance + instance_count > multimesh->instances);
+
+		_multimesh_make_local(multimesh);
+		if (multimesh->data_cache.size() != multimesh->instances * (int)multimesh->stride_cache) {
+			multimesh->data_cache.resize(multimesh->instances * (int)multimesh->stride_cache);
+		}
+
+		const float *src = p_buffer.ptr();
+		float *dst = multimesh->data_cache.ptrw();
+		for (int i = 0; i < instance_count; i++) {
+			const float *dataptr = src + i * old_stride;
+			float *newptr = dst + (p_start_instance + i) * multimesh->stride_cache;
+			memcpy(newptr, dataptr, 8 * 4);
+
+			if (multimesh->xform_format == RSE::MULTIMESH_TRANSFORM_3D) {
+				memcpy(newptr + 8, dataptr + 8, 4 * 4);
+			}
+			if (multimesh->uses_colors) {
+				const float *cptr = dataptr + (multimesh->xform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12);
+				uint16_t val[4] = { Math::make_half_float(cptr[0]), Math::make_half_float(cptr[1]), Math::make_half_float(cptr[2]), Math::make_half_float(cptr[3]) };
+				memcpy(newptr + multimesh->color_offset_cache, val, 2 * 4);
+			}
+			if (multimesh->uses_custom_data) {
+				const float *dptr = dataptr + (multimesh->xform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12) + (multimesh->uses_colors ? 4 : 0);
+				uint16_t val[4] = { Math::make_half_float(dptr[0]), Math::make_half_float(dptr[1]), Math::make_half_float(dptr[2]), Math::make_half_float(dptr[3]) };
+				memcpy(newptr + multimesh->custom_data_offset_cache, val, 2 * 4);
+			}
+		}
+
+		const float *r = multimesh->data_cache.ptr() + (size_t)p_start_instance * multimesh->stride_cache;
+		glBindBuffer(GL_ARRAY_BUFFER, multimesh->buffer[buffer_index]);
+		glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)((size_t)p_start_instance * multimesh->stride_cache * sizeof(float)), (GLsizeiptr)((size_t)instance_count * multimesh->stride_cache * sizeof(float)), r);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+	} else {
+		const int stride = (int)multimesh->stride_cache;
+		ERR_FAIL_COND(stride <= 0);
+		ERR_FAIL_COND(p_buffer.size() % stride != 0);
+		instance_count = p_buffer.size() / stride;
+		if (instance_count == 0) {
+			return;
+		}
+		ERR_FAIL_COND(p_start_instance + instance_count > multimesh->instances);
+
+		if (multimesh->data_cache.size()) {
+			memcpy(multimesh->data_cache.ptrw() + (size_t)p_start_instance * stride, p_buffer.ptr(), (size_t)p_buffer.size() * sizeof(float));
+		}
+
+		const float *r = p_buffer.ptr();
+		glBindBuffer(GL_ARRAY_BUFFER, multimesh->buffer[buffer_index]);
+		glBufferSubData(GL_ARRAY_BUFFER, (GLintptr)((size_t)p_start_instance * stride * sizeof(float)), (GLsizeiptr)((size_t)p_buffer.size() * sizeof(float)), r);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+	}
+
+	multimesh->buffer_set = true;
+
+	if (multimesh->data_cache.size() || multimesh->uses_colors || multimesh->uses_custom_data) {
+		const uint32_t first_region = (uint32_t)p_start_instance / MULTIMESH_DIRTY_REGION_SIZE;
+		const uint32_t last_region = (uint32_t)(p_start_instance + instance_count - 1) / MULTIMESH_DIRTY_REGION_SIZE;
+		for (uint32_t i = first_region; i <= last_region; i++) {
+			multimesh->data_cache_dirty_regions[i] = false;
+		}
+		_multimesh_mark_all_dirty(multimesh, false, multimesh->custom_aabb == AABB());
+	} else if (multimesh->mesh.is_valid()) {
+		if (multimesh->custom_aabb == AABB()) {
+			AABB prev_aabb = multimesh->aabb;
+			_multimesh_re_create_aabb(multimesh, p_buffer.ptr(), instance_count);
+			if (p_start_instance > 0 && prev_aabb != AABB()) {
+				multimesh->aabb.merge_with(prev_aabb);
+			}
+			multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+		}
+	}
+}
+
 RID MeshStorage::_multimesh_get_command_buffer_rd_rid(RID p_multimesh) const {
 	ERR_FAIL_V_MSG(RID(), "GLES3 does not implement indirect multimeshes.");
 }

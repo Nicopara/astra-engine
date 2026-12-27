@@ -251,6 +251,36 @@ void RendererMeshStorage::multimesh_set_buffer(RID p_multimesh, const Vector<flo
 	_multimesh_set_buffer(p_multimesh, p_buffer);
 }
 
+void RendererMeshStorage::multimesh_set_buffer_range(RID p_multimesh, int p_start_instance, const Vector<float> &p_buffer) {
+	MultiMeshInterpolator *mmi = _multimesh_get_interpolator(p_multimesh);
+	if (mmi && mmi->interpolated) {
+		const int instances = _multimesh_get_instance_count(p_multimesh);
+		ERR_FAIL_COND(p_start_instance < 0);
+		ERR_FAIL_COND(instances <= 0 || mmi->_data_curr.size() == 0);
+		const int stride = mmi->_data_curr.size() / instances;
+		ERR_FAIL_COND(stride <= 0);
+		ERR_FAIL_COND(p_buffer.size() % stride != 0);
+		const int instance_count = p_buffer.size() / stride;
+		if (instance_count == 0) {
+			return;
+		}
+		ERR_FAIL_COND(p_start_instance + instance_count > instances);
+
+		memcpy(mmi->_data_curr.ptrw() + (size_t)p_start_instance * stride, p_buffer.ptr(), (size_t)p_buffer.size() * sizeof(float));
+		_multimesh_add_to_interpolation_lists(p_multimesh, *mmi);
+
+#if defined(DEBUG_ENABLED) && defined(TOOLS_ENABLED)
+		if (!Engine::get_singleton()->is_in_physics_frame()) {
+			PHYSICS_INTERPOLATION_WARNING("MultiMesh interpolation is being triggered from outside physics process, this might lead to issues");
+		}
+#endif
+
+		return;
+	}
+
+	_multimesh_set_buffer_range(p_multimesh, p_start_instance, p_buffer);
+}
+
 RID RendererMeshStorage::multimesh_get_command_buffer_rd_rid(RID p_multimesh) const {
 	return _multimesh_get_command_buffer_rd_rid(p_multimesh);
 }

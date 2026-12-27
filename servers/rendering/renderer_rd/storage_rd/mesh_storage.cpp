@@ -2377,6 +2377,101 @@ void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_
 	}
 }
 
+void MeshStorage::_multimesh_set_buffer_range(RID p_multimesh, int p_start_instance, const Vector<float> &p_buffer) {
+	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_COND(p_start_instance < 0);
+	const int stride = (int)multimesh->stride_cache;
+	ERR_FAIL_COND(stride <= 0);
+	ERR_FAIL_COND(p_buffer.size() % stride != 0);
+
+	const int instance_count = p_buffer.size() / stride;
+	if (instance_count == 0) {
+		return;
+	}
+	ERR_FAIL_COND(p_start_instance + instance_count > multimesh->instances);
+
+	bool used_motion_vectors = multimesh->motion_vectors_enabled;
+	bool uses_motion_vectors = (RSG::viewport->get_num_viewports_with_motion_vectors() > 0) || (RendererCompositorStorage::get_singleton()->get_num_compositor_effects_with_motion_vectors() > 0);
+	if (uses_motion_vectors) {
+		_multimesh_enable_motion_vectors(multimesh);
+	}
+
+	if (multimesh->motion_vectors_enabled) {
+		uint32_t frame = RSG::rasterizer->get_frame_number();
+
+		if (multimesh->motion_vectors_last_change != frame) {
+			multimesh->motion_vectors_previous_offset = multimesh->motion_vectors_current_offset;
+			multimesh->motion_vectors_current_offset = multimesh->instances - multimesh->motion_vectors_current_offset;
+			multimesh->motion_vectors_last_change = frame;
+		}
+	}
+
+	{
+		const float *r = p_buffer.ptr();
+		const uint32_t byte_offset = (uint32_t)(multimesh->motion_vectors_current_offset + p_start_instance) * (uint32_t)stride * (uint32_t)sizeof(float);
+		const uint32_t byte_size = (uint32_t)p_buffer.size() * (uint32_t)sizeof(float);
+		RD::get_singleton()->buffer_update(multimesh->buffer, byte_offset, byte_size, r);
+		if (multimesh->motion_vectors_enabled && !used_motion_vectors) {
+			// Motion vectors were just enabled, and the other half of the buffer will be empty.
+			// Need to ensure that both halves are filled for correct operation.
+			const uint32_t prev_byte_offset = (uint32_t)(multimesh->motion_vectors_previous_offset + p_start_instance) * (uint32_t)stride * (uint32_t)sizeof(float);
+			RD::get_singleton()->buffer_update(multimesh->buffer, prev_byte_offset, byte_size, r);
+		}
+		multimesh->buffer_set = true;
+	}
+
+	static const bool keep_cpu_cache = GLOBAL_GET("rendering/pathtracing/multimesh_cache_cpu_transforms");
+	if (keep_cpu_cache && multimesh->data_cache.size() == 0) {
+		uint32_t cache_size = multimesh->instances * multimesh->stride_cache;
+		if (multimesh->motion_vectors_enabled) {
+			cache_size *= 2;
+		}
+		multimesh->data_cache.resize(cache_size);
+		memset(multimesh->data_cache.ptrw(), 0, cache_size * sizeof(float));
+		uint32_t region_count = Math::division_round_up((uint32_t)multimesh->instances, (uint32_t)MULTIMESH_DIRTY_REGION_SIZE);
+		multimesh->data_cache_dirty_regions = memnew_arr(bool, region_count);
+		memset(multimesh->data_cache_dirty_regions, 0, region_count * sizeof(bool));
+		multimesh->data_cache_dirty_region_count = 0;
+		multimesh->previous_data_cache_dirty_regions = memnew_arr(bool, region_count);
+		memset(multimesh->previous_data_cache_dirty_regions, 0, region_count * sizeof(bool));
+		multimesh->previous_data_cache_dirty_region_count = 0;
+	}
+
+	if (multimesh->data_cache.size()) {
+		float *cache_data = multimesh->data_cache.ptrw();
+		memcpy(cache_data + (size_t)(multimesh->motion_vectors_current_offset + p_start_instance) * stride, p_buffer.ptr(), (size_t)p_buffer.size() * sizeof(float));
+
+		const uint32_t first_region = (uint32_t)p_start_instance / MULTIMESH_DIRTY_REGION_SIZE;
+		const uint32_t last_region = (uint32_t)(p_start_instance + instance_count - 1) / MULTIMESH_DIRTY_REGION_SIZE;
+		for (uint32_t r = first_region; r <= last_region; r++) {
+			if (!multimesh->data_cache_dirty_regions[r]) {
+				multimesh->data_cache_dirty_regions[r] = true;
+				multimesh->data_cache_dirty_region_count++;
+			}
+		}
+
+		if (multimesh->custom_aabb == AABB()) {
+			multimesh->aabb_dirty = true;
+		}
+		if (!multimesh->dirty) {
+			multimesh->dirty_list = multimesh_dirty_list;
+			multimesh_dirty_list = multimesh;
+			multimesh->dirty = true;
+		}
+	} else if (multimesh->mesh.is_valid()) {
+		if (multimesh->custom_aabb == AABB()) {
+			// Scan only the uploaded range instead of the full capacity buffer.
+			AABB prev_aabb = multimesh->aabb;
+			_multimesh_re_create_aabb(multimesh, p_buffer.ptr(), instance_count);
+			if (p_start_instance > 0 && prev_aabb != AABB()) {
+				multimesh->aabb.merge_with(prev_aabb);
+			}
+			multimesh->dependency.changed_notify(Dependency::DEPENDENCY_CHANGED_AABB);
+		}
+	}
+}
+
 RID MeshStorage::_multimesh_get_command_buffer_rd_rid(RID p_multimesh) const {
 	MultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL_V(multimesh, RID());

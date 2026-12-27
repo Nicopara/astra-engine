@@ -86,12 +86,55 @@ void MeshStorage::_multimesh_free(RID p_rid) {
 	multimesh_owner.free(p_rid);
 }
 
+void MeshStorage::_multimesh_allocate_data(RID p_multimesh, int p_instances, RSE::MultimeshTransformFormat p_transform_format, bool p_use_colors, bool p_use_custom_data, bool p_use_indirect) {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_COND(p_instances < 0);
+
+	int stride = p_transform_format == RSE::MULTIMESH_TRANSFORM_2D ? 8 : 12;
+	stride += p_use_colors ? 4 : 0;
+	stride += p_use_custom_data ? 4 : 0;
+
+	multimesh->instances = p_instances;
+	multimesh->stride = stride;
+	multimesh->buffer.resize(p_instances * stride);
+	if (multimesh->buffer.size() > 0) {
+		memset(multimesh->buffer.ptrw(), 0, (size_t)multimesh->buffer.size() * sizeof(float));
+	}
+}
+
+int MeshStorage::_multimesh_get_instance_count(RID p_multimesh) const {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL_V(multimesh, 0);
+	return multimesh->instances;
+}
+
 void MeshStorage::_multimesh_set_buffer(RID p_multimesh, const Vector<float> &p_buffer) {
 	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
 	ERR_FAIL_NULL(multimesh);
 	multimesh->buffer.resize(p_buffer.size());
 	float *cache_data = multimesh->buffer.ptrw();
 	memcpy(cache_data, p_buffer.ptr(), p_buffer.size() * sizeof(float));
+}
+
+void MeshStorage::_multimesh_set_buffer_range(RID p_multimesh, int p_start_instance, const Vector<float> &p_buffer) {
+	DummyMultiMesh *multimesh = multimesh_owner.get_or_null(p_multimesh);
+	ERR_FAIL_NULL(multimesh);
+	ERR_FAIL_COND(p_start_instance < 0);
+	ERR_FAIL_COND(multimesh->stride <= 0);
+	ERR_FAIL_COND(p_buffer.size() % multimesh->stride != 0);
+
+	const int instance_count = p_buffer.size() / multimesh->stride;
+	if (instance_count == 0) {
+		return;
+	}
+	ERR_FAIL_COND(p_start_instance + instance_count > multimesh->instances);
+
+	if (multimesh->buffer.size() != multimesh->instances * multimesh->stride) {
+		multimesh->buffer.resize(multimesh->instances * multimesh->stride);
+	}
+	float *cache_data = multimesh->buffer.ptrw();
+	memcpy(cache_data + (size_t)p_start_instance * multimesh->stride, p_buffer.ptr(), (size_t)p_buffer.size() * sizeof(float));
 }
 
 Vector<float> MeshStorage::_multimesh_get_buffer(RID p_multimesh) const {

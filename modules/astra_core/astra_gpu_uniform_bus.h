@@ -41,4 +41,5 @@ public:
 	int get_pending_count() const { return (int)pending.size(); }
 
 	static void flush_multimesh_buffer(const RID &p_multimesh_rid, const PackedFloat32Array &p_buffer, int p_instance_count);
+	static void flush_multimesh_buffer_range(const RID &p_multimesh_rid, int p_start_instance, const PackedFloat32Array &p_buffer, int p_visible_instances = -1);
 };

@@ -88,10 +88,26 @@ void AstraGpuUniformBus::flush_multimesh_buffer(const RID &p_multimesh_rid, cons
 	rs->multimesh_set_visible_instances(p_multimesh_rid, MIN(p_instance_count, instances));
 }
 
+void AstraGpuUniformBus::flush_multimesh_buffer_range(const RID &p_multimesh_rid, int p_start_instance, const PackedFloat32Array &p_buffer, int p_visible_instances) {
+	ERR_FAIL_COND(p_start_instance < 0);
+	RenderingServer *rs = RenderingServer::get_singleton();
+	if (!rs || !p_multimesh_rid.is_valid()) {
+		return;
+	}
+	if (p_buffer.size() > 0) {
+		rs->multimesh_set_buffer_range(p_multimesh_rid, p_start_instance, p_buffer);
+	}
+	if (p_visible_instances >= 0) {
+		const int instances = rs->multimesh_get_instance_count(p_multimesh_rid);
+		rs->multimesh_set_visible_instances(p_multimesh_rid, MIN(p_visible_instances, instances));
+	}
+}
+
 void AstraGpuUniformBus::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("begin_frame", "frame_id"), &AstraGpuUniformBus::begin_frame);
 	ClassDB::bind_method(D_METHOD("queue", "name", "value"), &AstraGpuUniformBus::queue);
 	ClassDB::bind_method(D_METHOD("flush"), &AstraGpuUniformBus::flush);
 	ClassDB::bind_method(D_METHOD("get_pending_count"), &AstraGpuUniformBus::get_pending_count);
 	ClassDB::bind_static_method("AstraGpuUniformBus", D_METHOD("flush_multimesh_buffer", "multimesh_rid", "buffer", "instance_count"), &AstraGpuUniformBus::flush_multimesh_buffer);
+	ClassDB::bind_static_method("AstraGpuUniformBus", D_METHOD("flush_multimesh_buffer_range", "multimesh_rid", "start_instance", "buffer", "visible_instances"), &AstraGpuUniformBus::flush_multimesh_buffer_range, DEFVAL(-1));
 }
