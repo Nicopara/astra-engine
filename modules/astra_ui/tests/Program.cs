@@ -27,12 +27,15 @@ internal sealed class CounterComponent : UIComponent
 
 internal static class Program
 {
+    private static int _assertions;
+
     private static void Assert(bool cond, string msg)
     {
         if (!cond)
         {
             throw new InvalidOperationException("ASSERT FAILED: " + msg);
         }
+        _assertions++;
     }
 
     public static int Main()
@@ -170,7 +173,7 @@ internal static class Program
         benchSw.Stop();
         Assert(benchSw.ElapsedMilliseconds < 250, $"1000 UISignal updates + Tick took {benchSw.ElapsedMilliseconds}ms (<250ms)");
 
-        Console.WriteLine($"AstraUITests: ALL PASSED (signal+tick bench: {benchSw.ElapsedMilliseconds}ms)");
+        Console.WriteLine($"AstraUITests: ALL PASSED ({_assertions} assertions, signal+tick bench: {benchSw.ElapsedMilliseconds}ms)");
         return 0;
     }
 }
