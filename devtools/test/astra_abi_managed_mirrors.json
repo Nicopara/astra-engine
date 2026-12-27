@@ -318,6 +318,12 @@
     "size": 104
   },
   {
+    "native": "AstraVoxelBodyShapeDesc",
+    "managed": "AstraVoxelBodyShapeDesc",
+    "assembly": "Astra.Voxel",
+    "size": 16
+  },
+  {
     "native": "AstraVoxelEditOp",
     "managed": "AstraVoxelEditOp",
     "assembly": "Astra.Voxel",
@@ -396,10 +402,28 @@
     "size": 32
   },
   {
+    "native": "AstraWorldPlanetGenProfile",
+    "managed": "AstraWorldPlanetGenProfile",
+    "assembly": "Astra.World",
+    "size": 32
+  },
+  {
     "native": "AstraWorldPlanetDna",
     "managed": "AstraWorldPlanetDna",
     "assembly": "Astra.World",
     "size": 144
+  },
+  {
+    "native": "AstraWorldGalaxyProfile",
+    "managed": "AstraWorldGalaxyProfile",
+    "assembly": "Astra.World",
+    "size": 48
+  },
+  {
+    "native": "AstraWorldStarSummary",
+    "managed": "AstraWorldStarSummary",
+    "assembly": "Astra.World",
+    "size": 88
   },
   {
     "native": "AstraActiveRagdollJointDesc",

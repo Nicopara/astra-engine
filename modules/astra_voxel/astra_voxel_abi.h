@@ -35,6 +35,21 @@ enum AstraVoxelBrushProfile {
 	ASTRA_VOXEL_BRUSH_GEOLOGICAL_FULL = 3,
 };
 
+enum AstraVoxelBodyShape {
+	ASTRA_VOXEL_SHAPE_SPHERE = 0,
+	ASTRA_VOXEL_SHAPE_CAPSULE = 1,      // param_a = half_length_m, param_b = tube_radius_m
+	ASTRA_VOXEL_SHAPE_DISK = 2,         // param_a = disk_radius_m, param_b = half_thickness_m
+	ASTRA_VOXEL_SHAPE_TORUS = 3,        // param_a = major_radius_m, param_b = minor_radius_m
+	ASTRA_VOXEL_SHAPE_HOLLOW_SHELL = 4, // param_a = outer_radius_m, param_b = shell_thickness_m (inner_r = outer - thickness)
+};
+
+typedef struct AstraVoxelBodyShapeDesc {
+	int32_t shape;    // AstraVoxelBodyShape (0..4)
+	int32_t reserved; // must be 0
+	float param_a;    // half_length / disk_radius / major_radius / outer_radius (meters)
+	float param_b;    // tube_radius / half_thickness / minor_radius / shell_thickness (meters)
+} AstraVoxelBodyShapeDesc;
+
 typedef struct AstraVoxelPlanetDesc {
 	double center_x;
 	double center_y;
@@ -174,6 +189,7 @@ ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVo
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet(int64_t planet_id, const AstraVoxelPlanetDesc *desc);
 ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet_ex(const AstraVoxelPlanetExDesc *desc);
 ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet_ex(int64_t planet_id, const AstraVoxelPlanetExDesc *desc);
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_set_planet_shape(int64_t planet_id, const AstraVoxelBodyShapeDesc *shape);
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_biome(
 		int64_t planet_id,
 		double world_x,

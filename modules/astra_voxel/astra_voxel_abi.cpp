@@ -232,6 +232,7 @@ struct PlanetState {
 	AstraVoxelPlanetDesc desc;
 	bool has_ex = false;
 	AstraVoxelPlanetExDesc ex{};
+	AstraVoxelBodyShapeDesc shape{ ASTRA_VOXEL_SHAPE_SPHERE, 0, 0.0f, 0.0f };
 	std::vector<AstraVoxelEditOp> edits;
 	std::vector<AstraVoxelCapsuleEditOp> capsule_edits;
 	std::vector<AstraVoxelBoxEditOp> box_edits;
@@ -311,59 +312,159 @@ static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double w
 	double dx = wx - d.center_x;
 	double dy = wy - d.center_y;
 	double dz = wz - d.center_z;
-	double r = std::sqrt(dx * dx + dy * dy + dz * dz);
-	double inv_r = r > 1e-6 ? 1.0 / r : 1.0;
-	double ux = dx * inv_r;
-	double uy = dy * inv_r;
-	double uz = dz * inv_r;
 
-	double noise_scale = std::max(1.0, d.radius_m * (double)std::max(1e-5f, d.macro_frequency));
-	float h = fbm_3d(ux * noise_scale, uy * noise_scale, uz * noise_scale, d.seed, 4);
+	float sdf = 0.0f;
+	int32_t mat = 1;
 
-	float temp = 0.5f, humidity = 0.5f, continentalness = 0.5f;
-	float overhang = 0.0f;
-	if (st.has_ex) {
-		eval_biome_climate_dir(st, ux, uy, uz, temp, humidity, continentalness);
-		// Ridged mountain peaks modulated by continentalness
-		float ridge = 1.0f - std::abs(fbm_3d(ux * noise_scale * 1.9, uy * noise_scale * 1.9, uz * noise_scale * 1.9, d.seed + 409U, 3));
-		float cont_bias = (continentalness - 0.45f) * 0.65f;
-		h = h * 0.55f + (ridge * ridge - 0.35f) * 0.45f + cont_bias;
-		if (st.ex.overhang_strength > 0.01f) {
-			overhang = fbm_3d(wx * 0.018, wy * 0.018, wz * 0.018, d.seed ^ 0x9E37U, 3)
-				* (st.ex.overhang_strength * d.terrain_amplitude_m * 0.22f);
+	if (st.shape.shape == ASTRA_VOXEL_SHAPE_SPHERE) {
+		double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+		double inv_r = r > 1e-6 ? 1.0 / r : 1.0;
+		double ux = dx * inv_r;
+		double uy = dy * inv_r;
+		double uz = dz * inv_r;
+
+		const bool is_micro = d.radius_m < 2000.0;
+		const double scale_ratio = is_micro ? std::clamp(d.radius_m / 2000.0, 0.005, 1.0) : 1.0;
+
+		double noise_scale = std::max(1.0, d.radius_m * (double)std::max(1e-5f, d.macro_frequency));
+		if (d.radius_m < 500.0) {
+			noise_scale = std::clamp(noise_scale, 2.5, 16.0);
 		}
-	}
+		float h = fbm_3d(ux * noise_scale, uy * noise_scale, uz * noise_scale, d.seed, 4);
 
-	double surf_r = d.radius_m + (double)h * (double)d.terrain_amplitude_m + (double)overhang;
-	float sdf = (float)(r - surf_r);
-
-	int32_t mat = (sdf < -8.0f) ? 2 : 1; // 1 = regolith/topsoil, 2 = bedrock
-	if (st.has_ex && mat == 1) {
-		float sea_r = (float)d.radius_m + st.ex.sea_level_offset_m;
-		if (temp < 0.24f) {
-			mat = 4; // Snow / Ice
-		} else if ((float)r < sea_r + 3.5f || (temp > 0.72f && humidity < 0.30f)) {
-			mat = 3; // Sand / Sediment
-		}
-	}
-
-	uint32_t cseed = st.has_ex ? st.ex.cave_seed : (d.seed + 777U);
-	if (d.cave_strength > 0.01f && sdf < -1.5f && sdf > -140.0f) {
-		float cave_n = value_noise_3d(wx * 0.045, wy * 0.045, wz * 0.045, cseed);
-		float thresh = 0.68f - std::clamp(d.cave_strength, 0.0f, 1.0f) * 0.25f;
-		if (cave_n > thresh) {
-			float cave_sdf = (cave_n - thresh) * 18.0f;
-			sdf = std::max(sdf, cave_sdf);
-		}
-		if (st.has_ex && sdf < -28.0f) {
-			// Deep cavernous chambers + ore pockets
-			float deep_n = fbm_3d(wx * 0.022, wy * 0.022, wz * 0.022, cseed ^ 0x55AAU, 2);
-			if (deep_n > 0.38f) {
-				sdf = std::max(sdf, (deep_n - 0.38f) * 26.0f);
+		float temp = 0.5f, humidity = 0.5f, continentalness = 0.5f;
+		float overhang = 0.0f;
+		if (st.has_ex) {
+			eval_biome_climate_dir(st, ux, uy, uz, temp, humidity, continentalness);
+			// Ridged mountain peaks modulated by continentalness
+			float ridge = 1.0f - std::abs(fbm_3d(ux * noise_scale * 1.9, uy * noise_scale * 1.9, uz * noise_scale * 1.9, d.seed + 409U, 3));
+			float cont_bias = (continentalness - 0.45f) * 0.65f;
+			h = h * 0.55f + (ridge * ridge - 0.35f) * 0.45f + cont_bias;
+			if (st.ex.overhang_strength > 0.01f) {
+				double overhang_freq = is_micro ? (0.018 * std::clamp(2000.0 / d.radius_m, 1.0, 20.0)) : 0.018;
+				overhang = fbm_3d(wx * overhang_freq, wy * overhang_freq, wz * overhang_freq, d.seed ^ 0x9E37U, 3)
+					* (st.ex.overhang_strength * d.terrain_amplitude_m * 0.22f);
+				if (is_micro) {
+					float max_overhang = (float)d.radius_m * 0.15f;
+					overhang = std::clamp(overhang, -max_overhang, max_overhang);
+				}
 			}
-			float ore_n = value_noise_3d(wx * 0.14, wy * 0.14, wz * 0.14, cseed + 991U);
-			if (ore_n > 0.78f && sdf < 0.0f) {
-				mat = 5; // Deep Ore / Crystal
+		}
+
+		double surf_r = d.radius_m + (double)h * (double)d.terrain_amplitude_m + (double)overhang;
+		sdf = (float)(r - surf_r);
+
+		float stratum_depth = is_micro ? std::max(0.8f, 8.0f * (float)scale_ratio) : 8.0f;
+		mat = (sdf < -stratum_depth) ? 2 : 1; // 1 = regolith/topsoil, 2 = bedrock
+		if (st.has_ex && mat == 1) {
+			float sea_r = (float)d.radius_m + st.ex.sea_level_offset_m;
+			float beach_band = is_micro ? std::max(0.5f, 3.5f * (float)scale_ratio) : 3.5f;
+			if (temp < 0.24f) {
+				mat = 4; // Snow / Ice
+			} else if ((float)r < sea_r + beach_band || (temp > 0.72f && humidity < 0.30f)) {
+				mat = 3; // Sand / Sediment
+			}
+		}
+
+		uint32_t cseed = st.has_ex ? st.ex.cave_seed : (d.seed + 777U);
+		float cave_min_depth = is_micro ? std::max(0.5f, 1.5f * (float)scale_ratio) : 1.5f;
+		float cave_max_depth = is_micro ? std::min((float)d.radius_m * 0.55f, std::max(3.5f, 140.0f * (float)scale_ratio)) : 140.0f;
+		if (d.cave_strength > 0.01f && sdf < -cave_min_depth && sdf > -cave_max_depth) {
+			double cave_freq = is_micro ? (0.045 * std::clamp(2000.0 / d.radius_m, 1.0, 12.0)) : 0.045;
+			float cave_carve_scale = is_micro ? std::max(2.5f, 18.0f * (float)scale_ratio) : 18.0f;
+			float cave_n = value_noise_3d(wx * cave_freq, wy * cave_freq, wz * cave_freq, cseed);
+			float thresh = 0.68f - std::clamp(d.cave_strength, 0.0f, 1.0f) * 0.25f;
+			if (cave_n > thresh) {
+				float cave_sdf = (cave_n - thresh) * cave_carve_scale;
+				sdf = std::max(sdf, cave_sdf);
+			}
+			float deep_thresh = is_micro ? std::max(2.0f, 28.0f * (float)scale_ratio) : 28.0f;
+			if (st.has_ex && sdf < -deep_thresh) {
+				// Deep cavernous chambers + ore pockets
+				double deep_freq = is_micro ? (0.022 * std::clamp(2000.0 / d.radius_m, 1.0, 12.0)) : 0.022;
+				float deep_carve_scale = is_micro ? std::max(3.0f, 26.0f * (float)scale_ratio) : 26.0f;
+				float deep_n = fbm_3d(wx * deep_freq, wy * deep_freq, wz * deep_freq, cseed ^ 0x55AAU, 2);
+				if (deep_n > 0.38f) {
+					sdf = std::max(sdf, (deep_n - 0.38f) * deep_carve_scale);
+				}
+				double ore_freq = is_micro ? (0.14 * std::clamp(2000.0 / d.radius_m, 1.0, 6.0)) : 0.14;
+				float ore_n = value_noise_3d(wx * ore_freq, wy * ore_freq, wz * ore_freq, cseed + 991U);
+				if (ore_n > 0.78f && sdf < 0.0f) {
+					mat = 5; // Deep Ore / Crystal
+				}
+			}
+		}
+	} else {
+		double base_sdf = 0.0;
+		double ref_r = 10.0;
+
+		switch (st.shape.shape) {
+			case ASTRA_VOXEL_SHAPE_CAPSULE: {
+				double half_len = std::max(0.0, (double)st.shape.param_a);
+				double tube_r = std::max(1.0, (double)st.shape.param_b);
+				double cy = std::clamp(dy, -half_len, half_len);
+				double qy = dy - cy;
+				base_sdf = std::sqrt(dx * dx + qy * qy + dz * dz) - tube_r;
+				ref_r = tube_r;
+				break;
+			}
+			case ASTRA_VOXEL_SHAPE_DISK: {
+				double disk_r = std::max(1.0, (double)st.shape.param_a);
+				double half_thick = std::max(0.5, (double)st.shape.param_b);
+				double r_xz = std::sqrt(dx * dx + dz * dz);
+				double d_r = r_xz - disk_r;
+				double d_y = std::abs(dy) - half_thick;
+				base_sdf = std::min(std::max(d_r, d_y), 0.0)
+					+ std::sqrt(std::max(d_r, 0.0) * std::max(d_r, 0.0) + std::max(d_y, 0.0) * std::max(d_y, 0.0));
+				ref_r = std::min(disk_r, half_thick * 2.0);
+				break;
+			}
+			case ASTRA_VOXEL_SHAPE_TORUS: {
+				double major_r = std::max(2.0, (double)st.shape.param_a);
+				double minor_r = std::max(0.5, std::min(major_r * 0.9, (double)st.shape.param_b));
+				double r_xz = std::sqrt(dx * dx + dz * dz);
+				double qx = r_xz - major_r;
+				base_sdf = std::sqrt(qx * qx + dy * dy) - minor_r;
+				ref_r = minor_r;
+				break;
+			}
+			case ASTRA_VOXEL_SHAPE_HOLLOW_SHELL: {
+				double outer_r = std::max(2.0, (double)st.shape.param_a);
+				double thickness = std::clamp((double)st.shape.param_b, 0.5, outer_r - 1.0);
+				double inner_r = outer_r - thickness;
+				double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+				base_sdf = std::max(r - outer_r, inner_r - r);
+				ref_r = thickness * 0.5;
+				break;
+			}
+			default: {
+				double r = std::sqrt(dx * dx + dy * dy + dz * dz);
+				base_sdf = r - std::max(1.0, d.radius_m);
+				ref_r = std::max(1.0, d.radius_m);
+				break;
+			}
+		}
+
+		// Subtle radius-relative fBM surface relief so exotic satellites have organic terrain without collapsing thin features.
+		double inv_ref = 1.0 / std::max(1.0, ref_r);
+		double nfreq = std::clamp((double)std::max(1e-5f, d.macro_frequency) * std::max(1.0, ref_r), 0.5, 8.0) * inv_ref;
+		float h = fbm_3d(dx * nfreq, dy * nfreq, dz * nfreq, d.seed, 4);
+		double max_amp = ref_r * 0.25;
+		double amp = std::min((double)std::max(0.0f, d.terrain_amplitude_m), max_amp);
+		sdf = (float)(base_sdf - (double)h * amp);
+
+		const double scale_ratio = std::clamp(ref_r / 2000.0, 0.005, 1.0);
+		float stratum_depth = std::max(0.8f, 8.0f * (float)scale_ratio);
+		mat = (sdf < -stratum_depth) ? 2 : 1;
+
+		if (d.cave_strength > 0.01f && sdf < -std::max(0.5f, 1.5f * (float)scale_ratio) && sdf > -(float)(ref_r * 0.8)) {
+			uint32_t cseed = st.has_ex ? st.ex.cave_seed : (d.seed + 777U);
+			double cave_freq = 0.045 * std::clamp(2000.0 / std::max(1.0, ref_r), 1.0, 12.0);
+			float cave_carve_scale = std::max(2.5f, 18.0f * (float)scale_ratio);
+			float cave_n = value_noise_3d(wx * cave_freq, wy * cave_freq, wz * cave_freq, cseed);
+			float thresh = 0.68f - std::clamp(d.cave_strength, 0.0f, 1.0f) * 0.25f;
+			if (cave_n > thresh) {
+				sdf = std::max(sdf, (cave_n - thresh) * cave_carve_scale);
 			}
 		}
 	}
@@ -513,6 +614,7 @@ static bool snapshot_planet_region(int64_t planet_id, double min_x, double min_y
 	r_out.desc = st.desc;
 	r_out.has_ex = st.has_ex;
 	r_out.ex = st.ex;
+	r_out.shape = st.shape;
 	const double cs0 = level0_chunk_m(st);
 	const ChunkRange region = chunk_range_of_box(cs0, min_x, min_y, min_z, max_x, max_y, max_z);
 	for (const AstraVoxelEditOp &op : st.edits) {
@@ -555,7 +657,8 @@ ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet(const AstraVo
 	st.desc = *desc;
 	if (st.desc.chunk_span < 4) st.desc.chunk_span = 16;
 	if (st.desc.base_voxel_size_m <= 0.05f) st.desc.base_voxel_size_m = 1.0f;
-	if (st.desc.radius_m < 50.0) st.desc.radius_m = 6371000.0;
+	if (st.desc.radius_m <= 0.0) st.desc.radius_m = 6371000.0;
+	else if (st.desc.radius_m < 10.0) st.desc.radius_m = 10.0;
 	g_planets.emplace(id, std::move(st));
 	return id;
 }
@@ -577,7 +680,8 @@ ASTRA_VOXEL_API int64_t ASTRA_VOXEL_CALL astra_voxel_create_planet_ex(const Astr
 	st.desc = desc->base;
 	if (st.desc.chunk_span < 4) st.desc.chunk_span = 16;
 	if (st.desc.base_voxel_size_m <= 0.05f) st.desc.base_voxel_size_m = 1.0f;
-	if (st.desc.radius_m < 50.0) st.desc.radius_m = 6371000.0;
+	if (st.desc.radius_m <= 0.0) st.desc.radius_m = 6371000.0;
+	else if (st.desc.radius_m < 10.0) st.desc.radius_m = 10.0;
 	st.has_ex = true;
 	st.ex = *desc;
 	st.ex.base = st.desc;
@@ -594,6 +698,19 @@ ASTRA_VOXEL_API void ASTRA_VOXEL_CALL astra_voxel_update_planet_ex(int64_t plane
 		it->second.has_ex = true;
 		it->second.ex = *desc;
 	}
+}
+
+ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_set_planet_shape(int64_t planet_id, const AstraVoxelBodyShapeDesc *shape) {
+	if (planet_id <= 0 || !shape || shape->shape < ASTRA_VOXEL_SHAPE_SPHERE || shape->shape > ASTRA_VOXEL_SHAPE_HOLLOW_SHELL) {
+		return 0;
+	}
+	std::lock_guard<std::mutex> lock(g_voxel_mutex);
+	auto it = g_planets.find(planet_id);
+	if (it == g_planets.end()) {
+		return 0;
+	}
+	it->second.shape = *shape;
+	return 1;
 }
 
 ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_sample_biome(
@@ -2111,6 +2228,7 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_scatter_chunk_grass(
 		st.desc = it->second.desc;
 		st.has_ex = it->second.has_ex;
 		st.ex = it->second.ex;
+		st.shape = it->second.shape;
 	}
 	float archetype_prob = 0.92f;
 	if (st.has_ex) {

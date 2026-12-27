@@ -24,6 +24,7 @@ private:
 	Vector3 ground_normal = Vector3(0, 1, 0);
 	Vector3 floor_velocity;
 	Vector3 up_direction = Vector3(0, 1, 0);
+	Basis current_basis;
 	bool use_gravity_server = true;
 	float radius = 0.42f;
 	float height = 1.8f;
@@ -47,6 +48,7 @@ private:
 	bool _try_step(const Vector3 &p_start, const Vector3 &p_direct, const Vector3 &p_planar_motion, const Vector3 &p_up, float p_max_step, Vector3 &r_step_pos, SweepContacts &r_contacts);
 	bool _is_walkable(const Vector3 &p_normal, const Vector3 &p_up) const;
 	Vector3 _resolve_up(const Vector3 &p_pos) const;
+	Basis _resolve_basis(const Vector3 &p_pos) const;
 	static Vector3 _clip_against_planes(const Vector3 &p_vec, const Vector3 *p_planes, int p_count);
 
 protected:
@@ -73,6 +75,8 @@ public:
 	bool is_grounded() const { return grounded; }
 	Vector3 get_ground_normal() const { return ground_normal; }
 	Vector3 get_floor_velocity() const { return floor_velocity; }
+	Basis get_current_basis() const { return current_basis; }
+	static Basis align_basis_to_up(const Basis &p_current, const Vector3 &p_target_up);
 
 	void set_up_direction(const Vector3 &p_up) { up_direction = p_up.length_squared() > 1e-6f ? p_up.normalized() : Vector3(0, 1, 0); }
 	Vector3 get_up_direction() const { return up_direction; }

@@ -40,7 +40,8 @@ bool AstraLocomotionSolver::setup(const RID &p_space_rid, const Vector3 &p_posit
 	collision_mask = p_collision_mask;
 	ps->body_set_collision_mask(body_rid, collision_mask);
 	ps->body_add_shape(body_rid, shape_rid, Transform3D());
-	ps->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(Basis(), position));
+	current_basis = _resolve_basis(position);
+	ps->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(current_basis, position));
 	ps->body_set_space(body_rid, space_rid);
 
 	exclude_bodies.clear();
@@ -75,8 +76,9 @@ void AstraLocomotionSolver::set_collision_mask(uint32_t p_mask) {
 
 void AstraLocomotionSolver::teleport(const Vector3 &p_position) {
 	position = p_position;
+	current_basis = _resolve_basis(position);
 	if (body_rid.is_valid() && PhysicsServer3D::get_singleton()) {
-		PhysicsServer3D::get_singleton()->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(Basis(), position));
+		PhysicsServer3D::get_singleton()->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(current_basis, position));
 	}
 }
 
@@ -87,6 +89,44 @@ Vector3 AstraLocomotionSolver::_resolve_up(const Vector3 &p_pos) const {
 		}
 	}
 	return up_direction;
+}
+
+Basis AstraLocomotionSolver::align_basis_to_up(const Basis &p_current, const Vector3 &p_target_up) {
+	Vector3 target_up = p_target_up.length_squared() > 1e-6f ? p_target_up.normalized() : Vector3(0, 1, 0);
+	Basis ortho = p_current.orthonormalized();
+	Vector3 current_up = ortho.get_column(1);
+	if (current_up.length_squared() < 1e-6f) {
+		current_up = Vector3(0, 1, 0);
+	} else {
+		current_up.normalize();
+	}
+
+	float d = CLAMP(current_up.dot(target_up), -1.0f, 1.0f);
+	if (d > 0.99999f) {
+		return ortho;
+	}
+	if (d < -0.99999f) {
+		Vector3 axis = ortho.get_column(0);
+		if (axis.length_squared() < 1e-6f || Math::abs(axis.normalized().dot(current_up)) > 0.99f) {
+			axis = Vector3(1, 0, 0);
+			if (Math::abs(axis.dot(current_up)) > 0.99f) {
+				axis = Vector3(0, 0, 1);
+			}
+		}
+		axis.normalize();
+		return (Basis(axis, (float)Math::PI) * ortho).orthonormalized();
+	}
+
+	Vector3 axis = current_up.cross(target_up).normalized();
+	float angle = Math::acos(d);
+	return (Basis(axis, angle) * ortho).orthonormalized();
+}
+
+Basis AstraLocomotionSolver::_resolve_basis(const Vector3 &p_pos) const {
+	if (!use_gravity_server) {
+		return Basis();
+	}
+	return align_basis_to_up(current_basis, _resolve_up(p_pos));
 }
 
 bool AstraLocomotionSolver::_is_walkable(const Vector3 &p_normal, const Vector3 &p_up) const {
@@ -124,7 +164,7 @@ bool AstraLocomotionSolver::_sweep(Vector3 &r_pos, const Vector3 &p_motion, cons
 		if (rem.length_squared() <= 1e-6f && iter > 0) {
 			break;
 		}
-		params.from = Transform3D(Basis(), r_pos);
+		params.from = Transform3D(_resolve_basis(r_pos), r_pos);
 		params.motion = rem;
 
 		if (!ps->body_test_motion(body_rid, params, &res)) {
@@ -212,6 +252,7 @@ Vector3 AstraLocomotionSolver::move_and_slide(const Vector3 &p_velocity, double 
 
 	Vector3 up = _resolve_up(position);
 	up_direction = up;
+	current_basis = _resolve_basis(position);
 
 	float dt = (float)MIN(p_delta, 0.25);
 	bool was_grounded = grounded;
@@ -255,6 +296,7 @@ Vector3 AstraLocomotionSolver::move_and_slide(const Vector3 &p_velocity, double 
 	}
 
 	position = resolved;
+	current_basis = _resolve_basis(position);
 	velocity = contacts.requested_travel / dt;
 	float up_speed = velocity.dot(up);
 	if (grounded && up_speed < 0.0f) {
@@ -262,7 +304,7 @@ Vector3 AstraLocomotionSolver::move_and_slide(const Vector3 &p_velocity, double 
 	}
 
 	if (PhysicsServer3D::get_singleton()) {
-		PhysicsServer3D::get_singleton()->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(Basis(), position));
+		PhysicsServer3D::get_singleton()->body_set_state(body_rid, PhysicsServer3DEnums::BODY_STATE_TRANSFORM, Transform3D(current_basis, position));
 	}
 	return position;
 }

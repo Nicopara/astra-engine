@@ -48,6 +48,23 @@ typedef struct AstraWorldPlanetAddress {
 	uint32_t planet_index;
 } AstraWorldPlanetAddress;
 
+typedef enum AstraWorldScaleBand {
+	ASTRA_WORLD_SCALE_AUTO = 0,
+	ASTRA_WORLD_SCALE_MICRO_PLANETOID = 1,
+	ASTRA_WORLD_SCALE_SATELLITE = 2,
+	ASTRA_WORLD_SCALE_PLANET = 3,
+	ASTRA_WORLD_SCALE_GAS_GIANT = 4
+} AstraWorldScaleBand;
+
+typedef struct AstraWorldPlanetGenProfile {
+	double min_radius_m;         // <= 0 uses scale_band default
+	double max_radius_m;         // <= 0 uses scale_band default
+	float amplitude_ratio;       // <= 0 derives from scale/archetype
+	float gravity_override_mps2; // <= 0 derives from archetype/scale
+	int32_t archetype_override;  // < 0 derives from seed (0..7)
+	int32_t scale_band;          // AstraWorldScaleBand (0 = Auto)
+} AstraWorldPlanetGenProfile;
+
 typedef struct AstraWorldPlanetDna {
 	uint64_t planet_seed;
 	uint32_t terrain_seed;
@@ -72,6 +89,43 @@ typedef struct AstraWorldPlanetDna {
 	float secondary_r, secondary_g, secondary_b;
 	float deep_r, deep_g, deep_b;
 } AstraWorldPlanetDna;
+
+typedef enum AstraWorldGalaxyMorphology {
+	ASTRA_WORLD_GALAXY_BARRED_SPIRAL = 0,
+	ASTRA_WORLD_GALAXY_SPIRAL = 1,
+	ASTRA_WORLD_GALAXY_ELLIPTICAL = 2,
+	ASTRA_WORLD_GALAXY_DWARF_CLUSTER = 3,
+	ASTRA_WORLD_GALAXY_RING = 4
+} AstraWorldGalaxyMorphology;
+
+typedef struct AstraWorldGalaxyProfile {
+	uint64_t universe_seed;
+	uint32_t galaxy_id;
+	int32_t morphology;         // AstraWorldGalaxyMorphology
+	float radius_ly;            // default 52850.0f (~105,700 ly diameter)
+	float disk_thickness_ly;    // default 1500.0f
+	float bulge_radius_ly;      // default 8000.0f
+	int32_t arm_count;          // default 4
+	float arm_twist;            // default 4.2f
+	float bar_length_ly;        // default 13000.0f
+	float cell_size_ly;         // default 16.0f
+	float star_density_scale;   // default 1.0f
+} AstraWorldGalaxyProfile;
+
+typedef struct AstraWorldStarSummary {
+	AstraWorldPlanetAddress address;
+	double x_ly;
+	double y_ly;
+	double z_ly;
+	float luminosity;
+	float temperature_k;
+	float r;
+	float g;
+	float b;
+	int32_t star_class;   // 0=O, 1=B, 2=A, 3=F, 4=G, 5=K, 6=M
+	int32_t planet_count; // 1..12
+	uint32_t flags;       // bit 0 = habitable-zone candidate, bit 1 = binary/companion
+} AstraWorldStarSummary;
 
 ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_abi_version(void);
 
@@ -140,6 +194,44 @@ ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_parse_portal_code(
 // Deterministic NMS Planet DNA generator
 ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna(
 		const AstraWorldPlanetAddress *addr);
+
+// Parameterized Planet DNA generator supporting 10 m micro-planetoids up to 30,000 km gas giants
+ASTRA_WORLD_API AstraWorldPlanetDna ASTRA_WORLD_CALL astra_world_generate_planet_dna_ex(
+		const AstraWorldPlanetAddress *addr,
+		const AstraWorldPlanetGenProfile *profile);
+
+// Phase 2: Stateless Milky Way-scale galaxy density field & lazy star-cell catalog
+ASTRA_WORLD_API float ASTRA_WORLD_CALL astra_world_sample_galaxy_density(
+		const AstraWorldGalaxyProfile *profile,
+		double x_ly,
+		double y_ly,
+		double z_ly);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_estimate_cell_star_count(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_generate_cell_stars(
+		const AstraWorldGalaxyProfile *profile,
+		int32_t cell_x,
+		int32_t cell_y,
+		int32_t cell_z,
+		AstraWorldStarSummary *out_stars,
+		int32_t max_stars);
+
+ASTRA_WORLD_API int32_t ASTRA_WORLD_CALL astra_world_sample_galaxy_density_grid(
+		const AstraWorldGalaxyProfile *profile,
+		double min_x_ly,
+		double min_z_ly,
+		double step_x_ly,
+		double step_z_ly,
+		double y_ly,
+		int32_t nx,
+		int32_t nz,
+		float *out_densities,
+		int32_t capacity);
 
 #ifdef __cplusplus
 }

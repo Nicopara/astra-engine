@@ -69,6 +69,7 @@
   "AstraVfxSandboxBakeConfigPod": 48,
   "AstraVoxelPlanetDesc": 56,
   "AstraVoxelPlanetExDesc": 104,
+  "AstraVoxelBodyShapeDesc": 16,
   "AstraVoxelEditOp": 48,
   "AstraVoxelChunkKey": 32,
   "AstraVoxelCapsuleEditOp": 72,
@@ -82,5 +83,8 @@
   "AstraWorldRebaseResult": 48,
   "AstraWorldPcgPoint": 40,
   "AstraWorldPlanetAddress": 32,
-  "AstraWorldPlanetDna": 144
+  "AstraWorldPlanetGenProfile": 32,
+  "AstraWorldPlanetDna": 144,
+  "AstraWorldGalaxyProfile": 48,
+  "AstraWorldStarSummary": 88
 }

@@ -20,7 +20,8 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     {
         if (desc.ChunkSpan < 4) desc.ChunkSpan = 16;
         if (desc.BaseVoxelSizeM <= 0.05f) desc.BaseVoxelSizeM = 1.0f;
-        if (desc.RadiusM < 50.0) desc.RadiusM = 6_371_000.0;
+        if (desc.RadiusM <= 0.0) desc.RadiusM = 6_371_000.0;
+        else if (desc.RadiusM < 10.0) desc.RadiusM = 10.0;
         _desc = desc;
         _planetId = AstraVoxelSystem.CreatePlanet(ref _desc);
     }
@@ -29,7 +30,8 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     {
         if (exDesc.Base.ChunkSpan < 4) exDesc.Base.ChunkSpan = 16;
         if (exDesc.Base.BaseVoxelSizeM <= 0.05f) exDesc.Base.BaseVoxelSizeM = 1.0f;
-        if (exDesc.Base.RadiusM < 50.0) exDesc.Base.RadiusM = 6_371_000.0;
+        if (exDesc.Base.RadiusM <= 0.0) exDesc.Base.RadiusM = 6_371_000.0;
+        else if (exDesc.Base.RadiusM < 10.0) exDesc.Base.RadiusM = 10.0;
         _desc = exDesc.Base;
         _planetId = AstraVoxelSystem.CreatePlanetEx(ref exDesc);
     }
@@ -44,6 +46,21 @@ public sealed unsafe class AstraVoxelPlanet : IDisposable
     {
         _desc = exDesc.Base;
         if (!_disposed) AstraVoxelSystem.UpdatePlanetEx(_planetId, ref exDesc);
+    }
+
+    public bool SetShape(AstraVoxelBodyShapeDesc shape)
+        => !_disposed && AstraVoxelSystem.SetPlanetShape(_planetId, ref shape);
+
+    public bool SetShape(AstraVoxelBodyShape shape, float paramA, float paramB)
+    {
+        var desc = new AstraVoxelBodyShapeDesc
+        {
+            Shape = (int)shape,
+            Reserved = 0,
+            ParamA = paramA,
+            ParamB = paramB,
+        };
+        return SetShape(desc);
     }
 
     public int SampleBiome(double wx, double wy, double wz, out float temperature, out float humidity, out float continentalness)
@@ -139,6 +156,7 @@ public static unsafe class AstraVoxelSystem
     private sealed class ManagedPlanet
     {
         public AstraVoxelPlanetDesc Desc;
+        public AstraVoxelBodyShapeDesc BodyShape;
         public readonly List<AstraVoxelEditOp> Edits = new();
         public readonly List<AstraVoxelCapsuleEditOp> CapsuleEdits = new();
         public readonly Dictionary<(long Cx, long Cy, long Cz), AstraVoxelWaterCell[]> WaterChunks = new();
@@ -294,6 +312,26 @@ public static unsafe class AstraVoxelSystem
                 }
             }
             if (ManagedPlanets.TryGetValue(id, out var st)) st.Desc = desc;
+        }
+    }
+
+    internal static bool SetPlanetShape(long id, ref AstraVoxelBodyShapeDesc shape)
+    {
+        if (id <= 0 || shape.Shape < (int)AstraVoxelBodyShape.Sphere || shape.Shape > (int)AstraVoxelBodyShape.HollowShell)
+            return false;
+        lock (LockObj)
+        {
+            bool ok = true;
+            if (AstraVoxelAbi.HasBodyShape)
+            {
+                fixed (AstraVoxelBodyShapeDesc* p = &shape)
+                {
+                    ok = AstraVoxelAbi.SetPlanetShapeFn(id, p) != 0;
+                }
+            }
+            if (ManagedPlanets.TryGetValue(id, out var st))
+                st.BodyShape = shape;
+            return ok;
         }
     }
 
@@ -1023,29 +1061,116 @@ public static unsafe class AstraVoxelSystem
         ReadOnlySpan<AstraVoxelEditOp> edits,
         ReadOnlySpan<AstraVoxelCapsuleEditOp> capsules,
         double wx, double wy, double wz,
-        out int materialId)
+        out int materialId,
+        in AstraVoxelBodyShapeDesc shape = default)
     {
         double dx = wx - desc.CenterX, dy = wy - desc.CenterY, dz = wz - desc.CenterZ;
-        double r = Math.Sqrt(dx * dx + dy * dy + dz * dz);
-        double invR = r > 1e-6 ? 1.0 / r : 1.0;
-        double ux = dx * invR, uy = dy * invR, uz = dz * invR;
+        float sdf;
+        int mat;
 
-        double noiseScale = Math.Max(1.0, desc.RadiusM * (double)MathF.Max(1e-5f, desc.MacroFrequency));
-        float h = Fbm3D(ux * noiseScale, uy * noiseScale, uz * noiseScale, desc.Seed, 4);
-
-        double surfR = desc.RadiusM + (double)h * (double)desc.TerrainAmplitudeM;
-        float sdf = (float)(r - surfR);
-        int mat = sdf < -8f ? 2 : 1;
-
-        uint cseed = desc.Seed + 777U;
-        if (desc.CaveStrength > 0.01f && sdf < -1.5f && sdf > -140f)
+        if (shape.Shape == (int)AstraVoxelBodyShape.Sphere)
         {
-            float caveN = ValueNoise3D(wx * 0.045, wy * 0.045, wz * 0.045, cseed);
-            float thresh = 0.68f - Math.Clamp(desc.CaveStrength, 0f, 1f) * 0.25f;
-            if (caveN > thresh)
+            double r = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+            double invR = r > 1e-6 ? 1.0 / r : 1.0;
+            double ux = dx * invR, uy = dy * invR, uz = dz * invR;
+
+            bool isMicro = desc.RadiusM < 2000.0;
+            double scaleRatio = isMicro ? Math.Clamp(desc.RadiusM / 2000.0, 0.005, 1.0) : 1.0;
+
+            double noiseScale = Math.Max(1.0, desc.RadiusM * (double)MathF.Max(1e-5f, desc.MacroFrequency));
+            if (desc.RadiusM < 500.0)
             {
-                sdf = MathF.Max(sdf, (caveN - thresh) * 18f);
+                noiseScale = Math.Clamp(noiseScale, 2.5, 16.0);
             }
+            float h = Fbm3D(ux * noiseScale, uy * noiseScale, uz * noiseScale, desc.Seed, 4);
+
+            double surfR = desc.RadiusM + (double)h * (double)desc.TerrainAmplitudeM;
+            sdf = (float)(r - surfR);
+            float stratumDepth = isMicro ? MathF.Max(0.8f, 8f * (float)scaleRatio) : 8f;
+            mat = sdf < -stratumDepth ? 2 : 1;
+
+            uint cseed = desc.Seed + 777U;
+            float caveMinDepth = isMicro ? MathF.Max(0.5f, 1.5f * (float)scaleRatio) : 1.5f;
+            float caveMaxDepth = isMicro ? MathF.Min((float)desc.RadiusM * 0.55f, MathF.Max(3.5f, 140f * (float)scaleRatio)) : 140f;
+            if (desc.CaveStrength > 0.01f && sdf < -caveMinDepth && sdf > -caveMaxDepth)
+            {
+                double caveFreq = isMicro ? (0.045 * Math.Clamp(2000.0 / desc.RadiusM, 1.0, 12.0)) : 0.045;
+                float caveCarveScale = isMicro ? MathF.Max(2.5f, 18f * (float)scaleRatio) : 18f;
+                float caveN = ValueNoise3D(wx * caveFreq, wy * caveFreq, wz * caveFreq, cseed);
+                float thresh = 0.68f - Math.Clamp(desc.CaveStrength, 0f, 1f) * 0.25f;
+                if (caveN > thresh)
+                {
+                    sdf = MathF.Max(sdf, (caveN - thresh) * caveCarveScale);
+                }
+            }
+        }
+        else
+        {
+            double baseSdf;
+            double refR;
+            switch ((AstraVoxelBodyShape)shape.Shape)
+            {
+                case AstraVoxelBodyShape.Capsule:
+                {
+                    double halfLen = Math.Max(0.0, (double)shape.ParamA);
+                    double tubeR = Math.Max(1.0, (double)shape.ParamB);
+                    double cy = Math.Clamp(dy, -halfLen, halfLen);
+                    double qy = dy - cy;
+                    baseSdf = Math.Sqrt(dx * dx + qy * qy + dz * dz) - tubeR;
+                    refR = tubeR;
+                    break;
+                }
+                case AstraVoxelBodyShape.Disk:
+                {
+                    double diskR = Math.Max(1.0, (double)shape.ParamA);
+                    double halfThick = Math.Max(0.5, (double)shape.ParamB);
+                    double rXz = Math.Sqrt(dx * dx + dz * dz);
+                    double dR = rXz - diskR;
+                    double dY = Math.Abs(dy) - halfThick;
+                    baseSdf = Math.Min(Math.Max(dR, dY), 0.0)
+                        + Math.Sqrt(Math.Max(dR, 0.0) * Math.Max(dR, 0.0) + Math.Max(dY, 0.0) * Math.Max(dY, 0.0));
+                    refR = Math.Min(diskR, halfThick * 2.0);
+                    break;
+                }
+                case AstraVoxelBodyShape.Torus:
+                {
+                    double majorR = Math.Max(2.0, (double)shape.ParamA);
+                    double minorR = Math.Max(0.5, Math.Min(majorR * 0.9, (double)shape.ParamB));
+                    double rXz = Math.Sqrt(dx * dx + dz * dz);
+                    double qx = rXz - majorR;
+                    baseSdf = Math.Sqrt(qx * qx + dy * dy) - minorR;
+                    refR = minorR;
+                    break;
+                }
+                case AstraVoxelBodyShape.HollowShell:
+                {
+                    double outerR = Math.Max(2.0, (double)shape.ParamA);
+                    double thickness = Math.Clamp((double)shape.ParamB, 0.5, outerR - 1.0);
+                    double innerR = outerR - thickness;
+                    double r = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    baseSdf = Math.Max(r - outerR, innerR - r);
+                    refR = thickness * 0.5;
+                    break;
+                }
+                default:
+                {
+                    double r = Math.Sqrt(dx * dx + dy * dy + dz * dz);
+                    baseSdf = r - Math.Max(1.0, desc.RadiusM);
+                    refR = Math.Max(1.0, desc.RadiusM);
+                    break;
+                }
+            }
+
+            double invRef = 1.0 / Math.Max(1.0, refR);
+            double nfreq = Math.Clamp((double)MathF.Max(1e-5f, desc.MacroFrequency) * Math.Max(1.0, refR), 0.5, 8.0) * invRef;
+            float h = Fbm3D(dx * nfreq, dy * nfreq, dz * nfreq, desc.Seed, 4);
+            double maxAmp = refR * 0.25;
+            double amp = Math.Min((double)MathF.Max(0f, desc.TerrainAmplitudeM), maxAmp);
+            sdf = (float)(baseSdf - (double)h * amp);
+
+            double scaleRatio = Math.Clamp(refR / 2000.0, 0.005, 1.0);
+            float stratumDepth = MathF.Max(0.8f, 8f * (float)scaleRatio);
+            mat = sdf < -stratumDepth ? 2 : 1;
         }
 
         float naturalSdf = sdf;
@@ -1068,7 +1193,8 @@ public static unsafe class AstraVoxelSystem
             CollectionsMarshal.AsSpan(st.Edits),
             CollectionsMarshal.AsSpan(st.CapsuleEdits),
             wx, wy, wz,
-            out materialId);
+            out materialId,
+            st.BodyShape);
 
     private static readonly int[,,] HfEdges = new int[,,]
     {
