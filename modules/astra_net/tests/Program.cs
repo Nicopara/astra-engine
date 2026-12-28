@@ -157,6 +157,15 @@ Console.WriteLine("AstraNetTests: ALL PASSED");
     Assert(!TieredInterestFilter.ShouldSync(12, NetSignificanceTier.T4Culled, 10f, 100f), "T4 never synced");
 }
 
+// 8b. ENetAstraTransport MaxPeers clamp (2..4095)
+{
+    Assert(ENetAstraTransport.MaxPeers == 4095, "ENetAstraTransport.MaxPeers == 4095");
+    Assert(ENetAstraTransport.ClampMaxPeers(0) == 2, "ClampMaxPeers(0) == 2");
+    Assert(ENetAstraTransport.ClampMaxPeers(256) == 256, "ClampMaxPeers(256) == 256");
+    Assert(ENetAstraTransport.ClampMaxPeers(4095) == 4095, "ClampMaxPeers(4095) == 4095");
+    Assert(ENetAstraTransport.ClampMaxPeers(9999) == 4095, "ClampMaxPeers(9999) == 4095");
+}
+
 Console.WriteLine("AstraNetTests Phase 2: ALL PASSED");
 
 // 9. Native ABI coverage: parity vs managed fallbacks + native-only checks.

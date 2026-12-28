@@ -738,6 +738,28 @@ void NetSocketUnix::set_reuse_address_enabled(bool p_enabled) {
 	}
 }
 
+Error NetSocketUnix::set_receive_buffer_size(int p_bytes) {
+	ERR_FAIL_COND_V(!is_open(), ERR_UNCONFIGURED);
+	ERR_FAIL_COND_V(p_bytes <= 0, ERR_INVALID_PARAMETER);
+
+	if (setsockopt(_sock, SOL_SOCKET, SO_RCVBUF, &p_bytes, sizeof(int)) != 0) {
+		WARN_PRINT("Unable to set socket SO_RCVBUF size.");
+		return FAILED;
+	}
+	return OK;
+}
+
+Error NetSocketUnix::set_send_buffer_size(int p_bytes) {
+	ERR_FAIL_COND_V(!is_open(), ERR_UNCONFIGURED);
+	ERR_FAIL_COND_V(p_bytes <= 0, ERR_INVALID_PARAMETER);
+
+	if (setsockopt(_sock, SOL_SOCKET, SO_SNDBUF, &p_bytes, sizeof(int)) != 0) {
+		WARN_PRINT("Unable to set socket SO_SNDBUF size.");
+		return FAILED;
+	}
+	return OK;
+}
+
 bool NetSocketUnix::is_open() const {
 	return _sock != -1;
 }

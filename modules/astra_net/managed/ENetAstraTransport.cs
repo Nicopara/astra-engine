@@ -6,9 +6,13 @@ namespace Astra.Net;
 
 /// <summary>
 /// Built-in Godot ENet UDP implementation of <see cref="IAstraNetTransport"/>.
+/// Must be driven from a single thread (matching Godot <c>SceneMultiplayer</c> / <see cref="Poll"/>).
 /// </summary>
 public sealed class ENetAstraTransport : IAstraNetTransport
 {
+    /// <summary>Maximum peer count supported by ENet (<c>ENET_PROTOCOL_MAXIMUM_PEER_ID</c>).</summary>
+    public const int MaxPeers = 4095;
+
     private ENetMultiplayerPeer? _peer;
 
     public bool IsServer { get; private set; }
@@ -18,11 +22,13 @@ public sealed class ENetAstraTransport : IAstraNetTransport
     public event Action<int>? PeerConnected;
     public event Action<int>? PeerDisconnected;
 
+    internal static int ClampMaxPeers(int maxPeers) => Math.Clamp(maxPeers, 2, MaxPeers);
+
     public bool StartServer(int port, int maxPeers = 32)
     {
         Disconnect();
         var peer = new ENetMultiplayerPeer();
-        if (peer.CreateServer(port, Math.Clamp(maxPeers, 2, 64)) != Error.Ok)
+        if (peer.CreateServer(port, ClampMaxPeers(maxPeers)) != Error.Ok)
         {
             return false;
         }
@@ -60,24 +66,24 @@ public sealed class ENetAstraTransport : IAstraNetTransport
 
     public void Send(int peerId, NetChannel channel, ReadOnlySpan<byte> data)
     {
-        if (_peer == null) return;
-        _peer.SetTargetPeer(peerId);
-        _peer.TransferChannel = (int)channel;
-        _peer.TransferMode = channel == NetChannel.ReliableOrdered
-            ? MultiplayerPeer.TransferModeEnum.Reliable
-            : MultiplayerPeer.TransferModeEnum.UnreliableOrdered;
-        _peer.PutPacket(data.ToArray());
+        SendPacket(peerId, channel, data);
     }
 
     public void Broadcast(NetChannel channel, ReadOnlySpan<byte> data, int excludePeerId = -1)
     {
+        SendPacket(excludePeerId > 0 ? -excludePeerId : 0, channel, data);
+    }
+
+    private void SendPacket(int targetPeer, NetChannel channel, ReadOnlySpan<byte> data)
+    {
         if (_peer == null) return;
-        _peer.SetTargetPeer(excludePeerId > 0 ? -excludePeerId : 0);
+        _peer.SetTargetPeer(targetPeer);
         _peer.TransferChannel = (int)channel;
         _peer.TransferMode = channel == NetChannel.ReliableOrdered
             ? MultiplayerPeer.TransferModeEnum.Reliable
             : MultiplayerPeer.TransferModeEnum.UnreliableOrdered;
-        _peer.PutPacket(data.ToArray());
+        // PutPacket(ReadOnlySpan<byte>) avoids per-send byte[] heap allocation.
+        _peer.PutPacket(data);
     }
 
     public int Poll(Span<NetPacket> outPackets)

@@ -553,6 +553,28 @@ void NetSocketWinSock::set_reuse_address_enabled(bool p_enabled) {
 	// Windows does not have this option, SO_REUSEADDR in this magical world means SO_REUSEPORT
 }
 
+Error NetSocketWinSock::set_receive_buffer_size(int p_bytes) {
+	ERR_FAIL_COND_V(!is_open(), ERR_UNCONFIGURED);
+	ERR_FAIL_COND_V(p_bytes <= 0, ERR_INVALID_PARAMETER);
+
+	if (setsockopt(_sock, SOL_SOCKET, SO_RCVBUF, (const char *)&p_bytes, sizeof(int)) != 0) {
+		WARN_PRINT("Unable to set socket SO_RCVBUF size.");
+		return FAILED;
+	}
+	return OK;
+}
+
+Error NetSocketWinSock::set_send_buffer_size(int p_bytes) {
+	ERR_FAIL_COND_V(!is_open(), ERR_UNCONFIGURED);
+	ERR_FAIL_COND_V(p_bytes <= 0, ERR_INVALID_PARAMETER);
+
+	if (setsockopt(_sock, SOL_SOCKET, SO_SNDBUF, (const char *)&p_bytes, sizeof(int)) != 0) {
+		WARN_PRINT("Unable to set socket SO_SNDBUF size.");
+		return FAILED;
+	}
+	return OK;
+}
+
 bool NetSocketWinSock::is_open() const {
 	return _sock != INVALID_SOCKET;
 }
