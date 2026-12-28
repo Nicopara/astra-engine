@@ -64,6 +64,20 @@ public sealed class ENetAstraTransport : IAstraNetTransport
         IsServer = false;
     }
 
+    /// <summary>
+    /// Enables or disables the opt-in off-thread ENet I/O pump on the active <see cref="ENetMultiplayerPeer"/>.
+    /// Uses dynamic <see cref="GodotObject.Call"/> so it remains compatible before GodotSharp glue regeneration.
+    /// </summary>
+    public bool TrySetIoPumpEnabled(bool enabled, int hz = 240)
+    {
+        if (_peer == null || !_peer.HasMethod("set_io_pump_enabled"))
+        {
+            return false;
+        }
+        _peer.Call("set_io_pump_enabled", enabled, hz);
+        return true;
+    }
+
     public void Send(int peerId, NetChannel channel, ReadOnlySpan<byte> data)
     {
         SendPacket(peerId, channel, data);

@@ -70,6 +70,9 @@ Error ENetMultiplayerPeer::create_server(int p_port, int p_max_clients, int p_ma
 	unique_id = 1;
 	connection_status = CONNECTION_CONNECTED;
 	hosts[0] = host;
+	if (io_pump_enabled) {
+		_start_io_pump();
+	}
 	return OK;
 }
 
@@ -101,6 +104,9 @@ Error ENetMultiplayerPeer::create_client(const String &p_address, int p_port, in
 	active_mode = MODE_CLIENT;
 	peers[1] = peer;
 	hosts[0] = host;
+	if (io_pump_enabled) {
+		_start_io_pump();
+	}
 
 	return OK;
 }
@@ -164,6 +170,17 @@ void ENetMultiplayerPeer::poll() {
 	ERR_FAIL_COND_MSG(!_is_active(), "The multiplayer instance isn't currently active.");
 
 	_pop_current_packet();
+
+	if (io_pump_running) {
+		_drain_inbound_queue();
+		return;
+	}
+	if (!io_inbound_queue.empty()) {
+		_drain_inbound_queue();
+		if (!_is_active()) {
+			return;
+		}
+	}
 
 	_disconnect_inactive_peers();
 
@@ -266,6 +283,28 @@ bool ENetMultiplayerPeer::is_server_relay_supported() const {
 }
 
 void ENetMultiplayerPeer::disconnect_peer(int p_peer, bool p_force) {
+	if (io_pump_running) {
+		ERR_FAIL_COND(!_is_active() || !pump_connected_peers.has(p_peer));
+		{
+			MutexLock lock(io_pump_mutex);
+			if (io_outbound_queue.size() < IO_PUMP_MAX_OUTBOUND) {
+				PumpSendCmd cmd;
+				cmd.type = p_force ? PumpSendCmd::CMD_DISCONNECT_FORCE : PumpSendCmd::CMD_DISCONNECT;
+				cmd.target_peer = p_peer;
+				io_outbound_queue.push_back(std::move(cmd));
+			} else {
+				io_outbound_dropped++;
+			}
+		}
+		if (p_force) {
+			pump_connected_peers.erase(p_peer);
+			if (active_mode == MODE_CLIENT) {
+				close();
+			}
+		}
+		return;
+	}
+
 	ERR_FAIL_COND(!_is_active() || !peers.has(p_peer));
 	peers[p_peer]->peer_disconnect(0); // Will be removed during next poll.
 	if (active_mode == MODE_CLIENT || active_mode == MODE_SERVER) {
@@ -289,6 +328,13 @@ void ENetMultiplayerPeer::disconnect_peer(int p_peer, bool p_force) {
 void ENetMultiplayerPeer::close() {
 	if (!_is_active()) {
 		return;
+	}
+
+	_stop_io_pump();
+	{
+		MutexLock lock(io_pump_mutex);
+		io_outbound_queue.clear();
+		io_inbound_queue.clear();
 	}
 
 	_pop_current_packet();
@@ -324,8 +370,13 @@ Error ENetMultiplayerPeer::get_packet(const uint8_t **r_buffer, int &r_buffer_si
 	current_packet = incoming_packets.front()->get();
 	incoming_packets.pop_front();
 
-	*r_buffer = (const uint8_t *)(current_packet.packet->data);
-	r_buffer_size = current_packet.packet->dataLength;
+	if (current_packet.packet) {
+		*r_buffer = (const uint8_t *)(current_packet.packet->data);
+		r_buffer_size = current_packet.packet->dataLength;
+	} else {
+		*r_buffer = current_packet.data.ptr();
+		r_buffer_size = current_packet.data.size();
+	}
 
 	return OK;
 }
@@ -333,8 +384,13 @@ Error ENetMultiplayerPeer::get_packet(const uint8_t **r_buffer, int &r_buffer_si
 Error ENetMultiplayerPeer::put_packet(const uint8_t *p_buffer, int p_buffer_size) {
 	ERR_FAIL_COND_V_MSG(!_is_active(), ERR_UNCONFIGURED, "The multiplayer instance isn't currently active.");
 	ERR_FAIL_COND_V_MSG(connection_status != CONNECTION_CONNECTED, ERR_UNCONFIGURED, "The multiplayer instance isn't currently connected to any server or client.");
-	ERR_FAIL_COND_V_MSG(target_peer != 0 && !peers.has(Math::abs(target_peer)), ERR_INVALID_PARAMETER, vformat("Invalid target peer: %d", target_peer));
-	ERR_FAIL_COND_V(active_mode == MODE_CLIENT && !peers.has(1), ERR_BUG);
+	if (io_pump_running) {
+		ERR_FAIL_COND_V_MSG(target_peer != 0 && !pump_connected_peers.has(Math::abs(target_peer)), ERR_INVALID_PARAMETER, vformat("Invalid target peer: %d", target_peer));
+		ERR_FAIL_COND_V(active_mode == MODE_CLIENT && !pump_connected_peers.has(1), ERR_BUG);
+	} else {
+		ERR_FAIL_COND_V_MSG(target_peer != 0 && !peers.has(Math::abs(target_peer)), ERR_INVALID_PARAMETER, vformat("Invalid target peer: %d", target_peer));
+		ERR_FAIL_COND_V(active_mode == MODE_CLIENT && !peers.has(1), ERR_BUG);
+	}
 
 	int packet_flags = 0;
 	int channel = SYSCH_RELIABLE;
@@ -362,6 +418,25 @@ Error ENetMultiplayerPeer::put_packet(const uint8_t *p_buffer, int p_buffer_size
 		WARN_PRINT_ONCE(vformat("Sending %d bytes unreliably which is above the MTU (%d), this will result in higher packet loss", p_buffer_size, ENET_HOST_DEFAULT_MTU));
 	}
 #endif
+
+	if (io_pump_running) {
+		PumpSendCmd cmd;
+		cmd.type = PumpSendCmd::CMD_SEND;
+		cmd.target_peer = target_peer;
+		cmd.channel = channel;
+		cmd.flags = packet_flags;
+		if (p_buffer_size > 0) {
+			cmd.data.resize(p_buffer_size);
+			memcpy(cmd.data.ptr(), p_buffer, p_buffer_size);
+		}
+		MutexLock lock(io_pump_mutex);
+		if (io_outbound_queue.size() >= IO_PUMP_MAX_OUTBOUND) {
+			io_outbound_dropped++;
+			return ERR_BUSY;
+		}
+		io_outbound_queue.push_back(std::move(cmd));
+		return OK;
+	}
 
 	ENetPacket *packet = enet_packet_create(nullptr, p_buffer_size, packet_flags);
 	memcpy(&packet->data[0], p_buffer, p_buffer_size);
@@ -422,9 +497,10 @@ void ENetMultiplayerPeer::_pop_current_packet() {
 		current_packet.packet->referenceCount--;
 		_destroy_unused(current_packet.packet);
 		current_packet.packet = nullptr;
-		current_packet.from = 0;
-		current_packet.channel = -1;
 	}
+	current_packet.data.clear();
+	current_packet.from = 0;
+	current_packet.channel = -1;
 }
 
 MultiplayerPeer::ConnectionStatus ENetMultiplayerPeer::get_connection_status() const {
@@ -437,8 +513,9 @@ int ENetMultiplayerPeer::get_unique_id() const {
 }
 
 void ENetMultiplayerPeer::set_refuse_new_connections(bool p_enabled) {
+	io_refuse_new_connections.store(p_enabled);
 #ifdef GODOT_ENET
-	if (_is_active()) {
+	if (_is_active() && !io_pump_running) {
 		for (KeyValue<int, Ref<ENetConnection>> &E : hosts) {
 			E.value->refuse_new_connections(p_enabled);
 		}
@@ -450,11 +527,13 @@ void ENetMultiplayerPeer::set_refuse_new_connections(bool p_enabled) {
 Ref<ENetConnection> ENetMultiplayerPeer::get_host() const {
 	ERR_FAIL_COND_V(!_is_active(), nullptr);
 	ERR_FAIL_COND_V(active_mode == MODE_MESH, nullptr);
+	ERR_FAIL_COND_V_MSG(io_pump_running, nullptr, "Cannot access ENetConnection directly while I/O pump is running.");
 	return hosts[0];
 }
 
 Ref<ENetPacketPeer> ENetMultiplayerPeer::get_peer(int p_id) const {
 	ERR_FAIL_COND_V(!_is_active(), nullptr);
+	ERR_FAIL_COND_V_MSG(io_pump_running, nullptr, "Cannot access ENetPacketPeer directly while I/O pump is running.");
 	ERR_FAIL_COND_V(!peers.has(p_id), nullptr);
 	ERR_FAIL_COND_V(active_mode == MODE_CLIENT && p_id != 1, nullptr);
 	return peers[p_id];
@@ -472,6 +551,9 @@ void ENetMultiplayerPeer::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("create_mesh", "unique_id"), &ENetMultiplayerPeer::create_mesh);
 	ClassDB::bind_method(D_METHOD("add_mesh_peer", "peer_id", "host"), &ENetMultiplayerPeer::add_mesh_peer);
 	ClassDB::bind_method(D_METHOD("set_bind_ip", "ip"), &ENetMultiplayerPeer::set_bind_ip);
+	ClassDB::bind_method(D_METHOD("set_io_pump_enabled", "enabled", "hz"), &ENetMultiplayerPeer::set_io_pump_enabled, DEFVAL(240));
+	ClassDB::bind_method(D_METHOD("is_io_pump_enabled"), &ENetMultiplayerPeer::is_io_pump_enabled);
+	ClassDB::bind_method(D_METHOD("get_io_pump_stats"), &ENetMultiplayerPeer::get_io_pump_stats);
 
 	ClassDB::bind_method(D_METHOD("get_host"), &ENetMultiplayerPeer::get_host);
 	ClassDB::bind_method(D_METHOD("get_peer", "id"), &ENetMultiplayerPeer::get_peer);
@@ -486,6 +568,8 @@ ENetMultiplayerPeer::ENetMultiplayerPeer() {
 ENetMultiplayerPeer::~ENetMultiplayerPeer() {
 	if (_is_active()) {
 		close();
+	} else {
+		_stop_io_pump();
 	}
 }
 
@@ -495,4 +579,308 @@ void ENetMultiplayerPeer::set_bind_ip(const IPAddress &p_ip) {
 	ERR_FAIL_COND_MSG(!p_ip.is_valid() && !p_ip.is_wildcard(), vformat("Invalid bind IP address: %s", String(p_ip)));
 
 	bind_ip = p_ip;
+}
+
+void ENetMultiplayerPeer::set_io_pump_enabled(bool p_enabled, int p_hz) {
+	io_pump_hz = CLAMP(p_hz, 60, 500);
+	io_pump_enabled = p_enabled;
+	if (!_is_active() || active_mode == MODE_MESH) {
+		return;
+	}
+	if (p_enabled && !io_pump_running) {
+		_start_io_pump();
+	} else if (!p_enabled && io_pump_running) {
+		_stop_io_pump();
+	}
+}
+
+bool ENetMultiplayerPeer::is_io_pump_enabled() const {
+	return io_pump_enabled;
+}
+
+Dictionary ENetMultiplayerPeer::get_io_pump_stats() const {
+	Dictionary stats;
+	MutexLock lock(io_pump_mutex);
+	stats["enabled"] = io_pump_enabled;
+	stats["running"] = io_pump_running;
+	stats["hz"] = io_pump_hz;
+	stats["outbound_queued"] = (uint64_t)io_outbound_queue.size();
+	stats["inbound_queued"] = (uint64_t)io_inbound_queue.size();
+	stats["outbound_dropped"] = io_outbound_dropped;
+	stats["inbound_dropped"] = io_inbound_dropped;
+	return stats;
+}
+
+void ENetMultiplayerPeer::_start_io_pump() {
+	if (!_is_active() || active_mode == MODE_MESH || io_pump_running || !hosts.has(0)) {
+		return;
+	}
+	pump_peers.clear();
+	pump_connected_peers.clear();
+	for (const KeyValue<int, Ref<ENetPacketPeer>> &E : peers) {
+		pump_peers[E.key] = E.value;
+		pump_connected_peers.insert(E.key);
+	}
+	peers.clear();
+
+	io_pump_stop.store(false);
+	io_pump_running = true;
+	io_pump_thread.start(_io_pump_thread_func, this);
+}
+
+void ENetMultiplayerPeer::_stop_io_pump() {
+	if (!io_pump_running) {
+		return;
+	}
+	io_pump_stop.store(true);
+	io_pump_thread.wait_to_finish();
+	io_pump_running = false;
+
+	for (const KeyValue<int, Ref<ENetPacketPeer>> &E : pump_peers) {
+		peers[E.key] = E.value;
+	}
+	pump_peers.clear();
+	pump_connected_peers.clear();
+}
+
+void ENetMultiplayerPeer::_io_pump_thread_func(void *p_userdata) {
+	ENetMultiplayerPeer *self = static_cast<ENetMultiplayerPeer *>(p_userdata);
+	self->_io_pump_loop();
+}
+
+void ENetMultiplayerPeer::_io_pump_push_inbound(PumpRecvEvent &&p_event) {
+	MutexLock lock(io_pump_mutex);
+	if (io_inbound_queue.size() >= IO_PUMP_MAX_INBOUND) {
+		io_inbound_dropped++;
+		return;
+	}
+	io_inbound_queue.push_back(std::move(p_event));
+}
+
+void ENetMultiplayerPeer::_io_pump_drain_outbound(const Ref<ENetConnection> &p_host) {
+	std::deque<PumpSendCmd> local_cmds;
+	{
+		MutexLock lock(io_pump_mutex);
+		if (io_outbound_queue.empty()) {
+			return;
+		}
+		local_cmds.swap(io_outbound_queue);
+	}
+
+	bool any_sent = false;
+	for (const PumpSendCmd &cmd : local_cmds) {
+		if (cmd.type == PumpSendCmd::CMD_DISCONNECT || cmd.type == PumpSendCmd::CMD_DISCONNECT_FORCE) {
+			if (pump_peers.has(cmd.target_peer)) {
+				Ref<ENetPacketPeer> peer = pump_peers[cmd.target_peer];
+				if (cmd.type == PumpSendCmd::CMD_DISCONNECT_FORCE) {
+					peer->peer_disconnect_now(0);
+					pump_peers.erase(cmd.target_peer);
+				} else {
+					peer->peer_disconnect(0);
+				}
+				any_sent = true;
+			}
+			continue;
+		}
+
+		ENetPacket *packet = enet_packet_create(cmd.data.ptr(), cmd.data.size(), cmd.flags);
+		if (!packet) {
+			continue;
+		}
+
+		if (active_mode == MODE_SERVER) {
+			if (cmd.target_peer == 0) {
+				p_host->broadcast(cmd.channel, packet);
+			} else if (cmd.target_peer < 0) {
+				int exclude = -cmd.target_peer;
+				for (KeyValue<int, Ref<ENetPacketPeer>> &E : pump_peers) {
+					if (E.key == exclude) {
+						continue;
+					}
+					E.value->send(cmd.channel, packet);
+				}
+				_destroy_unused(packet);
+			} else if (pump_peers.has(cmd.target_peer)) {
+				pump_peers[cmd.target_peer]->send(cmd.channel, packet);
+			} else {
+				_destroy_unused(packet);
+			}
+		} else if (active_mode == MODE_CLIENT) {
+			if (pump_peers.has(1)) {
+				pump_peers[1]->send(cmd.channel, packet);
+			} else {
+				_destroy_unused(packet);
+			}
+		} else {
+			_destroy_unused(packet);
+		}
+		any_sent = true;
+	}
+
+	if (any_sent) {
+		p_host->flush();
+	}
+}
+
+void ENetMultiplayerPeer::_io_pump_loop() {
+	Ref<ENetConnection> host = hosts[0];
+	const int tick_ms = CLAMP(1000 / io_pump_hz, 1, 4);
+	bool last_refuse = io_refuse_new_connections.load();
+
+	while (!io_pump_stop.load()) {
+#ifdef GODOT_ENET
+		bool cur_refuse = io_refuse_new_connections.load();
+		if (cur_refuse != last_refuse) {
+			last_refuse = cur_refuse;
+			host->refuse_new_connections(cur_refuse);
+		}
+#endif
+
+		_io_pump_drain_outbound(host);
+
+		// Check for peers disconnected without an EVENT_DISCONNECT (matching _disconnect_inactive_peers).
+		{
+			LocalVector<int> to_drop;
+			for (const KeyValue<int, Ref<ENetPacketPeer>> &E : pump_peers) {
+				if (!E.value->is_active()) {
+					to_drop.push_back(E.key);
+				}
+			}
+			for (int peer_id : to_drop) {
+				pump_peers.erase(peer_id);
+				if (!(active_mode == MODE_CLIENT && peer_id != TARGET_PEER_SERVER)) {
+					PumpRecvEvent ev;
+					ev.type = PumpRecvEvent::EVENT_DISCONNECT;
+					ev.peer_id = peer_id;
+					_io_pump_push_inbound(std::move(ev));
+				}
+			}
+		}
+
+		ENetConnection::Event event;
+		ENetConnection::EventType ret = host->service(tick_ms, event);
+		do {
+			if (ret == ENetConnection::EVENT_CONNECT) {
+				if (active_mode == MODE_CLIENT) {
+					PumpRecvEvent ev;
+					ev.type = PumpRecvEvent::EVENT_CONNECT;
+					ev.peer_id = 1;
+					_io_pump_push_inbound(std::move(ev));
+				} else if (active_mode == MODE_SERVER) {
+					if (io_refuse_new_connections.load()) {
+						event.peer->reset();
+					} else if (event.data < 2 || pump_peers.has((int)event.data)) {
+						event.peer->reset();
+					} else {
+						int id = event.data;
+						event.peer->set_meta(SNAME("_net_id"), id);
+						pump_peers[id] = event.peer;
+						PumpRecvEvent ev;
+						ev.type = PumpRecvEvent::EVENT_CONNECT;
+						ev.peer_id = id;
+						_io_pump_push_inbound(std::move(ev));
+					}
+				}
+			} else if (ret == ENetConnection::EVENT_DISCONNECT) {
+				if (active_mode == MODE_CLIENT) {
+					PumpRecvEvent ev;
+					ev.type = PumpRecvEvent::EVENT_DISCONNECT;
+					ev.peer_id = 1;
+					_io_pump_push_inbound(std::move(ev));
+					break;
+				} else if (active_mode == MODE_SERVER) {
+					int id = event.peer->get_meta(SNAME("_net_id"));
+					if (pump_peers.has(id)) {
+						pump_peers.erase(id);
+						PumpRecvEvent ev;
+						ev.type = PumpRecvEvent::EVENT_DISCONNECT;
+						ev.peer_id = id;
+						_io_pump_push_inbound(std::move(ev));
+					}
+				}
+			} else if (ret == ENetConnection::EVENT_RECEIVE) {
+				int32_t source = (active_mode == MODE_CLIENT) ? 1 : (int32_t)event.peer->get_meta(SNAME("_net_id"));
+				PumpRecvEvent ev;
+				ev.type = PumpRecvEvent::EVENT_RECEIVE;
+				ev.peer_id = source;
+				ev.channel = event.channel_id;
+				if (event.packet->flags & ENET_PACKET_FLAG_RELIABLE) {
+					ev.transfer_mode = TRANSFER_MODE_RELIABLE;
+				} else if (event.packet->flags & ENET_PACKET_FLAG_UNSEQUENCED) {
+					ev.transfer_mode = TRANSFER_MODE_UNRELIABLE;
+				} else {
+					ev.transfer_mode = TRANSFER_MODE_UNRELIABLE_ORDERED;
+				}
+				if (event.packet->dataLength > 0) {
+					ev.data.resize(event.packet->dataLength);
+					memcpy(ev.data.ptr(), event.packet->data, event.packet->dataLength);
+				}
+				_destroy_unused(event.packet);
+				_io_pump_push_inbound(std::move(ev));
+			} else if (ret != ENetConnection::EVENT_NONE) {
+				PumpRecvEvent ev;
+				ev.type = PumpRecvEvent::EVENT_ERROR;
+				_io_pump_push_inbound(std::move(ev));
+				break;
+			}
+			event = ENetConnection::Event();
+		} while (!io_pump_stop.load() && host->check_events(ret, event) > 0);
+
+		_io_pump_drain_outbound(host);
+	}
+}
+
+void ENetMultiplayerPeer::_drain_inbound_queue() {
+	std::deque<PumpRecvEvent> local_events;
+	{
+		MutexLock lock(io_pump_mutex);
+		if (io_inbound_queue.empty()) {
+			return;
+		}
+		local_events.swap(io_inbound_queue);
+	}
+
+	for (PumpRecvEvent &ev : local_events) {
+		if (!_is_active()) {
+			break;
+		}
+		switch (ev.type) {
+			case PumpRecvEvent::EVENT_CONNECT: {
+				if (active_mode == MODE_CLIENT) {
+					connection_status = CONNECTION_CONNECTED;
+					emit_signal(SNAME("peer_connected"), 1);
+				} else if (active_mode == MODE_SERVER) {
+					pump_connected_peers.insert(ev.peer_id);
+					emit_signal(SNAME("peer_connected"), ev.peer_id);
+				}
+			} break;
+			case PumpRecvEvent::EVENT_DISCONNECT: {
+				if (active_mode == MODE_CLIENT) {
+					if (connection_status == CONNECTION_CONNECTED) {
+						emit_signal(SNAME("peer_disconnected"), 1);
+					}
+					close();
+					return;
+				} else if (active_mode == MODE_SERVER) {
+					if (pump_connected_peers.has(ev.peer_id)) {
+						pump_connected_peers.erase(ev.peer_id);
+						emit_signal(SNAME("peer_disconnected"), ev.peer_id);
+					}
+				}
+			} break;
+			case PumpRecvEvent::EVENT_RECEIVE: {
+				Packet packet;
+				packet.packet = nullptr;
+				packet.data = std::move(ev.data);
+				packet.channel = ev.channel;
+				packet.from = ev.peer_id;
+				packet.transfer_mode = ev.transfer_mode;
+				incoming_packets.push_back(std::move(packet));
+			} break;
+			case PumpRecvEvent::EVENT_ERROR: {
+				close();
+				return;
+			} break;
+		}
+	}
 }

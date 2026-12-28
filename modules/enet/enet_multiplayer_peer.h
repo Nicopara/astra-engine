@@ -32,9 +32,15 @@
 
 #include "enet_connection.h"
 
+#include "core/os/mutex.h"
+#include "core/os/thread.h"
+#include "core/templates/local_vector.h"
 #include "scene/main/multiplayer_peer.h"
 
 #include <enet/enet.h>
+
+#include <atomic>
+#include <deque>
 
 class ENetMultiplayerPeer : public MultiplayerPeer {
 	GDCLASS(ENetMultiplayerPeer, MultiplayerPeer);
@@ -71,6 +77,7 @@ private:
 
 	struct Packet {
 		ENetPacket *packet = nullptr;
+		LocalVector<uint8_t> data;
 		int from = 0;
 		int channel = 0;
 		TransferMode transfer_mode = TRANSFER_MODE_RELIABLE;
@@ -79,6 +86,61 @@ private:
 	List<Packet> incoming_packets;
 
 	Packet current_packet;
+
+	// Opt-in off-thread I/O pump state (off by default).
+	static constexpr uint32_t IO_PUMP_MAX_OUTBOUND = 16384;
+	static constexpr uint32_t IO_PUMP_MAX_INBOUND = 16384;
+
+	struct PumpSendCmd {
+		enum Type {
+			CMD_SEND,
+			CMD_DISCONNECT,
+			CMD_DISCONNECT_FORCE,
+		};
+		Type type = CMD_SEND;
+		int target_peer = 0;
+		int channel = 0;
+		int flags = 0;
+		LocalVector<uint8_t> data;
+	};
+
+	struct PumpRecvEvent {
+		enum Type {
+			EVENT_CONNECT,
+			EVENT_DISCONNECT,
+			EVENT_RECEIVE,
+			EVENT_ERROR,
+		};
+		Type type = EVENT_RECEIVE;
+		int peer_id = 0;
+		int channel = 0;
+		TransferMode transfer_mode = TRANSFER_MODE_RELIABLE;
+		LocalVector<uint8_t> data;
+	};
+
+	bool io_pump_enabled = false;
+	int io_pump_hz = 240;
+	bool io_pump_running = false;
+	std::atomic<bool> io_pump_stop{ false };
+	std::atomic<bool> io_refuse_new_connections{ false };
+	Thread io_pump_thread;
+	mutable Mutex io_pump_mutex;
+	std::deque<PumpSendCmd> io_outbound_queue;
+	std::deque<PumpRecvEvent> io_inbound_queue;
+	uint64_t io_outbound_dropped = 0;
+	uint64_t io_inbound_dropped = 0;
+	// Main-thread mirror of connected peer IDs while io_pump_running is true.
+	HashSet<int> pump_connected_peers;
+	// Pump-thread-owned peer map while io_pump_running is true.
+	HashMap<int, Ref<ENetPacketPeer>> pump_peers;
+
+	static void _io_pump_thread_func(void *p_userdata);
+	void _io_pump_loop();
+	void _io_pump_drain_outbound(const Ref<ENetConnection> &p_host);
+	void _io_pump_push_inbound(PumpRecvEvent &&p_event);
+	void _start_io_pump();
+	void _stop_io_pump();
+	void _drain_inbound_queue();
 
 	void _store_packet(int32_t p_source, ENetConnection::Event &p_event);
 	void _pop_current_packet();
@@ -123,6 +185,10 @@ public:
 	Error add_mesh_peer(int p_id, Ref<ENetConnection> p_host);
 
 	void set_bind_ip(const IPAddress &p_ip);
+
+	void set_io_pump_enabled(bool p_enabled, int p_hz = 240);
+	bool is_io_pump_enabled() const;
+	Dictionary get_io_pump_stats() const;
 
 	Ref<ENetConnection> get_host() const;
 	Ref<ENetPacketPeer> get_peer(int p_id) const;
