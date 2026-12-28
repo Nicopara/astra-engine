@@ -107,6 +107,7 @@ public:
 	virtual Ref<NetSocket> accept(Address &r_addr) = 0;
 
 	virtual bool is_open() const = 0;
+	virtual int get_raw_fd() const { return -1; }
 	virtual int get_available_bytes() const = 0;
 	virtual Error get_socket_address(Address *r_addr) const = 0;
 

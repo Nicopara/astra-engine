@@ -228,6 +228,10 @@ void ENetMultiplayerPeer::poll() {
 					peers[id] = event.peer;
 					emit_signal(SNAME("peer_connected"), id);
 				} else if (ret == ENetConnection::EVENT_DISCONNECT) {
+					if (!event.peer->has_meta(SNAME("_net_id"))) {
+						// Never fully connected.
+						continue;
+					}
 					int id = event.peer->get_meta(SNAME("_net_id"));
 					if (!peers.has(id)) {
 						// Never fully connected.
@@ -236,6 +240,10 @@ void ENetMultiplayerPeer::poll() {
 					emit_signal(SNAME("peer_disconnected"), id);
 					peers.erase(id);
 				} else if (ret == ENetConnection::EVENT_RECEIVE) {
+					if (!event.peer->has_meta(SNAME("_net_id"))) {
+						_destroy_unused(event.packet);
+						continue;
+					}
 					int32_t source = event.peer->get_meta(SNAME("_net_id"));
 					_store_packet(source, event);
 				} else if (ret != ENetConnection::EVENT_NONE) {
@@ -726,8 +734,9 @@ void ENetMultiplayerPeer::_io_pump_loop() {
 	Ref<ENetConnection> host = hosts[0];
 	const int tick_ms = CLAMP(1000 / io_pump_hz, 1, 4);
 	bool last_refuse = io_refuse_new_connections.load();
+	bool done = false;
 
-	while (!io_pump_stop.load()) {
+	while (!done && !io_pump_stop.load()) {
 #ifdef GODOT_ENET
 		bool cur_refuse = io_refuse_new_connections.load();
 		if (cur_refuse != last_refuse) {
@@ -787,45 +796,56 @@ void ENetMultiplayerPeer::_io_pump_loop() {
 					ev.type = PumpRecvEvent::EVENT_DISCONNECT;
 					ev.peer_id = 1;
 					_io_pump_push_inbound(std::move(ev));
+					done = true;
 					break;
 				} else if (active_mode == MODE_SERVER) {
-					int id = event.peer->get_meta(SNAME("_net_id"));
-					if (pump_peers.has(id)) {
-						pump_peers.erase(id);
-						PumpRecvEvent ev;
-						ev.type = PumpRecvEvent::EVENT_DISCONNECT;
-						ev.peer_id = id;
-						_io_pump_push_inbound(std::move(ev));
+					if (event.peer->has_meta(SNAME("_net_id"))) {
+						int id = event.peer->get_meta(SNAME("_net_id"));
+						if (pump_peers.has(id)) {
+							pump_peers.erase(id);
+							PumpRecvEvent ev;
+							ev.type = PumpRecvEvent::EVENT_DISCONNECT;
+							ev.peer_id = id;
+							_io_pump_push_inbound(std::move(ev));
+						}
 					}
 				}
 			} else if (ret == ENetConnection::EVENT_RECEIVE) {
-				int32_t source = (active_mode == MODE_CLIENT) ? 1 : (int32_t)event.peer->get_meta(SNAME("_net_id"));
-				PumpRecvEvent ev;
-				ev.type = PumpRecvEvent::EVENT_RECEIVE;
-				ev.peer_id = source;
-				ev.channel = event.channel_id;
-				if (event.packet->flags & ENET_PACKET_FLAG_RELIABLE) {
-					ev.transfer_mode = TRANSFER_MODE_RELIABLE;
-				} else if (event.packet->flags & ENET_PACKET_FLAG_UNSEQUENCED) {
-					ev.transfer_mode = TRANSFER_MODE_UNRELIABLE;
+				if (active_mode == MODE_SERVER && !event.peer->has_meta(SNAME("_net_id"))) {
+					_destroy_unused(event.packet);
 				} else {
-					ev.transfer_mode = TRANSFER_MODE_UNRELIABLE_ORDERED;
+					int32_t source = (active_mode == MODE_CLIENT) ? 1 : (int32_t)event.peer->get_meta(SNAME("_net_id"));
+					PumpRecvEvent ev;
+					ev.type = PumpRecvEvent::EVENT_RECEIVE;
+					ev.peer_id = source;
+					ev.channel = event.channel_id;
+					if (event.packet->flags & ENET_PACKET_FLAG_RELIABLE) {
+						ev.transfer_mode = TRANSFER_MODE_RELIABLE;
+					} else if (event.packet->flags & ENET_PACKET_FLAG_UNSEQUENCED) {
+						ev.transfer_mode = TRANSFER_MODE_UNRELIABLE;
+					} else {
+						ev.transfer_mode = TRANSFER_MODE_UNRELIABLE_ORDERED;
+					}
+					if (event.packet->dataLength > 0) {
+						ev.data.resize(event.packet->dataLength);
+						memcpy(ev.data.ptr(), event.packet->data, event.packet->dataLength);
+					}
+					_destroy_unused(event.packet);
+					_io_pump_push_inbound(std::move(ev));
 				}
-				if (event.packet->dataLength > 0) {
-					ev.data.resize(event.packet->dataLength);
-					memcpy(ev.data.ptr(), event.packet->data, event.packet->dataLength);
-				}
-				_destroy_unused(event.packet);
-				_io_pump_push_inbound(std::move(ev));
 			} else if (ret != ENetConnection::EVENT_NONE) {
 				PumpRecvEvent ev;
 				ev.type = PumpRecvEvent::EVENT_ERROR;
 				_io_pump_push_inbound(std::move(ev));
+				done = true;
 				break;
 			}
 			event = ENetConnection::Event();
-		} while (!io_pump_stop.load() && host->check_events(ret, event) > 0);
+		} while (!done && !io_pump_stop.load() && host->check_events(ret, event) > 0);
 
+		if (done) {
+			break;
+		}
 		_io_pump_drain_outbound(host);
 	}
 }

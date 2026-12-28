@@ -1605,6 +1605,7 @@ enet_protocol_send_outgoing_commands (ENetHost * host, ENetEvent * event, int ch
     ENetList sentUnreliableCommands;
 
     enet_list_clear (& sentUnreliableCommands);
+    enet_socket_tx_begin (host -> socket);
 
     for (int sendPass = 0, continueSending = 0; sendPass <= continueSending; ++ sendPass)
     for (ENetPeer * currentPeer = host -> peers;
@@ -1632,7 +1633,10 @@ enet_protocol_send_outgoing_commands (ENetHost * host, ENetEvent * event, int ch
             enet_protocol_check_timeouts (host, currentPeer, event) == 1)
         {
             if (event != NULL && event -> type != ENET_EVENT_TYPE_NONE)
+            {
+              enet_socket_tx_flush (host -> socket);
               return 1;
+            }
             else
               goto nextPeer;
         }
@@ -1728,7 +1732,10 @@ enet_protocol_send_outgoing_commands (ENetHost * host, ENetEvent * event, int ch
         enet_protocol_remove_sent_unreliable_commands (currentPeer, & sentUnreliableCommands);
 
         if (sentLength < 0)
+        {
+          enet_socket_tx_flush (host -> socket);
           return -1;
+        }
 
         host -> totalSentData += sentLength;
         host -> totalSentPackets ++;
@@ -1738,6 +1745,9 @@ enet_protocol_send_outgoing_commands (ENetHost * host, ENetEvent * event, int ch
           continueSending = sendPass + 1;
     }
    
+    if (enet_socket_tx_flush (host -> socket) < 0)
+      return -1;
+
     return 0;
 }
 

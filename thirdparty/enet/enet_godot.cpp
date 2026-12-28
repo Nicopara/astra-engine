@@ -40,6 +40,17 @@
 #include "core/io/udp_server.h"
 #include "core/os/os.h"
 
+#include <climits>
+
+#if defined(__linux__) && (!defined(__ANDROID__) || (defined(__ANDROID_API__) && __ANDROID_API__ >= 21))
+#define ENET_GODOT_LINUX_MMSG 1
+#include <cerrno>
+#include <cstdlib>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <sys/types.h>
+#endif
+
 // This must be last for windows to compile (tested with MinGW)
 #include "enet/enet.h"
 
@@ -50,6 +61,20 @@ public:
 	virtual Error get_socket_address(IPAddress *r_ip, uint16_t *r_port) = 0;
 	virtual Error sendto(const uint8_t *p_buffer, int p_len, int &r_sent, IPAddress p_ip, uint16_t p_port) = 0;
 	virtual Error recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddress &r_ip, uint16_t &r_port) = 0;
+	virtual int send_packet(const uint8_t *p_data, int p_len, const IPAddress &p_ip, uint16_t p_port) {
+		int sent = 0;
+		Error err = sendto(p_data, p_len, sent, p_ip, p_port);
+		if (err != OK) {
+			if (err == ERR_BUSY) { // Blocking call
+				return 0;
+			}
+			WARN_PRINT("Sending failed!");
+			return -1;
+		}
+		return sent;
+	}
+	virtual void begin_tx_batch() {}
+	virtual int flush_tx_batch() { return 0; }
 	virtual int set_option(ENetSocketOption p_option, int p_value) = 0;
 	virtual void close() = 0;
 	virtual void set_refuse_new_connections(bool p_enable) {} /* Only used by dtls server */
@@ -70,16 +95,175 @@ class ENetUDP : public ENetGodotSocket {
 private:
 	Ref<NetSocket> sock;
 	IPAddress local_address;
+	IP::Type ip_type = IP::TYPE_ANY;
 	bool bound = false;
+
+#ifdef ENET_GODOT_LINUX_MMSG
+	static constexpr int RX_BATCH_SIZE = 32;
+	static constexpr int TX_BATCH_SIZE = 32;
+
+	struct RxBatch {
+		struct mmsghdr msgs[RX_BATCH_SIZE];
+		struct iovec iovs[RX_BATCH_SIZE];
+		struct sockaddr_storage addrs[RX_BATCH_SIZE];
+		uint8_t buffers[RX_BATCH_SIZE][ENET_PROTOCOL_MAXIMUM_MTU];
+		int head = 0;
+		int count = 0;
+		uint64_t syscalls = 0;
+		uint64_t packets = 0;
+	};
+
+	struct TxBatch {
+		struct mmsghdr msgs[TX_BATCH_SIZE];
+		struct iovec iovs[TX_BATCH_SIZE];
+		struct sockaddr_storage addrs[TX_BATCH_SIZE];
+		uint8_t buffers[TX_BATCH_SIZE][ENET_PROTOCOL_MAXIMUM_MTU];
+		int count = 0;
+		bool active = false;
+		uint64_t syscalls = 0;
+		uint64_t packets = 0;
+	};
+
+	RxBatch *rx_batch = nullptr;
+	TxBatch *tx_batch = nullptr;
+	bool mmsg_rx_unsupported = false;
+	bool mmsg_tx_unsupported = false;
+
+	static bool _is_mmsg_enabled() {
+		static const bool enabled = []() {
+			const char *env = ::getenv("ASTRA_ENET_MMSG");
+			return !(env && env[0] == '0' && env[1] == '\0');
+		}();
+		return enabled;
+	}
+
+	static bool _sockaddr_to_ip_port(const struct sockaddr_storage &p_addr, IPAddress &r_ip, uint16_t &r_port) {
+		if (p_addr.ss_family == AF_INET) {
+			const struct sockaddr_in *sin_from = (const struct sockaddr_in *)&p_addr;
+			r_ip.set_ipv4((const uint8_t *)&sin_from->sin_addr);
+			r_port = ntohs(sin_from->sin_port);
+			return true;
+		} else if (p_addr.ss_family == AF_INET6) {
+			const struct sockaddr_in6 *s6_from = (const struct sockaddr_in6 *)&p_addr;
+			r_ip.set_ipv6((const uint8_t *)&s6_from->sin6_addr);
+			r_port = ntohs(s6_from->sin6_port);
+			return true;
+		}
+		return false;
+	}
+
+	static socklen_t _ip_port_to_sockaddr(struct sockaddr_storage &r_addr, const IPAddress &p_ip, uint16_t p_port, IP::Type p_ip_type) {
+		memset(&r_addr, 0, sizeof(struct sockaddr_storage));
+		if (p_ip_type == IP::TYPE_IPV6 || p_ip_type == IP::TYPE_ANY) {
+			if (!p_ip.is_wildcard() && p_ip_type == IP::TYPE_IPV6 && p_ip.is_ipv4()) {
+				return 0;
+			}
+			struct sockaddr_in6 *addr6 = (struct sockaddr_in6 *)&r_addr;
+			addr6->sin6_family = AF_INET6;
+			addr6->sin6_port = htons(p_port);
+			if (p_ip.is_valid()) {
+				memcpy(&addr6->sin6_addr.s6_addr, p_ip.get_ipv6(), 16);
+			} else {
+				addr6->sin6_addr = in6addr_any;
+			}
+			return sizeof(struct sockaddr_in6);
+		} else {
+			if (!p_ip.is_wildcard() && !p_ip.is_ipv4()) {
+				return 0;
+			}
+			struct sockaddr_in *addr4 = (struct sockaddr_in *)&r_addr;
+			addr4->sin_family = AF_INET;
+			addr4->sin_port = htons(p_port);
+			if (p_ip.is_valid()) {
+				memcpy(&addr4->sin_addr.s_addr, p_ip.get_ipv4(), 4);
+			} else {
+				addr4->sin_addr.s_addr = INADDR_ANY;
+			}
+			return sizeof(struct sockaddr_in);
+		}
+	}
+
+	int _flush_tx_batch_internal() {
+		if (!tx_batch || tx_batch->count == 0) {
+			return 0;
+		}
+		int total = tx_batch->count;
+		tx_batch->count = 0;
+
+		int fd = sock->get_raw_fd();
+		if (fd < 0) {
+			return -1;
+		}
+
+		int sent_msgs = 0;
+		while (sent_msgs < total) {
+			int n;
+			do {
+				n = ::sendmmsg(fd, &tx_batch->msgs[sent_msgs], (unsigned int)(total - sent_msgs), 0);
+			} while (n < 0 && errno == EINTR);
+
+			if (n > 0) {
+				tx_batch->syscalls++;
+				tx_batch->packets += (uint64_t)n;
+				sent_msgs += n;
+				continue;
+			}
+
+			if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+				// Socket send buffer temporarily full; treat as non-fatal ERR_BUSY like sendto.
+				return 0;
+			}
+
+			if (n < 0 && (errno == ENOSYS || errno == EOPNOTSUPP)) {
+				mmsg_tx_unsupported = true;
+				for (int i = sent_msgs; i < total; ++i) {
+					IPAddress ip;
+					uint16_t port = 0;
+					if (!_sockaddr_to_ip_port(tx_batch->addrs[i], ip, port)) {
+						continue;
+					}
+					int sent = 0;
+					Error err = sock->sendto((const uint8_t *)tx_batch->iovs[i].iov_base, (int)tx_batch->iovs[i].iov_len, sent, ip, port);
+					if (err != OK && err != ERR_BUSY) {
+						WARN_PRINT("Sending failed!");
+						return -1;
+					}
+				}
+				return 0;
+			}
+
+			WARN_PRINT("Sending failed!");
+			return -1;
+		}
+
+		return 0;
+	}
+#endif
 
 public:
 	ENetUDP() {
 		sock = Ref<NetSocket>(NetSocket::create());
-		IP::Type ip_type = IP::TYPE_ANY;
+		ip_type = IP::TYPE_ANY;
 		sock->open(NetSocket::Family::INET, NetSocket::TYPE_UDP, ip_type);
+#ifdef ENET_GODOT_LINUX_MMSG
+		if (!_is_mmsg_enabled()) {
+			mmsg_rx_unsupported = true;
+			mmsg_tx_unsupported = true;
+		}
+#endif
 	}
 
 	~ENetUDP() {
+#ifdef ENET_GODOT_LINUX_MMSG
+		if (rx_batch) {
+			memdelete(rx_batch);
+			rx_batch = nullptr;
+		}
+		if (tx_batch) {
+			memdelete(tx_batch);
+			tx_batch = nullptr;
+		}
+#endif
 		sock->close();
 	}
 
@@ -110,12 +294,149 @@ public:
 	}
 
 	Error recvfrom(uint8_t *p_buffer, int p_len, int &r_read, IPAddress &r_ip, uint16_t &r_port) {
+#ifdef ENET_GODOT_LINUX_MMSG
+		int fd = sock->get_raw_fd();
+		if (!mmsg_rx_unsupported && fd >= 0) {
+			if (!rx_batch) {
+				rx_batch = memnew(RxBatch);
+			}
+
+			while (true) {
+				if (rx_batch->head >= rx_batch->count) {
+					rx_batch->head = 0;
+					rx_batch->count = 0;
+					for (int i = 0; i < RX_BATCH_SIZE; ++i) {
+						rx_batch->iovs[i].iov_base = rx_batch->buffers[i];
+						rx_batch->iovs[i].iov_len = ENET_PROTOCOL_MAXIMUM_MTU;
+						memset(&rx_batch->msgs[i].msg_hdr, 0, sizeof(struct msghdr));
+						rx_batch->msgs[i].msg_hdr.msg_name = &rx_batch->addrs[i];
+						rx_batch->msgs[i].msg_hdr.msg_namelen = sizeof(struct sockaddr_storage);
+						rx_batch->msgs[i].msg_hdr.msg_iov = &rx_batch->iovs[i];
+						rx_batch->msgs[i].msg_hdr.msg_iovlen = 1;
+						rx_batch->msgs[i].msg_len = 0;
+					}
+
+					int n;
+					do {
+						n = ::recvmmsg(fd, rx_batch->msgs, RX_BATCH_SIZE, MSG_DONTWAIT, nullptr);
+					} while (n < 0 && errno == EINTR);
+
+					if (n < 0) {
+						if (errno == EAGAIN || errno == EWOULDBLOCK) {
+							return ERR_BUSY;
+						}
+						if (errno == ENOSYS || errno == EOPNOTSUPP) {
+							mmsg_rx_unsupported = true;
+							memdelete(rx_batch);
+							rx_batch = nullptr;
+							break;
+						}
+						return FAILED;
+					}
+					if (n == 0) {
+						return ERR_BUSY;
+					}
+					rx_batch->count = n;
+					rx_batch->syscalls++;
+					rx_batch->packets += (uint64_t)n;
+				}
+
+				while (rx_batch->head < rx_batch->count) {
+					int idx = rx_batch->head++;
+					const struct msghdr &hdr = rx_batch->msgs[idx].msg_hdr;
+					int len = (int)rx_batch->msgs[idx].msg_len;
+
+					if ((hdr.msg_flags & MSG_TRUNC) || len > p_len) {
+						return ERR_OUT_OF_MEMORY;
+					}
+					if (!_sockaddr_to_ip_port(rx_batch->addrs[idx], r_ip, r_port)) {
+						continue;
+					}
+					memcpy(p_buffer, rx_batch->buffers[idx], len);
+					r_read = len;
+					return OK;
+				}
+			}
+		}
+#endif
 		Error err = sock->poll(NetSocket::POLL_TYPE_IN, 0);
 		if (err != OK) {
 			return err;
 		}
 		return sock->recvfrom(p_buffer, p_len, r_read, r_ip, r_port);
 	}
+
+#ifdef ENET_GODOT_LINUX_MMSG
+	void begin_tx_batch() override {
+		if (mmsg_tx_unsupported || sock->get_raw_fd() < 0) {
+			return;
+		}
+		if (!tx_batch) {
+			tx_batch = memnew(TxBatch);
+		}
+		tx_batch->active = true;
+	}
+
+	int flush_tx_batch() override {
+		if (!tx_batch) {
+			return 0;
+		}
+		tx_batch->active = false;
+		if (tx_batch->count == 0) {
+			if (mmsg_tx_unsupported) {
+				memdelete(tx_batch);
+				tx_batch = nullptr;
+			}
+			return 0;
+		}
+		int ret = _flush_tx_batch_internal();
+		if (mmsg_tx_unsupported && tx_batch) {
+			memdelete(tx_batch);
+			tx_batch = nullptr;
+		}
+		return ret;
+	}
+
+	int send_packet(const uint8_t *p_data, int p_len, const IPAddress &p_ip, uint16_t p_port) override {
+		if (tx_batch && tx_batch->active && !mmsg_tx_unsupported && p_len >= 0 && p_len <= ENET_PROTOCOL_MAXIMUM_MTU && sock->get_raw_fd() >= 0) {
+			if (tx_batch->count >= TX_BATCH_SIZE) {
+				if (_flush_tx_batch_internal() < 0) {
+					return -1;
+				}
+				if (mmsg_tx_unsupported) {
+					return ENetGodotSocket::send_packet(p_data, p_len, p_ip, p_port);
+				}
+			}
+			int idx = tx_batch->count;
+			socklen_t addr_len = _ip_port_to_sockaddr(tx_batch->addrs[idx], p_ip, p_port, ip_type);
+			if (addr_len == 0) {
+				if (tx_batch->count > 0) {
+					_flush_tx_batch_internal();
+				}
+				return -1;
+			}
+			if (p_len > 0) {
+				memcpy(tx_batch->buffers[idx], p_data, p_len);
+			}
+			tx_batch->iovs[idx].iov_base = tx_batch->buffers[idx];
+			tx_batch->iovs[idx].iov_len = (size_t)p_len;
+			memset(&tx_batch->msgs[idx].msg_hdr, 0, sizeof(struct msghdr));
+			tx_batch->msgs[idx].msg_hdr.msg_name = &tx_batch->addrs[idx];
+			tx_batch->msgs[idx].msg_hdr.msg_namelen = addr_len;
+			tx_batch->msgs[idx].msg_hdr.msg_iov = &tx_batch->iovs[idx];
+			tx_batch->msgs[idx].msg_hdr.msg_iovlen = 1;
+			tx_batch->msgs[idx].msg_len = 0;
+			tx_batch->count++;
+			return p_len;
+		}
+		if (tx_batch && tx_batch->count > 0) {
+			if (_flush_tx_batch_internal() < 0) {
+				return -1;
+			}
+		}
+		return ENetGodotSocket::send_packet(p_data, p_len, p_ip, p_port);
+	}
+#endif
 
 	int set_option(ENetSocketOption p_option, int p_value) {
 		switch (p_option) {
@@ -160,6 +481,16 @@ public:
 	}
 
 	void close() {
+#ifdef ENET_GODOT_LINUX_MMSG
+		if (rx_batch) {
+			rx_batch->head = 0;
+			rx_batch->count = 0;
+		}
+		if (tx_batch) {
+			tx_batch->count = 0;
+			tx_batch->active = false;
+		}
+#endif
 		sock->close();
 		local_address.clear();
 	}
@@ -586,39 +917,56 @@ int enet_socket_send(ENetSocket socket, const ENetAddress *address, const ENetBu
 
 	ENetGodotSocket *sock = (ENetGodotSocket *)socket;
 	IPAddress dest;
-	Error err;
 	size_t i = 0;
 
 	dest.set_ipv6(address->host);
 
-	// Create a single packet.
-	Vector<uint8_t> out;
-	uint8_t *w;
-	int size = 0;
-	int pos = 0;
+	size_t size = 0;
 	for (i = 0; i < bufferCount; i++) {
 		size += buffers[i].dataLength;
 	}
-
-	out.resize(size);
-	w = out.ptrw();
-	for (i = 0; i < bufferCount; i++) {
-		memcpy(&w[pos], buffers[i].data, buffers[i].dataLength);
-		pos += buffers[i].dataLength;
-	}
-
-	int sent = 0;
-	err = sock->sendto((const uint8_t *)&w[0], size, sent, dest, address->port);
-	if (err != OK) {
-		if (err == ERR_BUSY) { // Blocking call
-			return 0;
-		}
-
-		WARN_PRINT("Sending failed!");
+	if (size > (size_t)INT_MAX) {
 		return -1;
 	}
 
-	return sent;
+	if (size <= ENET_PROTOCOL_MAXIMUM_MTU) {
+		uint8_t stack_buf[ENET_PROTOCOL_MAXIMUM_MTU];
+		int pos = 0;
+		for (i = 0; i < bufferCount; i++) {
+			if (buffers[i].dataLength > 0) {
+				memcpy(&stack_buf[pos], buffers[i].data, buffers[i].dataLength);
+				pos += (int)buffers[i].dataLength;
+			}
+		}
+		return sock->send_packet(stack_buf, (int)size, dest, address->port);
+	}
+
+	Vector<uint8_t> out;
+	out.resize((int)size);
+	uint8_t *w = out.ptrw();
+	int pos = 0;
+	for (i = 0; i < bufferCount; i++) {
+		if (buffers[i].dataLength > 0) {
+			memcpy(&w[pos], buffers[i].data, buffers[i].dataLength);
+			pos += (int)buffers[i].dataLength;
+		}
+	}
+
+	return sock->send_packet(w, (int)size, dest, address->port);
+}
+
+void enet_socket_tx_begin(ENetSocket socket) {
+	if (socket == nullptr) {
+		return;
+	}
+	((ENetGodotSocket *)socket)->begin_tx_batch();
+}
+
+int enet_socket_tx_flush(ENetSocket socket) {
+	if (socket == nullptr) {
+		return 0;
+	}
+	return ((ENetGodotSocket *)socket)->flush_tx_batch();
 }
 
 int enet_socket_receive(ENetSocket socket, ENetAddress *address, ENetBuffer *buffers, size_t bufferCount) {
