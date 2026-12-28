@@ -122,6 +122,8 @@ private:
 	int io_pump_hz = 240;
 	bool io_pump_running = false;
 	std::atomic<bool> io_pump_stop{ false };
+	std::atomic<bool> io_pump_sleeping{ false };
+	std::atomic<bool> io_outbound_pending{ false };
 	std::atomic<bool> io_refuse_new_connections{ false };
 	Thread io_pump_thread;
 	mutable Mutex io_pump_mutex;
@@ -137,7 +139,7 @@ private:
 	static void _io_pump_thread_func(void *p_userdata);
 	void _io_pump_loop();
 	void _io_pump_drain_outbound(const Ref<ENetConnection> &p_host);
-	void _io_pump_push_inbound(PumpRecvEvent &&p_event);
+	bool _io_pump_push_inbound(PumpRecvEvent &&p_event);
 	void _start_io_pump();
 	void _stop_io_pump();
 	void _drain_inbound_queue();

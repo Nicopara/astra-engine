@@ -300,9 +300,13 @@ void ENetMultiplayerPeer::disconnect_peer(int p_peer, bool p_force) {
 				cmd.type = p_force ? PumpSendCmd::CMD_DISCONNECT_FORCE : PumpSendCmd::CMD_DISCONNECT;
 				cmd.target_peer = p_peer;
 				io_outbound_queue.push_back(std::move(cmd));
+				io_outbound_pending.store(true, std::memory_order_seq_cst);
 			} else {
 				io_outbound_dropped++;
 			}
+		}
+		if (io_pump_sleeping.load(std::memory_order_seq_cst) && hosts.has(0)) {
+			hosts[0]->wake();
 		}
 		if (p_force) {
 			pump_connected_peers.erase(p_peer);
@@ -437,12 +441,18 @@ Error ENetMultiplayerPeer::put_packet(const uint8_t *p_buffer, int p_buffer_size
 			cmd.data.resize(p_buffer_size);
 			memcpy(cmd.data.ptr(), p_buffer, p_buffer_size);
 		}
-		MutexLock lock(io_pump_mutex);
-		if (io_outbound_queue.size() >= IO_PUMP_MAX_OUTBOUND) {
-			io_outbound_dropped++;
-			return ERR_BUSY;
+		{
+			MutexLock lock(io_pump_mutex);
+			if (io_outbound_queue.size() >= IO_PUMP_MAX_OUTBOUND) {
+				io_outbound_dropped++;
+				return ERR_BUSY;
+			}
+			io_outbound_queue.push_back(std::move(cmd));
+			io_outbound_pending.store(true, std::memory_order_seq_cst);
 		}
-		io_outbound_queue.push_back(std::move(cmd));
+		if (io_pump_sleeping.load(std::memory_order_seq_cst) && hosts.has(0)) {
+			hosts[0]->wake();
+		}
 		return OK;
 	}
 
@@ -631,7 +641,10 @@ void ENetMultiplayerPeer::_start_io_pump() {
 	}
 	peers.clear();
 
-	io_pump_stop.store(false);
+	hosts[0]->enable_wakeup();
+	io_pump_stop.store(false, std::memory_order_seq_cst);
+	io_pump_sleeping.store(false, std::memory_order_seq_cst);
+	io_outbound_pending.store(!io_outbound_queue.empty(), std::memory_order_seq_cst);
 	io_pump_running = true;
 	io_pump_thread.start(_io_pump_thread_func, this);
 }
@@ -640,9 +653,14 @@ void ENetMultiplayerPeer::_stop_io_pump() {
 	if (!io_pump_running) {
 		return;
 	}
-	io_pump_stop.store(true);
+	io_pump_stop.store(true, std::memory_order_seq_cst);
+	if (hosts.has(0)) {
+		hosts[0]->wake();
+	}
 	io_pump_thread.wait_to_finish();
 	io_pump_running = false;
+	io_pump_sleeping.store(false, std::memory_order_seq_cst);
+	io_outbound_pending.store(false, std::memory_order_seq_cst);
 
 	for (const KeyValue<int, Ref<ENetPacketPeer>> &E : pump_peers) {
 		peers[E.key] = E.value;
@@ -656,19 +674,23 @@ void ENetMultiplayerPeer::_io_pump_thread_func(void *p_userdata) {
 	self->_io_pump_loop();
 }
 
-void ENetMultiplayerPeer::_io_pump_push_inbound(PumpRecvEvent &&p_event) {
+bool ENetMultiplayerPeer::_io_pump_push_inbound(PumpRecvEvent &&p_event) {
 	MutexLock lock(io_pump_mutex);
-	if (io_inbound_queue.size() >= IO_PUMP_MAX_INBOUND) {
+	// Lifecycle events (CONNECT, DISCONNECT, ERROR) are never dropped so main-thread
+	// peer state never desyncs from the pump thread.
+	if (p_event.type == PumpRecvEvent::EVENT_RECEIVE && io_inbound_queue.size() >= IO_PUMP_MAX_INBOUND) {
 		io_inbound_dropped++;
-		return;
+		return false;
 	}
 	io_inbound_queue.push_back(std::move(p_event));
+	return true;
 }
 
 void ENetMultiplayerPeer::_io_pump_drain_outbound(const Ref<ENetConnection> &p_host) {
 	std::deque<PumpSendCmd> local_cmds;
 	{
 		MutexLock lock(io_pump_mutex);
+		io_outbound_pending.store(false, std::memory_order_seq_cst);
 		if (io_outbound_queue.empty()) {
 			return;
 		}
@@ -766,8 +788,15 @@ void ENetMultiplayerPeer::_io_pump_loop() {
 			}
 		}
 
+		io_pump_sleeping.store(true, std::memory_order_seq_cst);
+		int wait_ms = tick_ms;
+		if (io_pump_stop.load(std::memory_order_seq_cst) || io_outbound_pending.load(std::memory_order_seq_cst)) {
+			wait_ms = 0;
+			io_pump_sleeping.store(false, std::memory_order_seq_cst);
+		}
 		ENetConnection::Event event;
-		ENetConnection::EventType ret = host->service(tick_ms, event);
+		ENetConnection::EventType ret = host->service(wait_ms, event);
+		io_pump_sleeping.store(false, std::memory_order_seq_cst);
 		do {
 			if (ret == ENetConnection::EVENT_CONNECT) {
 				if (active_mode == MODE_CLIENT) {
@@ -815,23 +844,51 @@ void ENetMultiplayerPeer::_io_pump_loop() {
 					_destroy_unused(event.packet);
 				} else {
 					int32_t source = (active_mode == MODE_CLIENT) ? 1 : (int32_t)event.peer->get_meta(SNAME("_net_id"));
-					PumpRecvEvent ev;
-					ev.type = PumpRecvEvent::EVENT_RECEIVE;
-					ev.peer_id = source;
-					ev.channel = event.channel_id;
-					if (event.packet->flags & ENET_PACKET_FLAG_RELIABLE) {
-						ev.transfer_mode = TRANSFER_MODE_RELIABLE;
-					} else if (event.packet->flags & ENET_PACKET_FLAG_UNSEQUENCED) {
-						ev.transfer_mode = TRANSFER_MODE_UNRELIABLE;
+					if (active_mode == MODE_SERVER && !pump_peers.has(source)) {
+						_destroy_unused(event.packet);
 					} else {
-						ev.transfer_mode = TRANSFER_MODE_UNRELIABLE_ORDERED;
+						PumpRecvEvent ev;
+						ev.type = PumpRecvEvent::EVENT_RECEIVE;
+						ev.peer_id = source;
+						ev.channel = event.channel_id;
+						if (event.packet->flags & ENET_PACKET_FLAG_RELIABLE) {
+							ev.transfer_mode = TRANSFER_MODE_RELIABLE;
+						} else if (event.packet->flags & ENET_PACKET_FLAG_UNSEQUENCED) {
+							ev.transfer_mode = TRANSFER_MODE_UNRELIABLE;
+						} else {
+							ev.transfer_mode = TRANSFER_MODE_UNRELIABLE_ORDERED;
+						}
+						const bool is_reliable = (ev.transfer_mode == TRANSFER_MODE_RELIABLE);
+						if (event.packet->dataLength > 0) {
+							ev.data.resize(event.packet->dataLength);
+							memcpy(ev.data.ptr(), event.packet->data, event.packet->dataLength);
+						}
+						_destroy_unused(event.packet);
+						if (!_io_pump_push_inbound(std::move(ev)) && is_reliable) {
+							// Never silently drop reliable data: disconnect the overflowing peer immediately.
+							if (active_mode == MODE_CLIENT) {
+								if (pump_peers.has(1)) {
+									pump_peers[1]->peer_disconnect_now(0);
+									pump_peers.erase(1);
+								}
+								host->flush();
+								PumpRecvEvent disc;
+								disc.type = PumpRecvEvent::EVENT_DISCONNECT;
+								disc.peer_id = 1;
+								_io_pump_push_inbound(std::move(disc));
+								done = true;
+								break;
+							} else if (active_mode == MODE_SERVER) {
+								event.peer->peer_disconnect_now(0);
+								pump_peers.erase(source);
+								host->flush();
+								PumpRecvEvent disc;
+								disc.type = PumpRecvEvent::EVENT_DISCONNECT;
+								disc.peer_id = source;
+								_io_pump_push_inbound(std::move(disc));
+							}
+						}
 					}
-					if (event.packet->dataLength > 0) {
-						ev.data.resize(event.packet->dataLength);
-						memcpy(ev.data.ptr(), event.packet->data, event.packet->dataLength);
-					}
-					_destroy_unused(event.packet);
-					_io_pump_push_inbound(std::move(ev));
 				}
 			} else if (ret != ENetConnection::EVENT_NONE) {
 				PumpRecvEvent ev;

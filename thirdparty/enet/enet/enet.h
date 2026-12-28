@@ -512,6 +512,8 @@ ENET_API int        enet_socket_send (ENetSocket, const ENetAddress *, const ENe
 ENET_API int        enet_socket_receive (ENetSocket, ENetAddress *, ENetBuffer *, size_t);
 ENET_API void       enet_socket_tx_begin (ENetSocket);
 ENET_API int        enet_socket_tx_flush (ENetSocket);
+ENET_API void       enet_socket_enable_wakeup (ENetSocket);
+ENET_API void       enet_socket_wake (ENetSocket);
 ENET_API int        enet_socket_wait (ENetSocket, enet_uint32 *, enet_uint32);
 ENET_API int        enet_socket_set_option (ENetSocket, ENetSocketOption, int);
 ENET_API int        enet_socket_get_option (ENetSocket, ENetSocketOption, int *);

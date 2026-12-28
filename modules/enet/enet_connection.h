@@ -131,6 +131,8 @@ public:
 	Error dtls_server_setup(const Ref<TLSOptions> &p_options);
 	Error dtls_client_setup(const String &p_hostname, const Ref<TLSOptions> &p_options);
 	void refuse_new_connections(bool p_refuse);
+	void enable_wakeup();
+	void wake();
 
 	ENetConnection() {}
 	~ENetConnection();

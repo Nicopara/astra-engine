@@ -40,7 +40,20 @@
 #include "core/io/udp_server.h"
 #include "core/os/os.h"
 
+#include <atomic>
 #include <climits>
+
+#if defined(UNIX_ENABLED) && !defined(UNIX_SOCKET_UNAVAILABLE)
+#define ENET_GODOT_POSIX_WAIT 1
+#include <cerrno>
+#include <fcntl.h>
+#include <poll.h>
+#include <unistd.h>
+#if defined(__linux__)
+#define ENET_GODOT_EVENTFD 1
+#include <sys/eventfd.h>
+#endif
+#endif
 
 #if defined(__linux__) && (!defined(__ANDROID__) || (defined(__ANDROID_API__) && __ANDROID_API__ >= 21))
 #define ENET_GODOT_LINUX_MMSG 1
@@ -75,6 +88,14 @@ public:
 	}
 	virtual void begin_tx_batch() {}
 	virtual int flush_tx_batch() { return 0; }
+	virtual void enable_wakeup() {}
+	virtual void wake() {}
+	virtual int wait(enet_uint32 *p_condition, enet_uint32 p_timeout) {
+		if (p_condition) {
+			*p_condition = ENET_SOCKET_WAIT_NONE;
+		}
+		return 0;
+	}
 	virtual int set_option(ENetSocketOption p_option, int p_value) = 0;
 	virtual void close() = 0;
 	virtual void set_refuse_new_connections(bool p_enable) {} /* Only used by dtls server */
@@ -97,6 +118,45 @@ private:
 	IPAddress local_address;
 	IP::Type ip_type = IP::TYPE_ANY;
 	bool bound = false;
+
+#ifdef ENET_GODOT_POSIX_WAIT
+	int wakeup_read_fd = -1;
+	std::atomic<int> wakeup_write_fd{ -1 };
+
+	void _close_wakeup() {
+		int wfd = wakeup_write_fd.exchange(-1);
+#ifdef ENET_GODOT_EVENTFD
+		if (wakeup_read_fd >= 0) {
+			::close(wakeup_read_fd);
+			wakeup_read_fd = -1;
+		}
+		(void)wfd;
+#else
+		if (wfd >= 0) {
+			::close(wfd);
+		}
+		if (wakeup_read_fd >= 0) {
+			::close(wakeup_read_fd);
+			wakeup_read_fd = -1;
+		}
+#endif
+	}
+
+	void _drain_wakeup() {
+		if (wakeup_read_fd < 0) {
+			return;
+		}
+#ifdef ENET_GODOT_EVENTFD
+		uint64_t val = 0;
+		while (::read(wakeup_read_fd, &val, sizeof(val)) > 0) {
+		}
+#else
+		uint8_t buf[64];
+		while (::read(wakeup_read_fd, buf, sizeof(buf)) > 0) {
+		}
+#endif
+	}
+#endif
 
 #ifdef ENET_GODOT_LINUX_MMSG
 	static constexpr int RX_BATCH_SIZE = 32;
@@ -254,6 +314,9 @@ public:
 	}
 
 	~ENetUDP() {
+#ifdef ENET_GODOT_POSIX_WAIT
+		_close_wakeup();
+#endif
 #ifdef ENET_GODOT_LINUX_MMSG
 		if (rx_batch) {
 			memdelete(rx_batch);
@@ -480,7 +543,156 @@ public:
 		return -1;
 	}
 
+	void enable_wakeup() override {
+#ifdef ENET_GODOT_POSIX_WAIT
+		if (wakeup_read_fd >= 0) {
+			return;
+		}
+#ifdef ENET_GODOT_EVENTFD
+		int efd = ::eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC);
+		if (efd >= 0) {
+			wakeup_read_fd = efd;
+			wakeup_write_fd.store(efd);
+		}
+#else
+		int fds[2] = { -1, -1 };
+		if (::pipe(fds) == 0) {
+			for (int i = 0; i < 2; ++i) {
+				int fl = ::fcntl(fds[i], F_GETFL);
+				if (fl >= 0) {
+					::fcntl(fds[i], F_SETFL, fl | O_NONBLOCK);
+				}
+				int fdfl = ::fcntl(fds[i], F_GETFD);
+				if (fdfl >= 0) {
+					::fcntl(fds[i], F_SETFD, fdfl | FD_CLOEXEC);
+				}
+			}
+			wakeup_read_fd = fds[0];
+			wakeup_write_fd.store(fds[1]);
+		}
+#endif
+#endif
+	}
+
+	void wake() override {
+#ifdef ENET_GODOT_POSIX_WAIT
+		int wfd = wakeup_write_fd.load();
+		if (wfd < 0) {
+			return;
+		}
+#ifdef ENET_GODOT_EVENTFD
+		uint64_t one = 1;
+		ssize_t r;
+		do {
+			r = ::write(wfd, &one, sizeof(one));
+		} while (r < 0 && errno == EINTR);
+#else
+		uint8_t b = 1;
+		ssize_t r;
+		do {
+			r = ::write(wfd, &b, sizeof(b));
+		} while (r < 0 && errno == EINTR);
+#endif
+#endif
+	}
+
+	int wait(enet_uint32 *p_condition, enet_uint32 p_timeout) override {
+		if (!p_condition) {
+			return -1;
+		}
+		const enet_uint32 req = *p_condition;
+		*p_condition = ENET_SOCKET_WAIT_NONE;
+
+#ifdef ENET_GODOT_LINUX_MMSG
+		// Never sleep while buffered RX datagrams remain in the recvmmsg cache.
+		if ((req & ENET_SOCKET_WAIT_RECEIVE) && rx_batch && rx_batch->head < rx_batch->count) {
+			*p_condition = ENET_SOCKET_WAIT_RECEIVE;
+			return 0;
+		}
+#endif
+
+		const int timeout_ms = p_timeout > (enet_uint32)INT_MAX ? INT_MAX : (int)p_timeout;
+
+#ifdef ENET_GODOT_POSIX_WAIT
+		const int fd = sock->get_raw_fd();
+		if (fd >= 0) {
+			struct pollfd pfds[2];
+			nfds_t nfds = 1;
+			pfds[0].fd = fd;
+			pfds[0].events = 0;
+			pfds[0].revents = 0;
+			if (req & ENET_SOCKET_WAIT_RECEIVE) {
+				pfds[0].events |= POLLIN;
+			}
+			if (req & ENET_SOCKET_WAIT_SEND) {
+				pfds[0].events |= POLLOUT;
+			}
+			if (pfds[0].events == 0 && wakeup_read_fd < 0) {
+				return 0;
+			}
+			if (wakeup_read_fd >= 0) {
+				pfds[1].fd = wakeup_read_fd;
+				pfds[1].events = POLLIN;
+				pfds[1].revents = 0;
+				nfds = 2;
+			}
+
+			int ret = ::poll(pfds, nfds, timeout_ms);
+			if (ret < 0) {
+				if (errno == EINTR) {
+					*p_condition = ENET_SOCKET_WAIT_INTERRUPT;
+					return 0;
+				}
+				return -1;
+			}
+			if (ret == 0) {
+				return 0;
+			}
+
+			if (nfds == 2 && (pfds[1].revents & POLLIN)) {
+				_drain_wakeup();
+			}
+			if ((req & ENET_SOCKET_WAIT_RECEIVE) && (pfds[0].revents & (POLLIN | POLLERR | POLLHUP))) {
+				*p_condition |= ENET_SOCKET_WAIT_RECEIVE;
+			}
+			if ((req & ENET_SOCKET_WAIT_SEND) && (pfds[0].revents & POLLOUT)) {
+				*p_condition |= ENET_SOCKET_WAIT_SEND;
+			}
+			return 0;
+		}
+#endif
+
+		NetSocket::PollType poll_type;
+		if ((req & ENET_SOCKET_WAIT_RECEIVE) && (req & ENET_SOCKET_WAIT_SEND)) {
+			poll_type = NetSocket::POLL_TYPE_IN_OUT;
+		} else if (req & ENET_SOCKET_WAIT_SEND) {
+			poll_type = NetSocket::POLL_TYPE_OUT;
+		} else if (req & ENET_SOCKET_WAIT_RECEIVE) {
+			poll_type = NetSocket::POLL_TYPE_IN;
+		} else {
+			return 0;
+		}
+
+		Error err = sock->poll(poll_type, timeout_ms);
+		if (err == OK) {
+			if (req & ENET_SOCKET_WAIT_RECEIVE) {
+				*p_condition |= ENET_SOCKET_WAIT_RECEIVE;
+			}
+			if (req & ENET_SOCKET_WAIT_SEND) {
+				*p_condition |= ENET_SOCKET_WAIT_SEND;
+			}
+			return 0;
+		}
+		if (err == ERR_BUSY) {
+			return 0;
+		}
+		return -1;
+	}
+
 	void close() {
+#ifdef ENET_GODOT_POSIX_WAIT
+		_close_wakeup();
+#endif
 #ifdef ENET_GODOT_LINUX_MMSG
 		if (rx_batch) {
 			rx_batch->head = 0;
@@ -594,6 +806,22 @@ public:
 		r_ip = udp->get_packet_address();
 		r_port = udp->get_packet_port();
 		return err;
+	}
+
+	int wait(enet_uint32 *p_condition, enet_uint32 p_timeout) override {
+		if (!p_condition) {
+			return -1;
+		}
+		const enet_uint32 req = *p_condition;
+		*p_condition = ENET_SOCKET_WAIT_NONE;
+		if ((req & ENET_SOCKET_WAIT_RECEIVE) && (dtls->get_available_packet_count() > 0 || udp->get_available_packet_count() > 0)) {
+			*p_condition = ENET_SOCKET_WAIT_RECEIVE;
+			return 0;
+		}
+		if (p_timeout > 0) {
+			OS::get_singleton()->delay_usec(MIN(p_timeout, (enet_uint32)1) * 1000);
+		}
+		return 0;
 	}
 
 	int set_option(ENetSocketOption p_option, int p_value) {
@@ -750,6 +978,30 @@ public:
 		}
 
 		return err; // OK, ERR_BUSY, or possibly an error.
+	}
+
+	int wait(enet_uint32 *p_condition, enet_uint32 p_timeout) override {
+		if (!p_condition) {
+			return -1;
+		}
+		const enet_uint32 req = *p_condition;
+		*p_condition = ENET_SOCKET_WAIT_NONE;
+		if (req & ENET_SOCKET_WAIT_RECEIVE) {
+			if (udp_server->is_connection_available()) {
+				*p_condition = ENET_SOCKET_WAIT_RECEIVE;
+				return 0;
+			}
+			for (const KeyValue<String, Peer> &E : peers) {
+				if (E.value.conn->get_available_packet_count() > 0) {
+					*p_condition = ENET_SOCKET_WAIT_RECEIVE;
+					return 0;
+				}
+			}
+		}
+		if (p_timeout > 0) {
+			OS::get_singleton()->delay_usec(MIN(p_timeout, (enet_uint32)1) * 1000);
+		}
+		return 0;
 	}
 
 	int set_option(ENetSocketOption p_option, int p_value) {
@@ -1010,9 +1262,25 @@ int enet_socket_get_address(ENetSocket socket, ENetAddress *address) {
 	return 0;
 }
 
-// Not implemented
+void enet_socket_enable_wakeup(ENetSocket socket) {
+	if (socket == nullptr) {
+		return;
+	}
+	((ENetGodotSocket *)socket)->enable_wakeup();
+}
+
+void enet_socket_wake(ENetSocket socket) {
+	if (socket == nullptr) {
+		return;
+	}
+	((ENetGodotSocket *)socket)->wake();
+}
+
 int enet_socket_wait(ENetSocket socket, enet_uint32 *condition, enet_uint32 timeout) {
-	return 0; // do we need this function?
+	if (socket == nullptr || condition == nullptr) {
+		return -1;
+	}
+	return ((ENetGodotSocket *)socket)->wait(condition, timeout);
 }
 
 int enet_socketset_select(ENetSocket maxSocket, ENetSocketSet *readSet, ENetSocketSet *writeSet, enet_uint32 timeout) {

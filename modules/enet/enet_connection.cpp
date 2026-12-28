@@ -293,6 +293,22 @@ void ENetConnection::refuse_new_connections(bool p_refuse) {
 #endif
 }
 
+void ENetConnection::enable_wakeup() {
+#ifdef GODOT_ENET
+	if (host && host->socket) {
+		enet_socket_enable_wakeup(host->socket);
+	}
+#endif
+}
+
+void ENetConnection::wake() {
+#ifdef GODOT_ENET
+	if (host && host->socket) {
+		enet_socket_wake(host->socket);
+	}
+#endif
+}
+
 Error ENetConnection::dtls_client_setup(const String &p_hostname, const Ref<TLSOptions> &p_options) {
 #ifdef GODOT_ENET
 	ERR_FAIL_NULL_V_MSG(host, ERR_UNCONFIGURED, "The ENetConnection instance isn't currently active.");
