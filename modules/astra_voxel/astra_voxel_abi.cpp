@@ -1,9 +1,12 @@
 #include "astra_voxel_abi.h"
+#include "astra_voxel_internal.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -306,6 +309,41 @@ static std::mutex g_voxel_mutex;
 static std::mutex g_voxel_io_mutex;
 static std::unordered_map<int64_t, PlanetState> g_planets;
 static int64_t g_next_planet_id = 1;
+
+// -1 = auto (reads ASTRA_VOXEL_DISABLE_HF_FAST once), 0 = force legacy 3D path, 1 = allow 2D fast path.
+static std::atomic<int> g_hf_fast_path_override{ -1 };
+
+static bool hf_fast_path_env_enabled() {
+	static const bool enabled = []() {
+		const char *env = std::getenv("ASTRA_VOXEL_DISABLE_HF_FAST");
+		return !(env && env[0] != '\0' && env[0] != '0');
+	}();
+	return enabled;
+}
+
+static inline bool hf_fast_path_enabled() {
+	const int ov = g_hf_fast_path_override.load(std::memory_order_relaxed);
+	if (ov >= 0) {
+		return ov != 0;
+	}
+	return hf_fast_path_env_enabled();
+}
+
+} // namespace
+
+namespace astra_voxel_internal {
+
+void set_heightfield_fast_path_override(int p_mode) {
+	g_hf_fast_path_override.store(p_mode < 0 ? -1 : (p_mode ? 1 : 0), std::memory_order_relaxed);
+}
+
+int get_heightfield_fast_path_override() {
+	return g_hf_fast_path_override.load(std::memory_order_relaxed);
+}
+
+} // namespace astra_voxel_internal
+
+namespace {
 
 static float eval_planet_sdf_unlocked(const PlanetState &st, double wx, double wy, double wz, int32_t *out_mat) {
 	const auto &d = st.desc;
@@ -1001,16 +1039,605 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 		v_step = std::max(v_step, (y_top - y_base) / 95.0f);
 	}
 
+	auto height_node = [&](int32_t ix, int32_t iz) -> float {
+		ix = std::clamp(ix, 0, side - 1);
+		iz = std::clamp(iz, 0, side - 1);
+		return desc->heights[(size_t)(iz * side + ix)];
+	};
+	auto color_at = [&](int32_t ix, int32_t iz) -> uint32_t {
+		ix = std::clamp(ix, 0, side - 1);
+		iz = std::clamp(iz, 0, side - 1);
+		return desc->packed_rgb8[(size_t)(iz * side + ix)];
+	};
+
+	static const int32_t edges[12][2][3] = {
+		{ { 0, 0, 0 }, { 1, 0, 0 } }, { { 0, 1, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 1, 0, 1 } }, { { 0, 1, 1 }, { 1, 1, 1 } },
+		{ { 0, 0, 0 }, { 0, 1, 0 } }, { { 1, 0, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 0, 1, 1 } }, { { 1, 0, 1 }, { 1, 1, 1 } },
+		{ { 0, 0, 0 }, { 0, 0, 1 } }, { { 1, 0, 0 }, { 1, 0, 1 } }, { { 0, 1, 0 }, { 0, 1, 1 } }, { { 1, 1, 0 }, { 1, 1, 1 } }
+	};
+
+	const int64_t cells_y = y_corners - 1;
+	int32_t v_count = 0;
+	int32_t i_count = 0;
+	int32_t collider_floats = 0;
+	const bool collect_collider = desc->extract_collider_faces != 0 && out_collider_xyz != nullptr && max_collider_floats >= 9;
+
+	// Each "room left" test is written as a subtraction so that it cannot overflow int32.
+	auto push_collider_tri = [&](const AstraVoxelVertex &a, const AstraVoxelVertex &b, const AstraVoxelVertex &c) {
+		if (!collect_collider || max_collider_floats - collider_floats < 9) return;
+		float *dst = out_collider_xyz + collider_floats;
+		dst[0] = a.px; dst[1] = a.py; dst[2] = a.pz;
+		dst[3] = b.px; dst[4] = b.py; dst[5] = b.pz;
+		dst[6] = c.px; dst[7] = c.py; dst[8] = c.pz;
+		collider_floats += 9;
+	};
+	auto emit_tri = [&](int32_t a, int32_t b, int32_t c, bool add_collider) {
+		if (a < 0 || b < 0 || c < 0) return;
+		if (max_indices - i_count < 3) return;
+		out_indices[i_count++] = a;
+		out_indices[i_count++] = b;
+		out_indices[i_count++] = c;
+		if (add_collider) {
+			push_collider_tri(out_verts[a], out_verts[b], out_verts[c]);
+		}
+	};
+	auto emit_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d, float nrm_x, float nrm_y, float nrm_z, bool add_collider) {
+		if (a < 0 || b < 0 || c < 0 || d < 0) return;
+		if (i_count + 6 > max_indices) return;
+		if (max_indices - i_count < 6) return;
+		const AstraVoxelVertex &p0 = out_verts[a];
+		const AstraVoxelVertex &p1 = out_verts[b];
+		const AstraVoxelVertex &p2 = out_verts[c];
+		float e1x = p2.px - p0.px, e1y = p2.py - p0.py, e1z = p2.pz - p0.pz;
+		float e2x = p1.px - p0.px, e2y = p1.py - p0.py, e2z = p1.pz - p0.pz;
+		float cx_ = e1y * e2z - e1z * e2y;
+		float cy_ = e1z * e2x - e1x * e2z;
+		float cz_ = e1x * e2y - e1y * e2x;
+		bool flip = (cx_ * nrm_x + cy_ * nrm_y + cz_ * nrm_z) < 0.0f;
+		if (!flip) {
+			emit_tri(a, b, c, add_collider);
+			emit_tri(a, c, d, add_collider);
+		} else {
+			emit_tri(a, c, b, add_collider);
+			emit_tri(a, d, c, add_collider);
+		}
+	};
+	auto emit_surface_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d) {
+		float nx = 0.0f, ny = 0.0f, nz = 0.0f;
+		const int32_t ids[4] = { a, b, c, d };
+		for (int32_t idx : ids) {
+			if (idx < 0) continue;
+			nx += out_verts[idx].nx;
+			ny += out_verts[idx].ny;
+			nz += out_verts[idx].nz;
+		}
+		float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
+		if (nl > 1e-6f) {
+			nx /= nl;
+			ny /= nl;
+			nz /= nl;
+		} else {
+			nx = 0.0f;
+			ny = 1.0f;
+			nz = 0.0f;
+		}
+		emit_quad(a, b, c, d, nx, ny, nz, true);
+	};
+
+	// Fast 2D column path for unedited chunks with no overhang noise anywhere in the chunk.
+	// It produces bit-identical output (vertex/index/collider order, normals, colors, UVs, skirts,
+	// heightmap, and buffer-limit truncation) without allocating or filling the 3D SDF grid.
+	bool use_fast_path = edits.empty() && capsules.empty() && hf_fast_path_enabled() &&
+			std::isfinite(min_h) && std::isfinite(max_h) && std::isfinite(v_step) &&
+			std::isfinite(y_base) && std::isfinite(y_top) && v_step > 0.0f &&
+			std::abs((double)y_base) < 1e12 && std::abs((double)y_top) < 1e12;
+	if (use_fast_path) {
+		for (int32_t i = 0; i < side * side; ++i) {
+			const float h = desc->heights[i];
+			if (!std::isfinite(h) || std::abs((double)h) >= 1e12) {
+				use_fast_path = false;
+				break;
+			}
+		}
+	}
+	if (use_fast_path && lod <= 2) {
+		const float two_step = 2.0f * step;
+		const float slope_guard = 0.3499f * two_step;
+		const float slope_guard_sq = slope_guard * slope_guard;
+		for (int32_t gz = 0; gz < side && use_fast_path; ++gz) {
+			const int32_t zm = std::max(0, gz - 1);
+			const int32_t zp = std::min(side - 1, gz + 1);
+			const float *row_c = desc->heights + (size_t)gz * (size_t)side;
+			const float *row_m = desc->heights + (size_t)zm * (size_t)side;
+			const float *row_p = desc->heights + (size_t)zp * (size_t)side;
+			for (int32_t gx = 0; gx < side; ++gx) {
+				const int32_t xm = std::max(0, gx - 1);
+				const int32_t xp = std::min(side - 1, gx + 1);
+				const float dhx = row_c[xp] - row_c[xm];
+				const float dhz = row_p[gx] - row_m[gx];
+				const float d2 = dhx * dhx + dhz * dhz;
+				if (!(d2 < slope_guard_sq)) {
+					const float slope_mag = std::sqrt(d2) / two_step;
+					if (!std::isfinite(slope_mag) || std::clamp((slope_mag - 0.35f) * 1.4f, 0.0f, 1.0f) > 0.001f) {
+						use_fast_path = false;
+						break;
+					}
+				}
+			}
+		}
+	}
+
+	if (use_fast_path) {
+		static const float kByteToFloat[256] = {
+			#define ASTRA_B2F16(o) \
+				(float)((o) + 0) / 255.0f, (float)((o) + 1) / 255.0f, (float)((o) + 2) / 255.0f, (float)((o) + 3) / 255.0f, \
+				(float)((o) + 4) / 255.0f, (float)((o) + 5) / 255.0f, (float)((o) + 6) / 255.0f, (float)((o) + 7) / 255.0f, \
+				(float)((o) + 8) / 255.0f, (float)((o) + 9) / 255.0f, (float)((o) + 10) / 255.0f, (float)((o) + 11) / 255.0f, \
+				(float)((o) + 12) / 255.0f, (float)((o) + 13) / 255.0f, (float)((o) + 14) / 255.0f, (float)((o) + 15) / 255.0f
+			ASTRA_B2F16(0), ASTRA_B2F16(16), ASTRA_B2F16(32), ASTRA_B2F16(48),
+			ASTRA_B2F16(64), ASTRA_B2F16(80), ASTRA_B2F16(96), ASTRA_B2F16(112),
+			ASTRA_B2F16(128), ASTRA_B2F16(144), ASTRA_B2F16(160), ASTRA_B2F16(176),
+			ASTRA_B2F16(192), ASTRA_B2F16(208), ASTRA_B2F16(224), ASTRA_B2F16(240)
+			#undef ASTRA_B2F16
+		};
+		constexpr int32_t kMaxCols = kMaxPaddedSide * kMaxPaddedSide;
+		constexpr int32_t kMaxCells = (kMaxPaddedSide - 1) * (kMaxPaddedSide - 1);
+		constexpr int32_t kMaxY = 96;
+		const int32_t yc = (int32_t)y_corners;
+		const int32_t cy_count = (int32_t)cells_y;
+		const double wy_base = (double)y_base;
+		const double dv_step = (double)v_step;
+		const float *heights = desc->heights;
+		const uint8_t *materials = desc->material_ids;
+		const uint32_t *colors = desc->packed_rgb8;
+
+		auto sdf_at_y = [&](int32_t gy, double col_h) -> float {
+			return (float)((wy_base + (double)gy * dv_step) - col_h);
+		};
+
+		// First layer gy in [0, yc] where sdf(gx, gy, gz) >= 0.0f.
+		uint8_t col_k[kMaxCols];
+		for (int32_t i = 0; i < side * side; ++i) {
+			const double h = (double)heights[i];
+			int32_t k = (int32_t)std::ceil((h - wy_base) / dv_step);
+			k = std::clamp(k, 0, yc);
+			while (k > 0 && sdf_at_y(k - 1, h) >= 0.0f) {
+				--k;
+			}
+			while (k < yc && sdf_at_y(k, h) < 0.0f) {
+				++k;
+			}
+			col_k[i] = (uint8_t)k;
+		}
+
+		// Per-cell vertical range [lo, hi] of active layers (cells with at least one crossing edge).
+		// Empty cells store lo = 1, hi = 0.
+		uint8_t col_cy_lo[kMaxCells];
+		uint8_t col_cy_hi[kMaxCells];
+		int32_t col_vert_base[kMaxCells];
+		int32_t layer_counts[kMaxY] = {};
+		int32_t total_active = 0;
+
+		for (int32_t cz = 0; cz < cells_xz; ++cz) {
+			const uint8_t *krow0 = col_k + (size_t)cz * (size_t)side;
+			const uint8_t *krow1 = krow0 + side;
+			for (int32_t cx = 0; cx < cells_xz; ++cx) {
+				const int32_t k00 = krow0[cx];
+				const int32_t k10 = krow0[cx + 1];
+				const int32_t k01 = krow1[cx];
+				const int32_t k11 = krow1[cx + 1];
+				const int32_t min_k = std::min(std::min(k00, k10), std::min(k01, k11));
+				const int32_t max_k = std::max(std::max(k00, k10), std::max(k01, k11));
+				const int32_t ci = cz * cells_xz + cx;
+				if (min_k >= yc || max_k <= 0) {
+					col_cy_lo[ci] = 1;
+					col_cy_hi[ci] = 0;
+					col_vert_base[ci] = -1;
+					continue;
+				}
+				const int32_t lo = std::max<int32_t>(0, min_k - 1);
+				const int32_t hi = std::min<int32_t>(cy_count - 1, max_k - 1);
+				col_cy_lo[ci] = (uint8_t)lo;
+				col_cy_hi[ci] = (uint8_t)hi;
+				col_vert_base[ci] = total_active;
+				total_active += (hi - lo + 1);
+				for (int32_t cy = lo; cy <= hi; ++cy) {
+					layer_counts[cy]++;
+				}
+			}
+		}
+
+		// Prefix sums to visit active cells in exact (cy, cz, cx) order.
+		int32_t layer_offsets[kMaxY + 1];
+		layer_offsets[0] = 0;
+		for (int32_t cy = 0; cy < cy_count; ++cy) {
+			layer_offsets[cy + 1] = layer_offsets[cy] + layer_counts[cy];
+		}
+
+		int32_t active_vert_ids_stack[kMaxCells];
+		std::vector<int32_t> active_vert_ids_heap;
+		int32_t *active_vert_ids = active_vert_ids_stack;
+		uint16_t ordered_stack[kMaxCells];
+		std::vector<uint16_t> ordered_heap;
+		uint16_t *ordered = ordered_stack;
+
+		if (total_active > kMaxCells) {
+			active_vert_ids_heap.assign((size_t)total_active, -1);
+			active_vert_ids = active_vert_ids_heap.data();
+			ordered_heap.resize((size_t)total_active);
+			ordered = ordered_heap.data();
+		} else {
+			std::fill_n(active_vert_ids_stack, total_active, -1);
+		}
+
+		int32_t layer_cursor[kMaxY];
+		std::copy_n(layer_offsets, cy_count, layer_cursor);
+		for (int32_t cz = 0; cz < cells_xz; ++cz) {
+			const int32_t row_base = cz * cells_xz;
+			for (int32_t cx = 0; cx < cells_xz; ++cx) {
+				const int32_t ci = row_base + cx;
+				const int32_t lo = col_cy_lo[ci];
+				const int32_t hi = col_cy_hi[ci];
+				const uint16_t packed = (uint16_t)((cz << 8) | cx);
+				for (int32_t cy = lo; cy <= hi; ++cy) {
+					ordered[layer_cursor[cy]++] = packed;
+				}
+			}
+		}
+
+		bool verts_full = false;
+		for (int32_t cy = 0; cy < cy_count && !verts_full; ++cy) {
+			const int32_t beg = layer_offsets[cy];
+			const int32_t end = layer_offsets[cy + 1];
+			if (beg == end) {
+				continue;
+			}
+			const double wy0 = wy_base + (double)cy * dv_step;
+			const double wy1 = wy_base + (double)(cy + 1) * dv_step;
+			const int32_t ym = std::max(0, cy - 1);
+			const int32_t yp = std::min(yc - 1, cy + 1);
+			const double wym = wy_base + (double)ym * dv_step;
+			const double wyp = wy_base + (double)yp * dv_step;
+			const float fcy = (float)cy;
+			const float fcy1 = (float)(cy + 1);
+
+			for (int32_t oi = beg; oi < end; ++oi) {
+				if (v_count >= max_verts) {
+					verts_full = true;
+					break;
+				}
+				const uint32_t pk = ordered[oi];
+				const int32_t cz = (int32_t)(pk >> 8);
+				const int32_t cx = (int32_t)(pk & 0xFFu);
+				const int32_t ci = cz * cells_xz + cx;
+				const size_t hidx = (size_t)(cz * side + cx);
+
+				const float h00 = heights[hidx];
+				const float h10 = heights[hidx + 1];
+				const float h01 = heights[hidx + side];
+				const float h11 = heights[hidx + side + 1];
+
+				// Scalar corner SDFs keep all 8 values in registers while preserving exact edge order 0..11.
+				const float s000 = (float)(wy0 - (double)h00);
+				const float s100 = (float)(wy0 - (double)h10);
+				const float s001 = (float)(wy0 - (double)h01);
+				const float s101 = (float)(wy0 - (double)h11);
+				const float s010 = (float)(wy1 - (double)h00);
+				const float s110 = (float)(wy1 - (double)h10);
+				const float s011 = (float)(wy1 - (double)h01);
+				const float s111 = (float)(wy1 - (double)h11);
+				const bool n000 = s000 < 0.0f, n100 = s100 < 0.0f, n001 = s001 < 0.0f, n101 = s101 < 0.0f;
+				const bool n010 = s010 < 0.0f, n110 = s110 < 0.0f, n011 = s011 < 0.0f, n111 = s111 < 0.0f;
+
+				const float fcx = (float)cx;
+				const float fcz = (float)cz;
+				Vec3f accum{ 0.0f, 0.0f, 0.0f };
+				int32_t cross_count = 0;
+				auto add_edge = [&](float s0, bool b0, float s1, bool b1, float x0, float y0, float z0, float dx, float dy, float dz) {
+					if (b0 == b1) return;
+					const float t = std::clamp(s0 / (s0 - s1), 0.02f, 0.98f);
+					accum.x += x0 + dx * t;
+					accum.y += y0 + dy * t;
+					accum.z += z0 + dz * t;
+					cross_count++;
+				};
+				add_edge(s000, n000, s100, n100, fcx, fcy, fcz, 1.0f, 0.0f, 0.0f);
+				add_edge(s010, n010, s110, n110, fcx, fcy1, fcz, 1.0f, 0.0f, 0.0f);
+				add_edge(s001, n001, s101, n101, fcx, fcy, fcz + 1.0f, 1.0f, 0.0f, 0.0f);
+				add_edge(s011, n011, s111, n111, fcx, fcy1, fcz + 1.0f, 1.0f, 0.0f, 0.0f);
+				add_edge(s000, n000, s010, n010, fcx, fcy, fcz, 0.0f, 1.0f, 0.0f);
+				add_edge(s100, n100, s110, n110, fcx + 1.0f, fcy, fcz, 0.0f, 1.0f, 0.0f);
+				add_edge(s001, n001, s011, n011, fcx, fcy, fcz + 1.0f, 0.0f, 1.0f, 0.0f);
+				add_edge(s101, n101, s111, n111, fcx + 1.0f, fcy, fcz + 1.0f, 0.0f, 1.0f, 0.0f);
+				add_edge(s000, n000, s001, n001, fcx, fcy, fcz, 0.0f, 0.0f, 1.0f);
+				add_edge(s100, n100, s101, n101, fcx + 1.0f, fcy, fcz, 0.0f, 0.0f, 1.0f);
+				add_edge(s010, n010, s011, n011, fcx, fcy1, fcz, 0.0f, 0.0f, 1.0f);
+				add_edge(s110, n110, s111, n111, fcx + 1.0f, fcy1, fcz, 0.0f, 0.0f, 1.0f);
+				if (cross_count == 0) continue;
+
+				const float fnx = accum.x / (float)cross_count;
+				const float fny = accum.y / (float)cross_count;
+				const float fnz = accum.z / (float)cross_count;
+				const float px = (fnx - 0.5f) * step;
+				float py = y_base + fny * v_step;
+				const float pz = (fnz - 0.5f) * step;
+
+				const int32_t xm = std::max(0, cx - 1), xp = std::min(side - 1, cx + 1);
+				const int32_t zm = std::max(0, cz - 1), zp = std::min(side - 1, cz + 1);
+				float gx = (float)(wy0 - (double)heights[(size_t)(cz * side + xp)]) - (float)(wy0 - (double)heights[(size_t)(cz * side + xm)]);
+				float gy = (float)(wyp - (double)h00) - (float)(wym - (double)h00);
+				float gz = (float)(wy0 - (double)heights[(size_t)(zp * side + cx)]) - (float)(wy0 - (double)heights[(size_t)(zm * side + cx)]);
+				const float glen = std::sqrt(gx * gx + gy * gy + gz * gz);
+				if (glen < 1e-6f) {
+					gx = 0.0f;
+					gy = 1.0f;
+					gz = 0.0f;
+				} else {
+					gx /= glen;
+					gy /= glen;
+					gz /= glen;
+				}
+
+				const float fx = std::clamp(fnx - fcx, 0.0f, 1.0f);
+				const float fz = std::clamp(fnz - fcz, 0.0f, 1.0f);
+				const uint32_t c00 = colors[hidx];
+				const uint32_t c10 = colors[hidx + 1];
+				const uint32_t c01 = colors[hidx + side];
+				const uint32_t c11 = colors[hidx + side + 1];
+				float cr, cg, cb;
+				if (c00 == c10 && c00 == c01 && c00 == c11) {
+					cr = kByteToFloat[(c00 >> 16) & 0xFFu];
+					cg = kByteToFloat[(c00 >> 8) & 0xFFu];
+					cb = kByteToFloat[c00 & 0xFFu];
+				} else {
+					const float r00 = kByteToFloat[(c00 >> 16) & 0xFFu];
+					const float g00 = kByteToFloat[(c00 >> 8) & 0xFFu];
+					const float b00 = kByteToFloat[c00 & 0xFFu];
+					const float r10 = kByteToFloat[(c10 >> 16) & 0xFFu];
+					const float g10 = kByteToFloat[(c10 >> 8) & 0xFFu];
+					const float b10 = kByteToFloat[c10 & 0xFFu];
+					const float r01 = kByteToFloat[(c01 >> 16) & 0xFFu];
+					const float g01 = kByteToFloat[(c01 >> 8) & 0xFFu];
+					const float b01 = kByteToFloat[c01 & 0xFFu];
+					const float r11 = kByteToFloat[(c11 >> 16) & 0xFFu];
+					const float g11 = kByteToFloat[(c11 >> 8) & 0xFFu];
+					const float b11 = kByteToFloat[c11 & 0xFFu];
+					const float r0 = r00 + (r10 - r00) * fx;
+					const float g0 = g00 + (g10 - g00) * fx;
+					const float b0 = b00 + (b10 - b00) * fx;
+					const float r1 = r01 + (r11 - r01) * fx;
+					const float g1 = g01 + (g11 - g01) * fx;
+					const float b1 = b01 + (b11 - b01) * fx;
+					cr = r0 + (r1 - r0) * fz;
+					cg = g0 + (g1 - g0) * fz;
+					cb = b0 + (b1 - b0) * fz;
+				}
+
+				const float exact_h = h00 * (1.0f - fx) * (1.0f - fz) + h10 * fx * (1.0f - fz) +
+						h01 * (1.0f - fx) * fz + h11 * fx * fz;
+				if (lod >= 1 || std::abs(py - exact_h) <= 1.25f) {
+					py = exact_h;
+				}
+
+				int32_t mat_id = (int32_t)materials[hidx];
+				if (mat_id <= 0) {
+					mat_id = (int32_t)materials[hidx + 1];
+					if (mat_id <= 0) {
+						mat_id = (int32_t)materials[hidx + side];
+						if (mat_id <= 0) {
+							mat_id = (int32_t)materials[hidx + side + 1];
+						}
+					}
+				}
+
+				AstraVoxelVertex &v = out_verts[v_count];
+				v.px = px;
+				v.py = py;
+				v.pz = pz;
+				v.nx = gx;
+				v.ny = gy;
+				v.nz = gz;
+				v.r = cr;
+				v.g = cg;
+				v.b = cb;
+				v.a = 1.0f;
+				v.u = (float)lod;
+				v.v = (float)mat_id;
+				active_vert_ids[col_vert_base[ci] + (cy - col_cy_lo[ci])] = v_count++;
+			}
+		}
+
+		auto get_cv = [&](int32_t x, int32_t y, int32_t z) -> int32_t {
+			const int32_t ci = z * cells_xz + x;
+			const int32_t lo = col_cy_lo[ci];
+			const int32_t hi = col_cy_hi[ci];
+			if (y < lo || y > hi) {
+				return -1;
+			}
+			return active_vert_ids[col_vert_base[ci] + (y - lo)];
+		};
+
+		constexpr int32_t kEdgeStackCap = 4096;
+		uint16_t edge_stack[kEdgeStackCap];
+		std::vector<uint16_t> edge_heap;
+
+		// Loop 1: X-edges in exact (gy, gz, gx) order.
+		{
+			int32_t ecnt[kMaxY] = {};
+			int32_t total_e = 0;
+			const int32_t gy_max = yc - 2;
+			for (int32_t gz = 1; gz < side - 1; ++gz) {
+				const uint8_t *kr = col_k + (size_t)gz * (size_t)side;
+				for (int32_t gx = 0; gx < side - 1; ++gx) {
+					const int32_t k0 = kr[gx];
+					const int32_t k1 = kr[gx + 1];
+					if (k0 == k1) continue;
+					const int32_t lo = std::max<int32_t>(1, std::min(k0, k1));
+					const int32_t hi = std::min<int32_t>(gy_max, std::max(k0, k1) - 1);
+					for (int32_t gy = lo; gy <= hi; ++gy) {
+						ecnt[gy]++;
+						total_e++;
+					}
+				}
+			}
+			if (total_e > 0) {
+				int32_t eoff[kMaxY + 1];
+				eoff[0] = 0;
+				for (int32_t gy = 0; gy < yc; ++gy) {
+					eoff[gy + 1] = eoff[gy] + ecnt[gy];
+				}
+				uint16_t *ebuf = edge_stack;
+				if (total_e > kEdgeStackCap) {
+					edge_heap.resize((size_t)total_e);
+					ebuf = edge_heap.data();
+				}
+				int32_t ecur[kMaxY];
+				std::copy_n(eoff, yc, ecur);
+				for (int32_t gz = 1; gz < side - 1; ++gz) {
+					const uint8_t *kr = col_k + (size_t)gz * (size_t)side;
+					for (int32_t gx = 0; gx < side - 1; ++gx) {
+						const int32_t k0 = kr[gx];
+						const int32_t k1 = kr[gx + 1];
+						if (k0 == k1) continue;
+						const int32_t lo = std::max<int32_t>(1, std::min(k0, k1));
+						const int32_t hi = std::min<int32_t>(gy_max, std::max(k0, k1) - 1);
+						const uint16_t packed = (uint16_t)((gz << 8) | gx);
+						for (int32_t gy = lo; gy <= hi; ++gy) {
+							ebuf[ecur[gy]++] = packed;
+						}
+					}
+				}
+				for (int32_t gy = 1; gy <= gy_max; ++gy) {
+					for (int32_t ei = eoff[gy]; ei < eoff[gy + 1]; ++ei) {
+						const uint32_t packed = ebuf[ei];
+						const int32_t gz = (int32_t)(packed >> 8);
+						const int32_t gx = (int32_t)(packed & 0xFFu);
+						emit_surface_quad(
+								get_cv(gx, gy - 1, gz - 1),
+								get_cv(gx, gy, gz - 1),
+								get_cv(gx, gy, gz),
+								get_cv(gx, gy - 1, gz));
+					}
+				}
+			}
+		}
+
+		// Loop 2: Y-edges in exact (gy, gz, gx) order (at most one crossing per column).
+		{
+			int32_t ecnt[kMaxY] = {};
+			int32_t total_e = 0;
+			const int32_t gy_max = yc - 2;
+			for (int32_t gz = 1; gz < side - 1; ++gz) {
+				const uint8_t *kr = col_k + (size_t)gz * (size_t)side;
+				for (int32_t gx = 1; gx < side - 1; ++gx) {
+					const int32_t k = kr[gx];
+					if (k >= 1 && k <= yc - 1) {
+						ecnt[k - 1]++;
+						total_e++;
+					}
+				}
+			}
+			if (total_e > 0) {
+				int32_t eoff[kMaxY + 1];
+				eoff[0] = 0;
+				for (int32_t gy = 0; gy < yc; ++gy) {
+					eoff[gy + 1] = eoff[gy] + ecnt[gy];
+				}
+				int32_t ecur[kMaxY];
+				std::copy_n(eoff, yc, ecur);
+				for (int32_t gz = 1; gz < side - 1; ++gz) {
+					const uint8_t *kr = col_k + (size_t)gz * (size_t)side;
+					for (int32_t gx = 1; gx < side - 1; ++gx) {
+						const int32_t k = kr[gx];
+						if (k >= 1 && k <= yc - 1) {
+							edge_stack[ecur[k - 1]++] = (uint16_t)((gz << 8) | gx);
+						}
+					}
+				}
+				for (int32_t gy = 0; gy <= gy_max; ++gy) {
+					for (int32_t ei = eoff[gy]; ei < eoff[gy + 1]; ++ei) {
+						const uint32_t packed = edge_stack[ei];
+						const int32_t gz = (int32_t)(packed >> 8);
+						const int32_t gx = (int32_t)(packed & 0xFFu);
+						emit_surface_quad(
+								get_cv(gx - 1, gy, gz - 1),
+								get_cv(gx, gy, gz - 1),
+								get_cv(gx, gy, gz),
+								get_cv(gx - 1, gy, gz));
+					}
+				}
+			}
+		}
+
+		// Loop 3: Z-edges in exact (gy, gz, gx) order.
+		{
+			int32_t ecnt[kMaxY] = {};
+			int32_t total_e = 0;
+			const int32_t gy_max = yc - 2;
+			for (int32_t gz = 0; gz < side - 1; ++gz) {
+				const uint8_t *kr0 = col_k + (size_t)gz * (size_t)side;
+				const uint8_t *kr1 = kr0 + side;
+				for (int32_t gx = 1; gx < side - 1; ++gx) {
+					const int32_t k0 = kr0[gx];
+					const int32_t k1 = kr1[gx];
+					if (k0 == k1) continue;
+					const int32_t lo = std::max<int32_t>(1, std::min(k0, k1));
+					const int32_t hi = std::min<int32_t>(gy_max, std::max(k0, k1) - 1);
+					for (int32_t gy = lo; gy <= hi; ++gy) {
+						ecnt[gy]++;
+						total_e++;
+					}
+				}
+			}
+			if (total_e > 0) {
+				int32_t eoff[kMaxY + 1];
+				eoff[0] = 0;
+				for (int32_t gy = 0; gy < yc; ++gy) {
+					eoff[gy + 1] = eoff[gy] + ecnt[gy];
+				}
+				uint16_t *ebuf = edge_stack;
+				if (total_e > kEdgeStackCap) {
+					edge_heap.resize((size_t)total_e);
+					ebuf = edge_heap.data();
+				}
+				int32_t ecur[kMaxY];
+				std::copy_n(eoff, yc, ecur);
+				for (int32_t gz = 0; gz < side - 1; ++gz) {
+					const uint8_t *kr0 = col_k + (size_t)gz * (size_t)side;
+					const uint8_t *kr1 = kr0 + side;
+					for (int32_t gx = 1; gx < side - 1; ++gx) {
+						const int32_t k0 = kr0[gx];
+						const int32_t k1 = kr1[gx];
+						if (k0 == k1) continue;
+						const int32_t lo = std::max<int32_t>(1, std::min(k0, k1));
+						const int32_t hi = std::min<int32_t>(gy_max, std::max(k0, k1) - 1);
+						const uint16_t packed = (uint16_t)((gz << 8) | gx);
+						for (int32_t gy = lo; gy <= hi; ++gy) {
+							ebuf[ecur[gy]++] = packed;
+						}
+					}
+				}
+				for (int32_t gy = 1; gy <= gy_max; ++gy) {
+					for (int32_t ei = eoff[gy]; ei < eoff[gy + 1]; ++ei) {
+						const uint32_t packed = ebuf[ei];
+						const int32_t gz = (int32_t)(packed >> 8);
+						const int32_t gx = (int32_t)(packed & 0xFFu);
+						emit_surface_quad(
+								get_cv(gx - 1, gy - 1, gz),
+								get_cv(gx, gy - 1, gz),
+								get_cv(gx, gy, gz),
+								get_cv(gx - 1, gy, gz));
+					}
+				}
+			}
+		}
+	} else {
+
 	std::vector<float> sdf_grid((size_t)(y_corners * side * side));
 	std::vector<int32_t> mat_grid((size_t)(y_corners * side * side));
 	std::vector<uint8_t> edit_grid((size_t)(y_corners * side * side));
 	auto gidx = [side](int32_t gx, int32_t gy, int32_t gz) -> size_t {
 		return (size_t)((gy * side + gz) * side + gx);
-	};
-	auto height_node = [&](int32_t ix, int32_t iz) -> float {
-		ix = std::clamp(ix, 0, side - 1);
-		iz = std::clamp(iz, 0, side - 1);
-		return desc->heights[(size_t)(iz * side + ix)];
 	};
 
 	for (int32_t gy = 0; gy < y_corners; ++gy) {
@@ -1050,25 +1677,11 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 		}
 	}
 
-	const int64_t cells_y = y_corners - 1;
 	std::vector<int32_t> cell_vert((size_t)(cells_xz * cells_xz * cells_y), -1);
 	auto cidx = [cells_xz](int32_t cx, int32_t cy, int32_t cz) -> size_t {
 		return (size_t)((cy * cells_xz + cz) * cells_xz + cx);
 	};
 
-	static const int32_t edges[12][2][3] = {
-		{ { 0, 0, 0 }, { 1, 0, 0 } }, { { 0, 1, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 1, 0, 1 } }, { { 0, 1, 1 }, { 1, 1, 1 } },
-		{ { 0, 0, 0 }, { 0, 1, 0 } }, { { 1, 0, 0 }, { 1, 1, 0 } }, { { 0, 0, 1 }, { 0, 1, 1 } }, { { 1, 0, 1 }, { 1, 1, 1 } },
-		{ { 0, 0, 0 }, { 0, 0, 1 } }, { { 1, 0, 0 }, { 1, 0, 1 } }, { { 0, 1, 0 }, { 0, 1, 1 } }, { { 1, 1, 0 }, { 1, 1, 1 } }
-	};
-
-	auto color_at = [&](int32_t ix, int32_t iz) -> uint32_t {
-		ix = std::clamp(ix, 0, side - 1);
-		iz = std::clamp(iz, 0, side - 1);
-		return desc->packed_rgb8[(size_t)(iz * side + ix)];
-	};
-
-	int32_t v_count = 0;
 	bool verts_full = false;
 	for (int64_t cy = 0; cy < cells_y && !verts_full; ++cy) {
 		for (int32_t cz = 0; cz < cells_xz && !verts_full; ++cz) {
@@ -1199,72 +1812,6 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 		}
 	}
 
-	int32_t i_count = 0;
-	int32_t collider_floats = 0;
-	bool collect_collider = desc->extract_collider_faces != 0 && out_collider_xyz != nullptr && max_collider_floats >= 9;
-
-	// Each "room left" test is written as a subtraction so that it cannot overflow int32.
-	auto push_collider_tri = [&](const AstraVoxelVertex &a, const AstraVoxelVertex &b, const AstraVoxelVertex &c) {
-		if (!collect_collider || max_collider_floats - collider_floats < 9) return;
-		float *dst = out_collider_xyz + collider_floats;
-		dst[0] = a.px; dst[1] = a.py; dst[2] = a.pz;
-		dst[3] = b.px; dst[4] = b.py; dst[5] = b.pz;
-		dst[6] = c.px; dst[7] = c.py; dst[8] = c.pz;
-		collider_floats += 9;
-	};
-	auto emit_tri = [&](int32_t a, int32_t b, int32_t c, bool add_collider) {
-		if (a < 0 || b < 0 || c < 0) return;
-		if (max_indices - i_count < 3) return;
-		out_indices[i_count++] = a;
-		out_indices[i_count++] = b;
-		out_indices[i_count++] = c;
-		if (add_collider) {
-			push_collider_tri(out_verts[a], out_verts[b], out_verts[c]);
-		}
-	};
-	auto emit_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d, float nrm_x, float nrm_y, float nrm_z, bool add_collider) {
-		if (a < 0 || b < 0 || c < 0 || d < 0) return;
-		if (i_count + 6 > max_indices) return;
-		if (max_indices - i_count < 6) return;
-		const AstraVoxelVertex &p0 = out_verts[a];
-		const AstraVoxelVertex &p1 = out_verts[b];
-		const AstraVoxelVertex &p2 = out_verts[c];
-		float e1x = p2.px - p0.px, e1y = p2.py - p0.py, e1z = p2.pz - p0.pz;
-		float e2x = p1.px - p0.px, e2y = p1.py - p0.py, e2z = p1.pz - p0.pz;
-		float cx_ = e1y * e2z - e1z * e2y;
-		float cy_ = e1z * e2x - e1x * e2z;
-		float cz_ = e1x * e2y - e1y * e2x;
-		bool flip = (cx_ * nrm_x + cy_ * nrm_y + cz_ * nrm_z) < 0.0f;
-		if (!flip) {
-			emit_tri(a, b, c, add_collider);
-			emit_tri(a, c, d, add_collider);
-		} else {
-			emit_tri(a, c, b, add_collider);
-			emit_tri(a, d, c, add_collider);
-		}
-	};
-	auto emit_surface_quad = [&](int32_t a, int32_t b, int32_t c, int32_t d) {
-		float nx = 0.0f, ny = 0.0f, nz = 0.0f;
-		const int32_t ids[4] = { a, b, c, d };
-		for (int32_t idx : ids) {
-			if (idx < 0) continue;
-			nx += out_verts[idx].nx;
-			ny += out_verts[idx].ny;
-			nz += out_verts[idx].nz;
-		}
-		float nl = std::sqrt(nx * nx + ny * ny + nz * nz);
-		if (nl > 1e-6f) {
-			nx /= nl;
-			ny /= nl;
-			nz /= nl;
-		} else {
-			nx = 0.0f;
-			ny = 1.0f;
-			nz = 0.0f;
-		}
-		emit_quad(a, b, c, d, nx, ny, nz, true);
-	};
-
 	for (int32_t gy = 1; gy < (int32_t)y_corners - 1; ++gy) {
 		for (int32_t gz = 1; gz < side - 1; ++gz) {
 			for (int32_t gx = 0; gx < side - 1; ++gx) {
@@ -1309,6 +1856,8 @@ ASTRA_VOXEL_API int32_t ASTRA_VOXEL_CALL astra_voxel_mesh_heightfield_chunk(
 			}
 		}
 	}
+
+	} // end legacy 3D surface nets path
 
 	if (lod > 0) {
 		float skirt_drop = std::min(4.5f, step * 0.9f);
