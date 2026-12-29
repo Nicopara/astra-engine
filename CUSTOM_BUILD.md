@@ -7,7 +7,7 @@ AGENTS.md asks for this file: the upstream context for the fork, and a sync stat
 | Source | Local remote / folder | Branch or tag | Notes |
 | --- | --- | --- | --- |
 | Diginaat/godot | `diginaat-upstream` (push locked to `no_push`), `diginaat-local` = `E:/godot-dev/diginaat` | `module/osc-gi` | OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS. Local clone head `04212e1898` (2026-11-30) when this file was written. |
-| uno1982/godot | `uno-local` = `E:/godot-dev/uno` | tag `4.8-physx-0.4.0-beta` | Only `modules/godot_physx/` is taken. Never merge the whole 4.7 tree into 4.8. The local clone stays stock. |
+| uno1982/godot | `uno-local` = `E:/godot-dev/uno` (or fetched into `refs/remotes/uno-sync/*` on Linux) | tag `4.8-physx-0.6.0-beta` | Only `modules/godot_physx/` is taken. Never merge whole upstream trees into Astra. The local clone stays stock. |
 | Godot upstream | merged through Astra history | 4.8 | Engine-level merges only. |
 
 ## Sync state log
@@ -27,6 +27,7 @@ One row per sync, added in the same commit as the sync.
 | 2026-12-04 | uno `godot_physx` | PS3DE/PS3DT enums, `Color[]`, editor viewport includes | `ccc23cca96` | not recorded |
 | 2026-12-12 | uno `godot_physx` | Three-way port of `4.8-physx-0.4.0-beta` (`990501ccc4`). Branch `astra-engine-0.3.0-physx` fast-forwarded from `6e072e1ded` | `0c0c0933a6` | Editor build with no warnings or errors. Mono glue and GodotSharp regenerated. Headless smoke test found all 12 PhysX classes. `_tests` build run with `--test`: 1535 test cases, exit 0. |
 | 2026-12-14 | uno `godot_physx` | Editor icons for `PhysXFlowingWater3D` and `PhysXWaterSource3D` (`88a0bf1485`), cherry-picked | this commit | Editor build (SCons, `-j 16`) exit 0 with no errors. Icons are SVG only and were not checked in the editor UI. |
+| 2026-12-29 | uno `godot_physx` | Linear line `990501ccc4..fd57f792` (`0.5.0-beta` and `0.6.0-beta`) cherry-picked commit by commit (per-file `git apply --3way`, only `modules/godot_physx/`). Brings PXTGI 0.5.0/0.6.0 improvements, space-query `SeparationRayShape3D` and surface contact points, cloth grab/attach + editor cloth preview, vehicles in `Area3D` and `PhysXVehicleBase3D`, Jolt 6DOF drive limits and motor limit `0` = no force, body speed caps (500 m/s, 2700 °/s), per-`World3D` screen effects, glslang error messages, MPM reaction-target serials and MPM surface-mode sync. `88a0bf1485` skipped (already at `cfe93315d1`), `3d695b24cb` already present (no-op). Four commits had conflicts, resolved by hand (see Local patches below). | this commit | Linux Mono editor build (SCons, CPU PhysX, `-j 24`) exit 0. Mono glue regenerated and `build_assemblies.py` exit 0. `nm -D` `astra_*` exports: 269/269 match the pre-sync binary. Headless PhysX GDScript suite 18/18 pass (new classes, speed caps, `SeparationRayShape3D`, `ShapeCast3D` surface point, hinge motor limit 0, 6DOF drive limit). Active-ragdoll C# suite `failures=0`, including link-body raycasts. MPM render-mode switch and clear smoke on Vulkan llvmpipe exit 0. PXTGI GPU output not visually checked. |
 
 ## Repeating a sync
 
@@ -62,12 +63,25 @@ instead of a new `PackedFloat32Array` per update. A lost patch still compiles an
 
 The MPM surface re-mesh writes into a persistent dynamic-update surface (`AstraDynamicTriangleSurface`) instead of
 `mesh_clear` + `mesh_add_surface_from_arrays`. It is rebuilt only when the triangle soup outgrows it.
-`MPMFluidSolver::get_surface_mesh` no longer clears its output arrays. A lost patch still compiles and only brings back the rebuilds.
+`MPMFluidSolver::get_surface_mesh` no longer clears its output arrays. Upstream 0.6.0's `_mpm_sync_surface_mesh()`
+creates and frees `array_mesh` / `array_mesh_instance` on render-mode switches; it calls `mpm_surface.reset()` whenever
+it creates or frees `array_mesh` so a recreated mesh gets a fresh surface 0. A lost patch still compiles and only brings
+back the rebuilds (or draws nothing after a mode round-trip).
 
 ### MPM clear without an upload (`modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}`)
 
 `clear_particles()` zeroes only the slots written since the last clear (`dirty_slots`) with `buffer_clear` on the render
 thread, and does nothing for an empty store. A lost patch still compiles and brings back the full zeroed upload.
+
+### MPM solver Astra additions around `rt_step` / `rt_build` and reaction targets
+
+- `modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}`: Astra's `rt_set_absorb()` and `rt_set_blob_attractors()`
+  sit directly above `rt_step()` (keep them when upstream edits `rt_step`'s signature), and Astra's `rt_build()` takes
+  `int p_mm_stride` (multi-float stride for the particle buffer). Losing `p_mm_stride` breaks the `rt_build` definition
+  and callers.
+- `modules/godot_physx/nodes/physx_particle_fluid_3d.cpp`: on top of upstream 0.6.0's `b735a436` step-serial reaction
+  targets, Astra clears `_mpm_in_flight` in the pooled MPM `clear_particles()` branch so pre-clear impulses never reach
+  post-clear bodies.
 
 ### Precooked triangle meshes (`modules/godot_physx/shapes/godot_physx_shape_3d.{h,cpp}`)
 

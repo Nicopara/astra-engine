@@ -92,3 +92,4 @@
 * [Built-in level streamer](/project/level-streaming.md) - LevelStreamer3D/LevelStreamCell3D: Inspector cells, export-discovered scenes, threaded load and instantiation, bounded activation, readiness, persistent door state; exported acceptance 6/6 pass, streamed p99 equal to preloaded
 * [Stock 4.7.2 vs the fork, 2026-11-27](/project/stock-compare-2026-11.md) - game levels 2.9-6.0x, instances up to 15.9x, scene runtime up to 19x, PhysX GPU 2.7x over Jolt at 30k; where the fork is worse
 * [Message queue overflow report no longer destroys queued messages](/project/message-queue-statistics.md) - statistics() is read-only, starts at the flush position, lists top callables; fixes the SIGSEGV after "Message queue out of memory"
+* [godot_physx sync to 0.5.0/0.6.0-beta](/project/uno-physx-0.5-0.6-sync.md) - behavior changes (motor limit 0 = no force, 500 m/s and 2700 deg/s speed caps, surface contact points, closed-room sky light, water receive_gi) and verified checks
