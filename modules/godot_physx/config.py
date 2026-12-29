@@ -53,6 +53,7 @@ def get_doc_classes():
         "PhysXParticleFluid3D",
         "PhysXGranular3D",
         "PhysXCloth3D",
+        "PhysXClothGrabber3D",
         "PhysXSkinnedCloth3D",
         "PhysXChunkEmitter3D",
         "PhysXGroom",
