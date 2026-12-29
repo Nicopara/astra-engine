@@ -636,7 +636,6 @@ void MPMFluidSolverGPU::rt_set_blob_attractors(Ref<MPMFluidSolverGPU> p_self, Pa
 	rd->buffer_update(buf_blob_attractors, 0, BLOB_ATTRACTORS_BYTES, p_blob_bytes.ptr());
 }
 
-void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench) {
 void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench, uint64_t p_serial) {
 	if (rd == nullptr || !built.is_set() || p_pcount == 0) {
 		return;
