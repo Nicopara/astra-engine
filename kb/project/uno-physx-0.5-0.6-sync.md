@@ -98,3 +98,7 @@ notes live in `CUSTOM_BUILD.md` (Sync state log and Local patches). Only
 - Active-ragdoll C# suite (`dotnet build`, 0 errors; headless run):
   `failures=0`, including "link bodies answer raycasts" (confirms the
   articulation-link adoption local patch and joint drive paths still work).
+- Local-patch audit: a token-level check of all 3823 lines Astra added to
+  `modules/godot_physx/` relative to the shared upstream base found 0 lost
+  lines; the only deleted file is upstream's own `godot_physx_vehicle_control.h`
+  replacement by `physx_vehicle_base_3d.{h,cpp}`.
