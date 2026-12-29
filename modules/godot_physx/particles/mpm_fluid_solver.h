@@ -147,6 +147,7 @@ public:
 	Mutex cache_mtx;
 	PackedFloat32Array mm_cache;
 	LocalVector<Vector3> imp_cache;
+	uint64_t imp_serial = 0; // the step imp_cache was read from
 	PackedVector3Array surf_verts_cache;
 	PackedVector3Array surf_norms_cache;
 	int surf_tris_cache = 0;
@@ -174,7 +175,7 @@ public:
 	// flight; args are individually Variant-marshalled (no struct payloads).
 	void rt_compile(Ref<MPMFluidSolverGPU> p_self);
 	void rt_build(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_particles, int p_capacity, int p_mm_stride, int p_node_count, int p_tri_budget, bool p_block_sparse, int p_max_blocks, int p_hash_slots, PackedByteArray p_sdf);
-	void rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench);
+	void rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench, uint64_t p_serial);
 	void rt_emit(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_blob, int p_head_bytes, int p_first_bytes);
 	void rt_clear_particles(Ref<MPMFluidSolverGPU> p_self, uint32_t p_bytes);
 	void rt_read_positions(Ref<MPMFluidSolverGPU> p_self, int p_count);
@@ -186,7 +187,7 @@ public:
 	// Async readback callbacks: RenderingDevice invokes them with the data as the
 	// runtime arg; Callable::bind APPENDS the bound args, so the data comes first.
 	void rt_on_mm(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
-	void rt_on_impulses(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, int p_ncol);
+	void rt_on_impulses(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, int p_ncol, uint64_t p_serial);
 	void rt_on_surf_count(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
 	void rt_on_surf_verts(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
 	void rt_on_surf_norms(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self);
@@ -198,6 +199,7 @@ private:
 	bool _shaders_ok = false;
 	bool _submitted = false; // local path: work in flight since the last sync
 	int _submitted_ncol = 0;
+	uint64_t _submitted_serial = 0;
 	bool _submitted_surface = false;
 	bool _submitted_absorb = false;
 	// Local path: the absorb grid frame snapshotted at submit time, so a
@@ -360,13 +362,15 @@ public:
 	int get_dirty_slots() const { return dirty_slots; }
 	uint64_t get_last_clear_bytes() const { return last_clear_bytes; }
 
-	// Advance one rendered frame. `r_impulses`, when non-null, is filled with the
-	// most recently reaped per-collider reaction impulse (world space, N*s). With
-	// the async readback that is ~2-3 frames stale.
+	// Advance one rendered frame; returns this step's serial (0 if nothing ran).
+	// `r_impulses`, when non-null, is filled with the most recently reaped
+	// per-collider reaction impulse (world space, N*s), indexed by the collider
+	// list of the step whose serial goes to `r_impulse_serial`: with the async
+	// readback that is an earlier step, so the caller keeps each step's list.
 	// `p_want_surface` also runs the density-smoothing + GPU-march passes.
 	// `p_async` is retained for source compatibility and ignored -- the shared
 	// RenderingDevice cannot be synced on demand, so every step is async.
-	void step(double p_delta, const LocalVector<SphereCollider> &p_colliders, LocalVector<Vector3> *r_impulses, bool p_want_surface = false, bool p_async = true);
+	uint64_t step(double p_delta, const LocalVector<SphereCollider> &p_colliders, LocalVector<Vector3> *r_impulses, bool p_want_surface = false, bool p_async = true, uint64_t *r_impulse_serial = nullptr);
 
 	int get_particle_count() const { return pcount; } // live particles
 	int get_capacity() const { return capacity; } // buffer / MultiMesh size
@@ -397,6 +401,7 @@ private:
 	Vector3 grid_anchor; // block-sparse: cell-key origin, frozen at configure() (boundless)
 
 	int pcount = 0; // live particles (== capacity when prefilled)
+	uint64_t step_serial = 0; // steps dispatched
 	int capacity = 0; // particle-buffer slots
 	int mm_stride_floats = 12; // 12 or 16 floats per MultiMesh instance
 	int write_head = 0; // next slot emit() overwrites once full

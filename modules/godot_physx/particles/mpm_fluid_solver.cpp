@@ -636,6 +636,7 @@ void MPMFluidSolverGPU::rt_set_blob_attractors(Ref<MPMFluidSolverGPU> p_self, Pa
 }
 
 void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench) {
+void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p_params, PackedByteArray p_colliders, int p_ncol, int p_pcount, int p_node_count, Vector3i p_grid_dims, int p_substeps, bool p_want_surface, bool p_bench, uint64_t p_serial) {
 	if (rd == nullptr || !built.is_set() || p_pcount == 0) {
 		return;
 	}
@@ -741,6 +742,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 			rd->capture_timestamp("mpm_b");
 		}
 		_submitted_ncol = p_ncol;
+		_submitted_serial = p_serial;
 		_submitted_surface = p_want_surface;
 		_submitted_absorb = absorb_enabled;
 		if (_submitted_absorb) {
@@ -760,7 +762,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 		}
 		rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * mm_stride * (int)sizeof(float));
 		if (p_ncol > 0) {
-			rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol), 0, p_ncol * 4 * sizeof(int32_t));
+			rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol, p_serial), 0, p_ncol * 4 * sizeof(int32_t));
 		}
 		if (_submitted_absorb) {
 			// Snapshot the grid frame the buckets were keyed in, so a recentered
@@ -832,6 +834,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 	}
 
 	_submitted_ncol = p_ncol;
+	_submitted_serial = p_serial;
 	_submitted_surface = p_want_surface;
 	_submitted_absorb = false; // absorption is block-sparse only
 
@@ -848,7 +851,7 @@ void MPMFluidSolverGPU::rt_step(Ref<MPMFluidSolverGPU> p_self, PackedByteArray p
 	// the wait.
 	rd->buffer_get_data_async(buf_mm, callable_mp(this, &MPMFluidSolverGPU::rt_on_mm).bind(p_self), 0, capacity * mm_stride * (int)sizeof(float));
 	if (p_ncol > 0) {
-		rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol), 0, p_ncol * 4 * sizeof(int32_t));
+		rd->buffer_get_data_async(buf_cimp, callable_mp(this, &MPMFluidSolverGPU::rt_on_impulses).bind(p_self, p_ncol, p_serial), 0, p_ncol * 4 * sizeof(int32_t));
 	}
 	if (p_want_surface) {
 		// Size the vert/normal reads to a padded estimate of last frame's triangle
@@ -883,6 +886,7 @@ void MPMFluidSolverGPU::_local_reap() {
 	}
 
 	imp_cache.clear();
+	imp_serial = _submitted_serial;
 	if (_submitted_ncol > 0) {
 		Vector<uint8_t> raw = rd->buffer_get_data(buf_cimp, 0, _submitted_ncol * 4 * sizeof(int32_t));
 		const int32_t *ci = (const int32_t *)raw.ptr();
@@ -976,11 +980,12 @@ void MPMFluidSolverGPU::rt_on_mm(const PackedByteArray &p_data, Ref<MPMFluidSolv
 	}
 }
 
-void MPMFluidSolverGPU::rt_on_impulses(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, int p_ncol) {
+void MPMFluidSolverGPU::rt_on_impulses(const PackedByteArray &p_data, Ref<MPMFluidSolverGPU> p_self, int p_ncol, uint64_t p_serial) {
 	const int32_t *ci = (const int32_t *)p_data.ptr();
 	const int have = p_data.size() / (int)sizeof(int32_t);
 	MutexLock lock(cache_mtx);
 	imp_cache.clear();
+	imp_serial = p_serial;
 	for (int i = 0; i < p_ncol && i * 4 + 2 < have; i++) {
 		imp_cache.push_back(Vector3(ci[i * 4 + 0], ci[i * 4 + 1], ci[i * 4 + 2]) / IMP_FIXED);
 	}
@@ -1826,13 +1831,13 @@ void MPMFluidSolver::set_domain_transform(const Transform3D &p_xform) {
 	domain_xform = p_xform;
 }
 
-void MPMFluidSolver::step(double p_delta, const LocalVector<SphereCollider> &p_colliders, LocalVector<Vector3> *r_impulses, bool p_want_surface, bool p_async) {
+uint64_t MPMFluidSolver::step(double p_delta, const LocalVector<SphereCollider> &p_colliders, LocalVector<Vector3> *r_impulses, bool p_want_surface, bool p_async, uint64_t *r_impulse_serial) {
 	if (!is_available() || pcount == 0 || p_delta <= 0.0) {
-		return;
+		return 0;
 	}
 	if (unlikely(OS::get_singleton()->has_environment("MPM_PROFILE"))) {
 		WARN_PRINT_ONCE("MPM_PROFILE: per-pass timing is unavailable on the shared RenderingDevice (needs submit/sync).");
-		return;
+		return 0;
 	}
 
 	const int ncol = MIN((int)p_colliders.size(), MAX_COLLIDERS);
@@ -1853,9 +1858,14 @@ void MPMFluidSolver::step(double p_delta, const LocalVector<SphereCollider> &p_c
 		MutexLock lock(gpu->cache_mtx);
 		*r_impulses = gpu->imp_cache;
 		gpu->imp_cache.clear();
+		if (r_impulse_serial != nullptr) {
+			*r_impulse_serial = gpu->imp_serial;
+		}
 	}
 
-	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_step).bind(gpu, params, cdata, ncol, pcount, node_count, grid_dims, settings.substeps, p_want_surface, bench));
+	step_serial++;
+	_dispatch(callable_mp(gpu.ptr(), &MPMFluidSolverGPU::rt_step).bind(gpu, params, cdata, ncol, pcount, node_count, grid_dims, settings.substeps, p_want_surface, bench, step_serial));
+	return step_serial;
 }
 
 double MPMFluidSolver::get_last_step_msec() const {
