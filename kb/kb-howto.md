@@ -16,7 +16,7 @@ generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
    `description`, `tags`, `status`, `generated`. Use `sources` for where a
    claim comes from (papers, commits, measurements) and footnotes keyed to
    `sources[].id` for specific claims.
-3. **Public-safe.** The fork is public. No personal names, email addresses,
+3. **Public-safe.** This repository is public. No personal names, email addresses,
    local machine paths or private project names. Cite papers by title,
    venue and DOI or URL, never by a local file path.
 4. **Measured, not guessed.** Put numbers with their conditions (GPU,

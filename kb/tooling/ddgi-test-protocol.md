@@ -60,7 +60,7 @@ response to a change made after convergence instead (`--sun_step`).
 # A real game level
 
 The DDGI test project is small and synthetic. Every DDGI change also runs
-in a real first-person game level (a private project, not in this
+in a real first-person game level (a separate game project, not in this
 repository). The setup: storm weather (dark, no lightning), a bright
 emissive sphere circling 5 m in front of the player, the DDGI volume
 switched to baked + realtime updates, auto exposure off, `--fixed-fps 60`.

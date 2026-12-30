@@ -48,4 +48,4 @@ The old rule used only the strongest planet. In a cluster of several small plane
 ## Related
 
 * The per-frame frame for player nodes (mesh, camera, input) follows `get_up`. Flat worlds use an identity frame.
-* Game-side wiring (registration, orbit clock, ship hover) lives in the the game project workspace, not in this engine fork.
+* Game-side wiring (registration, orbit clock, ship hover) lives in the game project's workspace, not in this engine fork.

@@ -15,7 +15,7 @@ below is quotable from the file at the stated lines; nothing here is a frame-tim
 measurement.
 
 Companion copy with the game-side context:
-`the game project/Documentation/AstraEnginePerfAudit.md`.
+the game project's `Documentation/AstraEnginePerfAudit.md`.
 
 ---
 

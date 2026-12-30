@@ -56,7 +56,7 @@
 <tbody>
 <tr>
 <td><code>E:\godot-dev\astra-engine</code></td>
-<td><code>origin</code> → <code>https://github.com/Nicopara/astra-engine.git</code> (private, branch <code>astra-engine-0.3.0-physx</code>)</td>
+<td><code>origin</code> → <code>https://github.com/Nicopara/astra-engine.git</code> (branch <code>astra-engine-0.3.0-physx</code>)</td>
 <td>Active custom engine fork &amp; build workspace</td>
 </tr>
 <tr>
@@ -106,7 +106,7 @@ git checkout uno-local/master -- modules/godot_physx
 <li>Explicit <code>#include &quot;servers/physics_3d/physics_server_3d_manager.h&quot;</code> (<code>register_types.cpp</code>) and <code>#include &quot;editor/scene/3d/node_3d_editor_viewport.h&quot;</code> (<code>pxtgi_3d.cpp</code>, <code>physx_sky_atmosphere_3d.cpp</code>, <code>pxtgi_emission_dialog.cpp</code>).</li>
 <li><code>PhysXCloth3D.use_global_wind</code> and <code>config.py</code>/<code>SCsub</code> <code>env.get(...)</code> options.</li>
 </ul>
-<h3 id="pushing-to-private-repo">Pushing to Private Repo</h3>
+<h3 id="pushing-to-github">Pushing to GitHub</h3>
 <pre><code class="language-powershell">cd E:\godot-dev\astra-engine
 git push origin astra-engine-0.3.0-physx
 </code></pre>
@@ -182,11 +182,11 @@ binaries live in <code>bin\double\</code> with their own <code>GodotSharp</code>
 </li>
 </ul>
 </li>
-<li><strong>Desktop Shortcut:</strong> <code>C:\Users\user\Desktop\Ad Astra Engine.lnk</code> → <code>E:\godot-dev\astra-engine\bin\godot.windows.editor.x86_64.mono.exe</code></li>
+<li><strong>Desktop Shortcut:</strong> <code>%USERPROFILE%\Desktop\Ad Astra Engine.lnk</code> → <code>E:\godot-dev\astra-engine\bin\godot.windows.editor.x86_64.mono.exe</code></li>
 </ul>
 
       </main>
-      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-local-folder-remote-layout" style="padding-left:6px">1. Local Folder &amp; Remote Layout</a></li><li><a class="toc-link" href="#2-upstream-sync-workflow" style="padding-left:6px">2. Upstream Sync Workflow</a></li><li><a class="toc-link" href="#syncing-from-diginaat-godot-engine-osc-gi-upscalers" style="padding-left:14px">Syncing from `Diginaat/godot` (engine / `osc_gi` / upscalers)</a></li><li><a class="toc-link" href="#syncing-modules-godot-physx-from-uno1982-godot" style="padding-left:14px">Syncing `modules/godot_physx/` from `uno1982/godot`</a></li><li><a class="toc-link" href="#pushing-to-private-repo" style="padding-left:14px">Pushing to Private Repo</a></li><li><a class="toc-link" href="#3-building-the-editor-net-mono-physx-5-xess-fsr3" style="padding-left:6px">3. Building the Editor (`.NET` / Mono + PhysX 5 + XeSS + FSR3)</a></li><li><a class="toc-link" href="#scons-editor-build" style="padding-left:14px">SCons Editor Build</a></li><li><a class="toc-link" href="#regenerating-mono-glue-godotsharp-assemblies" style="padding-left:14px">Regenerating Mono Glue &amp; `GodotSharp` Assemblies</a></li><li><a class="toc-link" href="#large-world-coordinates-precision-double" style="padding-left:14px">Large World Coordinates (`precision=double`)</a></li><li><a class="toc-link" href="#4-custom-branding-built-in-ps3-theme" style="padding-left:6px">4. Custom Branding &amp; Built-in PS3 Theme</a></li></ul></aside>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-local-folder-remote-layout" style="padding-left:6px">1. Local Folder &amp; Remote Layout</a></li><li><a class="toc-link" href="#2-upstream-sync-workflow" style="padding-left:6px">2. Upstream Sync Workflow</a></li><li><a class="toc-link" href="#syncing-from-diginaat-godot-engine-osc-gi-upscalers" style="padding-left:14px">Syncing from `Diginaat/godot` (engine / `osc_gi` / upscalers)</a></li><li><a class="toc-link" href="#syncing-modules-godot-physx-from-uno1982-godot" style="padding-left:14px">Syncing `modules/godot_physx/` from `uno1982/godot`</a></li><li><a class="toc-link" href="#pushing-to-github" style="padding-left:14px">Pushing to GitHub</a></li><li><a class="toc-link" href="#3-building-the-editor-net-mono-physx-5-xess-fsr3" style="padding-left:6px">3. Building the Editor (`.NET` / Mono + PhysX 5 + XeSS + FSR3)</a></li><li><a class="toc-link" href="#scons-editor-build" style="padding-left:14px">SCons Editor Build</a></li><li><a class="toc-link" href="#regenerating-mono-glue-godotsharp-assemblies" style="padding-left:14px">Regenerating Mono Glue &amp; `GodotSharp` Assemblies</a></li><li><a class="toc-link" href="#large-world-coordinates-precision-double" style="padding-left:14px">Large World Coordinates (`precision=double`)</a></li><li><a class="toc-link" href="#4-custom-branding-built-in-ps3-theme" style="padding-left:6px">4. Custom Branding &amp; Built-in PS3 Theme</a></li></ul></aside>
     </div>
   </div>
   <script src="../assets/search-index.js"></script>

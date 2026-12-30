@@ -66,7 +66,7 @@ SUMMARY: C++ native ABI (`modules/astra_lod/`), Unity-style `AstraLodGroup` C# S
 | `lbmGpuMs` | `LbmGpuMs` | GPU compute time of the 3D LBM water solver pass in milliseconds (`double`) |
 | `extractGpuMs` | `ExtractGpuMs` | GPU time of the 3D water surface mesh extraction pass in milliseconds (`double`) |
 
-=== 5-Ring Arch ECS Voxel LOD & SQLite Cache (`Game.WorldLod.VoxelLod`) ===
+=== 5-Ring Arch ECS Voxel LOD & SQLite Cache (`GameProject.WorldLod.VoxelLod`) ===
 
 - **Concentric 5-Ring Streaming (`LodStreamingSystem`, `VoxelLodWorldHost`)**: Streams LOD `0..4` (`1m`, `2m`, `4m`, `8m`, `16m` voxels; radii `4, 5, 6, 7, 12` chunks) out to `> 3 km` around the camera without overdraw between rings, with initial spawn prewarming (`PrewarmSpawnArea`) and adaptive upload bursts.
 - **Off-Thread Generation & Skirted Meshing (`TerrainGenerationSystem`, `LodMeshingSystem`)**: Samples `SimdProceduralTerrain` / `AstraWorldSystem` planet DNA off-thread, emits culled voxel quads with downward boundary skirts on LOD `1..4` edges to eliminate T-junction cracks, builds solid-only trimesh `ColliderFaces` (excluding water quads) for LOD `0..1`, and emits translucent water surface quads whenever `ChunkColumnData.HasWaterSurface` has `WaterHeights[i] > Heights[i]`.

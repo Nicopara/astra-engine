@@ -16,7 +16,7 @@ generated: { by: claude_code/claude-opus-5-5, at: 2026-11-17T13:50:00+01:00 }
   was open, that handle was the tooltip, so the window screenshot was
   135 x 34 pixels and the focus step targeted the wrong window.
 - The fallback, a capture of the whole primary screen, showed the
-  maintainer's own editor with a private project open behind the test
+   maintainer's own editor with a separate game project open behind the test
   window. Clicks go to screen coordinates: with the test window not in
   front, they would have landed in that editor.
 

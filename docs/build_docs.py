@@ -813,7 +813,7 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "options": [
                 "In an external C# NuGet package",
                 "Directly inside modules/astra_audio/ as native C++ ClassDB bindings exposed in GodotSharp",
-                "Inside the game project project scripts only",
+                "Inside the game project's scripts only",
                 "Inside modules/godot_physx/",
             ],
             "answer": 1,

@@ -39,7 +39,7 @@
         <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>AGENTS.md</span></div></div>
         <h1>Agent instructions</h1>
         
-        <p>This is <strong>Ad Astra Engine</strong> (<code>astra-engine-0.3.0-physx</code>), a private custom Godot 4.8
+        <p>This is <strong>Ad Astra Engine</strong> (<code>astra-engine-0.3.0-physx</code>), a custom Godot 4.8
 <code>.NET</code>/Mono engine fork combining <code>Diginaat/godot</code> (OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS)
 and <code>uno1982/godot</code>'s <code>modules/godot_physx/</code> (PhysX 5), plus <code>astra_physx_abi</code>,
 Ad Astra branding, and the built-in PS3 XMB overlay.</p>
@@ -62,7 +62,7 @@ and delete stale <code>bin\obj\</code> files for <code>version.h</code> dependen
 <li><strong>Built-in branding &amp; PS3 overlay:</strong> Keep <code>EditorPs3Overlay</code> (<code>editor/themes/editor_ps3_overlay.{h,cpp}</code>)
 non-blocking (<code>call_deferred(&quot;move_child&quot;, ...)</code>), pure-black splash (<code>main/main_builders.py</code>),
 and Ad Astra icons/name (<code>methods.py</code>, <code>TitleBarLogo.svg</code>, <code>main/app_icon.png</code>, <code>platform/windows/godot*.ico</code>).</li>
-<li><strong>Game project separation:</strong> Keep the the game project project in its own game workspace; do not copy game assets into this engine fork.</li>
+<li><strong>Game project separation:</strong> Keep game projects in their own game workspace; do not copy game assets into this engine fork.</li>
 </ul>
 <p>After every sync, update the &quot;Sync state log&quot; table in <code>CUSTOM_BUILD.md</code>.</p>
 <p>Path tracer work (test scene, supported features, step plan, findings) is tracked in

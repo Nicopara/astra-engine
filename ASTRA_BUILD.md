@@ -10,7 +10,7 @@
 
 | Folder | Remote / Repo | Purpose |
 | --- | --- | --- |
-| `E:\godot-dev\astra-engine` | `origin` → `https://github.com/Nicopara/astra-engine.git` (private, branch `astra-engine-0.3.0-physx`) | Active custom engine fork & build workspace |
+| `E:\godot-dev\astra-engine` | `origin` → `https://github.com/Nicopara/astra-engine.git` (branch `astra-engine-0.3.0-physx`) | Active custom engine fork & build workspace |
 | `E:\godot-dev\diginaat` | `https://github.com/Diginaat/godot.git` (`module/osc-gi`) | Clean stock Diginaat clone for upstream pulls |
 | `E:\godot-dev\uno` | `https://github.com/uno1982/godot.git` (`4.7-physx-0.3.0-beta`) | Clean stock `uno1982` clone for `modules/godot_physx` pulls |
 
@@ -52,7 +52,7 @@ Then verify/re-apply the 4.8 compatibility adaptations in `modules/godot_physx/`
 - Explicit `#include "servers/physics_3d/physics_server_3d_manager.h"` (`register_types.cpp`) and `#include "editor/scene/3d/node_3d_editor_viewport.h"` (`pxtgi_3d.cpp`, `physx_sky_atmosphere_3d.cpp`, `pxtgi_emission_dialog.cpp`).
 - `PhysXCloth3D.use_global_wind` and `config.py`/`SCsub` `env.get(...)` options.
 
-### Pushing to Private Repo
+### Pushing to GitHub
 ```powershell
 cd E:\godot-dev\astra-engine
 git push origin astra-engine-0.3.0-physx
@@ -132,4 +132,4 @@ uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-outp
     - `interface/editor/ps3_particles_enabled` = `true`
     - `interface/editor/ps3_particles_intensity` = `0.28`
     - `interface/editor/ps3_particles_quality_tier` = `2` (`High`)
-- **Desktop Shortcut:** `C:\Users\user\Desktop\Ad Astra Engine.lnk` → `E:\godot-dev\astra-engine\bin\godot.windows.editor.x86_64.mono.exe`
+- **Desktop Shortcut:** `%USERPROFILE%\Desktop\Ad Astra Engine.lnk` → `E:\godot-dev\astra-engine\bin\godot.windows.editor.x86_64.mono.exe`

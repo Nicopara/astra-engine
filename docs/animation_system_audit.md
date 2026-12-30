@@ -81,7 +81,7 @@ active ragdoll plan) was only skimmed: its header and the tail of its ABI source
 ### 1.3 How the game project uses it
 
 - Player poses are authored by the game's ECS and submitted as one batch:
-  `Packages/Game.ProceduralAnim/Bridge/AnimSubsystemBridge.cs:266`, with a
+  `Packages/GameProject.ProceduralAnim/Bridge/AnimSubsystemBridge.cs:266`, with a
   per-bone managed fallback at `:291-292`. The `AnimationTree` on the player rig is
   disabled on purpose (`PureEcsPlayerAnimDriver.cs`).
 - `AstraPoseWarping3D` is created by name through `ClassDB`
@@ -170,15 +170,15 @@ needs `CultureInfo.InvariantCulture`.
 
 `CustomBoneRigInstance.cs`, `CustomSkeletonAsset.cs` and `AstraAnimationAbi.cs` live in
 `modules/astra_animation/managed/` and again under a different namespace in
-`the game project/Packages/Game.EngineCore/Rig/`. The copies have diverged: the
+`Packages/GameProject.EngineCore/Rig/`. The copies have diverged: the
 engine wrapper has `SlerpPoses`, `version >= 2` and diagnostic counters, the game wrapper
 has none of them and tests `version == 2` (`AstraAnimationAbi.cs:69`). The game's pose path
 uses its own copy (`AnimSubsystemBridge.cs:4`), while two game projects also compile the
 engine's source project through a hard-coded path
-(`Game.ProceduralAnim.csproj:18`, `TacticalCombatAndTraversal.csproj:20`).
+(`GameProject.ProceduralAnim.csproj:18`, `TacticalCombatAndTraversal.csproj:20`).
 The build breaks on any other checkout path, and a future ABI version bump would silently
 move the game to the per-bone managed fallback. One source should be kept and referenced
-through a property, as `Game.GodotAiMcp.csproj:14` already does.
+through a property, as `GameProject.GodotAiMcp.csproj:14` already does.
 
 ### [LOW-MEDIUM] Ragdoll bridge interpolates the root position but not the child positions
 

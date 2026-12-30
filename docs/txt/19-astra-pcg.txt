@@ -6,7 +6,7 @@ SUMMARY: Native C++ Houdini/UE5-style PCG point-graph pipeline (filtering, spati
 
 === Architecture (`modules/astra_pcg/`) ===
 
-`modules/astra_pcg/` provides deterministic C++ environment assembly and set-dressing point evaluation, exposed to `.NET 10` via `Astra.Pcg` (`AstraPcgSystem`) and consumed by `Game.Scatter` (`ScatterAssemblyAsset` + `ScatterAssemblySpawner`).
+`modules/astra_pcg/` provides deterministic C++ environment assembly and set-dressing point evaluation, exposed to `.NET 10` via `Astra.Pcg` (`AstraPcgSystem`) and consumed by `GameProject.Scatter` (`ScatterAssemblyAsset` + `ScatterAssemblySpawner`).
 
 | Symbol / API | Role |
 | --- | --- |
