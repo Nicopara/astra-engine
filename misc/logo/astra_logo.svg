@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="140" viewBox="0 0 640 140" role="img" aria-label="Ad Astra Engine">
+  <title>Ad Astra Engine</title>
+  <rect x="3" y="3" width="634" height="134" rx="22" fill="#0e1524" stroke="#2b4269" stroke-width="2"/>
+  <g transform="translate(64 22) scale(4)">
+    <!-- Ad Astra emblem -->
+    <g fill="#e8eefc">
+      <!-- A frame -->
+      <path d="M12 2L4.2 21h2.9l4.9-12.5L16.9 21h2.9L12 2z"/>
+      <!-- 4-point star -->
+      <path d="M12 10.5l.8 2.7 2.7.8-2.7.8-.8 2.7-.8-2.7-2.7-.8 2.7-.8z"/>
+      <!-- orbital ring -->
+      <path d="M2.2 18.2c-.8-1.4 1.9-4.1 6.7-6.3 5-2.3 10.3-2.9 12.1-1.3 1.4 1.3-.3 4-4.2 6.5-3.9 2.5-8.9 3.7-12.2 2.9-.9-.2-1.9-.9-2.4-1.8zm1.9-.6c1.5.7 5.7-.2 9.4-2.4 3.4-2 5.2-4.2 4.3-5.1-1.1-1-5.3-.3-9.3 1.6-3.8 1.8-6 4-5.2 5.1.2.4.5.6.8.8z"/>
+    </g>
+    <!-- AD ASTRA geometric wordmark -->
+    <g fill="none" stroke="#e8eefc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <!-- A -->
+      <path d="M29 18L33 6l4 12"/>
+      <!-- D -->
+      <path d="M41 6h3.5c2.8 0 4.5 2.2 4.5 6s-1.7 6-4.5 6H41V6z"/>
+      <!-- A -->
+      <path d="M57 18L61 6l4 12"/>
+      <!-- S -->
+      <path d="M76 7.5c-.8-.9-2-1.5-3.4-1.5-2.1 0-3.4 1.1-3.4 2.7 0 3.7 7.2 2.2 7.2 6.3 0 1.8-1.6 3-3.9 3-1.6 0-3-.6-3.9-1.7"/>
+      <!-- T -->
+      <path d="M81 6h8M85 6v12"/>
+      <!-- R -->
+      <path d="M93 18V6h4.2c1.9 0 3.2 1.2 3.2 3.1 0 1.8-1.2 3-3.1 3.1H93m3.5 0l3.9 5.8"/>
+      <!-- A -->
+      <path d="M105 18L109 6l4 12"/>
+    </g>
+  </g>
+</svg>

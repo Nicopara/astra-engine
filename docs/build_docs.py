@@ -1305,6 +1305,7 @@ def build_html_page(doc: dict, docs: list[dict], idx: int, body_html: str, headi
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>{html.escape(doc['title'])} — Ad Astra Engine Docs</title>
   <link rel="stylesheet" href="{base_prefix}assets/style.css" />
+  <link rel="icon" href="{base_prefix}favicon.ico" />
 </head>
 <body data-base="{base_prefix}">
   <div id="reading-progress" class="reading-progress" aria-hidden="true"></div>

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Ad Astra Engine (`astra-engine`) — Ad Astra Engine Docs</title>
+  <title>Readme — Ad Astra Engine Docs</title>
   <link rel="stylesheet" href="../assets/style.css" />
   <link rel="stylesheet" href="../assets/compact.css" />
   <script src="../assets/compact-init.js"></script>
@@ -37,32 +37,294 @@
       <main class="main">
         <div class="breadcrumb"><a href="../index.html">Docs</a> / <a href="../archive/index.html">Archive</a> / README.md</div>
         <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>README.md</span></div></div>
-        <h1>Ad Astra Engine (`astra-engine`)</h1>
+        <h1>Readme</h1>
         
-        <p>Custom <strong>Godot 4.8 <code>.NET</code> / Mono</strong> engine fork featuring:</p>
+        <p>&lt;p align=&quot;center&quot;&gt;
+&lt;img src=&quot;misc/logo/astra_logo.svg&quot; alt=&quot;Ad Astra Engine&quot; width=&quot;480&quot;&gt;
+&lt;/p&gt;</p>
+<p>&lt;h1 align=&quot;center&quot;&gt;Ad Astra Engine&lt;/h1&gt;</p>
+<p>&lt;p align=&quot;center&quot;&gt;
+A custom &lt;strong&gt;Godot 4.8 .NET / Mono&lt;/strong&gt; engine fork for ambitious 3D games and simulations.
+&lt;/p&gt;</p>
+<p>Ad Astra Engine (<code>astra-engine</code>, version 0.11.0) is a fork of Godot 4.8 that combines upstream Godot with three layers of custom work:</p>
 <ul>
-<li><strong><code>Astra.Mcp</code> 2.0 (<code>modules/astra_mcp/</code>)</strong> — Pure stateless MCP <code>2026-07-28</code> server, Code Mode 2.0, <code>io.modelcontextprotocol/tasks</code>, MRTR <code>input_required</code>, SSE <code>subscriptions/listen</code>, Unity-style <code>AstraMcp</code> C# API, and <code>astra_mcp_*</code> native telemetry/capture C++ ABI.</li>
-<li><strong><code>Astra.Audio</code> (<code>modules/astra_audio/</code>)</strong> — Vercidium CPU acoustic raytracing, OpenAL Soft HRTF spatial playback, <code>SoundCue</code> graph compiler (<code>DspSynth</code>), and <code>AstraSoundCueMcp</code> / <code>AstraDspMcp</code> packs.</li>
-<li><strong><code>Astra.Dsp</code> (<code>modules/astra_dsp/</code>)</strong> — Native C++17 <code>BubbleGunSynth</code>, 4-bus Mick Gordon <code>DoomParallelRig</code>, 48-band <code>ResonantToneFilterBank</code>, and WAV bake (<code>astra_dsp_*</code> ABI).</li>
-<li><strong><code>Astra.HordeNav</code> (<code>modules/astra_horde_nav/</code>)</strong> — Multi-channel C++ Dijkstra flow fields, lock-free 2D spatial hashing, and fused crowd steering (<code>astra_horde_*</code> ABI + Unity-style <code>AstraHordeNav</code> API).</li>
-<li><strong><code>Astra.UI</code> (<code>modules/astra_ui/</code>)</strong> — Low-latency <em>s&amp;box</em>-style retained UI engine: Meta Yoga v3.2.2 C++ Flexbox layout, CSS cascade &amp; transitions, direct <code>RenderingServer</code> + <code>Font</code> rendering, <code>AstraUIRoot</code> (<code>Node2D</code> + <code>.css</code> hot-reload), C# <code>Astra.UI</code> runtime, and <code>Astra.UI.Razor</code> compile-time <code>.razor</code> source generator.</li>
-<li><strong>Native Performance ABIs</strong> — <code>modules/astra_animation/</code> (<code>Skeleton3D</code> batch pose/transform v1/v2) and <code>modules/astra_physx_abi/</code> (batched PhysX raycasts, joint drives, and articulation ragdolls).</li>
-<li><strong>World &amp; Rendering</strong> — NVIDIA PhysX 5 (<code>modules/godot_physx/</code>), <code>osc_gi</code> radiance cache + DDGI + Path Tracing, Intel XeSS 3.0.2 &amp; AMD FSR (<code>use_xess=yes use_fsr3=yes</code>), native <code>WindServer</code> &amp; <code>Weather</code> (<code>modules/weather/</code>), <code>level_streaming</code>, <code>texture_streaming</code>, and built-in PS3 XMB theme &amp; particle overlay.</li>
-<li><strong>PhysX 5 MPM Fluid (<code>PhysXParticleFluid3D</code>)</strong> — Cohesive MPM <code>BlobAttractors</code> (<code>binding = 16</code>, <code>std430</code>, <code>1040 B</code>) plus voxel SDF collision and multi-point emission for merging, stretching, and tearing isosurface water.</li>
-<li><strong>Astra.Voxel (<code>modules/astra_voxel/</code>)</strong> — Spherical SDF planets with <code>CarveSphere</code> / <code>AddSphere</code> / <code>RestoreSphere</code> (<code>ASTRA_VOXEL_RESTORE_SPHERE = 2</code>) edits that losslessly restore the natural base snapshot.</li>
-<li><strong>Astra.Ai (<code>modules/astra_ai/</code>)</strong> — <code>AstraAiCollective.TrySplit</code> / <code>Merge</code> biomass budgeting with multi-slot utility behaviors (<code>AiBehaviorSlots</code>) for swarms, slimes, and Shapeshifter destabilization.</li>
+<li><strong>Godot 4.8 (.NET / Mono)</strong> — the upstream editor, Forward+ renderer, scene system, and C# bindings.</li>
+<li><strong><a href="https://github.com/Diginaat/godot">Diginaat/godot</a></strong> — OSC-GI on-surface radiance cache GI, DDGI, NVIDIA path tracing, DLSS / Streamline integration, and Intel XeSS / AMD FSR3 upscaling.</li>
+<li><strong><a href="https://github.com/uno1982/godot">uno1982/godot</a></strong>'s <code>modules/godot_physx/</code> — a PhysX 5 implementation of Godot's <code>PhysicsServer3D</code>, adapted for Godot 4.8, with GPU rigid-body dynamics, MPM fluids, cloth, destruction, Flow, water and more.</li>
+<li><strong>Astra modules (<code>modules/astra_*</code>)</strong> — native C++ <code>ClassDB</code> / GodotSharp modules and in-process C ABIs with <code>.NET 10</code> managed SDKs for audio, DSP, animation, physics batching, voxel planets, AI and crowd navigation, UI, networking, particles, VFX, procedural content and tooling.</li>
+<li><strong>Ad Astra branding</strong> — the pure-black splash, Ad Astra icons, and the built-in PS3 XMB-style editor overlay.</li>
 </ul>
-<h2 id="offline-documentation-stack-docs">Offline Documentation Stack (<code>docs/</code>)</h2>
-<p>Open <a href="docs/index.html">docs/index.html</a> directly in any browser (<code>file:///</code>) or read the plain-text mirrors:</p>
+<p><strong>Who it is for:</strong> teams and solo developers building large-scale 3D games and simulations in Godot with C#/.NET, who want production-grade physics, ray-traced lighting and path tracing, streaming worlds, and ready-made engine subsystems with a C#-first API. This fork is the engine behind the Ad Astra game stack; if you just need stock Godot, upstream Godot is the simpler choice.</p>
+<h2 id="features">Features</h2>
+<h3 id="rendering-lighting-and-upscaling">Rendering, lighting and upscaling</h3>
 <ul>
-<li><strong>Offline HTML Manual:</strong> <a href="docs/index.html">docs/index.html</a> (+ <code>docs/pages/*.html</code>, instant offline search, SVG diagrams)</li>
-<li><strong>Plain-Text Mirrors:</strong> <a href="docs/txt/">docs/txt/</a> &amp; all-in-one bundle <a href="docs/astra-engine-all.txt">docs/astra-engine-all.txt</a></li>
-<li><strong>Regenerate Offline Docs:</strong> <code>uv run python docs/build_docs.py</code> deterministically rebuilds <code>docs/pages/*.html</code>, the search index, and the <code>docs/txt/</code> + <code>docs/astra-engine-all.txt</code> mirrors</li>
-<li><strong>Build &amp; Upstream Sync Runbook:</strong> <a href="../archive/ASTRA_BUILD.html">ASTRA_BUILD.md</a></li>
+<li><strong>OSC-GI + DDGI</strong> — on-surface radiance cache GI (<code>modules/osc_gi/</code>, in development) with two-level primary/secondary radiance entries that reuse the renderer's ray-tracing state, <code>DDGIVolume</code> probe GI, budgeted <code>ReflectionProbe</code> updates, and <code>PlanarReflector3D</code>.</li>
+<li><strong>NVIDIA path tracing</strong> — <code>RenderForwardClusteredPT</code> with DLSS Super Resolution, Ray Reconstruction and Reflex through Streamline (<code>use_streamline=yes</code>).</li>
+<li><strong>Upscalers</strong> — Intel XeSS 3.0.2 (<code>use_xess=yes</code>) and AMD FidelityFX FSR (4.1.2 / 3.1 / 2.x, <code>use_fsr3=yes</code>, <code>fsr_version=auto</code>) in <code>ViewportScaling3D</code>, next to DLSS and FSR 2.2; the SDK runtime libraries are loaded dynamically and fail soft when absent.</li>
+<li><strong>PS3 XMB editor theme</strong> — the built-in <code>EditorPs3Overlay</code> particles/theme overlay and Ad Astra editor branding.</li>
 </ul>
+<h3 id="physics">Physics</h3>
+<ul>
+<li><strong>PhysX 5 (<code>modules/godot_physx/</code>)</strong> — full <code>PhysicsServer3D</code> backend with CPU rigid bodies and GPU dynamics on NVIDIA hardware: <code>PhysXParticleFluid3D</code> / MPM fluid (cohesive <code>BlobAttractors</code>, Vulkan MLS-MPM isosurfaces, voxel SDF collision, multi-point emission), chunked sliding-window water and <code>PhysXBuoyancy3D</code>, skinned cloth and groom, Blast destruction, Flow smoke/fluid, vehicles, <code>PXTGI3D</code>, sky/atmosphere and more.</li>
+<li><strong><code>astra_physx_abi</code></strong> — batched PhysX raycasts, body sync and joint drives, and articulation ragdolls (<code>astra_physx_*</code> C ABI) for hot loops in C#.</li>
+</ul>
+<h3 id="world-streaming-and-weather">World, streaming and weather</h3>
+<ul>
+<li><strong><code>astra_world</code></strong> — 6-plane frustum culling with 5-tier significance, 2D/3D chunk streaming with hysteresis and lookahead, an O(1) offline virtual simulation graph, VFX pooling and shader prewarming.</li>
+<li><strong>Streaming</strong> — <code>level_streaming</code> (cell-based 3D level residency with editor/export plugins) and <code>texture_streaming</code> (GPU texture mip/residency budgets).</li>
+<li><strong>Weather and wind</strong> — <code>WindServer</code> global wind sampled by CPU code, PhysX cloth and shaders; <code>WindZone3D</code> / <code>WindReceiver3D</code>; <code>Weather</code> profiles and modular rain, haze, motes, lightning, sky, lighting and sound effects.</li>
+<li><strong>Procedural worlds</strong> — <code>astra_voxel</code> spherical SDF planets with Surface Nets / Dual Contouring meshing, CSG edits and <code>.avox</code>/<code>.acaps</code>/<code>.awtr</code> persistence; <code>astra_atmosphere</code> 3D spherical planet atmospheres with Coriolis jet streams and aerodynamic re-entry heating; <code>astra_pcg</code> deterministic point-graph scatter with 3-tier MultiMesh assembly; <code>astra_lod</code> adaptive LOD, 8-band impostors and terrain/foliage streaming helpers; <code>astra_fire</code> sparse gravity- and wind-coupled fire propagation.</li>
+</ul>
+<h3 id="audio">Audio</h3>
+<ul>
+<li><strong><code>astra_audio</code></strong> — OpenAL Soft HRTF spatial playback (EAX reverb, low-pass occlusion), runtime acoustic geometry (boxes, voxels, colliders), <code>AstraAudioServer</code> with <code>AstraAudioSource3D</code> / <code>AstraAudioListener3D</code> / <code>AstraAudioGeometry3D</code>, and the <code>SoundCue</code> managed graph compiler (<code>AstraSoundCue</code>, <code>AstraSoundClass</code>, <code>AstraSoundCueCompiler</code>). Vercidium Audio CPU raytracing is an optional integration: it is off by default and its SDK is not shipped (see <a href="../archive/modules/astra_audio/README.html">modules/astra_audio/README.md</a>).</li>
+<li><strong><code>astra_dsp</code></strong> — native C++17 procedural synthesis and DSP: 16-voice <code>BubbleGunSynth</code>, 4-bus <code>DoomParallelRig</code>, 48-band <code>ResonantToneFilterBank</code>, fused blocks and offline WAV bake.</li>
+</ul>
+<h3 id="gameplay-ai-and-ui">Gameplay, AI and UI</h3>
+<ul>
+<li><strong>AI and crowds</strong> — <code>astra_ai</code> (utility AI, 7-modality perception, hazard-aware 3D EQS, behavior trees, collectives with token/biomass budgets, 4-tier AI LOD) and <code>astra_horde_nav</code> (multi-channel Dijkstra flow fields, lock-free 2D spatial hash, fused crowd steering).</li>
+<li><strong>Animation</strong> — <code>astra_animation</code> v2 batch pose/transform ABI, <code>AstraPoseWarping3D</code> (orientation/stride warping, ground adaptation, foot locking), kinematics solvers (spring chains, twist bones, FK retargeting, two-bone IK, traversal) and <code>.NET</code> animation blueprints with state machines and 2D blend spaces.</li>
+<li><strong>Game feel</strong> — <code>astra_feel</code> trauma shake, hitstop, slow-mo with audio pitch warp, FOV/recoil kicks, haptics and sphere-blast impulses.</li>
+<li><strong>Networking</strong> — <code>astra_net</code> server-authoritative ECS replication over <code>Arch.Core.World</code> and Godot's <code>ENetMultiplayerPeer</code>, with a C++ XOR-RLE delta + quaternion codec, a Roslyn <code>[NetComponent]</code> generator, prediction/interpolation, tiered interest filtering and a network simulator.</li>
+<li><strong>UI</strong> — <code>astra_ui</code> <em>s&amp;box</em>-style retained UI engine: Meta Yoga v3.2.2 Flexbox, CSS cascade/custom properties/transitions/keyframes/<code>@media</code>, direct <code>RenderingServer</code> + <code>Font</code> rendering, <code>AstraUIRoot</code> with <code>.css</code> hot-reload and Frame-Gen HUD isolation, the <code>Astra.UI</code> runtime, and the <code>Astra.UI.Razor</code> <code>.razor</code> source generator.</li>
+</ul>
+<h3 id="particles-vfx-and-tooling">Particles, VFX and tooling</h3>
+<ul>
+<li><strong><code>astra_particles</code></strong> — SoA ECS particle engine, <code>WorkerThreadPool</code> simulation, forces/turbulence/vortex/attractors, plane collision, sub-emitters, quality budgets, batched PhysX raycast collision, <code>MultiMesh</code> batching, and the <code>ParticleAudit</code> editor tab.</li>
+<li><strong><code>astra_vfx_sandbox</code></strong> — zero-dependency headless C++20 VFX SDK, <code>.astravfx.json</code> bundles (GLSL/SPIR-V + pipeline metadata), live <code>RenderingDevice</code> <code>AstraVfxCompositorEffect</code> runtime, <code>AstraVfxInstance3D</code> with flipbook fallback, and an atlas/SPIR-V baker.</li>
+<li><strong><code>astra_mcp</code> (Astra.Mcp 2.0)</strong> — stateless MCP <code>2026-07-28</code> server, Code Mode 2.0, <code>io.modelcontextprotocol/tasks</code>, MRTR <code>input_required</code>, SSE <code>subscriptions/listen</code>, Unity-style <code>AstraMcp</code> C# API, and the <code>astra_mcp_*</code> native telemetry/capture ABI.</li>
+<li><strong>Managed .NET 10 SDKs</strong> — <code>Astra.Mcp</code>, <code>Astra.UI</code>, <code>Astra.Dsp</code>, <code>Astra.HordeNav</code>, <code>Astra.Animation</code>, <code>Astra.Ai</code>, <code>Astra.Voxel</code>, <code>Astra.Lod</code>, <code>Astra.Feel</code>, <code>Astra.Net</code>, <code>Astra.Particles</code>, <code>Astra.Atmosphere</code>, <code>Astra.Pcg</code>, <code>Astra.VfxSandbox</code>, <code>Astra.Vehicle</code>, plus MCP packs and managed fallbacks when a native ABI is unavailable.</li>
+</ul>
+<h2 id="modules">Modules</h2>
+<table>
+<thead>
+<tr>
+<th>Module</th>
+<th>Path</th>
+<th>What it provides</th>
+<th>Integration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Astra.Mcp</strong></td>
+<td><code>modules/astra_mcp/</code></td>
+<td>Stateless MCP 2.0 (<code>2026-07-28</code>), Code Mode 2.0, tasks/SSE, Unity-style <code>AstraMcp</code> C# API, native telemetry/capture ABI</td>
+<td><code>Astra.Mcp.csproj</code> + <code>astra_mcp_*</code> + C#</td>
+</tr>
+<tr>
+<td><strong>Astra.Audio</strong></td>
+<td><code>modules/astra_audio/</code></td>
+<td>OpenAL Soft HRTF playback, runtime geometry, Unity-like <code>AstraAudioSource3D</code>/<code>AstraAudioListener3D</code>, SoundCue graph compiler, optional Vercidium raytracing (SDK not shipped, off by default)</td>
+<td>Native C++ <code>ClassDB</code>/GodotSharp + <code>Astra.Audio.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Dsp</strong></td>
+<td><code>modules/astra_dsp/</code></td>
+<td>16-voice <code>BubbleGunSynth</code>, 4-bus <code>DoomParallelRig</code>, 48-band <code>ResonantToneFilterBank</code>, fused pipeline and WAV bake</td>
+<td><code>astra_dsp_*</code> + <code>Astra.Dsp.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.HordeNav</strong></td>
+<td><code>modules/astra_horde_nav/</code></td>
+<td>Multi-channel Dijkstra flow fields, lock-free 2D spatial hash, fused crowd steering</td>
+<td><code>astra_horde_*</code> + <code>Astra.HordeNav.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.UI</strong></td>
+<td><code>modules/astra_ui/</code></td>
+<td>Yoga v3.2.2 Flexbox, CSS cascade/transitions/keyframes/<code>@media</code>, direct <code>RenderingServer</code> rendering, <code>AstraUIRoot</code> hot-reload, <code>Astra.UI</code> runtime, <code>Astra.UI.Razor</code> generator</td>
+<td><code>astra_ui_*</code> + <code>Astra.UI.csproj</code> + <code>Astra.UI.Razor.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Animation</strong></td>
+<td><code>modules/astra_animation/</code></td>
+<td>v1/v2 <code>Skeleton3D</code> batch pose/transform C ABI, <code>AstraPoseWarping3D</code>, spring/twist/retarget/IK/traversal kinematics, animation blueprints and 2D blend spaces</td>
+<td><code>astra_animation_*</code> + <code>Astra.Animation.csproj</code> + <code>ClassDB</code></td>
+</tr>
+<tr>
+<td><strong>Arch PhysX ABI</strong></td>
+<td><code>modules/astra_physx_abi/</code></td>
+<td>Batched PhysX raycasts, body sync, joint drives, articulation ragdolls</td>
+<td><code>astra_physx_*</code> C ABI</td>
+</tr>
+<tr>
+<td><strong>Astra.Voxel</strong></td>
+<td><code>modules/astra_voxel/</code></td>
+<td>Spherical SDF planets, Surface Nets / Dual Contouring QEF meshing, heightfield fast path, capsule CSG edits with <code>RestoreSphere</code>, <code>.avox</code>/<code>.acaps</code>/<code>.awtr</code> persistence, biomes and grass scatter</td>
+<td><code>astra_voxel_*</code> + <code>Astra.Voxel.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Ai</strong></td>
+<td><code>modules/astra_ai/</code></td>
+<td>Utility AI, 7-modality perception, hazard-aware 3D EQS, behavior trees, <code>AstraAiCollective</code> split/merge budgets, 4-tier AI LOD</td>
+<td><code>astra_ai_*</code> + <code>Astra.Ai.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Vehicle</strong></td>
+<td><code>modules/astra_vehicle/</code></td>
+<td>Managed-only pure .NET vehicle core: parts, constructs, mating, snap search and stats over Arch ECS data and <code>System.Numerics</code></td>
+<td><code>Astra.Vehicle.csproj</code> (not compiled into the engine)</td>
+</tr>
+<tr>
+<td><strong>Astra.World</strong></td>
+<td><code>modules/astra_world/</code></td>
+<td><code>AstraWorldServer</code> (frustum culling, 5-tier significance, 2D/3D chunk streaming, ragdoll eviction), <code>AstraVirtualSimServer</code> (O(1) catch-up + 5 Hz virtual graph), <code>AstraVfxPool3D</code>, <code>AstraShaderPrewarmer3D</code></td>
+<td>Native C++ <code>ClassDB</code>/GodotSharp</td>
+</tr>
+<tr>
+<td><strong>Astra.Lod</strong></td>
+<td><code>modules/astra_lod/</code></td>
+<td>Screen-size LOD hysteresis, EMA frame-time budget scaling, 8-band impostors, terrain heightfield + ground snap, foliage concealment grids, <code>AstraLodGroup</code></td>
+<td><code>astra_lod_*</code> + <code>Astra.Lod.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Feel</strong></td>
+<td><code>modules/astra_feel/</code></td>
+<td>Trauma shake, hitstop, slow-mo/time scale, FOV and recoil kicks, controller haptics, <code>AstraFeelCue</code>, sphere-blast impulse batches</td>
+<td><code>astra_feel_*</code> + <code>Astra.Feel.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Fire</strong></td>
+<td><code>modules/astra_fire/</code></td>
+<td>Sparse SoA fire propagation in <code>AstraSpatialHash3D</code>, gravity buoyancy, wind plume spread, PhysX fluid water/fuel interaction, embers</td>
+<td>Native C++ <code>ClassDB</code>/GodotSharp + <code>Astra.Fire.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Atmosphere</strong></td>
+<td><code>modules/astra_atmosphere/</code></td>
+<td>3D spherical planet atmospheres (Earth/Mars/Titan/Moon + custom), Rayleigh/Mie/ozone sampling, Coriolis jet-stream winds, aero + Sutton-Graves re-entry heating</td>
+<td><code>astra_atmosphere_*</code> + <code>Astra.Atmosphere.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Net</strong></td>
+<td><code>modules/astra_net/</code></td>
+<td>Server-authoritative ECS multiplayer: XOR-RLE delta/quantized snapshots, <code>[NetComponent]</code> Roslyn generator, ENet transport, prediction/interpolation, tiered interest filtering, network simulator</td>
+<td><code>astra_net_*</code> + <code>Astra.Net.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Pcg</strong></td>
+<td><code>modules/astra_pcg/</code></td>
+<td>Deterministic point-graph scatter (material/altitude/noise masks, spatial-hash self-pruning, parent exclusion, sub-scatter) feeding 3-tier MultiMesh + far impostor assembly</td>
+<td><code>astra_pcg_*</code> + <code>Astra.Pcg.csproj</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Particles</strong></td>
+<td><code>modules/astra_particles/</code></td>
+<td>SoA ECS particles, <code>WorkerThreadPool</code> simulation, forces/attractors, collision, sub-emitters, quality budgets, <code>MultiMesh</code> batching, <code>ParticleAudit</code> editor tab</td>
+<td><code>astra_particles_*</code> + <code>Astra.Particles.csproj</code> + <code>ClassDB</code></td>
+</tr>
+<tr>
+<td><strong>Astra.Core</strong></td>
+<td><code>modules/astra_core/</code></td>
+<td><code>AstraGravityServer</code> (multi-planet radial gravity + oriented gravity boxes), <code>AstraLocomotionSolver</code>, <code>AstraBallisticsServer</code>, <code>AstraSpatialHash3D</code>, <code>AstraClock</code>, <code>AstraGpuUniformBus</code>, <code>AstraCameraStack</code>, <code>AstraRegionStore</code></td>
+<td>Native C++ <code>ClassDB</code>/GodotSharp</td>
+</tr>
+<tr>
+<td><strong>Astra.VfxSandbox</strong></td>
+<td><code>modules/astra_vfx_sandbox/</code></td>
+<td>Headless C++20 VFX SDK, <code>.astravfx.json</code> bundles, <code>RenderingDevice</code> <code>CompositorEffect</code> runtime, flipbook fallback, atlas/SPIR-V baker, editor dock</td>
+<td><code>astra_vfx_sandbox_*</code> + <code>Astra.VfxSandbox.csproj</code> + <code>ClassDB</code></td>
+</tr>
+<tr>
+<td><strong>Godot PhysX 5</strong></td>
+<td><code>modules/godot_physx/</code></td>
+<td>PhysX 5 <code>PhysicsServer3D</code> backend (CPU + GPU), MPM fluid, water/buoyancy, cloth, Blast destruction, Flow, vehicles, PXTGI/sky; optional SDK (<code>physx_sdk=</code>)</td>
+<td>Native C++ <code>ClassDB</code> + <code>astra_physx_abi</code></td>
+</tr>
+<tr>
+<td><strong>OSC-GI</strong></td>
+<td><code>modules/osc_gi/</code></td>
+<td>On-surface radiance cache GI (in development), DDGI, path tracing and upscaler integration; see <code>modules/osc_gi/AGENTS.md</code></td>
+<td>Native Vulkan RD</td>
+</tr>
+<tr>
+<td><strong>Weather</strong></td>
+<td><code>modules/weather/</code></td>
+<td><code>WindServer</code>, <code>WindZone3D</code>, <code>WindReceiver3D</code>, <code>Weather</code> + <code>WeatherProfile</code>/<code>WeatherLibrary</code> and modular lighting/sky/rain/haze/motes/lightning/sound effects</td>
+<td>Native C++ <code>ClassDB</code> + shaders</td>
+</tr>
+<tr>
+<td><strong>Level Streaming</strong></td>
+<td><code>modules/level_streaming/</code></td>
+<td><code>LevelStreamer3D</code> / <code>LevelStreamCell3D</code> 3D cell residency with editor and export plugins</td>
+<td>Native C++ <code>ClassDB</code></td>
+</tr>
+<tr>
+<td><strong>Texture Streaming</strong></td>
+<td><code>modules/texture_streaming/</code></td>
+<td><code>TextureStreaming</code> GPU texture mip/residency budgets</td>
+<td>Native C++ <code>ClassDB</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="getting-started">Getting started</h2>
+<h3 id="1-install-the-prerequisites">1. Install the prerequisites</h3>
+<ul>
+<li><strong>All platforms:</strong> Python 3.12, SCons with <code>zstandard</code> (the repository's commands use <code>uvx --from scons --with zstandard scons</code>), Git, and a C++17/20 compiler toolchain plus the usual Godot build dependencies.</li>
+<li><strong>Windows (primary target):</strong> Visual Studio 2022 (or the Build Tools) with the &quot;Desktop development with C++&quot; workload and the Windows SDK; CMake and Git to build the PhysX SDK; the <strong>.NET 10 SDK</strong> for the C# editor and the managed <code>Astra.*</code> assemblies; CUDA Toolkit 12.8 only if you want the PhysX GPU build.</li>
+<li><strong>Linux:</strong> a working Godot/SCons toolchain and the .NET 10 SDK for the C# editor.</li>
+</ul>
+<h3 id="2-set-up-a-windows-development-pc-one-time">2. Set up a Windows development PC (one time)</h3>
+<p>Run <a href="devtools/setup/setup_dev_windows.ps1">devtools/setup/setup_dev_windows.ps1</a> from PowerShell in the repository root. It checks the tools, installs SCons and Godot's D3D12 build dependencies, builds the PhysX/Blast/Flow SDKs once with <a href="modules/godot_physx/misc/build_physx.py">modules/godot_physx/misc/build_physx.py</a>, writes the SDK paths into your untracked <code>custom.py</code>, and (with <code>-Build</code>) builds the editor. See <a href="../archive/devtools/README.html">devtools/README.md</a> for the script reference.</p>
+<h3 id="3-build-the-editor">3. Build the editor</h3>
+<p>On Windows, use <a href="devtools/build/build.ps1">devtools/build/build.ps1</a>:</p>
+<pre><code class="language-powershell">devtools\build\build.ps1            # editor
+devtools\build\build.ps1 -Mono      # C# (.NET) editor, Mono glue and GodotSharp assemblies
+devtools\build\build.ps1 -Target templates -Mono   # .NET export templates
+</code></pre>
+<p>The script reads <code>custom.py</code> and always builds with <code>production=yes</code>, so objects are shared and incremental. The full runbook — including the manual SCons command lines, upstream sync rules, and LWC (<code>precision=double</code>) builds — is in <a href="../archive/ASTRA_BUILD.html">ASTRA_BUILD.md</a> and <a href="../archive/CUSTOM_BUILD.html">CUSTOM_BUILD.md</a>.</p>
+<p>On <strong>Linux</strong>, build the same editor directly with SCons:</p>
+<pre><code class="language-sh">uvx --from scons --with zstandard scons platform=linuxbsd target=editor \
+  module_mono_enabled=yes accesskit=no angle=no \
+  physx_sdk=/path/to/PhysX -j $(nproc)
+</code></pre>
+<p>Omit <code>physx_sdk=</code> to build without PhysX (the module is skipped with a notice), and add <code>use_xess=yes use_fsr3=yes</code> to compile the XeSS/FSR loaders. The PhysX SDK itself is built out of tree with <a href="modules/godot_physx/misc/build_physx.py">modules/godot_physx/misc/build_physx.py</a> (see <a href="../archive/modules/godot_physx/README.html">modules/godot_physx/README.md</a>).</p>
+<h3 id="4-regenerate-mono-glue-and-godotsharp-assemblies">4. Regenerate Mono glue and GodotSharp assemblies</h3>
+<p>After changing C++ APIs or <code>ClassDB</code> bindings, regenerate the <code>.NET</code> glue and assemblies from the built editor:</p>
+<pre><code class="language-sh">./bin/godot.linuxbsd.editor.x86_64.mono --headless --generate-mono-glue modules/mono/glue
+uv run --python 3.12 modules/mono/build_scripts/build_assemblies.py --godot-output-dir=bin
+</code></pre>
+<p>On Windows, <code>build.ps1 -Mono</code> runs both steps for you.</p>
+<h3 id="5-optional-add-the-nvidia-streamline-dlls-only-for-dlss">5. Optional: add the NVIDIA Streamline DLLs (only for DLSS)</h3>
+<p>The DLSS / Ray Reconstruction / Frame Generation / Reflex and Streamline runtime files are <strong>not included</strong> in this repository or its releases. Everything else works without them: the editor runs, the path tracer still works (without DLSS denoising), and upscaling falls back. If you want DLSS, download the <a href="https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.10.0">NVIDIA Streamline SDK 2.10.0</a>, copy <code>sl.interposer.dll</code>, the <code>sl.*.dll</code> plugins, the <code>nvngx_dlss*.dll</code> models and <code>NvLowLatencyVk.dll</code> next to the editor executable, and accept NVIDIA's license terms. See <a href="THIRD_PARTY_LICENSES.md#nvidia-dlss-reflex-and-streamline-runtime-files-not-included">THIRD_PARTY_LICENSES.md</a>.</p>
+<h2 id="offline-documentation-stack-docs">Offline documentation stack (<code>docs/</code>)</h2>
+<p>The repository carries a self-contained offline documentation site and archive. Open <a href="docs/index.html">docs/index.html</a> directly in any browser (<code>file:///</code> works) or read the plain-text mirrors.</p>
+<ul>
+<li>
+<p><strong>Offline HTML manual:</strong> <a href="docs/index.html">docs/index.html</a> plus <a href="docs/pages/">docs/pages/</a> — instant offline search, compact reading theme, SVG diagrams, keyboard jump, and interactive quiz pages.</p>
+</li>
+<li>
+<p><strong>~300-page archive:</strong> <a href="docs/archive/index.html">docs/archive/index.html</a> mirrors the repository Markdown notes (module READMEs, devtools, <code>kb/</code> notes, runbooks) as browsable HTML with its own archive search index.</p>
+</li>
+<li>
+<p><strong>Plain-text mirrors:</strong> every manual page in <a href="docs/txt/">docs/txt/</a> and the all-in-one <a href="docs/astra-engine-all.txt">docs/astra-engine-all.txt</a>.</p>
+</li>
+<li>
+<p><strong>Regenerate the docs:</strong> from the repository root, in this order:</p>
+<pre><code class="language-sh">python3 docs/build_docs.py       # manual pages, search index, txt mirrors, all-in-one bundle
+python3 docs/build_archive.py    # archive pages + archive search index
+python3 docs/patch_core.py       # wire the compact theme and archive navigation back in
+python3 docs/build_archive.py
+python3 docs/patch_core.py
+</code></pre>
+<p>The generators are deterministic; <code>build_docs.py</code> and <code>patch_core.py</code> need only the Python standard library, and <code>build_archive.py</code> uses <code>markdown-it-py</code>.</p>
+</li>
+</ul>
+<h2 id="optional-and-third-party-components">Optional and third-party components</h2>
+<p>A summary of licenses and what is or is not shipped is in <a href="THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a> (with Godot's bundled third-party notices in <a href="COPYRIGHT.txt">COPYRIGHT.txt</a>).</p>
+<ul>
+<li><strong>NVIDIA PhysX 5 / Blast / Flow</strong> — BSD-3-Clause. The SDK is not vendored: build it with <a href="modules/godot_physx/misc/build_physx.py">modules/godot_physx/misc/build_physx.py</a> and pass <code>physx_sdk=&lt;dir&gt;</code>; the license text is in <a href="modules/godot_physx/PHYSX-LICENSE.md">modules/godot_physx/PHYSX-LICENSE.md</a>.</li>
+<li><strong>NVIDIA DLSS / Reflex / Streamline runtime DLLs</strong> — <strong>not included</strong> (see step 5 above).</li>
+<li><strong>Vercidium Audio</strong> — optional and <strong>not shipped</strong>: its SDK header and runtime are separately licensed by Vercidium and off by default. Build with <code>vercidium_audio=yes vercidium_sdk=&lt;include dir&gt;</code> only after obtaining the SDK and accepting Vercidium's EULA; see <a href="../archive/modules/astra_audio/README.html">modules/astra_audio/README.md</a>.</li>
+<li><strong>Intel XeSS 3.0.2 and AMD FidelityFX FSR</strong> — SDK headers are in <code>thirdparty/</code>; the runtime libraries (<code>libxess.dll</code>, <code>amd_fidelityfx_*_vk.dll</code>) are <strong>loaded at runtime</strong> from next to the executable and are not shipped, so the upscalers fail soft when absent.</li>
+</ul>
+<h2 id="license-and-credits">License and credits</h2>
+<p>Ad Astra Engine is released under the <strong>MIT License</strong> — see <a href="../archive/LICENSE.html">LICENSE.txt</a>. Godot's bundled third-party code and its notices are in <a href="COPYRIGHT.txt">COPYRIGHT.txt</a>; the fork's additional third-party components are listed in <a href="THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a>.</p>
+<p>Credits and upstreams: the Godot Engine contributors (MIT), Diginaat/godot (OSC-GI, XeSS, FSR3, path tracing/DLSS), uno1982/godot's <code>godot_physx</code> (PhysX 5), NVIDIA (PhysX, Blast, Flow, Streamline), Intel (XeSS), AMD (FidelityFX FSR), Meta (Yoga), Vercidium (optional Vercidium Audio), and the PlayStation 3 XMB-style UI inspiration for the editor overlay.</p>
 
       </main>
-      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#offline-documentation-stack-docs" style="padding-left:6px">Offline Documentation Stack (`docs/`)</a></li></ul></aside>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#features" style="padding-left:6px">Features</a></li><li><a class="toc-link" href="#rendering-lighting-and-upscaling" style="padding-left:14px">Rendering, lighting and upscaling</a></li><li><a class="toc-link" href="#physics" style="padding-left:14px">Physics</a></li><li><a class="toc-link" href="#world-streaming-and-weather" style="padding-left:14px">World, streaming and weather</a></li><li><a class="toc-link" href="#audio" style="padding-left:14px">Audio</a></li><li><a class="toc-link" href="#gameplay-ai-and-ui" style="padding-left:14px">Gameplay, AI and UI</a></li><li><a class="toc-link" href="#particles-vfx-and-tooling" style="padding-left:14px">Particles, VFX and tooling</a></li><li><a class="toc-link" href="#modules" style="padding-left:6px">Modules</a></li><li><a class="toc-link" href="#getting-started" style="padding-left:6px">Getting started</a></li><li><a class="toc-link" href="#1-install-the-prerequisites" style="padding-left:14px">1. Install the prerequisites</a></li><li><a class="toc-link" href="#2-set-up-a-windows-development-pc-one-time" style="padding-left:14px">2. Set up a Windows development PC (one time)</a></li><li><a class="toc-link" href="#3-build-the-editor" style="padding-left:14px">3. Build the editor</a></li><li><a class="toc-link" href="#4-regenerate-mono-glue-and-godotsharp-assemblies" style="padding-left:14px">4. Regenerate Mono glue and GodotSharp assemblies</a></li><li><a class="toc-link" href="#5-optional-add-the-nvidia-streamline-dlls-only-for-dlss" style="padding-left:14px">5. Optional: add the NVIDIA Streamline DLLs (only for DLSS)</a></li><li><a class="toc-link" href="#offline-documentation-stack-docs" style="padding-left:6px">Offline documentation stack (`docs/`)</a></li><li><a class="toc-link" href="#optional-and-third-party-components" style="padding-left:6px">Optional and third-party components</a></li><li><a class="toc-link" href="#license-and-credits" style="padding-left:6px">License and credits</a></li></ul></aside>
     </div>
   </div>
   <script src="../assets/search-index.js"></script>

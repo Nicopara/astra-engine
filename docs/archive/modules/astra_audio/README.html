@@ -39,7 +39,30 @@
         <div class="topbar"><span class="badge">Module READMEs</span><div class="topbar-actions"><span>modules/astra_audio/README.md</span></div></div>
         <h1>`astra_audio` — Native C++ Acoustic Raytracing &amp; Spatial Audio Module</h1>
         
-        <p>Native Godot 4.8 engine module integrating <strong>Vercidium Audio</strong> (<code>vaudionative.dll</code>) and <strong>OpenAL Soft</strong> (<code>soft_oal.dll</code>, HRTF + EAX Reverb + Low-Pass Occlusion) directly into the C++ engine and exposing a strongly-typed Unity-like API to C# (<code>GodotSharp</code>) and GDScript with <strong>zero external <code>.csproj</code> references</strong> and <strong>zero baking</strong>.</p>
+        <p>Native Godot 4.8 engine module for spatial audio, exposing a strongly-typed Unity-like API to C# (<code>GodotSharp</code>) and GDScript with <strong>zero external <code>.csproj</code> references</strong> and <strong>zero baking</strong>.</p>
+<p>The module always builds and registers its classes. <code>OpenALBackend</code> dynamically loads <strong>OpenAL Soft</strong> (<code>soft_oal.dll</code> / <code>libopenal.so.1</code> / <code>libopenal.1.dylib</code>, HRTF + EAX Reverb + Low-Pass Occlusion) for spatial playback. <strong>Vercidium Audio</strong> (<code>vaudionative.dll</code> / <code>libvaudionative.so</code>) provides the CPU acoustic raytracing, and is <strong>optional and not shipped</strong>.</p>
+<h2 id="vercidium-audio-is-optional-not-shipped">Vercidium Audio is optional (not shipped)</h2>
+<p>Vercidium Audio is a separately licensed third-party library. Its SDK header (<code>vaudio.h</code>) and EULA are <strong>not included in this repository</strong>, so the Vercidium integration is <strong>off by default</strong> (<code>vercidium_audio=no</code>).</p>
+<p>In the default build the module compiles and links against an SDK-free stub that keeps the same classes and GDCLASS/C# API: <code>AstraAudioServer.initialize()</code> returns <code>false</code>, geometry adders return <code>0</code>/<code>false</code>, play/voice calls return <code>false</code>/<code>0</code>, <code>query_muffling()</code> reports <code>raytraced = false</code> with neutral gains (<code>gain_lf = gain_hf = 1.0</code>), <code>get_stats()</code> returns an empty dict, and <code>step()</code> / <code>wait_for_raytracing()</code> / <code>shutdown()</code> / <code>update_listener()</code> are no-ops.</p>
+<p>To build with the Vercidium Audio integration:</p>
+<ol>
+<li>
+<p>Obtain the Vercidium Audio SDK from Vercidium and accept its EULA. Do not commit its files.</p>
+</li>
+<li>
+<p>Either point SCons at the SDK include directory:</p>
+<pre><code class="language-bash">scons ... vercidium_audio=yes vercidium_sdk=/path/to/vaudio/include
+</code></pre>
+<p>or drop <code>vaudio.h</code> into the default gitignored location:</p>
+<pre><code>modules/astra_audio/thirdparty/vaudio/include/vaudio.h
+</code></pre>
+<p>(<code>modules/astra_audio/thirdparty/vaudio/</code> is gitignored, so the SDK files stay local.)</p>
+</li>
+<li>
+<p>The Vercidium runtime library (<code>vaudionative.dll</code> / <code>libvaudionative.so</code>) is loaded at runtime from next to the executable; it is not shipped either. Without it, <code>AstraAudioServer.initialize()</code> returns <code>false</code>. OpenAL Soft (<code>soft_oal.dll</code> / <code>libopenal.so.1</code>) is likewise loaded at runtime.</p>
+</li>
+</ol>
+<p>The module's own source stays under the repository's MIT license; the separately licensed Vercidium SDK and runtime are not part of it — see the repository's <a href="../../THIRD_PARTY_LICENSES.md">THIRD_PARTY_LICENSES.md</a>.</p>
 <h2 id="exposed-built-in-api-using-godot">Exposed Built-in API (<code>using Godot;</code>)</h2>
 <h3 id="astraaudioserver-engine-singleton"><code>AstraAudioServer</code> (Engine Singleton)</h3>
 <ul>
@@ -85,7 +108,7 @@ script that inherits from the matching Astra resource type. Keep the script UID
 when relocating an existing resource script and update its saved <code>res://</code> paths.</p>
 
       </main>
-      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#exposed-built-in-api-using-godot" style="padding-left:6px">Exposed Built-in API (`using Godot;`)</a></li><li><a class="toc-link" href="#astraaudioserver-engine-singleton" style="padding-left:14px">`AstraAudioServer` (Engine Singleton)</a></li><li><a class="toc-link" href="#unity-like-node3d-components" style="padding-left:14px">Unity-like `Node3D` Components</a></li><li><a class="toc-link" href="#verification" style="padding-left:6px">Verification</a></li><li><a class="toc-link" href="#managed-soundcue-runtime" style="padding-left:6px">Managed SoundCue runtime</a></li></ul></aside>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#vercidium-audio-is-optional-not-shipped" style="padding-left:6px">Vercidium Audio is optional (not shipped)</a></li><li><a class="toc-link" href="#exposed-built-in-api-using-godot" style="padding-left:6px">Exposed Built-in API (`using Godot;`)</a></li><li><a class="toc-link" href="#astraaudioserver-engine-singleton" style="padding-left:14px">`AstraAudioServer` (Engine Singleton)</a></li><li><a class="toc-link" href="#unity-like-node3d-components" style="padding-left:14px">Unity-like `Node3D` Components</a></li><li><a class="toc-link" href="#verification" style="padding-left:6px">Verification</a></li><li><a class="toc-link" href="#managed-soundcue-runtime" style="padding-left:6px">Managed SoundCue runtime</a></li></ul></aside>
     </div>
   </div>
   <script src="../../../assets/search-index.js"></script>
