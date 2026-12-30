@@ -4,7 +4,6 @@
 #include "core/templates/hash_map.h"
 #include "core/templates/local_vector.h"
 #include "scene/resources/audio/audio_stream.h"
-#include <vaudio.h>
 
 #include <cstdint>
 
@@ -16,6 +15,30 @@ public:
 		bool has_buffer = false;
 	};
 
+	// EAX reverb values applied to the listener slot, decoupled from the Vercidium SDK type.
+	struct ListenerReverb {
+		float diffusion = 0.0f;
+		float gain = 0.0f;
+		float gainLF = 0.0f;
+		float gainHF = 0.0f;
+		float decayTime = 1.0f;
+		float decayLFRatio = 1.0f;
+		float decayHFRatio = 1.0f;
+		float reflectionsDelay = 0.0f;
+		float reflectionsGain = 0.0f;
+		float lateReverbGain = 0.0f;
+		float lateReverbDelay = 0.0f;
+		float echoTime = 0.1f;
+		float echoDepth = 0.0f;
+		float modulationTime = 1.0f;
+		float modulationDepth = 0.0f;
+		float airAbsorptionGainHF = 1.0f;
+		float hfReference = 1000.0f;
+		float lfReference = 250.0f;
+		float roomRolloffFactor = 0.0f;
+		bool decayHFLimit = true;
+	};
+
 	bool initialize(bool p_enable_hrtf, float p_master_volume, float p_meters_per_unit, float p_speed_of_sound, const String &p_device_name = String());
 	void shutdown();
 
@@ -24,7 +47,7 @@ public:
 
 	void set_master_volume(float p_volume);
 	void update_listener(const Vector3 &p_pos, const Vector3 &p_forward, const Vector3 &p_up);
-	void apply_listener_reverb(const VAEAXReverb *p_eax);
+	void apply_listener_reverb(const ListenerReverb &p_reverb);
 	void process_context();
 
 	// The OpenAL buffer of a decoded stream, by AstraAudioDecodeQueue::stream_key; 0 when not decoded yet.

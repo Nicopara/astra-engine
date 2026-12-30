@@ -26,6 +26,7 @@ repository** and the **editor builds on the Releases page**.
 | PhysX 5 Godot module (`modules/godot_physx`) | Source | MIT | [`LICENSE.txt`](LICENSE.txt) (see the file headers) |
 | NVIDIA Streamline SDK headers | `thirdparty/streamline/include` | MIT | [`thirdparty/streamline/LICENSE.txt`](thirdparty/streamline/LICENSE.txt) |
 | NVIDIA DLSS / NGX, Reflex, Streamline runtime DLLs | **Not included**, download from NVIDIA | NVIDIA RTX SDKs License, NVIDIA SDK License, MIT (Streamline core) | Shipped inside the Streamline SDK download |
+| Vercidium Audio SDK and runtime | **Not included**, optional (`vercidium_audio=yes`) | Vercidium Audio license (EULA) | Obtain from Vercidium and accept its EULA |
 | Microsoft DirectX Agility SDK (`D3D12Core.dll`, `d3d12SDKLayers.dll`) | Release zips only | Microsoft DirectX license (distributable files) | [`misc/dist/licenses/`](misc/dist/licenses/) |
 | Mesa NIR (SPIR-V to DXIL, via [godot-nir-static](https://github.com/godotengine/godot-nir-static)) | Linked into the editor | MIT | [Mesa licenses](https://docs.mesa3d.org/license.html) |
 | GodotSharp (.NET editor only) | `GodotSharp/` in the .NET release | MIT (part of Godot) | [`LICENSE.txt`](LICENSE.txt) |
@@ -89,6 +90,21 @@ commercial release.
 Without these files the editor runs normally, but DLSS, Ray Reconstruction,
 Frame Generation and Reflex are unavailable. The path tracer still works and
 can run without a denoiser.
+
+### Vercidium Audio SDK and runtime: not included
+
+Vercidium Audio is a separately licensed third-party audio library used by the
+optional `modules/astra_audio/` integration. Its SDK header (`vaudio.h`), its
+licence text, and its runtime library (`vaudionative.dll` /
+`libvaudionative.so`) are **not in this repository or the releases**: the
+Vercidium EULA does not allow redistributing them. The integration is off by
+default (`vercidium_audio=no`), and the default build compiles an SDK-free stub
+with the same class and C# API. Only if you want Vercidium raytracing, obtain
+the SDK from Vercidium, accept its EULA, and pass
+`vercidium_audio=yes vercidium_sdk=<include dir>` (or drop `vaudio.h` in the
+gitignored `modules/astra_audio/thirdparty/vaudio/include/` directory). See
+[modules/astra_audio/README.md](modules/astra_audio/README.md). OpenAL Soft is
+loaded at runtime and is not shipped either.
 
 ### Microsoft DirectX Agility SDK: Microsoft DirectX license
 

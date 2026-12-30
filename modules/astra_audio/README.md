@@ -1,6 +1,35 @@
 # `astra_audio` — Native C++ Acoustic Raytracing & Spatial Audio Module
 
-Native Godot 4.8 engine module integrating **Vercidium Audio** (`vaudionative.dll`) and **OpenAL Soft** (`soft_oal.dll`, HRTF + EAX Reverb + Low-Pass Occlusion) directly into the C++ engine and exposing a strongly-typed Unity-like API to C# (`GodotSharp`) and GDScript with **zero external `.csproj` references** and **zero baking**.
+Native Godot 4.8 engine module for spatial audio, exposing a strongly-typed Unity-like API to C# (`GodotSharp`) and GDScript with **zero external `.csproj` references** and **zero baking**.
+
+The module always builds and registers its classes. `OpenALBackend` dynamically loads **OpenAL Soft** (`soft_oal.dll` / `libopenal.so.1` / `libopenal.1.dylib`, HRTF + EAX Reverb + Low-Pass Occlusion) for spatial playback. **Vercidium Audio** (`vaudionative.dll` / `libvaudionative.so`) provides the CPU acoustic raytracing, and is **optional and not shipped**.
+
+## Vercidium Audio is optional (not shipped)
+
+Vercidium Audio is a separately licensed third-party library. Its SDK header (`vaudio.h`) and EULA are **not included in this repository**, so the Vercidium integration is **off by default** (`vercidium_audio=no`).
+
+In the default build the module compiles and links against an SDK-free stub that keeps the same classes and GDCLASS/C# API: `AstraAudioServer.initialize()` returns `false`, geometry adders return `0`/`false`, play/voice calls return `false`/`0`, `query_muffling()` reports `raytraced = false` with neutral gains (`gain_lf = gain_hf = 1.0`), `get_stats()` returns an empty dict, and `step()` / `wait_for_raytracing()` / `shutdown()` / `update_listener()` are no-ops.
+
+To build with the Vercidium Audio integration:
+
+1. Obtain the Vercidium Audio SDK from Vercidium and accept its EULA. Do not commit its files.
+2. Either point SCons at the SDK include directory:
+
+   ```bash
+   scons ... vercidium_audio=yes vercidium_sdk=/path/to/vaudio/include
+   ```
+
+   or drop `vaudio.h` into the default gitignored location:
+
+   ```
+   modules/astra_audio/thirdparty/vaudio/include/vaudio.h
+   ```
+
+   (`modules/astra_audio/thirdparty/vaudio/` is gitignored, so the SDK files stay local.)
+
+3. The Vercidium runtime library (`vaudionative.dll` / `libvaudionative.so`) is loaded at runtime from next to the executable; it is not shipped either. Without it, `AstraAudioServer.initialize()` returns `false`. OpenAL Soft (`soft_oal.dll` / `libopenal.so.1`) is likewise loaded at runtime.
+
+The module's own source stays under the repository's MIT license; the separately licensed Vercidium SDK and runtime are not part of it — see the repository's [THIRD_PARTY_LICENSES.md](../../THIRD_PARTY_LICENSES.md).
 
 ## Exposed Built-in API (`using Godot;`)
 

@@ -1,11 +1,28 @@
 #!/usr/bin/env python
+import os
+
 from misc.utility.scons_hints import *
 
 Import("env")
 Import("env_modules")
 
 env_astra_audio = env_modules.Clone()
-env_astra_audio.Append(CPPPATH=["#modules/astra_audio/thirdparty/vaudio/include"])
+
+if env["vercidium_audio"]:
+    sdk_include = env["vercidium_sdk"]
+    if not sdk_include:
+        sdk_include = os.path.join(Dir("#").abspath, "modules", "astra_audio", "thirdparty", "vaudio", "include")
+    elif not os.path.isabs(sdk_include):
+        sdk_include = os.path.normpath(os.path.join(Dir("#").abspath, sdk_include))
+    if not os.path.isfile(os.path.join(sdk_include, "vaudio.h")):
+        raise SystemExit(
+            "astra_audio: vercidium_audio=yes needs the Vercidium Audio SDK header, which is not shipped with the engine.\n"
+            f"  vaudio.h was not found in: {sdk_include}\n"
+            "  Obtain the Vercidium Audio SDK from Vercidium, accept its EULA, and pass "
+            "vercidium_sdk=<include dir> or drop vaudio.h in modules/astra_audio/thirdparty/vaudio/include/."
+        )
+    env_astra_audio.Append(CPPPATH=[sdk_include])
+    env_astra_audio.Append(CPPDEFINES=["ASTRA_AUDIO_VERCIDIUM"])
 
 module_obj = []
 env_astra_audio.add_source_files(module_obj, "*.cpp")

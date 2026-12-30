@@ -1,5 +1,7 @@
 #include "vaudio_loader.h"
 
+#ifdef ASTRA_AUDIO_VERCIDIUM
+
 #include "core/os/os.h"
 #include "core/string/ustring.h"
 
@@ -177,3 +179,5 @@ void VaudioAPI::unload() {
 	}
 	loaded = false;
 }
+
+#endif // ASTRA_AUDIO_VERCIDIUM

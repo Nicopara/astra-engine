@@ -2,18 +2,18 @@ TITLE: AstraAudio & Astra.Dsp (Acoustics & Synth)
 SLUG: astra-audio
 CATEGORY: Engine SDKs
 ORDER: 4
-SUMMARY: Native C++ zero-bake Vercidium Audio raytraced occlusion/reverb, OpenAL Soft HRTF playback, Unity-like Node3D components, and Astra.Dsp.
+SUMMARY: Native C++ zero-bake spatial audio: OpenAL Soft HRTF playback, Unity-like Node3D components, optional Vercidium Audio raytraced occlusion/reverb (SDK not shipped, off by default), and Astra.Dsp.
 
 === AstraAudio (Native C++ Engine Module) ===
 
-`modules/astra_audio/` is a native C++ Godot 4.8 engine module backed by dynamically loaded **Vercidium Audio v1.11.3** (`vaudionative.dll`) and **OpenAL Soft 1.25.2** (`soft_oal.dll`), exposed directly in `GodotSharp` (`using Godot;`) and GDScript with zero external `.csproj` references.
+`modules/astra_audio/` is a native C++ Godot 4.8 engine module for spatial audio, exposed directly in `GodotSharp` (`using Godot;`) and GDScript with zero external `.csproj` references. It dynamically loads **OpenAL Soft** (`soft_oal.dll` / `libopenal.so.1`) for HRTF playback and, when built with `vercidium_audio=yes` and the separately licensed SDK, **Vercidium Audio** (`vaudionative.dll`) for CPU acoustic raytracing. The Vercidium SDK is not shipped; the default build compiles an SDK-free stub with the same ClassDB/C# API.
 
 --- Architecture & Features ---
 
 - Zero-Baking Dynamic Geometry: Supports boxes, 3D voxel grids (`SetVoxel` / `SetVoxelsBulk`), voxel chunk meshes, and Godot `CollisionShape3D` / `MeshInstance3D` subtrees updated live at runtime.
 - Multi-Ray Acoustic Simulation: Listener/emitter rays compute occlusion, permeation, indoor/outdoor blending, and grouped EAX reverb parameters on background worker threads.
 - HRTF Spatial Playback: `OpenALBackend` decodes Godot `AudioStream` resources in C++ via `instantiate_playback()->mix(...)` into cached OpenAL buffers, applying low-pass muffling filters and EAX reverb slots.
-- Export Bundling: `AstraAudioExportPlugin` automatically bundles `vaudionative.dll` and `soft_oal.dll` on Windows exports.
+- Export Bundling: `AstraAudioExportPlugin` automatically bundles `vaudionative.dll` (when present in an enabled build) and `soft_oal.dll` on Windows exports.
 - Environment Switch: Set `ASTRA_DISABLE_VERCIDIUM_AUDIO=1` in host adapters to bypass initialization and fall back to `AudioStreamPlayer3D`.
 
 --- Built-in Engine API (`using Godot;`) ---

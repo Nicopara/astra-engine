@@ -1,5 +1,7 @@
 #pragma once
 
+#ifdef ASTRA_AUDIO_VERCIDIUM
+
 #include <vaudio.h>
 
 // Dynamic function table for Vercidium Audio native library (vaudionative.dll / libvaudionative.so).
@@ -90,3 +92,15 @@ struct VaudioAPI {
 	bool load();
 	void unload();
 };
+
+#else
+
+struct VAWorld;
+struct VAEmitter;
+
+// Vercidium Audio is optional and its SDK is not shipped; this placeholder is used when it is disabled.
+struct VaudioAPI {
+	bool loaded = false;
+};
+
+#endif // ASTRA_AUDIO_VERCIDIUM

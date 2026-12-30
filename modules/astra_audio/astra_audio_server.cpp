@@ -28,6 +28,8 @@ AstraAudioServer::~AstraAudioServer() {
 	}
 }
 
+#ifdef ASTRA_AUDIO_VERCIDIUM
+
 void AstraAudioServer::_on_world_reverb_updated(VAWorld *p_world) {
 	if (singleton) {
 		singleton->reverb_dirty.store(true, std::memory_order_release);
@@ -251,7 +253,28 @@ void AstraAudioServer::_sync_filters_and_reverb() {
 	if (reverb_dirty.exchange(false, std::memory_order_acq_rel) && listener) {
 		VAEAXReverb *eax = va.EmitterGetEAX(listener);
 		if (eax) {
-			playback.apply_listener_reverb(eax);
+			OpenALBackend::ListenerReverb reverb;
+			reverb.diffusion = eax->diffusion;
+			reverb.gain = eax->gain;
+			reverb.gainLF = eax->gainLF;
+			reverb.gainHF = eax->gainHF;
+			reverb.decayTime = eax->decayTime;
+			reverb.decayLFRatio = eax->decayLFRatio;
+			reverb.decayHFRatio = eax->decayHFRatio;
+			reverb.reflectionsDelay = eax->reflectionsDelay;
+			reverb.reflectionsGain = eax->reflectionsGain;
+			reverb.lateReverbGain = eax->lateReverbGain;
+			reverb.lateReverbDelay = eax->lateReverbDelay;
+			reverb.echoTime = eax->echoTime;
+			reverb.echoDepth = eax->echoDepth;
+			reverb.modulationTime = eax->modulationTime;
+			reverb.modulationDepth = eax->modulationDepth;
+			reverb.airAbsorptionGainHF = eax->airAbsorptionGainHF;
+			reverb.hfReference = eax->hfReference;
+			reverb.lfReference = eax->lfReference;
+			reverb.roomRolloffFactor = eax->roomRolloffFactor;
+			reverb.decayHFLimit = eax->decayHFLimit != 0;
+			playback.apply_listener_reverb(reverb);
 		}
 	}
 
@@ -1030,6 +1053,115 @@ Dictionary AstraAudioServer::get_stats() const {
 	d["last_raytrace_time_ms"] = (world && va.loaded) ? va.WorldGetRaytracingTime(world) * 1000.0 : 0.0;
 	return d;
 }
+
+#else // !ASTRA_AUDIO_VERCIDIUM
+
+bool AstraAudioServer::initialize(const Vector3 &p_world_size, const Vector3 &p_world_center, bool p_enable_hrtf, bool p_enable_playback, float p_master_volume, const String &p_world_name) {
+	return false;
+}
+
+void AstraAudioServer::shutdown() {
+}
+
+void AstraAudioServer::set_master_volume(float p_volume) {
+	master_volume = MAX(0.0f, p_volume);
+}
+
+void AstraAudioServer::update_listener(const Vector3 &p_position, const Vector3 &p_forward, const Vector3 &p_up) {
+}
+
+void AstraAudioServer::step() {
+}
+
+void AstraAudioServer::wait_for_raytracing() {
+}
+
+uint64_t AstraAudioServer::add_box(const Vector3 &p_center, const Vector3 &p_size, const Basis &p_rotation, Material p_material) {
+	return 0;
+}
+
+uint64_t AstraAudioServer::add_voxel_chunk_mesh(const PackedVector3Array &p_triangle_vertices, const Transform3D &p_transform, Material p_material) {
+	return 0;
+}
+
+uint64_t AstraAudioServer::add_voxel_grid(int p_width, int p_height, int p_depth, float p_voxel_scale, const Transform3D &p_transform) {
+	return 0;
+}
+
+bool AstraAudioServer::set_voxel(uint64_t p_handle, int p_x, int p_y, int p_z, Material p_material, bool p_commit) {
+	return false;
+}
+
+bool AstraAudioServer::set_voxels_bulk(uint64_t p_handle, const PackedInt32Array &p_materials, bool p_commit) {
+	return false;
+}
+
+uint64_t AstraAudioServer::add_collider(Node *p_root, Material p_material, bool p_recursive) {
+	return 0;
+}
+
+void AstraAudioServer::update_geometry_transform(uint64_t p_handle, const Transform3D &p_transform) {
+}
+
+void AstraAudioServer::remove_geometry(uint64_t p_handle) {
+}
+
+bool AstraAudioServer::play_one_shot(const Ref<AudioStream> &p_stream, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance) {
+	return false;
+}
+
+bool AstraAudioServer::play_one_shot_pcm(const PackedByteArray &p_pcm16_bytes, int p_channels, int p_sample_rate, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance) {
+	return false;
+}
+
+uint64_t AstraAudioServer::create_voice(const Vector3 &p_position, bool p_loop, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance) {
+	return 0;
+}
+
+void AstraAudioServer::set_voice_stream(uint64_t p_voice_handle, const Ref<AudioStream> &p_stream, bool p_loop) {
+}
+
+void AstraAudioServer::update_voice(uint64_t p_voice_handle, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_max_distance) {
+}
+
+void AstraAudioServer::play_voice(uint64_t p_voice_handle) {
+}
+
+void AstraAudioServer::stop_voice(uint64_t p_voice_handle) {
+}
+
+bool AstraAudioServer::is_voice_playing(uint64_t p_voice_handle) const {
+	return false;
+}
+
+void AstraAudioServer::destroy_voice(uint64_t p_voice_handle) {
+}
+
+bool AstraAudioServer::prewarm_stream(const Ref<AudioStream> &p_stream) {
+	return false;
+}
+
+bool AstraAudioServer::is_stream_ready(const Ref<AudioStream> &p_stream) {
+	return false;
+}
+
+int AstraAudioServer::get_pending_decode_count() {
+	return 0;
+}
+
+Dictionary AstraAudioServer::query_muffling(const Vector3 &p_source_position, bool p_wait_for_raytrace) {
+	Dictionary out;
+	out["gain_lf"] = 1.0f;
+	out["gain_hf"] = 1.0f;
+	out["raytraced"] = false;
+	return out;
+}
+
+Dictionary AstraAudioServer::get_stats() const {
+	return Dictionary();
+}
+
+#endif // ASTRA_AUDIO_VERCIDIUM
 
 void AstraAudioServer::_bind_methods() {
 	BIND_ENUM_CONSTANT(MATERIAL_AIR);

@@ -127,6 +127,7 @@ private:
 	std::atomic<bool> reverb_dirty{ false };
 	std::atomic<bool> filters_dirty{ false };
 
+#ifdef ASTRA_AUDIO_VERCIDIUM
 	static void _on_world_reverb_updated(VAWorld *p_world);
 	static void _on_listener_raytracing_complete(VAEmitter *p_emitter);
 
@@ -143,6 +144,7 @@ private:
 	uint32_t _stream_buffer_or_decode(const Ref<AudioStream> &p_stream, String &r_key);
 	void _apply_finished_decodes();
 	bool _spawn_one_shot(uint32_t p_buffer, const Vector3 &p_position, float p_volume_db, float p_pitch_scale, float p_min_distance, float p_max_distance);
+#endif
 
 protected:
 	static void _bind_methods();

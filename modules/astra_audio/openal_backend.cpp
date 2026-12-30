@@ -312,32 +312,32 @@ void OpenALBackend::update_listener(const Vector3 &p_pos, const Vector3 &p_forwa
 	alListenerfv(OAL_AL_ORIENTATION, orient);
 }
 
-void OpenALBackend::apply_listener_reverb(const VAEAXReverb *p_eax) {
-	if (!is_available() || !p_eax || reverb_effect == 0 || reverb_slot == 0 || !alEffectf || !alEffecti || !alAuxiliaryEffectSloti || !alAuxiliaryEffectSlotf) {
+void OpenALBackend::apply_listener_reverb(const ListenerReverb &p_reverb) {
+	if (!is_available() || reverb_effect == 0 || reverb_slot == 0 || !alEffectf || !alEffecti || !alAuxiliaryEffectSloti || !alAuxiliaryEffectSlotf) {
 		return;
 	}
 	alcMakeContextCurrent(context);
 	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DENSITY, 0.5f); // Avoid OpenAL Soft realtime density static (issue #1229)
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DIFFUSION, CLAMP(p_eax->diffusion, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAIN, CLAMP(p_eax->gain, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAINLF, CLAMP(p_eax->gainLF, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAINHF, CLAMP(p_eax->gainHF, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_TIME, CLAMP(p_eax->decayTime, 0.1f, 20.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_LFRATIO, CLAMP(p_eax->decayLFRatio, 0.1f, 2.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_HFRATIO, CLAMP(p_eax->decayHFRatio, 0.1f, 2.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_REFLECTIONS_DELAY, CLAMP(p_eax->reflectionsDelay, 0.0f, 0.3f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_REFLECTIONS_GAIN, CLAMP(p_eax->reflectionsGain, 0.0f, 3.16f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LATE_REVERB_GAIN, CLAMP(p_eax->lateReverbGain, 0.0f, 10.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LATE_REVERB_DELAY, CLAMP(p_eax->lateReverbDelay, 0.0f, 0.1f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ECHO_TIME, CLAMP(p_eax->echoTime, 0.075f, 0.25f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ECHO_DEPTH, CLAMP(p_eax->echoDepth, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_MODULATION_TIME, CLAMP(p_eax->modulationTime, 0.04f, 4.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_MODULATION_DEPTH, CLAMP(p_eax->modulationDepth, 0.0f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_AIR_ABSORPTION_GAINHF, CLAMP(p_eax->airAbsorptionGainHF, 0.892f, 1.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_HFREFERENCE, CLAMP(p_eax->hfReference, 1000.0f, 20000.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LFREFERENCE, CLAMP(p_eax->lfReference, 20.0f, 1000.0f));
-	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ROOM_ROLLOFF_FACTOR, CLAMP(p_eax->roomRolloffFactor, 0.0f, 10.0f));
-	alEffecti(reverb_effect, OAL_AL_EAXREVERB_DECAY_HFLIMIT, p_eax->decayHFLimit ? OAL_AL_TRUE : OAL_AL_FALSE);
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DIFFUSION, CLAMP(p_reverb.diffusion, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAIN, CLAMP(p_reverb.gain, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAINLF, CLAMP(p_reverb.gainLF, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_GAINHF, CLAMP(p_reverb.gainHF, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_TIME, CLAMP(p_reverb.decayTime, 0.1f, 20.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_LFRATIO, CLAMP(p_reverb.decayLFRatio, 0.1f, 2.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_DECAY_HFRATIO, CLAMP(p_reverb.decayHFRatio, 0.1f, 2.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_REFLECTIONS_DELAY, CLAMP(p_reverb.reflectionsDelay, 0.0f, 0.3f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_REFLECTIONS_GAIN, CLAMP(p_reverb.reflectionsGain, 0.0f, 3.16f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LATE_REVERB_GAIN, CLAMP(p_reverb.lateReverbGain, 0.0f, 10.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LATE_REVERB_DELAY, CLAMP(p_reverb.lateReverbDelay, 0.0f, 0.1f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ECHO_TIME, CLAMP(p_reverb.echoTime, 0.075f, 0.25f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ECHO_DEPTH, CLAMP(p_reverb.echoDepth, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_MODULATION_TIME, CLAMP(p_reverb.modulationTime, 0.04f, 4.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_MODULATION_DEPTH, CLAMP(p_reverb.modulationDepth, 0.0f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_AIR_ABSORPTION_GAINHF, CLAMP(p_reverb.airAbsorptionGainHF, 0.892f, 1.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_HFREFERENCE, CLAMP(p_reverb.hfReference, 1000.0f, 20000.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_LFREFERENCE, CLAMP(p_reverb.lfReference, 20.0f, 1000.0f));
+	alEffectf(reverb_effect, OAL_AL_EAXREVERB_ROOM_ROLLOFF_FACTOR, CLAMP(p_reverb.roomRolloffFactor, 0.0f, 10.0f));
+	alEffecti(reverb_effect, OAL_AL_EAXREVERB_DECAY_HFLIMIT, p_reverb.decayHFLimit ? OAL_AL_TRUE : OAL_AL_FALSE);
 
 	alAuxiliaryEffectSloti(reverb_slot, OAL_AL_EFFECTSLOT_EFFECT, (int)reverb_effect);
 	alAuxiliaryEffectSlotf(reverb_slot, OAL_AL_EFFECTSLOT_GAIN, 1.0f);

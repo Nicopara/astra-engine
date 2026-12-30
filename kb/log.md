@@ -1,5 +1,10 @@
 # Update log
 
+## 2026-12-30 (optional Vercidium Audio)
+
+* **Changed**: [Vercidium Audio is optional and its SDK is not shipped](/project/optional-vercidium-audio.md). The `vaudio.h` + EULA files are removed from the repository, the default build compiles an SDK-free stub with the same API, and `vercidium_audio=yes vercidium_sdk=<dir>` enables the integration with the user-supplied SDK.
+* **Verified**: Linux Mono editor build exit 0 without the SDK, enabled build exit 0 with the previous header dumped to a scratch dir, missing-SDK error path exits non-zero.
+
 ## 2026-12-27 (editor open time)
 
 * **Changed**: [the editor opens faster](/project/editor-open-time.md), 26.6 to 7.9 s for an everyday open of a large C# project and 47.1 to 27.1 s cold.

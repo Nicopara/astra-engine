@@ -368,7 +368,7 @@ SVG_DIAGRAMS = {
   <rect x="303" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#285948"/>
   <text x="430" y="120" fill="#3dd68c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">Built-in ClassDB Modules</text>
   <text x="430" y="139" fill="#c5d1e5" font-family="Consolas, monospace" font-size="11" text-anchor="middle">astra_audio | astra_core | astra_world</text>
-  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Gravity, Chunk Sim, Vercidium + OpenAL</text>
+  <text x="430" y="155" fill="#8f9db5" font-family="Consolas, monospace" font-size="10.5" text-anchor="middle">Gravity, Chunk Sim, optional Vercidium + OpenAL</text>
 
   <rect x="578" y="96" width="254" height="72" rx="8" fill="#111a28" stroke="#5b4628"/>
   <text x="705" y="120" fill="#f0b44c" font-family="Segoe UI, sans-serif" font-size="13" font-weight="700" text-anchor="middle">In-Process C ABIs</text>
@@ -820,15 +820,15 @@ PAGE_EXAMS: dict[str, list[dict]] = {
             "explain": "All core spatial audio classes and Node3D components are native C++ ClassDB bindings in modules/astra_audio/.",
         },
         {
-            "q": "Which spatial audio backends are bundled in `bin/` for `modules/astra_audio/`?",
+            "q": "How is the optional Vercidium Audio backend (`vaudionative.dll` / `VaudioAPI`) handled by `modules/astra_audio/`?",
             "options": [
-                "FMOD Studio and Wwise",
-                "Steam Audio (vaudionative.dll / VaudioAPI) and OpenAL Soft (soft_oal.dll / OpenALBackend)",
-                "DirectSound 8 only",
-                "WebAudio API",
+                "FMOD Studio and Wwise are bundled instead",
+                "Vercidium Audio is optional and not shipped; the default build uses an SDK-free stub, while OpenAL Soft (`soft_oal.dll` / `OpenALBackend`) is loaded at runtime",
+                "DirectSound 8 is the only backend",
+                "WebAudio API replaces OpenAL",
             ],
             "answer": 1,
-            "explain": "modules/astra_audio/ uses vaudionative.dll (Steam Audio) and soft_oal.dll (OpenAL Soft).",
+            "explain": "Vercidium Audio is separately licensed and off by default (`vercidium_audio=no`); `modules/astra_audio/` builds a stub without its SDK and uses OpenAL Soft for playback.",
         },
         {
             "q": "What manual per-frame boilerplate is eliminated by `AstraAudioSource3D` and `AstraAudioListener3D`?",

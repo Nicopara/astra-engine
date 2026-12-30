@@ -28,7 +28,7 @@ Every `Astra.*` wrapper respects explicit environment disable flags (`ASTRA_DISA
 
 | Module | Path | Role | Integration |
 | --- | --- | --- | --- |
-| Astra Audio | `modules/astra_audio/` | Vercidium CPU raytracing, OpenAL Soft HRTF, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D` | Native C++ + `GodotSharp` |
+| Astra Audio | `modules/astra_audio/` | OpenAL Soft HRTF playback, Unity-like `AstraAudioSource3D` / `AstraAudioListener3D`, and optional Vercidium CPU raytracing (SDK not shipped; `vercidium_audio=yes` to enable) | Native C++ + `GodotSharp` |
 | Astra Core | `modules/astra_core/` | `AstraGravityServer` (planets/boxes), `AstraLocomotionSolver`, `AstraBallisticsServer`, `AstraSpatialHash3D`, `AstraClock`, `AstraGpuUniformBus`, `AstraCameraStack`, `AstraRegionStore` | Native C++ + `GodotSharp` |
 | Astra World | `modules/astra_world/` | `AstraWorldServer` (frustum/5-tier significance, 3D chunk streaming), `AstraVirtualSimServer` (O(1) catch-up + 5 Hz virtual graph), `AstraVfxPool3D`, `AstraShaderPrewarmer3D` | Native C++ + `GodotSharp` |
 | Astra Particles | `modules/astra_particles/` | SoA ECS particle engine (`AstraParticlesServer`, `AstraParticleSystem`), `WorkerThreadPool` sim, Ribbon trails, `RenderingDevice` SSBO/UBO + draw-indirect scaffolding (Slang decoupled), `ParticleAudit` tab | `Astra.Particles.csproj` + `astra_particles_*` + `ClassDB` |

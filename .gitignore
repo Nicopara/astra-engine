@@ -416,6 +416,9 @@ $RECYCLE.BIN/
 # Slang SDK binaries (fetched via misc/scripts/install_slang.py)
 /thirdparty/slang/
 
+# Vercidium Audio SDK drop-in (not shipped; licensed separately, see THIRD_PARTY_LICENSES.md)
+modules/astra_audio/thirdparty/vaudio/
+
 # Devtools & managed module build artifacts
 node_modules/
 modules/*/managed/bin/
