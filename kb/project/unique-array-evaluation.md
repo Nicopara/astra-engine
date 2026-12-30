@@ -4,7 +4,6 @@ title: Unique array baseline and bulk-copy candidate
 description: LocalVector/STL allocation and copy measurements; Windows correctness passes, but a follow-up boundary sweep blocks performance acceptance.
 tags: [core, containers, allocation, benchmarks, compatibility]
 status: draft
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 sources:
   - id: runner
     resource: ../../devtools/test/unique_array_bench.py

@@ -4,7 +4,6 @@ title: Golden data from the compiled original made a float-heavy port bit-exact 
 description: Digests for the engine test were computed by loading the game's compiled terrain assembly in a small console tool, over grids picked by a coverage search; the C++ port matched all of them, then 42,568 chunks compared in play.
 tags: [success, testing, determinism, abi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-23T02:15:00+01:00 }
 ---
 
 # What

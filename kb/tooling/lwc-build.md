@@ -4,7 +4,6 @@ title: Large-world coordinates as a second build variant
 description: LWC is the scons precision=double variant with its own objects, binaries and C# assemblies, not a runtime switch; what it broke in this fork and how the toggle is wired.
 tags: [build, precision, lwc, large-world, scons, mono]
 status: stable
-generated: { by: mistral_vibe/vibe-desktop, at: 2026-12-09T16:30:00Z }
 sources:
   - id: runbook
     resource: ../../ASTRA_BUILD.md

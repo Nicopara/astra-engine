@@ -4,7 +4,6 @@ title: DDGI overview
 description: Ray traced irradiance probes for Forward+, written from the DDGI papers, with baking, scrolling cascades and adaptive scheduling.
 tags: [ddgi, gi, probes, ray-tracing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../DDGI.md

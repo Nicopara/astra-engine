@@ -4,7 +4,6 @@ title: Stupid Spherical Harmonics (SH) Tricks
 description: Sloan's SH primer for games - evaluating lighting with SH, ringing and windowing (Hanning, Lanczos, content-sensitive), extracting directional + ambient lights, SH products.
 tags: [research, spherical-harmonics, irradiance, ringing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: paper
     resource: https://www.ppsloan.org/publications/StupidSH36.pdf

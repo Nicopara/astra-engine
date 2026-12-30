@@ -4,7 +4,6 @@ title: GPU voxel levels for the far field
 description: Voxel levels and per-brick level selection, run in a compute pass that fills an indirect MultiMesh.
 tags: [geometry, far-field, voxels, compute]
 status: experimental
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T00:00:00Z }
 ---
 
 # What it does

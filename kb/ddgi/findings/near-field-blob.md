@@ -4,7 +4,6 @@ title: Probes put nearby bounce light in the wrong place
 description: Bounce light from an object close to a surface comes out as a lagging blob around the nearest probes; the probes' red glow in the first bleed setup was even light leaking from the ball's sunlit top.
 tags: [ddgi, visuals, moving-objects]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

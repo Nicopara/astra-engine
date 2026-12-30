@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: session
     title: Active ragdoll drift trace, 2026-12-14. Windows editor build, headless, 60 Hz.
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # A real fix was dropped with the bug it had masked

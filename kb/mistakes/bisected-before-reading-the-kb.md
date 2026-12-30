@@ -4,7 +4,6 @@ title: Started a rebuild bisect before searching the KB for the symptom
 description: DDGI flicker came back in 0.10.1; a commit bisect (one build per step, some near-full) was started before the KB's render graph finding, which settles it in two runs without a build.
 tags: [mistake, debugging, ddgi, render-graph, workflow]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What happened

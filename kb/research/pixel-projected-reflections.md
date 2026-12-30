@@ -4,7 +4,6 @@ title: Pixel-projected reflections (Cichocki, SIGGRAPH 2017)
 description: Planar reflections by scattering: mirror each pixel across the reflector, project it, keep the nearest with an atomic min on a packed offset; hole filling and filtered sampling with anti-bleeding.
 tags: [research, reflections, planar, screen-space]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 sources:
   - id: talk
     title: "A. Cichocki, Optimized pixel-projected reflections for planar reflectors, SIGGRAPH 2017 Advances in Real-Time Rendering"

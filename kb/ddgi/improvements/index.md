@@ -4,7 +4,6 @@ title: DDGI improvement proposals, ranked
 description: Improvements for this fork's DDGI suggested by the GI papers and talks read on 2026-10-12, ranked by value for cost.
 tags: [ddgi, proposals, roadmap]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # Ranking

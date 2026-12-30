@@ -4,7 +4,6 @@ title: A flicker metric that could not see the flicker
 description: Twice an automatic measure said a mirror flicker was absent or fixed while the frames still showed it; the metric counted the wrong pixels.
 tags: [mistake, testing, reflections, measuring]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-02T00:00:00Z }
 ---
 
 # What happened

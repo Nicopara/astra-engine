@@ -9,7 +9,6 @@ sources:
     title: docs/astra_engine_perf_audit.md (static pass, 2026-12-10) and the engine review re-check of 2026-12-22.
   - id: test
     title: "[AstraCore] and [AstraParticles] test cases, Linux editor build with tests=yes, 2026-12-22."
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # Dec 10 perf audit, per-frame allocations fixed

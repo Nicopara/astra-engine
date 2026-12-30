@@ -10,7 +10,6 @@ sources:
   - id: culling
     title: Wihlidal, Optimizing the Graphics Pipeline with Compute, GDC 2016 / Drobot, Improved Culling for Tiled and Clustered Rendering, SIGGRAPH 2017 (the subgroup merge in cluster_render.glsl)
     url: https://advances.realtimerendering.com/s2017/2017_Sig_Improved_Culling_final.pdf
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

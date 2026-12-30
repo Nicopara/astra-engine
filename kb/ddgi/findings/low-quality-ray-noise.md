@@ -4,7 +4,6 @@ title: The Low quality preset flickers about 2.7x more than the others
 description: Static interior at 1080p - 64 rays per probe (48 blended) flickered 2.7x more than Medium to Ultra and converged 8% too dark. Fixed by spending the same rays as 128 x 512; the render graph switches change nothing.
 tags: [ddgi, flicker, stability, quality, rays-per-probe]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-29T00:00:00Z }
 sources:
   - id: rtxgi-header
     title: RTXGI-DDGI SDK, DDGIVolume.h (DDGIVolumeDesc defaults)

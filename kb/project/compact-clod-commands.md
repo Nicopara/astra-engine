@@ -15,7 +15,6 @@ sources:
     title: Haar and Aaltonen, GPU-Driven Rendering Pipelines, SIGGRAPH 2015 Advances in Real-Time Rendering
   - id: bench
     title: devtools/test/hzb_bench.ps1 -Commands ab, 2026-11-27, branch dev-renderer-next
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Problem

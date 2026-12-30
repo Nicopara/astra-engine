@@ -4,7 +4,6 @@ title: A low-discrepancy sequence indexed by frame number for items updated ever
 description: OSC-GI cache entries update one frame in four; R2 points taken at every 4th or 128th index crept slowly, so ray patterns drifted for seconds and a dark room's brightness varied 0.89 to 1.28 between runs.
 tags: [mistake, sampling, low-discrepancy, osc-gi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-01T00:00:00Z }
 ---
 
 # What happened

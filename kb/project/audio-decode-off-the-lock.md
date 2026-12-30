@@ -9,7 +9,6 @@ sources:
     title: Engine review, 2026-12-22, finding AU-1.
   - id: test
     title: "[Audio][AstraAudio] decode queue cases, Linux editor build with tests=yes, 2026-12-22."
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # astra_audio decodes streams on a worker, never under the server lock

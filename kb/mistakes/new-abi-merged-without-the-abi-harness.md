@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: session
     title: Unifying the engine branch, 2026-12-14. Windows editor build, headless.
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # A new native ABI was merged without running the ABI harness

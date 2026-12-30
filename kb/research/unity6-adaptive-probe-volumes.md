@@ -4,7 +4,6 @@ title: Unity 6 URP Adaptive Probe Volumes (deep dive)
 description: Unity's per-pixel probe system - 4x4x4 bricks at 1/3/9/27 m, automatic placement, virtual offset, baked sky occlusion times dynamic sky color, lighting scenario blending, disk streaming.
 tags: [research, gi, probes, adaptive-density, sky-occlusion, streaming]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: article
     resource: https://gamedevllm.com/en/unity-6-urp-adaptive-probe-volumes-deep-dive-en/

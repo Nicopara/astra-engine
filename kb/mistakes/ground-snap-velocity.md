@@ -4,7 +4,6 @@ title: Ground snap sent an idle capsule downhill
 description: A downward floor probe slid along the slope and the locomotion controller reused the correction as velocity.
 tags: [locomotion, physics, physx]
 status: stable
-generated: { by: codex/gpt-6, at: 2026-12-05 }
 ---
 
 # Ground snap sent an idle capsule downhill

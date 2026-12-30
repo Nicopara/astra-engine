@@ -4,7 +4,6 @@ title: O3DE Atom renderer - what this fork can learn
 description: Atom's frame graph (transient aliasing, load/store elision, async queues), depth-binned tile light culling, auto-instancing, job pipelining and shader variant fallback, compared with Godot Forward+ and this fork; ideas, nothing measured.
 tags: [research, renderer, o3de, frame-graph, light-culling, instancing, shader-variants]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-26T00:00:00Z }
 sources:
   - id: fgc
     resource: https://github.com/o3de/o3de/blob/development/Gems/Atom/RHI/Code/Source/RHI/FrameGraphCompiler.cpp

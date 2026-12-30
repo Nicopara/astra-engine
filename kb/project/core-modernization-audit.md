@@ -4,7 +4,6 @@ title: Core modernization phase-zero checkpoint
 description: Dedicated branch, source/ABI constraints, negative prototype results, benchmark infrastructure and sequential implementation gates.
 tags: [core, architecture, containers, hashing, simd, benchmarks]
 status: draft
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 sources:
   - id: memory
     resource: ../../docs/core-modernization/memory.md

@@ -4,7 +4,6 @@ title: Native resident CLOD raster path
 description: Checked ArrayMesh hierarchies drive viewport-owned GPU commands through native Forward+ vertex and material pipelines.
 tags: [geometry, clod, gpu, materials, rendering]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Ownership

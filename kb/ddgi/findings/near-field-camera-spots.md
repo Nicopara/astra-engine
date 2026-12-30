@@ -4,7 +4,6 @@ title: Near-field rays left dark spots that moved with the camera
 description: The near-field rays start from visible surfaces and keep a screen-space history, so moving the view showed dark spots that traveled with it; turning them off removed the spots, and they were removed from the engine.
 tags: [ddgi, visuals, near-field, camera]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 sources:
   - id: nf
     resource: /ddgi/improvements/near-field-rays.md

@@ -4,7 +4,6 @@ title: Cubemap normalization by diffuse irradiance
 description: Scale a static reflection probe by the irradiance at the shaded point over the irradiance at the probe - Black Ops II, Frostbite, AC4, Unity 6 APV.
 tags: [research, reflections, probes, normalization]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 sources:
   - id: cod
     title: "D. Lazarov, Getting More Physical in Call of Duty: Black Ops II, SIGGRAPH 2013 course"

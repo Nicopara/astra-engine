@@ -4,7 +4,6 @@ title: A single-frame render info comparison passed by timing luck
 description: Comparing one frame's shadow render info between the GPU path and the CPU path matched only at some frame offsets and hid a real double count; sums over whole cycles of frames are exact.
 tags: [mistake, testing, render-info, gpu-instances]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-10T18:00:00+01:00 }
 ---
 
 # What happened

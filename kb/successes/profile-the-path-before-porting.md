@@ -4,7 +4,6 @@ title: Profiled which code path runs before porting it to native code
 description: An allocation trace with stacks plus a perf run with the runtime's perf map showed in one bench slot that the code to be ported never ran in play; the port was stopped before any code was written.
 tags: [success, profiling, gc, dotnet, perf]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-23T01:00:00+01:00 }
 ---
 
 # What

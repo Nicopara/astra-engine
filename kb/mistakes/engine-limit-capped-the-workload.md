@@ -4,7 +4,6 @@ title: An engine limit silently capped the benchmark workload
 description: Jolt's default max_bodies (10,240) created only a third of a 30k-body case; the run looked fast. Export-Csv also dropped every column the first row lacked.
 tags: [mistake, benchmark, physics, powershell]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What happened

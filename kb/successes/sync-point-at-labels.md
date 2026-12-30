@@ -4,7 +4,6 @@ title: Sync points at labels to place a render graph hazard
 description: A temporary hook that adds a graph synchronization point at a chosen label found where the DDGI flicker hazard sits, in one build.
 tags: [render-graph, synchronization, debugging, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What worked

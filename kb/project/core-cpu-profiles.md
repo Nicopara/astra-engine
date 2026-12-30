@@ -4,7 +4,6 @@ title: Where engine CPU time goes in core code (sampling profiles)
 description: Sampling profiles of five workloads: hash tables are 3-16% of the busiest thread, mostly lookups; scene instancing spends 21% in RID allocator checks, locks and refcounts and 14% in heap calls; container internals are not the main cost, their callers' patterns are.
 tags: [core, profiling, containers, hashing, rid, performance]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-16T00:30:00+01:00 }
 sources:
   - id: sampler
     resource: ../../devtools/profile/README.md

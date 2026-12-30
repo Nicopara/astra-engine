@@ -4,7 +4,6 @@ title: Scrolled probes traced at another probe's position (GLSL negative modulo)
 description: With infinite_world, ddgi_probe_logical() used % on negative values; NVIDIA computes it as unsigned, so after a scroll some probes were traced, relocated and classified at another probe's position.
 tags: [ddgi, scrolling, infinite-world, glsl, bugfix]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # Symptom

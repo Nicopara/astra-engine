@@ -13,7 +13,6 @@ sources:
     url: /project/compact-clod-commands.md
   - id: bench
     title: devtools/test/shadow_clod_bench.ps1, 2026-11-27, branch dev-renderer-next
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Problem

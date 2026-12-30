@@ -4,7 +4,6 @@ title: A test build hid that a new ABI export was dropped by the linker
 description: A new astra_voxel export passed every test, but the build without tests did not export it, because nothing in the engine referenced its object file.
 tags: [abi, linker, testing, linux]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-23T02:15:00+01:00 }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Mirrored-camera planar reflections (engines and tutorials)
 description: How engines render real mirrors - a second scene render from the camera reflected across the plane, clipped at the plane, flipped culling, reduced resolution, roughness prefiltering with contact hardening; read for step 8.
 tags: [research, reflections, planar, mirror]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 sources:
   - id: lengyel
     title: "E. Lengyel, Oblique View Frustum Depth Projection and Clipping"

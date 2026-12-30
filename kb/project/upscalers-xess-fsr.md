@@ -4,7 +4,6 @@ title: XeSS and AMD FSR upscaling over Vulkan
 description: Runtime-loaded XeSS 3.0.2 and FidelityFX FSR (4.1.2 / 3.1 / 2.x) in ViewportScaling3D, the Vulkan negotiation they need, and why AMD frame generation is a swapchain project.
 tags: [rendering, upscalers, vulkan, xess, fsr, dlss]
 status: verified
-generated: { by: hermes/savant, at: 2026-12-04T00:00:00+01:00 }
 ---
 
 # What was built

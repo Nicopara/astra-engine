@@ -4,7 +4,6 @@ title: Mixed up an encoding convention
 description: A normal encoded with vec3_to_oct (0..1) was decoded with oct_to_vec3 (expects -1..1); the low resolution apply came out 12% too dark with banding.
 tags: [mistake, shaders, encoding]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

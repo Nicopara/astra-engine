@@ -4,7 +4,6 @@ title: OSC-GI has no software tracing
 description: Lighting every ray hit from the world grid (what a distance-field tracer could do) loses 0.2 to 6.4 dB against the path tracer, so OSC-GI keeps hardware ray queries only.
 tags: [osc-gi, gi, software-tracing, decision, measurement]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 sources:
   - id: paper
     title: Radiance Caching with On-Surface Caches for Real-Time Global Illumination (Tatzgern et al. 2024)

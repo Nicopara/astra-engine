@@ -4,7 +4,6 @@ title: A walking test that didn't walk
 description: The showcase's --move flag set the player's position each frame, but the PhysX character controller pulled it back, so "stable while moving" checks were taken standing still.
 tags: [mistake, testing, reflections]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 ---
 
 # What happened

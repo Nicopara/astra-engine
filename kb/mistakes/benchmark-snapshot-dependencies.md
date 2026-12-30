@@ -4,7 +4,6 @@ title: Benchmark infrastructure depended on dirty prototype files
 description: Original-source isolation caught a generated-header prerequisite and unconditional experimental dependency fingerprints before the phase-zero commit.
 tags: [core, benchmarks, build, isolation]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 ---
 
 The Phase 0 standalone control initially failed outside the dirty working tree:

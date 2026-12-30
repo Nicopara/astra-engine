@@ -4,7 +4,6 @@ title: Static test expected a spot shadow pass every frame
 description: Positional (spot/omni) shadows are cached in the shadow atlas and re-rendered only when the light or a caster changes, so a static fixture saw no shadow pass after startup.
 tags: [testing, shadows, gpu-culling, statistics]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T00:00:00+01:00 }
 ---
 
 # Observed failure

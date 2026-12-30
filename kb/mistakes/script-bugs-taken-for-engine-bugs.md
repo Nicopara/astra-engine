@@ -4,7 +4,6 @@ title: Test script bugs looked like engine bugs
 description: A GDScript parse error gave a gray window, and a hash test hashed new Image objects, so it always reported a change.
 tags: [mistake, testing, gdscript]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

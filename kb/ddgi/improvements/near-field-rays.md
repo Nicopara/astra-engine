@@ -4,7 +4,6 @@ title: Near-field rays for the DDGI apply pass
 description: One short ray per low resolution block and frame, shaded like a probe ray, accumulated and filtered, in place of the probes' light, so bounce light from nearby objects sits where it belongs and follows them.
 tags: [ddgi, visuals, moving-objects, denoising]
 status: deprecated
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

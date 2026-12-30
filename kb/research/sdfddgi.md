@@ -4,7 +4,6 @@ title: "SDFDDGI: Signed Distance Fields Dynamic Diffuse Global Illumination"
 description: DDGI variant tracing an SDF primitive scene; SDF-based probe relocation and per-pixel visibility, Contact GI built on GTAO.
 tags: [research, ddgi, sdf, ambient-occlusion]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: paper
     resource: https://arxiv.org/abs/2007.14394

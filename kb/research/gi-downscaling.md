@@ -4,7 +4,6 @@ title: Global illumination downscaling
 description: Computing screen-space GI at 1/4 to 1/32 resolution - depth-normal aware upsampling, downsampled G-buffer for stability instead of temporal filtering, L1 SH per low-res pixel to keep normal-map detail.
 tags: [research, gi, performance, upsampling, spherical-harmonics]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: post
     resource: https://frostbone25.github.io/p/adventures-global-illumination-downscaling/

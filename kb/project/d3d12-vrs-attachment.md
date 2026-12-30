@@ -9,7 +9,6 @@ sources:
     title: misc/large_world_test_project/vrs_adaptive.tscn, 1920x1080, RTX 5070, 2026-11-27
   - id: bench
     title: devtools/test/light_bench.ps1 with rendering/vrs/mode in override.cfg, 2026-11-27
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Bugs

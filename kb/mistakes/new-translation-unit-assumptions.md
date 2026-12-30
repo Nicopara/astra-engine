@@ -4,7 +4,6 @@ title: Assumed APIs and includes in a new rendering translation unit
 description: Native culling initially failed compilation because reused renderer types and helpers were not included or named as in this fork.
 tags: [build, cpp, rendering]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # What happened

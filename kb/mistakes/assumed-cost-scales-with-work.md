@@ -4,7 +4,6 @@ title: Assumed shader cost scales with how many threads do the work
 description: Built three ways of marking from fewer pixels in the apply pass before measuring the cost of the code alone.
 tags: [mistake, performance, shaders]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

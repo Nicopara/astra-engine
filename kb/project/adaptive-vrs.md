@@ -4,7 +4,6 @@ title: Content-adaptive variable rate shading (VRS Adaptive)
 description: GPU picks each tile's shading rate from the previous frame's contrast; default for the main viewport; 2-5% on the valley, 3.6x on an expensive-shader floor, about 47 dB PSNR.
 tags: [vrs, shading, gpu, rendering]
 status: stable
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What

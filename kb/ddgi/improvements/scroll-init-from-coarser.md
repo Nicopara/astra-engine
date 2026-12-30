@@ -4,7 +4,6 @@ title: Initialize scrolled probes from the coarser cascade
 description: When a cascade scrolls, fill the new probes' atlas texels from the next coarser cascade so they can be sampled before their first trace.
 tags: [ddgi, scrolling, cascades, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: enlisted
     resource: /research/enlisted-scalable-gi.md

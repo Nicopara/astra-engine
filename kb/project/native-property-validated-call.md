@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: bench
     title: devtools/test/scene_bench.ps1 -Scenarios script,native,sparse,mixed -Counts 10000,100000, 3 rounds, alternated builds, 2026-11-27, branch dev-renderer-next
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

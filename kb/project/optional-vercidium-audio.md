@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: verify
     title: Linux Mono editor builds on this tree, 2026-12-30 (default build exit 0; enabled build with the old header dumped to a scratch dir exit 0; missing-SDK run prints the error and exits non-zero).
-generated: { by: commandcode/agent, at: 2026-12-30T23:30:00Z }
 ---
 
 # Vercidium Audio is optional and its SDK is not shipped

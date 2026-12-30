@@ -10,7 +10,6 @@ sources:
   - id: sampler
     resource: ../../devtools/profile/README.md
     title: devtools/profile/sampler.exe, 15 s per workload
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

@@ -4,7 +4,6 @@ title: OSC-GI overview
 description: The on-surface radiance cache GI module, its design in this renderer and its state.
 tags: [osc-gi, gi, raytracing]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 sources:
   - id: paper
     title: Radiance Caching with On-Surface Caches for Real-Time Global Illumination (Tatzgern et al., Proc. ACM CGIT 7(3), 2024)

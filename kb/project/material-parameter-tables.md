@@ -4,7 +4,6 @@ title: Forward+ material parameter tables
 description: One storage-buffer slot per material and shared uniform sets per page and texture set; unique_10k render CPU 7.5-8.1 to 0.42-0.47 ms, draws 8,776 to 11.
 tags: [rendering, materials, gpu-driven, draw-calls, forward-plus]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-15T00:00:00+01:00 }
 sources:
   - id: decision
     resource: ../../knowledge/TECHNICAL_DECISIONS.md

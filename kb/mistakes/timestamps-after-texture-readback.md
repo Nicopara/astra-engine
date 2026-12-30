@@ -4,7 +4,6 @@ title: GPU stage check read timestamps after a texture readback
 description: A smoke test saw zero captured RD timestamps because it called get_image() first; the readback stalls and begins a new frame, which replaces the timestamp results.
 tags: [gpu, testing, profiling, timestamps]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T00:00:00+01:00 }
 ---
 
 # Observed failure

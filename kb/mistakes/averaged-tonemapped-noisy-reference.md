@@ -4,7 +4,6 @@ title: The path traced reference was the mean of tonemapped noisy frames
 description: Averaging final (tonemapped, clipped) frames of a 16 spp path tracer made the reference about 6% too dark, so OSC-GI looked too bright and the raster's direct light looked 19% off.
 tags: [mistake, measuring, pathtracer, osc-gi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 ---
 
 # What happened

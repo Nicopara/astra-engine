@@ -9,7 +9,6 @@ sources:
     title: godotengine/godot core/object/message_queue.cpp at master, 4.4-stable, 4.5-stable and 4.6-stable, checked 2026-12-22; statistics() still destroys messages in all four.
   - id: test
     title: "[MessageQueue] Overflow during flush keeps queued messages intact", Linux editor build with tests=yes, 2026-12-22, base 62ebef2ccf.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # Message queue overflow report no longer destroys queued messages

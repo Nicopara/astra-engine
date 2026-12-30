@@ -4,7 +4,6 @@ title: Light probe interpolation using tetrahedral tessellations (GDC 2012)
 description: Unity's light probes - Delaunay tetrahedralization of free-placed probes, barycentric interpolation, open cells outside the hull, coherent tetrahedron walks.
 tags: [research, probes, interpolation, adaptive-density]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://gdcvault.com/play/1015312/Light-Probe-Interpolation-Using-Tetrahedral

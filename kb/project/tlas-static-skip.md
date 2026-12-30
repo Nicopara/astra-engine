@@ -10,7 +10,6 @@ sources:
   - id: nvidia
     title: NVIDIA, Best Practices for Using NVIDIA RTX Ray Tracing (rebuild the TLAS rather than refit it)
     url: https://developer.nvidia.com/blog/best-practices-for-using-nvidia-rtx-ray-tracing-updated/
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Decision

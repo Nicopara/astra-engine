@@ -4,7 +4,6 @@ title: Deferred script-help load outlived the editor
 description: Command-line import shutdown exposed a static deferred help-cache callback with no editor lifetime guard.
 tags: [editor, import, threading, lifecycle]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Evidence and narrow fix

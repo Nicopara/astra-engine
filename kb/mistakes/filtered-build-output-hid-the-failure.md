@@ -4,7 +4,6 @@ title: A filter on build output hid that the build had failed
 description: A grep for errors, sorted and cut to a few lines, showed only warnings, so a failed C# build was found one step later, when the engine could not load its script.
 tags: [build, dotnet, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 # What happened

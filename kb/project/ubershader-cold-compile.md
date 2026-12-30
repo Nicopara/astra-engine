@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: bench
     title: devtools/test/shader_bench.ps1 -Cold -Mv (120 materials), Vulkan, RTX 5070, 2026-11-27, branch dev-renderer-next
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

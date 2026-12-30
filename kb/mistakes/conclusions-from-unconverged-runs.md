@@ -4,7 +4,6 @@ title: Reported a bug from runs that hadn't converged
 description: Two false claims (SSAO changes DDGI, the baseline is unstable) came from comparing DDGI after only 120 frames.
 tags: [mistake, ddgi, measuring]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

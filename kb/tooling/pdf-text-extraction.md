@@ -4,7 +4,6 @@ title: Reading PDFs for research
 description: The agent's PDF reader needs pdftoppm; without it, extract text with pypdf and read the text files.
 tags: [research, tooling]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # Technique

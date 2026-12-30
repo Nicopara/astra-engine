@@ -4,7 +4,6 @@ title: XeGTAO ambient occlusion
 description: Intel's XeGTAO ported to GLSL compute, set on the Environment, replacing SSAO as producer of the Forward+ AO texture.
 tags: [xegtao, ambient-occlusion, screen-space, environment]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: xegtao
     resource: https://github.com/GameTechDev/XeGTAO

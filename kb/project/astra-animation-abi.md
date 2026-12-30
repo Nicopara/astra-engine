@@ -4,7 +4,6 @@ title: Astra animation pose ABI
 description: Batch local skeleton poses through a versioned native API while retaining the engine skeleton state.
 tags: [animation, skeleton, csharp, abi]
 status: draft
-generated: { by: codex/gpt-6.1-terra, at: 2026-12-04T00:00:00+01:00 }
 ---
 
 # Astra animation pose ABI

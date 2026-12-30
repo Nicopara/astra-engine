@@ -4,7 +4,6 @@ title: Precomputed lighting in Call of Duty - Infinite Warfare
 description: Activision's lightmaps (AHD) plus probes - decoupled self-visibility cones, k-means sampling points per object, a regular tetrahedral light grid with per-probe visibility, SH de-ringing, least-squares baking with regularization.
 tags: [research, gi, probes, baking, light-leaks, spherical-harmonics]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://www.activision.com/cdn/research/Precomputed_Lighting_in_CoD_IW.pptx

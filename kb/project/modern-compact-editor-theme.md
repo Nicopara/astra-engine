@@ -4,7 +4,6 @@ title: Modern compact editor theme
 description: Native editor theme preset using neutral charcoal surfaces, restrained blue interaction states, and Godot's compact spacing.
 tags: [editor, ui, theme]
 status: stable
-generated: { by: openai/gpt-5.6-sol, at: 2026-11-06T00:00:00Z }
 sources:
   - id: vscode-theme
     title: Visual Studio Code Theme Color reference

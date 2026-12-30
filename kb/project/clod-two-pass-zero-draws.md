@@ -4,7 +4,6 @@ title: CLOD two-pass occlusion costs more than it saves (zero-instance draws)
 description: Every CLOD pass issues one indirect record per group, selected or not; two-pass adds a third full set, about 1.1 ms in hzb_bench, so two_pass is 27-32% slower than no occlusion.
 tags: [geometry, clod, occlusion, hzb, indirect, rendering]
 status: resolved
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What

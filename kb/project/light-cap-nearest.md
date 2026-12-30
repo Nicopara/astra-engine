@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: test
     title: misc/large_world_test_project/light_cap.gd (large-world suite), 2026-11-27
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

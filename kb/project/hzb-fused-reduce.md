@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: intervals
     title: misc/large_world_test_project/gpu_intervals.gd on instance_bench.gd --case=small_1k and forest_map.tscn, Vulkan, RTX 5070, 2026-11-27, branch dev-renderer-next
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

@@ -15,7 +15,6 @@ sources:
     url: /project/directional-cascade-cache.md
   - id: bench
     title: misc/large_world_test_project/shadow_receivers.tscn -- --bench, 2026-11-27, branch dev-renderer-next, RTX 5070, 1920x1080
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Problem

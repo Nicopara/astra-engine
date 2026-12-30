@@ -4,7 +4,6 @@ title: A full resolution pass has a floor of about 0.2 ms
 description: At 1080p on an RTX 3060, reading depth and normals and writing the two GI buffers per pixel costs about 0.2 ms; the low resolution apply can't go below it, and per-pixel reads inside a low resolution pass add up the same way.
 tags: [ddgi, performance, gpu]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

@@ -4,7 +4,6 @@ title: SDK build outside the Visual Studio developer shell
 description: The PhysX GPU preset (Ninja) needs cl and ninja on PATH, and CUDA 12.8 rejects VS 2026's own toolset; build the SDKs inside vcvars64 -vcvars_ver=14.44.
 tags: [mistake, build, windows, physx, cuda]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What happened

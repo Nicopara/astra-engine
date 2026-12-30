@@ -4,7 +4,6 @@ title: Streaming pressure budget sized from the total data, not from the views
 description: A pool of 40% of the cooked cluster data still held both test views, so the pressure case never evicted; size pressure budgets from measured per-view needs.
 tags: [testing, streaming, cluster-lod]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T12:00:00+01:00 }
 ---
 
 # Observed failure

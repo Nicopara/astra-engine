@@ -4,7 +4,6 @@ title: Audit ABI declarations against the actual editor executable
 description: Header-to-PE and in-process probes agree on missing exports and catch stale ABI versions without relying on managed fallback.
 tags: [abi, testing, build, interop]
 status: stable
-generated: { by: hermes/glm-5.4, at: 2026-12-12T03:05:00+01:00 }
 ---
 
 # What worked

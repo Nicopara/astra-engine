@@ -4,7 +4,6 @@ title: Scripted GUI clicks and a full-screen capture on a desktop in use
 description: A click-through of a project manager dialog captured the whole screen, including the maintainer's own editor and project, and picked a tooltip as the target window.
 tags: [mistake, testing, editor, gui]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-17T13:50:00+01:00 }
 ---
 
 # What happened

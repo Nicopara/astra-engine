@@ -4,7 +4,6 @@ title: Inspect indirect command bytes before submitting unsafe draws
 description: A real-RD command test reproduced a sentinel overflow without asking the GPU to draw billions of instances.
 tags: [rendering, indirect, testing, safety]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # What worked

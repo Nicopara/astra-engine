@@ -4,7 +4,6 @@ title: Decomposing a zero-scale bone emitted an error
 description: A fully collapsed basis cannot be converted to a rotation by the ordinary skeleton pose setter.
 tags: [animation, skeleton, abi, tests]
 status: verified
-generated: { by: codex/gpt-6.1-terra, at: 2026-12-04T00:00:00+01:00 }
 ---
 
 # What happened

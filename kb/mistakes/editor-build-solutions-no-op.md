@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: session
     title: Galaxy gravity work, 2026-12-13. Editor --build-solutions with a changed C# file: no output, assembly timestamp unchanged. dotnet build on the same project: 0 errors, changed assembly updated.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-13T00:00:00Z }
 ---
 
 # Headless editor build reported success and compiled nothing

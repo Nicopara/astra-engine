@@ -4,7 +4,6 @@ title: Least-squares baking
 description: Solving baked probe values against a half-spacing bake, with the renderer's own interpolation weights, roughly halved the baked GI error against a finer bake.
 tags: [success, ddgi, baking, quality]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: cod
     resource: /research/cod-iw-precomputed-lighting.md

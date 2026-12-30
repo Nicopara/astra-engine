@@ -44,7 +44,7 @@
 or paper read gets a concept or an update to one, in the same commit as
 the work. Add a line to <a href="../../archive/kb/log.html">the log</a>.</li>
 <li><strong>One concept per file.</strong> Frontmatter needs <code>type</code>; add <code>title</code>,
-<code>description</code>, <code>tags</code>, <code>status</code>, <code>generated</code>. Use <code>sources</code> for where a
+<code>description</code>, <code>tags</code>, <code>status</code>. Use <code>sources</code> for where a
 claim comes from (papers, commits, measurements) and footnotes keyed to
 <code>sources[].id</code> for specific claims.</li>
 <li><strong>Public-safe.</strong> This repository is public. No personal names, email addresses,
@@ -52,11 +52,9 @@ local machine paths or private project names. Cite papers by title,
 venue and DOI or URL, never by a local file path.</li>
 <li><strong>Measured, not guessed.</strong> Put numbers with their conditions (GPU,
 resolution, frames, commit). If something wasn't tested, say so.</li>
-<li><strong>Trust.</strong> <code>generated.by</code> is the writer (<code>claude_code/&lt;model&gt;</code> for the
-agent, <code>human:&lt;id&gt;</code> for a person). Add <code>verified</code> only when someone or a
-process checked the content. Use <code>status: draft</code> for ideas not yet
-tried, <code>deprecated</code> for things proven wrong (keep them: they stop the
-same mistake twice).</li>
+<li><strong>Trust.</strong> Add <code>verified</code> only when someone or a process checked the
+content. Use <code>status: draft</code> for ideas not yet tried, <code>deprecated</code> for
+things proven wrong (keep them: they stop the same mistake twice).</li>
 <li><strong>Link, don't copy.</strong> Runbooks (CUSTOM_BUILD.md, DDGI.md, ...) stay the
 source for procedures; concepts link to them.</li>
 <li><strong>Index.</strong> Keep each directory's <code>index.md</code> listing its concepts with

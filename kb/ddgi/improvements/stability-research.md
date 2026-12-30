@@ -35,7 +35,6 @@ sources:
   - id: regir
     title: Boksansky, Jukarainen, Wyman, Rendering Many Lights with Grid-Based Reservoirs, Ray Tracing Gems II (2021)
     url: https://research.nvidia.com/labs/rtr/publication/boksansky2021rendering
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Where the fork stands

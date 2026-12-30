@@ -4,7 +4,6 @@ title: World wind and the weather core
 description: WindServer singleton with travelling gusts, the same noise on CPU and GPU, a built-in shader include served from memory, and drag on rigid bodies.
 tags: [weather, wind, foliage, physics, shaders]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-07T00:00:00+01:00 }
 ---
 
 # Implemented

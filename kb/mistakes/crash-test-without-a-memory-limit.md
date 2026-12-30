@@ -4,7 +4,6 @@ title: A test meant to crash the engine took the machine down
 description: A failing test parsed a value nested 100,000 deep before the depth limit existed. Memory use grew with the square of the depth, and the machine went down twice.
 tags: [testing, memory, parser]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-25T00:00:00Z }
 ---
 
 # What happened

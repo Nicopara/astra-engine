@@ -11,7 +11,6 @@ sources:
     title: Captures of one scene at 5 times on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480, fixed 20 fps steps), 2026-12-24. For the review fixes, before and after captures of half-transparent shadowed text with and without glass, on Forward+ and Compatibility.
   - id: bench
     title: Benchmark of 500 panels, 400 of them labels, median of 300 steps (60 for shadow repaints) in a headless editor build, one run after the fixes; GPU times on the same card with 400 labels, one run per size.
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 Follows [the CSS parity work](/project/astra-ui-css-parity.md). The syntax is in the module README.

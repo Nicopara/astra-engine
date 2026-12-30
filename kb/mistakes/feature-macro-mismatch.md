@@ -4,7 +4,6 @@ title: A feature macro that the build never defines hides a whole class
 description: ffx_context.h was guarded by FFX_ENABLED while SCons defined FSR3_ENABLED, so the class silently did not exist for its own caller.
 tags: [build, scons, preprocessor, cpp]
 status: verified
-generated: { by: hermes/savant, at: 2026-12-04T00:00:00+01:00 }
 ---
 
 # What happened

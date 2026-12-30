@@ -4,7 +4,6 @@ title: A real game level in the DDGI test suite
 description: A storm-weather game level with a moving emissive object shows problems the synthetic test scenes don't, such as indirect light trailing a moving lamp.
 tags: [success, testing, ddgi, visuals]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What worked

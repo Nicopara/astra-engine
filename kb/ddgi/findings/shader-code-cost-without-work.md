@@ -4,7 +4,6 @@ title: Extra code in the apply pass costs even when it does no work
 description: Probe marking inside the DDGI apply pass cost 0.05 ms at 1080p however few pixels ran it; a separate tiny pass cost 0.03 ms.
 tags: [ddgi, performance, shaders, gpu]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

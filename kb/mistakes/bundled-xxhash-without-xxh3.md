@@ -4,7 +4,6 @@ title: Assumed bundled xxHash enabled XXH3
 description: Zstandard's local xxHash header disables XXH3 despite containing its source.
 tags: [core, hashing, thirdparty, build]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 ---
 
 # What happened

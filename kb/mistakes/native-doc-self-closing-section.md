@@ -4,7 +4,6 @@ title: Native editor doc parser rejected a self-closing section
 description: Valid XML and RST checks did not prove that the editor's native class-document parser accepts a self-closing tutorials section.
 tags: [documentation, editor, testing]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # What happened

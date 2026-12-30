@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: regression
     title: Game run of fluid.tscn on astra-ui 4e198dc5e, 2026-12-22. No fluid surface, 899 "Vertex amount (...) must be a multiple of ... (3)" errors and 3 "p_data.is_empty()".
-generated: { by: claude-code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Unity Surface Cache GI
 description: Unity 6.7 beta's surface cache GI as its documentation describes it, and what OSC-GI takes from it.
 tags: [osc-gi, gi, unity, research]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 sources:
   - id: overview
     title: Unity 6.7 manual, Surface Cache GI

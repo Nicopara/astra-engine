@@ -4,7 +4,6 @@ title: Popup alpha is not proof of native transparency
 description: Viewport alpha and startup checks missed a Windows GDI background visible through Vulkan popup corners.
 tags: [editor, windows, transparency, testing]
 status: stable
-generated: { by: openai/gpt-6-astra, at: 2026-11-07T00:00:00Z }
 ---
 
 # What happened

@@ -9,7 +9,6 @@ sources:
     title: Engine review, 2026-12-22, finding P-1.
   - id: test
     title: "[AstraParticles] Render sync: sized to the live count, skipped while hidden", Linux editor build with tests=yes, 2026-12-22.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # Particle render sync follows the live count and skips hidden emitters

@@ -4,7 +4,6 @@ title: Single-flag benchmark runs measured the defaults
 description: A PowerShell harness splatted test arguments from a one-element array that had become a string; runs with one flag ran without it.
 tags: [mistake, measuring, tooling, powershell]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 ---
 
 # What happened

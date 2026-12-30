@@ -9,7 +9,6 @@ sources:
     title: Linux editor build with tests=yes of the c3f7b70311 module state, 2026-12-22. "[AstraVfxSandbox]" run alone fails with CHECK( 3 > 6 ), the same as after the particle merge.
   - id: fix
     title: modules/astra_vfx_sandbox/tests/test_astra_vfx_sandbox.h after the fix, 2026-12-22. The case passes 39 of 39 assertions; the full suite passes 1545 of 1545 cases.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # What happened

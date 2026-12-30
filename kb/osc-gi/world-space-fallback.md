@@ -4,7 +4,6 @@ title: World-space fallback next to the surface caches
 description: A coarse world-space hash grid for the cases on-surface entries cannot cover, read only where no valid entry exists.
 tags: [osc-gi, gi, world-space, proposal]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 sources:
   - id: paper
     title: Radiance Caching with On-Surface Caches for Real-Time Global Illumination (Tatzgern et al. 2024)

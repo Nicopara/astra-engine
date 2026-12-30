@@ -9,7 +9,6 @@ sources:
     title: Engine review, 2026-12-22, findings A-1 (threading) and A-2 (ray flags).
   - id: test
     title: "[AstraParticles] PhysX collision rays hit, cast in one batch per step", Linux editor build with tests=yes, 2026-12-22.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # Particle PhysX collision casts one ray batch per step

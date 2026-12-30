@@ -4,7 +4,6 @@ title: Query the generated editor theme explicitly
 description: A Control's local theme may be null even when its inherited editor theme is active.
 tags: [editor, theme, testing]
 status: stable
-generated: { by: openai/gpt-6.1-sol, at: 2026-11-07T00:00:00Z }
 ---
 
 # Query the generated editor theme explicitly

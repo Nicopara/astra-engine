@@ -4,7 +4,6 @@ title: Compare DDGI only after convergence
 description: At 120 frames the budgeted scheduler hasn't converged and its pace depends on unrelated frame work; compare at 600+ frames.
 tags: [ddgi, measuring, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # Finding

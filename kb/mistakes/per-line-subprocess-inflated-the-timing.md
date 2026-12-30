@@ -4,7 +4,6 @@ title: A log timestamper that started a process per line inflated a startup timi
 description: A shell loop ran date for every output line of an editor cold open. At about 12 ms per line and 19,165 lines the harness itself held the editor back, and the stage times read from it were several times too long.
 tags: [mistake, measuring, editor, startup]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-26T00:00:00Z }
 ---
 
 # What happened

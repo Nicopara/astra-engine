@@ -4,7 +4,6 @@ title: Packed core containers and compatible hashing
 description: Dropped 2026-11-15. Packed shared storage and a robin-hood index for HashMap/AHashMap/HashSet; numeric maps got slower and bigger, so only the String-key byte hash was kept.
 tags: [core, containers, stl, hashing, compatibility]
 status: deprecated
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 sources:
   - id: storage
     resource: ../../core/templates/flat_shared_buffer.h

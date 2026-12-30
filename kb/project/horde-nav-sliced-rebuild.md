@@ -9,7 +9,6 @@ sources:
     title: Engine review, 2026-12-22, finding HN-1.
   - id: test
     title: "[AstraHordeNav] rebuild cases, Linux editor build with tests=yes, 2026-12-22."
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # Horde nav keeps steering through rebuilds; rebuilds can be sliced over frames

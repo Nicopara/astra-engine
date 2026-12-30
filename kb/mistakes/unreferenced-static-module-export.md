@@ -4,7 +4,6 @@ title: A DLL export in an unreferenced static-library object was omitted
 description: An exported C entry point was absent until its module registration referenced the object file.
 tags: [build, linkage, abi]
 status: verified
-generated: { by: codex/gpt-6.1-terra, at: 2026-12-04T00:00:00+01:00 }
 ---
 
 # What happened

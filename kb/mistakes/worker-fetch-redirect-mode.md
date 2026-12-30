@@ -4,7 +4,6 @@ title: A Worker rejected a Fetch redirect mode at runtime
 description: Wrangler type checking accepted a redirect mode that the configured Worker rejected.
 tags: [mcp, code-mode, cloudflare]
 status: stable
-generated: { by: codex/gpt-6, at: 2026-12-05 }
 ---
 
 # A Worker rejected a Fetch redirect mode at runtime

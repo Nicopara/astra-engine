@@ -4,7 +4,6 @@ title: Screen-space probes for near-field detail
 description: Ray traced probes spawned on visible surfaces add GI detail below the world probe spacing, falling back to DDGI beyond a short distance.
 tags: [ddgi, rtgi, screen-space-probes, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: yotei
     resource: /research/ghost-of-yotei-ambient.md

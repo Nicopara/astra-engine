@@ -4,7 +4,6 @@ title: A control build of the same source separates a change from code layout
 description: A two-way A/B blamed the DynamicBVH SSE change for a 3% slowdown; a third build with the change switched off showed the same slowdown, so it was code layout from rebuilding, and the change itself was a 2.6% gain elsewhere.
 tags: [success, performance, measuring, builds]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-16T01:10:00+01:00 }
 ---
 
 # What happened

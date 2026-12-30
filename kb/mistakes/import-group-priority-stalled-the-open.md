@@ -4,7 +4,6 @@ title: Raising the priority of the import tasks came with a stalled editor open
 description: Threaded imports were moved to high-priority worker tasks to use every thread. Imports were not faster, and both following cold opens stalled, so the change was reverted.
 tags: [mistake, performance, editor, import, threads]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-26T00:00:00Z }
 ---
 
 # What happened

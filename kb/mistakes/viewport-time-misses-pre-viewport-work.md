@@ -4,7 +4,6 @@ title: The viewport's GPU time missed work recorded before the viewport
 description: VoxelField3D's selection runs through call_on_render_thread() before the viewport renders; the valley bench reads the viewport's render time, so 3.1 ms of selection went unmeasured and the field was reported as nearly free.
 tags: [mistake, performance, measuring, gpu]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-08T21:00:00+01:00 }
 ---
 
 # What happened

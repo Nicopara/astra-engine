@@ -4,7 +4,6 @@ title: "Enemies: precomputed indirect diffuse (adaptive probe volumes)"
 description: Unity's adaptive probe volumes as used in the Enemies demo; brick placement, invalid probe handling and leak weighting.
 tags: [research, probes, baking, light-leaks]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://advances.realtimerendering.com/s2022/index.html

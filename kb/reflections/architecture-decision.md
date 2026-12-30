@@ -4,7 +4,6 @@ title: Reflection architecture - PPR and normalized probes
 description: Planar reflections by pixel projection rather than a mirrored re-render; probe light changes by DDGI normalization rather than relit G-buffer probes; Godot's probes extended rather than replaced.
 tags: [reflections, decision, planar, probes, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 sources:
   - id: ppr
     resource: /research/pixel-projected-reflections.md

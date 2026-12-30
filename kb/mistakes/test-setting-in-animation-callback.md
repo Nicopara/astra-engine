@@ -4,7 +4,6 @@ title: A test setting lived in the animation callback
 description: The bleed view's sun was set in a per-frame callback that only runs while animating, so every still test (--anim=0) used the default sun.
 tags: [mistake, testing, test-project]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

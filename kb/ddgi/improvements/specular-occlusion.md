@@ -4,7 +4,6 @@ title: Specular occlusion for the DDGI reflection output
 description: Darken sky and reflection-probe reflections where DDGI, the direct shadow and XeGTAO bent normals say the light can't reach, so interiors don't show bright outdoor reflections.
 tags: [ddgi, reflections, visuals, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ff7
     resource: /research/ff7-rebirth-gi.md

@@ -4,7 +4,6 @@ title: Gaussian compression for precomputed indirect illumination
 description: Compresses baked SH probes with 3D Gaussians carrying latent codes plus a small MLP decoder; cascaded lighting volumes at runtime.
 tags: [research, probes, compression, baking]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: paper
     resource: https://doi.org/10.1145/3721238.3730758

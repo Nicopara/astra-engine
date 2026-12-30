@@ -4,7 +4,6 @@ title: Low-resolution apply with directional output
 description: Run the DDGI apply pass at 1/4 resolution on a downsampled G-buffer, output L1 SH per pixel, and upsample depth-normal aware, to cut its cost while keeping normal-map detail.
 tags: [ddgi, performance, proposal, upsampling]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: downscale
     resource: /research/gi-downscaling.md

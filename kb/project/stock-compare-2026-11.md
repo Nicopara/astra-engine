@@ -4,7 +4,6 @@ title: Stock Godot 4.7.2 vs the fork (0.10.3 source), 2026-11-27
 description: Game levels 2.9-6.0x faster, many-instance cases 1.1-15.9x, scene runtime up to 19x at 100k nodes, PhysX GPU 2.6-2.7x over Jolt from 8k bodies but 2.1x slower at 2k; cold shader stall 10% longer, more VRAM.
 tags: [benchmark, stock-compare, renderer, scene-runtime, physx]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 sources:
   - id: doc
     resource: ../../docs/benchmarks/stock-compare.md

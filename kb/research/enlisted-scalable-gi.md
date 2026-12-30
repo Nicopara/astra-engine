@@ -4,7 +4,6 @@ title: Scalable real-time global illumination for large scenes (Enlisted)
 description: Gaijin's voxel scene clipmap fed back from the G-buffer, irradiance clipmap of ambient cubes, probe update queues, interior convexes.
 tags: [research, gi, clipmap, light-leaks]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://gdcvault.com/

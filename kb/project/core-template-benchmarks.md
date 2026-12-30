@@ -4,7 +4,6 @@ title: Core template migration A/B microbenchmarks
 description: The full migration made numeric hash containers slower and bigger and was dropped; the narrow String-key byte hash that replaced it is neutral on integers and 38-45% faster on String-key hits.
 tags: [core, containers, stl, hashing, benchmarks, regression]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T18:09:00Z }
 sources:
   - id: runner
     resource: ../../devtools/test/core_templates_bench.py

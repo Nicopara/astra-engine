@@ -9,7 +9,6 @@ sources:
     title: devtools/profile/profile.ps1 on scene_bench.gd --scenario=deep --count=100000, debug-symbol editor build, 2026-11-27, branch dev-renderer-next
   - id: bench
     title: devtools/test/scene_bench.ps1, deep, wide, parents, sparse, heavy at 10k and 100k (3 rounds), sparse, script, native at 100k (5 rounds), builds alternated, 2026-11-27
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

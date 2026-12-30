@@ -4,7 +4,6 @@ title: Denoising OSC-GI in cache space
 description: What NVIDIA and AMD publish on real-time denoising and sampling, and what OSC-GI took from it: low-discrepancy sequences per cache entry, guided rays, noise-aware but unbiased history control, change propagation, jittered secondary sample points.
 tags: [osc-gi, denoising, blue-noise, sampling, temporal, decision]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-01T00:00:00Z }
 sources:
   - id: stbn
     title: Spatiotemporal Blue Noise Masks (Wolfe, Morrical, Akenine-Moller, Ramamoorthi; NVIDIA, EGSR 2022)

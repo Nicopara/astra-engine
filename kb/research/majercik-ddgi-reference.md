@@ -4,7 +4,6 @@ title: DDGI papers and reference code (Majercik et al. 2019, 2021)
 description: The original DDGI paper and its scaling follow-up, with their reference shaders, compared line by line with this fork's DDGI; what differs and what that means.
 tags: [research, ddgi, reference]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi2019
     resource: https://jcgt.org/published/0008/02/01/

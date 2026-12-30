@@ -4,7 +4,6 @@ title: Active ragdoll drift, what to try next
 description: Where the ragdoll stands after joint armature, the causes ruled out, the next experiments in order, and the traps to avoid.
 tags: [active-ragdoll, physx, articulation, testing]
 status: draft
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # Active ragdoll drift, what to try next

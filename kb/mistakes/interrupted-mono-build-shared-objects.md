@@ -4,7 +4,6 @@ title: An interrupted .NET build left its objects for the standard build
 description: Standard and .NET (mono) builds share object files and generated sources; stopping SCons during the .NET editor build left .NET-configured files that the next standard build took as up to date, and the standard editor failed to link against mono symbols.
 tags: [mistake, builds, mono, scons]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-17T00:15:00+01:00 }
 ---
 
 # What happened

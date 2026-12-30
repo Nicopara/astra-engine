@@ -9,7 +9,6 @@ sources:
     title: Golden digests computed by running the game's compiled C# sampler (its terrain assembly loaded in a small console tool), 11 bodies x 8 grids, FNV-1a 64 over heights, material ids and colors, 2026-12-23.
   - id: play
     title: Scripted play session, 260 s per run, game binary built from engine 46d64b74bf, same game assemblies, isolated HOME per run, runs C#/native/native/C#, load average 3.8-8.2, RX 6800 / RADV, 2026-12-23.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-23T02:15:00+01:00 }
 ---
 
 # What moved

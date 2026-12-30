@@ -4,7 +4,6 @@ title: Cheap good-looking real-time glass
 description: How games shade glass in one forward pass - thin-walled panes with two-interface Fresnel, screen-texture refraction from a blur mip chain (frosted glass), depth checks against foreground leaks, Beer-Lambert tint by thickness, parallel-slab refraction, cheap dispersion.
 tags: [research, glass, transparency, refraction]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 sources:
   - id: doom
     title: "A. Courreges, DOOM (2016) - Graphics Study"

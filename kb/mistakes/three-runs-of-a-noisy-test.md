@@ -4,7 +4,6 @@ title: Credited a fix on the strength of 3 runs of a noisy test
 description: The flicker test has outliers even on an unchanged build; a fix judged on 3 runs (16 frame window) turned out not to be the fix at 6 runs.
 tags: [mistake, measuring, flicker, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

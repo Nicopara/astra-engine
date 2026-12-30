@@ -4,7 +4,6 @@ title: A benchmark ran with the feature it measures inactive
 description: The first HZB bench gave 225 CLOD objects one shared mesh and material; Godot batched them into one render element, which CLOD selection skips, and the GPU timings were not being measured either.
 tags: [mistake, performance, testing, clod]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-07T01:00:00+01:00 }
 ---
 
 # What happened

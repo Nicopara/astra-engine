@@ -4,7 +4,6 @@ title: A test scene that could not quit
 description: A scratch benchmark scene quit itself from its script; when the script failed to parse, an empty window stayed open on the user's screen until the shell timeout.
 tags: [mistake, testing, tooling]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-02T00:00:00Z }
 ---
 
 # What happened

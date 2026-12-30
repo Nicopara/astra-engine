@@ -4,7 +4,6 @@ title: Render graph ordering can drop the DDGI bounce light
 description: Render graph reordering around the DDGI passes dropped the bounce light (2026-10, avoided by ordering) and made the probes flicker (0.10.1, fixed by a timestamp fence after DDGI); the untracked access is not found.
 tags: [ddgi, render-graph, synchronization, open-issue, xegtao]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-log
     resource: ../../../DDGI.md

@@ -4,7 +4,6 @@ title: Ran doctool with --gdscript-docs from the repository root
 description: The flag wrote 567 script doc XML files into the repository root, and doctool also rewrote unrelated class docs.
 tags: [mistake, docs, tooling]
 status: stable
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What happened

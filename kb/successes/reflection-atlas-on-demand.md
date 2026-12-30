@@ -4,7 +4,6 @@ title: Reflection atlas layers on demand
 description: Growing the reflection probe atlas by doubling, with layer copies, cut its memory from 512 MB to 47 MB for one probe at the default settings.
 tags: [success, reflections, memory]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 ---
 
 # What worked

@@ -4,7 +4,6 @@ title: Warm A/B runs on a newly named exe measured the driver cache
 description: A renamed but identical editor exe took 7x longer to create pipelines in "warm" runs, because NVIDIA's per-exe driver cache was never filled for it.
 tags: [mistake, measuring, shaders, pipelines, vulkan]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-17T00:00:00Z }
 ---
 
 # What happened

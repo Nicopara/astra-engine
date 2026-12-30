@@ -4,7 +4,6 @@ title: Built and benched five variants of one milestone instead of analysing fir
 description: Scene runtime M4 went through five designs, each built and benchmarked, plus probe, control and mutation builds (about 15 builds); profiling and a per-node cost estimate first would have pointed at the final design after one or two.
 tags: [mistake, process, builds, scene-runtime]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-16T20:00:00+01:00 }
 ---
 
 # What happened

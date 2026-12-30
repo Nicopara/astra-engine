@@ -4,7 +4,6 @@ title: Sample-driven probe scheduling
 description: Updating the probes visible surfaces sample first made DDGI follow light changes about 8% faster and cut the motion error 6%, at no measurable cost.
 tags: [success, ddgi, scheduling]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: yotei
     resource: /research/ghost-of-yotei-ambient.md

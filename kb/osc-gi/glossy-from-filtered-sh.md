@@ -4,7 +4,6 @@ title: OSC-GI glossy reflections flickered until read from the filtered SH
 description: The paper's stochastic pick of one cache entry per pixel flickers without a temporal filter after it; the GGX lobe applied to the spatially filtered SH is steady and closer to the path tracer.
 tags: [osc-gi, reflections, flicker, pathtracer]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Quoting broke generated scripts and edits
 description: Backslashes and quotes inside code embedded in another language's string broke scripts several times.
 tags: [mistake, tooling, scripting]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

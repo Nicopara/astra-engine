@@ -4,7 +4,6 @@ title: Two references ran the Astra Razor generator twice
 description: A direct analyzer project reference duplicated generation once the consumer restored the SDK package containing the same generator.
 tags: [astra-ui, razor, csharp, nuget]
 status: stable
-generated: { by: codex/gpt-6, at: 2026-12-05 }
 ---
 
 # Two references ran the Astra Razor generator twice

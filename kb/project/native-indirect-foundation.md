@@ -4,7 +4,6 @@ title: Native indirect geometry integration foundation
 description: Existing MultiMesh indirect submission is a useful native seam, but not an implemented GPU visibility system.
 tags: [rendering, indirect, geometry, architecture]
 status: draft
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Findings

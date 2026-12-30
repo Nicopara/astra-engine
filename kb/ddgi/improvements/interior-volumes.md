@@ -4,7 +4,6 @@ title: Interior volumes against thin-wall leaks
 description: Artist-placed interior volumes tag probes and surfaces as inside or outside; sampling ignores probes of the other kind.
 tags: [ddgi, light-leaks, authoring, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: yotei
     resource: /research/ghost-of-yotei-ambient.md

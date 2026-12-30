@@ -4,7 +4,6 @@ title: Reflections with DDGI
 description: Reflection probes with a shared face budget, DDGI normalization and an atlas that grows on demand; planar reflections by pixel projection. Vendor independent, independent of DDGI.
 tags: [reflections, probes, planar, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 sources:
   - id: runbook
     resource: ../REFLECTIONS.md

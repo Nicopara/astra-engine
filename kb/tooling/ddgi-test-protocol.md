@@ -4,7 +4,6 @@ title: DDGI test protocol
 description: How to measure a DDGI change so the result means something - converged comparisons, step response, motion error, flicker spread, cost, a real game level, and A/B builds.
 tags: [ddgi, testing, measuring, protocol]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../DDGI.md

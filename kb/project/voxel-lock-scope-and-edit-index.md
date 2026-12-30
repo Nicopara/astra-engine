@@ -9,7 +9,6 @@ sources:
     title: Engine review, 2026-12-22, findings V-1 and V-2.
   - id: test
     title: "[AstraVoxel] locking cases, Linux editor build with tests=yes, 2026-12-22, run on the old and the new astra_voxel_abi.cpp."
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # astra_voxel meshes without the global lock; capsule and box edits are chunk-indexed

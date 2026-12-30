@@ -4,7 +4,6 @@ title: Narrowing a GPU ordering problem with render graph switches
 description: GODOT_RG_REORDER=0 and GODOT_RG_FULL_BARRIERS=1 showed within two runs that the DDGI bounce loss was a synchronization problem, not the new pass's data.
 tags: [success, debugging, render-graph, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What worked

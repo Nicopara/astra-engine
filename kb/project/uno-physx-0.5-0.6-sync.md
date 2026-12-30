@@ -9,7 +9,6 @@ sources:
     title: uno1982/godot feature/physx5-module commits 990501ccc4..fd57f792 (tags 4.8-physx-0.5.0-beta and 4.8-physx-0.6.0-beta), https://github.com/uno1982/godot/releases/tag/4.8-physx-0.6.0-beta
   - id: verify
     title: Linux Mono editor build and headless runs on this tree, 2026-12-29 (SCons exit 0; GDScript physics checks 18/18; active-ragdoll suite failures=0; MPM render-mode/clear smoke on Vulkan llvmpipe exit 0).
-generated: { by: opencode/kimi-k3.2-flash, at: 2026-12-29T15:10:00Z }
 ---
 
 # godot_physx sync to 0.5.0-beta and 0.6.0-beta

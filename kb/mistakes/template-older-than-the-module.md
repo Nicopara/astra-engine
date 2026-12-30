@@ -4,7 +4,6 @@ title: The export template was built before the new module existed
 description: An exported game failed to parse its script ("Could not find type LevelStreamer3D") and hung until the timeout, because the release template was built minutes before the module's config.py was written.
 tags: [mistake, export, build, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What happened

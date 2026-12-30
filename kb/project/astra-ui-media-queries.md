@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: native
     title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-25. 10 new cases failed on the old parser (50 of 60 passed) and pass now; 1 more covers AstraUIRoot in a resized SubViewport. 2 more from the review failed first. 63 of 63 [AstraUI] cases pass. Full suite 1630 of 1630, headless Linux build.
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-25T00:00:00Z }
 ---
 
 The syntax is in the module README. Follows [the animation work](/project/astra-ui-animation-text-shadow.md).

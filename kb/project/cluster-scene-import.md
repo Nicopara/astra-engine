@@ -4,7 +4,6 @@ title: Opt-in native scene-import cluster cooking
 description: Cook cluster data from final source arrays before embedded or external save, retaining shared meshes and conventional shadow resources.
 tags: [geometry, clod, import, resources]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Native seam

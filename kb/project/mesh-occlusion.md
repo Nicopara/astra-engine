@@ -4,7 +4,6 @@ title: GPU occlusion culling for CPU render list meshes
 description: HZB-tested indirect draws for every opaque CPU-list mesh, so occlusion covers all meshes, not only the GPU paths; two-pass keeps hidden meshes out of the depth pre-pass too.
 tags: [geometry, occlusion, hzb, gpu, rendering]
 status: stable
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What

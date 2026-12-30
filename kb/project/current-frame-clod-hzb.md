@@ -4,7 +4,6 @@ title: Current-frame conservative CLOD HZB
 description: A complete depth prepass supplies a padded reverse-Z farthest-depth pyramid for opaque-only group rejection.
 tags: [geometry, clod, hzb, occlusion, gpu]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Baseline and ownership

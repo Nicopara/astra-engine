@@ -4,7 +4,6 @@ title: Locate a crash in a production build without symbols
 description: Relink with a map file, resolve the backtrace offsets, disassemble the faulting instruction, then bisect with file logs.
 tags: [debugging, windows, build]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-15T00:00:00+01:00 }
 ---
 
 # What worked

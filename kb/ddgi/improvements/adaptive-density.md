@@ -4,7 +4,6 @@ title: Adaptive probe density
 description: More probes near geometry and fewer in open space, through bricks or an octree, instead of uniform grids.
 tags: [ddgi, placement, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: enemies
     resource: /research/enemies-adaptive-probe-volumes.md

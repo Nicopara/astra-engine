@@ -11,7 +11,6 @@ sources:
     title: dotnet build of modules/astra_ui/managed/Astra.UI.csproj in Debug and Release and modules/astra_ui/tests/AstraUITests.csproj in Debug, 2026-12-16, 0 warnings and 0 errors.
   - id: note
     title: Mobile-menu status note, 2026-12-16. Earlier Android builds showed the same empty scene because AstraUINativeAbi reported IsAvailable=false.
-generated: { by: opencode/deepseek-v4.1-flash, at: 2026-12-16T00:00:00Z }
 ---
 
 # Astra UI native library selection

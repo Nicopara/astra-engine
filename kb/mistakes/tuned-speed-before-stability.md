@@ -4,7 +4,6 @@ title: Tuned a scheduler for speed without checking flicker
 description: 3x the update rate for visible probes raised static flicker up to 0.61%; flicker was measured only after the speed tests.
 tags: [mistake, ddgi, stability, flicker]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

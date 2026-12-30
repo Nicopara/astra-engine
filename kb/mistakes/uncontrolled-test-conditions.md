@@ -4,7 +4,6 @@ title: Ran a GI test with auto exposure and real-time timing
 description: The first game-level runs had auto exposure on and an uncapped frame rate, so exposure and time-based effects changed the results.
 tags: [mistake, testing, exposure]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: DDGI rays through glass ended wrong
 description: Four bugs on DDGI rays that meet refractive surfaces - miss distance on early stops, the path tracer's bounce limit, the glass tint dropped at the hit, and single-segment near-field rays.
 tags: [ddgi, raytracing, glass, bugfix]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-31T00:00:00Z }
 ---
 
 # Bugs (fixed 2026-10-31)

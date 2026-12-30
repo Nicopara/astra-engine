@@ -4,7 +4,6 @@ title: Active ragdoll, reflex stack and motion matching
 description: The player becomes an always-on PhysX articulation driven by motion matching through one command buffer; scope, physics and budget choices.
 tags: [animation, active-ragdoll, motion-matching, physx, articulation]
 status: draft
-generated: { by: hermes_agent/glm-5.4, at: 2026-12-10T00:00:00Z }
 ---
 
 # Active ragdoll, reflex stack and motion matching

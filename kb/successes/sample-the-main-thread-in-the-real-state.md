@@ -4,7 +4,6 @@ title: Sampling the main thread in the project's everyday state found the larges
 description: A gdb sampler on the main thread showed 26 of 34 samples in one theme signal, but only once the project's C# solution was built. Fresh project copies had hidden it.
 tags: [success, measuring, editor, startup, gdb]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-27T00:00:00Z }
 ---
 
 # What worked

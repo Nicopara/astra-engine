@@ -4,7 +4,6 @@ title: Copy benchmark omitted retained byte reporting
 description: Copy cases printed zero live requested bytes because only growth cases populated the field; untimed measurement now records it and enforces parity.
 tags: [core, benchmarks, memory, measurement]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T00:00:00Z }
 ---
 
 The original unique-array benchmark filled `live_requested_bytes` only for

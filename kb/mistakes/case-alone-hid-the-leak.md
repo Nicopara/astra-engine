@@ -4,7 +4,6 @@ title: A benchmark case run alone hid a per-frame cost that showed up after anot
 description: The first version of the previous transform table (OD12) cost dynamic_20k 5% GPU time when it ran after small_1k in one process, and nothing when it ran alone. The cause was real (entries that stayed spread over the whole table), not noise; the alone run only happened not to show it.
 tags: [mistake, measuring, gpu-instances, vram]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What happened

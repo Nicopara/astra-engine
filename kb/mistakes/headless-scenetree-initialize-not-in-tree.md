@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: probe
     title: Headless probes on the astra-engine-0.3.0-physx editor build, 2026-12-13. Mode G (bare Node3D added in _initialize, then global_position set) and mode H (a scene instance, same) both printed the warning with inside_tree=false. Mode I (same scene, local position set) printed nothing. The same scene with the global position set from the first physics frame printed nothing.
-generated: { by: claude_code/claude-haiku-5-5, at: 2026-12-13T00:00:00Z }
 ---
 
 # Headless SceneTree._initialize runs before the root is in the tree

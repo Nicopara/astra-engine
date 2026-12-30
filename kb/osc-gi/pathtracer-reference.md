@@ -4,7 +4,6 @@ title: Compare OSC-GI with the path tracer, with enough diffuse bounces
 description: The fork's path tracer stopped after 2 diffuse bounces; with 8, OSC-GI matches it in brightness, and the remaining error is mostly the raster's direct light.
 tags: [osc-gi, pathtracer, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 ---
 
 # What happened

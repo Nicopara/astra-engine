@@ -4,7 +4,6 @@ title: Judged a scene-side change on renderer-bound whole-frame time
 description: The transform propagation early-out (scene runtime M4) looked like a 10-12% regression in windowed MeshInstance3D runs; a build of the old source with only a padding function was 4-11% slower too, the profile slowed down uniformly in renderer code the change never ran, and headless runs with a dummy renderer measured the change itself.
 tags: [mistake, performance, measuring, builds, scene-runtime]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-16T20:00:00+01:00 }
 sources:
   - id: roadmap
     title: Scene runtime roadmap, M4

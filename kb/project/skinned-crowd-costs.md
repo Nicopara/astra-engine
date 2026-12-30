@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: bench
     title: devtools/test/skin_bench.ps1 (misc/skin_bench_project), RTX 5070, 2026-11-27
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # Measured

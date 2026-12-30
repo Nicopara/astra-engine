@@ -4,7 +4,6 @@ title: Recorded a long run of a scene that couldn't show the problem
 description: A 24-second recording of an existing scene (far camera, spinning sun, tiny sphere, no ground) said nothing about blobs in the indirect light; the user called it useless.
 tags: [mistake, testing, visuals]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Temporal decisions that depend on the sample they weight bias the result
 description: In OSC-GI, resetting a cache entry's history, lengthening it, or guiding rays by values that include the current or recent noisy samples made dark entries drift 15 to 36% bright or dip 14% dark.
 tags: [mistake, denoising, temporal, osc-gi, bias]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-01T00:00:00Z }
 ---
 
 # What happened

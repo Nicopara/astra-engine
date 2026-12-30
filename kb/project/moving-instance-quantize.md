@@ -11,7 +11,6 @@ sources:
     title: level_bench.gd --frames=600, town and city_extreme, builds alternated, three rounds, Vulkan, RTX 5070, same day
   - id: check
     title: numpy float32 comparison of both formulas, 259 million values (units 2^-16 to 2^19, random, exact multiples and negated), 0 mismatches
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

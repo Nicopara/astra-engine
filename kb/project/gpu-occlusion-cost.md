@@ -11,7 +11,6 @@ sources:
     title: instance_bench.gd --stages with --gpu-profile and GPU timestamps (a local copy of the script), shared_20k, lights_20k, churn_100k, small_1k, two rounds, same day
   - id: profile
     title: devtools/profile/profile.ps1 on town and city_extreme, occlusion or two-pass on and off, same day
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

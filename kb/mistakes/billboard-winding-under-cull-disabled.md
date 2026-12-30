@@ -4,7 +4,6 @@ title: Camera-facing splats were wound as back faces
 description: Voxel splat quads were counter-clockwise from the camera; with cull_disabled Godot flips NORMAL on back faces, so every splat lost direct light and rendered about 6x darker.
 tags: [rendering, shaders, voxel-proxy, testing]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T12:00:00+01:00 }
 ---
 
 # Observed failure

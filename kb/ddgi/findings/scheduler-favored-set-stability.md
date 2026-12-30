@@ -4,7 +4,6 @@ title: Favoring visible probes too much adds flicker
 description: Giving probes that visible surfaces sample 3x the update rate added flicker in a static scene; 2x keeps most of the speed without it.
 tags: [ddgi, scheduling, flicker, stability]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

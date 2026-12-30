@@ -4,7 +4,6 @@ title: Coarser mesh LODs for shadow casters
 description: Shadow passes multiply the mesh LOD threshold (default 4x), so casters use coarser LODs than the camera sees; 0.4 ms in the valley with no visible change.
 tags: [rendering, shadows, lod, performance]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-09T01:00:00+01:00 }
 ---
 
 # What it does

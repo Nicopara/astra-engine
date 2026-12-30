@@ -4,7 +4,6 @@ title: Metrics that measured noise instead of the effect
 description: Settle-time thresholds of 2-10% of a small change, and a 90% target below the noise floor, measured run-to-run noise, not the response.
 tags: [mistake, measuring, metrics]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Contact GI on XeGTAO
 description: During the XeGTAO horizon search, also gather the light at the occluding points, so contacts get bounce light instead of only darkening.
 tags: [ddgi, xegtao, ambient-occlusion, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: sdfddgi
     resource: /research/sdfddgi.md

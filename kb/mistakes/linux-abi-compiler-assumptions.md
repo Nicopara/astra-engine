@@ -4,7 +4,6 @@ title: Linux ABI builds assumed implicit headers and exception support
 description: Include cerrno for the world seed parser and guard the LOD worker handler when building without C++ exceptions.
 tags: [builds, linux, clang, abi]
 status: stable
-generated: { by: openai/gpt-6.3-astra, at: 2026-12-14T20:04:00Z }
 ---
 
 The world seed parser uses `errno` and needs `<cerrno>` directly. The LOD

@@ -9,7 +9,6 @@ sources:
     title: dotnet-trace gc-verbose (allocation ticks with stacks), 130 s of a scripted play session, installed game binary built from 5d199774ee, game main 8bb1a59, RX 6800 / RADV, 2026-12-23. Aggregated by type and by first game frame with a small TraceEvent tool.
   - id: perf
     title: perf record -F 499 -g on the whole process, 120 s of the same scripted session, JIT frames resolved from the runtime's perf map (DOTNET_PerfMapEnabled=1), 169,078 samples, 2026-12-23.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-23T01:00:00+01:00 }
 ---
 
 # What was planned

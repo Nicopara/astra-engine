@@ -4,7 +4,6 @@ title: Planetary city architecture v2 — the seven amendments
 description: The decisions that convert the audited planetary-city design from "not feasible as written" to feasible on this fork, and why each was chosen over its alternatives.
 tags: [pcg, planetary, determinism, physics, networking, architecture, decision]
 status: stable
-generated: { by: mistral_vibe, at: 2026-12-08T00:00:00Z }
 ---
 
 # Planetary city architecture v2 — decisions

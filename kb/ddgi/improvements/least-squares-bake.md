@@ -4,7 +4,6 @@ title: Least-squares baking with a smoothness regularizer
 description: Bake probe values so that the interpolated light matches dense samples between probes, with a penalty on differences between mutually visible probes - less interpolation error and noise in baked DDGI.
 tags: [ddgi, baking, quality, proposal]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: cod
     resource: /research/cod-iw-precomputed-lighting.md

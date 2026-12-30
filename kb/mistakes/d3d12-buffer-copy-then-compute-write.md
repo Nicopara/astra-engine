@@ -4,7 +4,6 @@ title: GPU buffer copy followed by compute writes broke D3D12
 description: Seeding a command buffer with RD buffer_copy and then writing it from a compute list made D3D12 command lists fail to close and removed the device; Vulkan was fine.
 tags: [mistake, d3d12, rendering-device, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-06T23:59:00+01:00 }
 ---
 
 # What happened

@@ -4,7 +4,6 @@ title: Project overview
 description: A Godot 4 engine fork combining upstream Godot, NVIDIA's DLSS and path tracer, and a PhysX 5 module.
 tags: [project, branches, workflow]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: custom-build
     resource: ../../CUSTOM_BUILD.md

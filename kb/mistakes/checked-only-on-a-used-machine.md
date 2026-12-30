@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: session
     title: Fresh clone verification, 2026-12-14. Windows, empty package cache.
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # Builds were only checked in folders that had built before

@@ -4,7 +4,6 @@ title: A per-frame readback callback outlived the renderer
 description: The GPU path's render-info readback, requested every frame, completed during shutdown and crashed in a destroyed HashMap; the crash looked like the known flaky quit crash.
 tags: [mistake, renderer, lifecycle, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-10T00:00:00Z }
 ---
 
 # What happened

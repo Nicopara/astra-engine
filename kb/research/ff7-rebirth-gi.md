@@ -4,7 +4,6 @@ title: Final Fantasy VII Rebirth global illumination (analysis and mod)
 description: A reverse-engineering look at FF7 Rebirth's baked ambient-cube probes and their reflection problems, and fixes - SH reconstruction, irradiance deconvolution, specular occlusion from direct shadows and bent normals.
 tags: [research, gi, probes, reflections, specular-occlusion]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: post
     resource: https://frostbone25.github.io/p/ff7-rebirth-global-illumination/

@@ -4,7 +4,6 @@ title: Flat-colored test scenes hid that OSC-GI's rays ignored textures and alph
 description: Every OSC-GI test view used plain material colors, so nine phases of path tracer comparisons never showed that ray hits used the material color only and treated alpha-scissor foliage as solid.
 tags: [mistake, testing, osc-gi, pathtracer, textures]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-30T00:00:00Z }
 ---
 
 # What happened

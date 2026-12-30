@@ -4,7 +4,6 @@ title: Far directional shadow cascades kept between frames
 description: The far cascades of a directional light are rendered every 2nd and 4th frame, staggered, and reused in between while the camera's slice still fits inside the region they cover.
 tags: [rendering, shadows, performance]
 status: stable
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-08T23:00:00+01:00 }
 ---
 
 # What it does

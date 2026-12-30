@@ -4,7 +4,6 @@ title: Planetary-scale procedural city architecture — five-lens audit
 description: Verdict, blockers and risks from the adversarial audit of the v1 planetary city design (GPU-only deterministic PCG, cube-sphere, Houdini bridge, portal interiors, server meshing).
 tags: [pcg, planetary, determinism, streaming, networking, architecture]
 status: stable
-generated: { by: mistral_vibe, at: 2026-12-08T00:00:00Z }
 ---
 
 # Audit of the planetary-scale procedural city design (v1)

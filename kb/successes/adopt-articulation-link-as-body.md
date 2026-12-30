@@ -7,7 +7,6 @@ status: stable
 sources:
   - id: session
     title: Active ragdoll link bodies, 2026-12-14. Ragdoll test run on a Windows editor build, headless, 60 Hz, 14 link test humanoid. The raycast, spawn orientation and teleport checks pass.
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # Give an articulation link a Godot body by adopting it

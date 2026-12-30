@@ -4,7 +4,6 @@ title: Compressed baked DDGI data
 description: Smaller DDGIProbeData resources, from texture compression of the atlases up to learned compression.
 tags: [ddgi, baking, compression, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: gpc
     resource: /research/gaussian-probe-compression.md

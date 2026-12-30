@@ -4,7 +4,6 @@ title: Automatic reflections leaked an instance every frame on the dummy rendere
 description: Headless runs created a new reflection probe instance per frame; keyed creation on the instance instead of the probe RID.
 tags: [ddgi, reflections, headless, leak]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 sources:
   - { id: fix, title: "fix(ddgi): create the auto reflection probe once on the dummy renderer", ref: "commit 9c13aba514" }
 ---

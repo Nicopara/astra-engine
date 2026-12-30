@@ -4,7 +4,6 @@ title: Default Python was not the configured build interpreter
 description: A build failed before configuration because PATH selected Python without SCons; use the existing configured interpreter.
 tags: [build, windows, tooling]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # What happened

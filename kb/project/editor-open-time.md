@@ -11,7 +11,6 @@ sources:
     title: Main-thread stacks sampled by a gdb-launched editor, 2026-12-26 and 2026-12-27.
   - id: tests
     title: Full suite 1630 of 1630, headless Linux build with tests=yes. 263 astra_* exports, as before.
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-27T00:00:00Z }
 ---
 
 # Results

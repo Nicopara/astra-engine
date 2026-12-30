@@ -4,7 +4,6 @@ title: CLOD pages from disk
 description: A checked page file lets the renderer hold only root indices and read other cluster groups on worker threads.
 tags: [geometry, clod, streaming, io]
 status: experimental
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T00:00:00Z }
 ---
 
 # What it does

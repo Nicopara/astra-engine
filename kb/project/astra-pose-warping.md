@@ -4,7 +4,6 @@ title: Astra pose warping
 description: Warp authored locomotion poses based on planar motion and solve the resulting foot targets with the engine's two-bone IK solver.
 tags: [animation, skeleton, locomotion, ik]
 status: stable
-generated: { by: codex/gpt-6, at: 2026-12-05 }
 ---
 
 # Astra pose warping

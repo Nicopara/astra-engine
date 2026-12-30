@@ -4,7 +4,6 @@ title: O3DE DiffuseProbeGrid gem
 description: O3DE's DDGI integration (built on NVIDIA RTXGI); its settings and low resolution composite, and why no code was taken from it.
 tags: [research, ddgi, engines]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: gem
     resource: https://github.com/o3de/o3de/tree/development/Gems/DiffuseProbeGrid

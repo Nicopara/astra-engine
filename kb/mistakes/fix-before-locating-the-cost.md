@@ -4,7 +4,6 @@ title: Built the fix for a suspected cost before timing the stages
 description: Removed the GPU instance path's per-view command uploads as the suspected GPU cost on a game level; GPU time did not change, and a stage timestamp then showed the cost was in the draws.
 tags: [mistake, performance, gpu-instances, measuring]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-15T23:30:00+01:00 }
 ---
 
 # What happened

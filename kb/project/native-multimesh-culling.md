@@ -4,7 +4,6 @@ title: Native MultiMesh GPU frustum culling
 description: Experimental Forward+ per-viewport compute visibility retains original instance identity and conventional fallback.
 tags: [rendering, geometry, gpu-culling, multimesh]
 status: draft
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Implemented

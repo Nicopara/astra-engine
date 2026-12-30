@@ -4,7 +4,6 @@ title: Benchmark actual container variants without switching the checkout
 description: Isolated HEAD snapshots, verbatim String methods and live allocation accounting exposed compatibility-wrapper regressions before publication.
 tags: [core, benchmarks, testing, containers]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-10T18:09:00Z }
 ---
 
 # What worked

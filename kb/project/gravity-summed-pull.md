@@ -9,7 +9,6 @@ sources:
     title: Headless gravity probe on the astra-engine-0.3.0-physx build (SCons exit 0), 2026-12-13. Sample points: midpoint between two planets, off-axis, near one planet, beyond every sphere of influence, and up.
   - id: tests
     title: modules/astra_core/tests/test_world.gd and test_galaxy.gd, same build, exit 0 (ALL ASTRA CORE & WORLD TESTS PASSED; ALL GALAXY SIMULATION TESTS PASSED)
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-13T00:00:00Z }
 ---
 
 # Summed planet gravity

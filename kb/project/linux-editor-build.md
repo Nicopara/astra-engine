@@ -9,7 +9,6 @@ sources:
     title: Local Linux editor build, 2026-12-16. SCons platform=linuxbsd target=editor module_mono_enabled=yes accesskit=no angle=no physx_sdk=... produced bin/godot.linuxbsd.editor.x86_64.mono.
   - id: smoke
     title: Headless smoke test, 2026-12-16. Engine reported 4.8.rc.mono.custom_build.c5853e1d5 and --headless --quit exited cleanly.
-generated: { by: opencode/deepseek-v4.1-flash, at: 2026-12-16T00:00:00Z }
 ---
 
 # Linux editor build with Mono and CPU PhysX

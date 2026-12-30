@@ -4,7 +4,6 @@ title: Forward+ shader variants and pipelines compiled only where used
 description: Feature groups, per-shader skipped variants and pruned transparent pipeline precompiles cut Forward+ variants per material from 28 to about 4, the cold stall of adding 120 materials from 146 to 95 s (Vulkan) and 239 to under 97 s (D3D12), warm from 2.4 to 0.65 s, and memory from 353 to 84 MB, with identical images.
 tags: [rendering, shaders, pipelines, forward-plus, vulkan, d3d12, performance, memory]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-17T00:00:00Z }
 sources:
   - id: memory
     resource: ../../docs/shader-permutations/memory.md

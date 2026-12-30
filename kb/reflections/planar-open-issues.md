@@ -4,7 +4,6 @@ title: Planar reflection open issues
 description: Where the planar reflections were paused - blocky grazing mirrors, hidden undersides of small objects, cost growth - and the fixes to try next.
 tags: [reflections, planar, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 sources:
   - id: runbook
     resource: ../REFLECTIONS.md

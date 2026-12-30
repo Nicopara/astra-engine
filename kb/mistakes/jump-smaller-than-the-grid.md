@@ -4,7 +4,6 @@ title: Ruled out scrolling with a jump smaller than the probe grid
 description: A teleport shorter than the DDGI grid scrolls the volume instead of resetting it, so it can't rule out a scroll bug.
 tags: [mistake, ddgi, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What happened

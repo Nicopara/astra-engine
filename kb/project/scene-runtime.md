@@ -4,7 +4,6 @@ title: Scene runtime optimization (SceneTree, Node, Node3D)
 description: Six measured changes inside the existing node structures (groups, children cache, transform propagation epoch, group storage, process-loop prefetch) made scene instancing and node churn 10-11x faster at 100k nodes and moving trees 41% faster, with the public API unchanged.
 tags: [scene, performance, nodes, transforms, groups]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-16T23:30:00+01:00 }
 sources:
   - id: roadmap
     title: Scene runtime roadmap

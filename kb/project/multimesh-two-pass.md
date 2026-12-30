@@ -4,7 +4,6 @@ title: Two-pass MultiMesh occlusion in the depth pre-pass
 description: GPU-culled MultiMesh instances hidden last frame are left out of the depth pre-pass; exact images; street grid 9-11% faster, open valley neutral (96-101%) once the selection passes are batched.
 tags: [geometry, occlusion, hzb, multimesh, gpu, rendering]
 status: stable
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What

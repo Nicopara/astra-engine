@@ -4,7 +4,6 @@ title: Indirect light trails behind a moving lamp
 description: In a large volume the GI of a moving emissive object lags and breaks into probe-sized blotches; two fixes tried and rejected, the cause and the open options.
 tags: [ddgi, moving-lights, visuals, open-issue]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: ddgi-md
     resource: ../../../DDGI.md

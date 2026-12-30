@@ -4,7 +4,6 @@ title: Vulkan synchronization validation without the SDK
 description: Use an existing VkLayer_khronos_validation DLL through a scratch manifest and VK_ADD_LAYER_PATH, with sync validation on.
 tags: [vulkan, validation, synchronization, debugging]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # Problem

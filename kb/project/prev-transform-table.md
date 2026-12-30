@@ -11,7 +11,6 @@ sources:
     title: misc/large_world_test_project/instance_bench.gd --case=small_1k,dynamic_20k,massive_100k,churn_100k --table --gpu-instances --occlusion, same session; dynamic_20k also alone and after small_1k, 3-4 rounds
   - id: tests
     title: devtools/test/gpu_instances.ps1 on Vulkan and D3D12 and on Vulkan with every pipeline forced to the ubershader; instance_table.ps1; large_world.ps1; smoke.ps1
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

@@ -9,7 +9,6 @@ sources:
     title: Native doctests modules/astra_ui/tests/test_astra_ui_css.h, 2026-12-24. 7 of the first 9 cases failed on b5488e5e2c; both font-weight cases failed before their fix, and 4 of the 5 cases added after review failed before theirs. So did 7 more for the edge cases below. 23 of 23 pass after, and the full suite passes 1590 of 1590.
   - id: gpu
     title: Before and after captures of one scene on a Radeon RX 6800 (RADV, Vulkan, Forward+, 760 x 480), 2026-12-24.
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-24T00:00:00Z }
 ---
 
 # What was wrong, and the fix

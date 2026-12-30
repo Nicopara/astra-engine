@@ -4,7 +4,6 @@ title: Measuring the response to a change instead of startup convergence
 description: Converge first, then change one thing and trace the GI buffer; repeats to a few frames where startup convergence varied threefold.
 tags: [success, measuring, ddgi]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What worked

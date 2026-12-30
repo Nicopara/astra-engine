@@ -4,7 +4,6 @@ title: A restored shader source didn't rebuild its generated header
 description: A shader file restored from a backup copy kept an older timestamp than its .glsl.gen.h, so SCons kept the generated header of the debug version and the build ran stale code.
 tags: [mistake, build, shaders]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 ---
 
 # What happened

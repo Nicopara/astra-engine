@@ -4,7 +4,6 @@ title: Separate runs of an A/B had an order bias, and a draw count was taken for
 description: On a game level the second process of a pair ran 0.2-0.3 ms slower whichever variant it was, and halving the GPU path's draws did not touch its 0.3 ms loss.
 tags: [mistake, measuring, gpu-instances, renderer]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-15T00:00:00Z }
 ---
 
 # What happened

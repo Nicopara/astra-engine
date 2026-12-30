@@ -4,7 +4,6 @@ title: Neighbour blend for inside probes
 description: Instead of skipping probes inside geometry, give them a blend of their valid neighbours' light at sampling time.
 tags: [ddgi, sampling, proposal]
 status: draft
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: yotei
     resource: /research/ghost-of-yotei-ambient.md

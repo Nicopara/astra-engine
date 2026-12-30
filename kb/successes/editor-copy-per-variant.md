@@ -4,7 +4,6 @@ title: One editor copy per variant for A/B tests
 description: Copying each build's editor exe in bin/ under its own name made A/B tests cost one build per variant instead of one per test.
 tags: [success, testing, workflow]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 ---
 
 # What worked

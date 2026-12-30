@@ -4,7 +4,6 @@ title: Averaged noisy frames after the tonemapper
 description: Path tracer references averaged as tonemapped 8-bit frames came out up to 3 times too dark, and an auto exposure made settings look like they added light.
 tags: [mistake, testing, path-tracer, brightness]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-01T00:00:00Z }
 ---
 
 # What happened

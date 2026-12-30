@@ -4,7 +4,6 @@ title: Built-in level streamer (LevelStreamer3D, LevelStreamCell3D)
 description: Opt-in C++ 3D level streaming. Cells configured in the Inspector, scenes found by the export, threaded load and instantiate, bounded activation, readiness, persistent state. The exported acceptance test passes 6 of 6 runs, and streamed p99 is the same as fully preloaded.
 tags: [streaming, scene, export, resource-loader, testing]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 sources:
   - id: setup
     title: docs/level-streaming.md (setup, design, test)

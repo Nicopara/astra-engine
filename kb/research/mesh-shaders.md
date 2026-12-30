@@ -4,7 +4,6 @@ title: Mesh shaders (state in late 2026)
 description: API limits (D3D12, VK_EXT_mesh_shader, Metal), vendor meshlet sizing, culling efficiency, platform coverage, and the state of mesh shaders in Godot's RenderingDevice; what it means for D002.
 tags: [research, renderer, mesh-shaders, meshlets, gpu-driven]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-26T00:00:00Z }
 sources:
   - id: d3d12spec
     resource: https://microsoft.github.io/DirectX-Specs/d3d/MeshShader.html

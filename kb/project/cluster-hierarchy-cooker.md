@@ -4,7 +4,6 @@ title: Native cluster hierarchy cooker and checked resource
 description: Index-only group hierarchy built with existing meshoptimizer, with border locks and complete reference cuts.
 tags: [geometry, clod, clusters, resources]
 status: draft
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Implemented part

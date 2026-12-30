@@ -4,7 +4,6 @@ title: Sample-driven probe updates
 description: Let the DDGI apply pass mark the probes it samples, and give marked probes priority in the next frame's schedule.
 tags: [ddgi, scheduling, proposal]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: yotei
     resource: /research/ghost-of-yotei-ambient.md

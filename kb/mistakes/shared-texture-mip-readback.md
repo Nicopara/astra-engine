@@ -4,7 +4,6 @@ title: Shared texture mip readback inspected the wrong subresource
 description: HZB shader output was correct, but reading a shared mip view returned base-level values rather than the intended parent mip.
 tags: [gpu, testing, textures, hzb]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Observed failure

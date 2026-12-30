@@ -4,7 +4,6 @@ title: A test run that ran nothing exited with 0
 description: The engine's test runner returns 0 when it can't open its temp folder, and doctest's totals count cases outside a --first/--last range. Check for a summary and compare assertion counts.
 tags: [testing, doctest]
 status: stable
-generated: { by: claude_code/claude-opus-5-6, at: 2026-12-25T00:00:00Z }
 ---
 
 # What happened

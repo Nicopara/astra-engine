@@ -4,7 +4,6 @@ title: Cluster LOD skips repeat-batched render elements
 description: Meshes shared by several nodes with same-shader materials batched into one repeated element since material parameter tables, and CLOD selection skipped repeated elements; fixed by not batching CLOD-eligible surfaces (street grid 14-37% faster).
 tags: [geometry, clod, batching, rendering]
 status: stable
-generated: { by: claude-opus-5-5, at: 2026-11-24T00:00:00Z }
 ---
 
 # What happened

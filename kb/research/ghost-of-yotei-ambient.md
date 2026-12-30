@@ -4,7 +4,6 @@ title: Ambient diffuse lighting in Ghost of Yotei
 description: Sucker Punch's octree probes, interior masking, relit octahedral G-buffer probes and screen-space ray traced probes.
 tags: [research, probes, rtgi, light-leaks, screen-space-probes]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://gdcvault.com/

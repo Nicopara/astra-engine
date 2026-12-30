@@ -9,7 +9,6 @@ sources:
     title: modules/astra_physx_abi/astra_physx_abi.cpp at c3f7b70311; all 11 calls end in "}, true);". The argument has been there since 2ae594e82e (2026-12-04).
   - id: test
     title: modules/astra_physx_abi/tests/test_astra_physx_abi.h, Linux editor build with tests=yes, 2026-12-22.
-generated: { by: claude_code/claude-opus-5-5, at: 2026-12-22T00:00:00Z }
 ---
 
 # A static review reported p_wait = false; the argument was on the line after the lambda

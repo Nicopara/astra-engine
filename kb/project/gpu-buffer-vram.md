@@ -9,7 +9,6 @@ sources:
     title: misc/stock_compare_project/level_bench.gd (town, forest, city_extreme), 2026-11-27, branch dev-renderer-next, RTX 5070, 1280x720, Vulkan
   - id: nanite
     title: Karis, Stubbe, Wihlidal, A Deep Dive into Nanite Virtualized Geometry, SIGGRAPH 2021 (HZB from the depth buffer at half resolution)
-generated: { by: claude_code/claude-opus-5-5, at: 2026-11-27T00:00:00Z }
 ---
 
 # What

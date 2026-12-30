@@ -4,7 +4,6 @@ title: GPU hierarchy cuts with ancestor veto
 description: Source-index indirect commands selected by projected error with complete cuts and no local traversal stack.
 tags: [geometry, clod, gpu, rendering]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Kernel

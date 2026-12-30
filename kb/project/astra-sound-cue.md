@@ -4,7 +4,6 @@ title: Astra SoundCue runtime
 description: Reuse the cue compiler and resource behavior through Astra.Audio while preserving saved game cues.
 tags: [astra-audio, csharp, resources, export]
 status: stable
-generated: { by: codex/gpt-6, at: 2026-12-05 }
 ---
 
 # Astra SoundCue runtime

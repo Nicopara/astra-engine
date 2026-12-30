@@ -9,7 +9,6 @@ sources:
     title: Active ragdoll stage 2, 2026-12-14. Windows editor build, headless, 60 Hz.
   - id: probe
     title: Standalone program on the PhysX 5.10.0 static libraries, 2026-12-14. Two-link floating articulation, no gravity, 40 N.s push, 1/60 s step.
-generated: { by: claude_code/claude-sonnet-5-5, at: 2026-12-14T00:00:00Z }
 ---
 
 # A PhysX header note was recorded as measured behaviour

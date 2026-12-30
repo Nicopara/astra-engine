@@ -4,7 +4,6 @@ title: Residency-aware complete CLOD cuts
 description: CPU coverage snapshots and a GPU selector handle missing representations without overlapping cuts or holes.
 tags: [geometry, clod, residency, gpu]
 status: stable
-generated: { by: opencode/gpt-6.1-sol, at: 2026-11-05T00:00:00Z }
 ---
 
 # Implemented protocol, not a page pool

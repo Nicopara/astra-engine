@@ -4,7 +4,6 @@ title: Native GPU geometry statistics
 description: Per-viewport counters written by the MultiMesh culling, CLOD selection and HZB kernels, read back asynchronously only while polled.
 tags: [rendering, profiling, gpu-culling, clod, hzb]
 status: draft
-generated: { by: claude-code/claude-opus-5-5, at: 2026-11-06T00:00:00+01:00 }
 ---
 
 # Implemented

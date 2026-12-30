@@ -4,7 +4,6 @@ title: Adaptative placement of probes for global illumination (Forza Motorsport)
 description: Turn 10's procedural, layered probe point clouds for baked GI, generated offline in Houdini PDG.
 tags: [research, probes, baking, placement]
 status: stable
-generated: { by: claude_code/claude-opus-5-5, at: 2026-10-12T00:00:00Z }
 sources:
   - id: talk
     resource: https://gdcvault.com/
