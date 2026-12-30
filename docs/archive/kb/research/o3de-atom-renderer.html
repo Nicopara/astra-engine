@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Summary — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / research / o3de-atom-renderer.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/research/o3de-atom-renderer.md</span></div></div>
+        <h1>Summary</h1>
+        
+        <p>Read 2026-11-26 from O3DE source (development branch) and docs. Parts of
+long files were only read as summaries; those points are marked
+(unverified). No code taken; ideas only. Nothing measured.</p>
+<p>Overall: this fork's GPU-driven geometry (persistent instance table, GPU
+culling, HZB two-pass, material tables, CLOD) is ahead of Atom, which
+culls and instances on the CPU. Atom's useful lessons are in frame
+scheduling, light culling and CPU job structure.</p>
+<h2 id="1-frame-graph-transient-memory-aliasing-fgc">1. Frame graph: transient memory aliasing[^fgc]</h2>
+<ul>
+<li>Passes declare attachments (Input, Output, InputOutput). Per frame the
+<code>FrameGraphCompiler</code> runs: queue graph, then transient attachments, then
+resource views, then per-scope compile.</li>
+<li>Each transient attachment gets an Activate at its first scope and a
+Deactivate at its last. Commands are sorted (deactivate before
+activate inside a scope), so later attachments reuse the memory of
+dead ones from a pool that resets every frame.</li>
+<li>Memory never aliases across queues. In an async-compute interval the
+queue with the most transient attachments gets aliasing; the others
+have their lifetimes stretched to the interval bounds.</li>
+<li>Load/store elision: first use becomes <code>DontCare</code> load (unless it
+clears), last use becomes <code>DontCare</code> store.</li>
+<li>Optional two-pass allocation: first pass only measures heap size.</li>
+</ul>
+<p>Godot RD has no frame graph: render buffers are persistent per viewport
+and every pass names its own load/store actions. <strong>Idea</strong>: a small
+transient pool for per-frame intermediates (SSR, SSAO, SSIL, bloom,
+DDGI apply, HZB, VRS) with lifetimes from pass order could cut VRAM,
+mostly at 4K and with several viewports. Measure VRAM per feature first;
+it is only worth it if intermediates are a large share.</p>
+<h2 id="2-tile-light-culling-with-per-tile-depth-bins-lc">2. Tile light culling with per-tile depth bins[^lc]</h2>
+<p>Three compute passes:</p>
+<ol>
+<li><strong>TilePrepare</strong>: one thread per pixel (tiles usually 16x16). Reduces
+the tile's opaque depth min/max, splits that range into 32 bins and
+builds a 32-bit occupancy mask from the actual depth samples (MSAA
+2x/4x aware, 8x reuses 4x). Transparent geometry has its own min/max
+depth textures and fills every bin between them (conservative). Sky
+pixels take the farthest transparent depth.</li>
+<li><strong>LightCulling</strong>: one group per tile; coarse bounding-volume tests per
+type (decals, point, spot, disk, capsule, quad). Each entry is a
+16-bit light index plus a 16-bit bin mask (unverified widths). Decals
+are bitonic-sorted by sort key per tile. Fine-grained tests are a TODO.</li>
+<li><strong>Remap</strong>: per tile and per bin, a compact list ending in a marker;
+the forward shader finds its pixel's bin and walks that list. Per-bin
+overflow sets bit 31 for a heatmap.</li>
+</ol>
+<p>Godot Forward+ (<code>ClusterBuilderRD</code>) rasterizes light and decal shapes
+into 32 px tiles and a z mask of fixed view-space slices, baked in
+<code>_pre_opaque_render()</code> after the depth pre-pass. Its xy test is tighter
+(real cone and box shapes), but z slices ignore where geometry is.
+<strong>Idea</strong>: when the depth pre-pass ran, AND each tile's element z mask
+with a per-tile occupancy mask from the depth buffer, so a light behind
+the first surface or in an empty depth gap is skipped. Cheap (one compute
+over depth). Worth testing on many-light scenes where tiles span large
+depth ranges (foliage edges, interiors with windows). Transparent pixels
+need the conservative range, as Atom does.</p>
+<h2 id="3-automatic-instancing-on-the-cpu-mfp">3. Automatic instancing on the CPU[^mfp]</h2>
+<ul>
+<li><code>r_meshInstancingEnabled</code> groups objects by model, LOD, mesh, material
+and sort key (key fields unverified). One draw packet per group and
+view; the group's first index goes in a root constant and the count in
+the instance count.</li>
+<li>After culling: visible objects are scattered into per-group buckets in
+batches (<code>r_meshInstancingBucketSortScatterBatchSize</code>) with a lock-free
+atomic slot into arrays sized for the worst case; then one sort task
+per bucket (the code notes overfull buckets can unbalance the tasks).</li>
+<li>Draw packets are only rebuilt on shader or material changes; other
+changes update the object's SRG.[^frame]</li>
+</ul>
+<p>This fork's GPU path already does the same on the GPU (buckets, indirect
+draws). Nothing to take, except the note on unbalanced buckets for the
+CPU render list sort.</p>
+<h2 id="4-job-pipelining-without-a-global-sync-mfp">4. Job pipelining without a global sync[^mfp]</h2>
+<p>With instancing off, each range's culling-update job depends only on the
+same range's init job, not on all init jobs; the code comment says this
+beats one big sync. <strong>Idea</strong> for the scene runtime
+(<a href="../../docs/scene-runtime/MEMORY.md">docs/scene-runtime/MEMORY.md</a>) and
+the threaded cull: chain per-range stages instead of a barrier between
+whole phases where data is range-local.</p>
+<h2 id="5-shader-variant-fallback-variants">5. Shader variant fallback[^variants]</h2>
+<ul>
+<li>Options are bits in a 128-bit fallback key, stored in one SRG. The root
+variant keeps every option as a runtime branch and can draw anything.</li>
+<li>Baked variants are chosen from a variant tree as the best fit for a
+key; options the found variant leaves open come from the fallback key
+at runtime. Partial specialization, not all-or-nothing.</li>
+</ul>
+<p>Godot already has an ubershader with specialization constants while the
+specialized pipeline compiles, and this fork compiles scene variants per
+feature group (<a href="../../docs/shader-permutations/memory.md">docs/shader-permutations/memory.md</a>).
+<strong>Idea</strong>, low priority: a partially specialized fallback (bake the
+expensive options, leave rare ones dynamic) could lower the number of
+pipelines a material needs. Only if pipeline counts become a problem
+again.</p>
+<h2 id="6-occlusion">6. Occlusion</h2>
+<p>Atom uses Intel Masked Occlusion Culling on the CPU plus artist
+occluder planes.[^moc] Godot has CPU occluders (<code>OccluderInstance3D</code>,
+Embree raster) and this fork has GPU HZB two-pass. Nothing to take.</p>
+<h1 id="not-read">Not read</h1>
+<p><code>LightCullingShared.azsli</code> (tile size, bin count, max lights per bin),
+the forward shader's light walk, the RHI frame scheduler page, command
+list partitioning for multithreaded recording, pipeline state caching.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-frame-graph-transient-memory-aliasing-fgc" style="padding-left:6px">1. Frame graph: transient memory aliasing[^fgc]</a></li><li><a class="toc-link" href="#2-tile-light-culling-with-per-tile-depth-bins-lc" style="padding-left:6px">2. Tile light culling with per-tile depth bins[^lc]</a></li><li><a class="toc-link" href="#3-automatic-instancing-on-the-cpu-mfp" style="padding-left:6px">3. Automatic instancing on the CPU[^mfp]</a></li><li><a class="toc-link" href="#4-job-pipelining-without-a-global-sync-mfp" style="padding-left:6px">4. Job pipelining without a global sync[^mfp]</a></li><li><a class="toc-link" href="#5-shader-variant-fallback-variants" style="padding-left:6px">5. Shader variant fallback[^variants]</a></li><li><a class="toc-link" href="#6-occlusion" style="padding-left:6px">6. Occlusion</a></li><li><a class="toc-link" href="#not-read" style="padding-left:-2px">Not read</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

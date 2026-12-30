@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Active ragdoll, reflex stack and motion matching — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / active-ragdoll-motion-matching.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/active-ragdoll-motion-matching.md</span></div></div>
+        <h1>Active ragdoll, reflex stack and motion matching</h1>
+        
+        <p>The animation module is being rebuilt around an always-on active ragdoll. The
+full plan, phases and acceptance criteria are in
+<code>docs/active_ragdoll_motion_matching_plan.md</code> in the repository.</p>
+<h2 id="decision">Decision</h2>
+<ul>
+<li>The player is never kinematic. The pelvis of a PhysX articulation is the player
+body; input becomes a desired trajectory, not a position.</li>
+<li>Every continuous layer (base pose, balance stepping, protective reflexes, hit
+tone) writes target rotations and gain scales into one command buffer. Only the
+last pass applies drives and forces, through the articulation ABI.</li>
+<li>The base pose comes from motion matching that queries the real ragdoll state.
+The first database is built from the existing locomotion clips.</li>
+<li>Native code for search, actuation and reflex math lives in the animation module
+with a C# API. Gameplay decisions stay in the game.</li>
+<li>First milestone: the player only, flat ground, no networking, no traversal moves.</li>
+</ul>
+<h2 id="why-60-hz-with-more-solver-iterations">Why 60 Hz with more solver iterations</h2>
+<p>The specification asks for 90 to 120 Hz. A single ragdoll cannot be sub-stepped:
+articulations are added to the same physics scene as everything else and step
+with it. Raising the whole project's rate was rejected for frame-time reasons, so
+the ragdoll gets more solver iterations on its own articulation instead. This is
+not yet measured; the stress test scene measures it in phase 1.</p>
+<h2 id="removed-to-make-room">Removed to make room</h2>
+<ul>
+<li>The old active-ragdoll joint-drive module and every reference to its brand.</li>
+<li>The shared pose buffer entry points that only that module used.</li>
+<li>Two fields of the animation ABI were renamed, which breaks the struct layout
+for callers built against the old header.</li>
+</ul>
+<h2 id="state">State</h2>
+<p>Phase 0 of the plan is complete on a feature branch and verified with a full
+editor build of that branch (2026-12-10):</p>
+<ul>
+<li>
+<p>The pose warping regression test and the animation contract test pass
+(17 checks).</p>
+</li>
+<li>
+<p>A stress test scene drives skinned skeletons through the batch pose path and
+reports per-frame statistics. Baseline for one 85-bone skeleton, headless:
+pose batch 0.005 ms median and 0.008 ms at the 95th percentile; engine process
+pass 0.715 ms median on the branch build, against 0.040 ms on the previous
+build. That difference is not yet explained; later phases compare against the
+branch build only.</p>
+</li>
+<li>
+<p>GPU time is not measured headless and has no baseline yet.</p>
+</li>
+<li>
+<p>Phase 1 is complete on the same branch (2026-12-10): one physics articulation
+per character, the native actuation pass (drives with scaled gains and brake
+torques near joint limits), the native balance pass (support under the pelvis,
+drift force while supported, upright torque on the torso) and a ragdoll node.
+Nine checks pass in <code>modules/astra_animation/tests/active-ragdoll</code>; the pose
+pipeline contract test still passes all 17 checks.</p>
+</li>
+<li>
+<p>Measured headless on the branch build, 14 link 65 kg test humanoid at 60 Hz:
+it stands for two seconds with the pelvis at 0.979 m and every joint within
+0.19 radians of its command; after a 90 newton second push to the chest it is
+upright again and 0.19 m from where it stood; one ragdoll step costs 0.0082 ms
+against a 1 ms budget. The standing and push figures were taken with an
+earlier check's ragdoll still in the world
+(<a href="../../../archive/kb/mistakes/physics-checks-shared-one-world.html">why</a>).</p>
+</li>
+<li>
+<p>Limits of phase 1: balance comes from external support forces, not from the
+feet, and the ragdoll does not step. Drives reach the solver one tick after
+they are computed. Only one ragdoll, the test rig and headless runs were
+tested.</p>
+</li>
+<li>
+<p>Link bodies (2026-12-14, Windows editor build, headless, 60 Hz): each link has
+a body that raycasts report, the ragdoll spawns at any orientation and can
+teleport, and the node can apply force or torque to a link and cut its drive. A
+cut drive does not detach the link. Force, torque and the drive cut have no
+check of their own.</p>
+</li>
+<li>
+<p>Game use (2026-12-14, same setup): link states now include velocities, links
+take the caller's collision layers, the batched native raycast reports link
+bodies, impulses go in as a force over one step, and the limit brake is drive
+damping. All 15 behaviour checks pass (standing error 0.095 rad). The two
+earlier failures came from
+<a href="../../../archive/kb/mistakes/physics-checks-shared-one-world.html">checks sharing one world</a>.
+Impulses <a href="../../../archive/kb/mistakes/impulse-on-articulation-link.html">had been applied all along</a>.</p>
+</li>
+<li>
+<p>In an empty world the hard shove check passes with little to spare: the pelvis
+dips to 0.730 m (limit 0.70) and tips to up dot 0.790 (limit 0.70).</p>
+</li>
+<li>
+<p>A game project can switch its humanoid to this ragdoll (21 links, its own
+drive targets, balance off). It stays up for three seconds and takes hits and
+severs, but drifts 1.0 m and sinks 13 cm, against 0.1 m and 1 cm for its
+jointed rigid body rig, so the old rig stays the default.</p>
+</li>
+<li>
+<p>Joint armature (2026-12-14, Windows editor build, headless, 60 Hz): each
+link's <code>JointArmature</code> (default 0.1) is set on its joint to the parent. In the
+engine suite the standing joint error goes from 0.095 to 0.004 rad and the
+error three seconds after two shoves from 0.414 to 0.039 rad.</p>
+</li>
+<li>
+<p><strong>The drift is not fixed.</strong> Armature cures the soft ankle that caused the
+drift in the first three seconds (20.6 degrees off its target without it), but
+from about 2.5 s the game character walks sideways and falls. No armature from
+0 to 1.0 keeps it up for ten seconds. The old rig stays 0.10 m from its start.</p>
+</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>Joint armature</th>
+<th>Ankle off target at 1.2 s</th>
+<th>Pelvis drift at 3 s</th>
+<th>Falls at</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>none</td>
+<td>20.6 deg</td>
+<td>1.04 m</td>
+<td>4.0 s</td>
+</tr>
+<tr>
+<td>0.05</td>
+<td>2.4 deg</td>
+<td>0.39 m</td>
+<td>4.5 s</td>
+</tr>
+<tr>
+<td>0.1</td>
+<td>not traced</td>
+<td>0.17 m</td>
+<td>between 6 and 7 s</td>
+</tr>
+<tr>
+<td>0.2</td>
+<td>0.9 deg</td>
+<td>0.16 m</td>
+<td>6.5 s</td>
+</tr>
+<tr>
+<td>0.3</td>
+<td>not traced</td>
+<td>0.12 m</td>
+<td>6.0 s</td>
+</tr>
+<tr>
+<td>0.5</td>
+<td>not traced</td>
+<td>0.28 m</td>
+<td>4.0 s</td>
+</tr>
+<tr>
+<td>1.0</td>
+<td>0.7 deg</td>
+<td>0.49 m</td>
+<td>4.5 s</td>
+</tr>
+<tr>
+<td>jointed rigid body rig</td>
+<td>5.4 deg</td>
+<td>0.12 m</td>
+<td>stays up for 10 s</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>What is left (armature 0.1): the game's stepping reaction is not the cause,
+because without it the ragdoll falls at 4.0 s. With the game's whole balance
+controller off, the ragdoll falls at 5.0 s and the old rig at 7.0 s. So neither
+stands without it, and it holds the old rig but not this one. Its forces and
+torques do reach the ragdoll links. The cause is not traced.</li>
+<li>Ruled out for the first three seconds: foot shape (the old rig stands with the
+same capsule feet, and longer feet do not help the new one), the one step delay
+before drives apply, the TGS solver, and gravity. In free fall the ragdoll's
+centre of mass accelerates at 9.6 m/s2 and the old rig's at 9.3 m/s2.</li>
+<li>Area gravity does not reach the ragdoll. Inside an area that replaces gravity
+with zero it falls as before, while the old rig floats. Link bodies are not in
+a physics space. This matters for any game with local or radial gravity.</li>
+</ul>
+<h2 id="decisions-on-falling-and-balance">Decisions on falling and balance</h2>
+<ul>
+<li>The player falls only when the game decides. Ordinary bumps never knock the
+character down; falls come from strong hits or scripted moments. The balance
+assist therefore has to hold a standing character through any ordinary shove,
+and falling is a state the game switches into, not an outcome of raw physics.</li>
+<li>Consistent means reliable: no random trips, and the character falls only in
+clear, repeatable situations.</li>
+<li>Off balance but not falling, the character catches itself with real steps
+chosen from the locomotion clips, not by leaning in place.</li>
+<li>After a fall it gets up by blending into a get-up animation from where it
+lies. Those clips do not exist yet and are added later.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#decision" style="padding-left:6px">Decision</a></li><li><a class="toc-link" href="#why-60-hz-with-more-solver-iterations" style="padding-left:6px">Why 60 Hz with more solver iterations</a></li><li><a class="toc-link" href="#removed-to-make-room" style="padding-left:6px">Removed to make room</a></li><li><a class="toc-link" href="#state" style="padding-left:6px">State</a></li><li><a class="toc-link" href="#decisions-on-falling-and-balance" style="padding-left:6px">Decisions on falling and balance</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

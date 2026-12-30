@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ad Astra Engine: upstream context and sync state — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/compact.css" />
+  <script src="../assets/compact-init.js"></script>
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../index.html">Docs</a> / <a href="../archive/index.html">Archive</a> / CUSTOM_BUILD.md</div>
+        <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>CUSTOM_BUILD.md</span></div></div>
+        <h1>Ad Astra Engine: upstream context and sync state</h1>
+        
+        <p>AGENTS.md asks for this file: the upstream context for the fork, and a sync state log that gets a row after every sync. Build steps are in <a href="../archive/ASTRA_BUILD.html">ASTRA_BUILD.md</a>.</p>
+<h2 id="upstream-sources">Upstream sources</h2>
+<table>
+<thead>
+<tr>
+<th>Source</th>
+<th>Local remote / folder</th>
+<th>Branch or tag</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Diginaat/godot</td>
+<td><code>diginaat-upstream</code> (push locked to <code>no_push</code>), <code>diginaat-local</code> = <code>E:/godot-dev/diginaat</code></td>
+<td><code>module/osc-gi</code></td>
+<td>OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS. Local clone head <code>04212e1898</code> (2026-11-30) when this file was written.</td>
+</tr>
+<tr>
+<td>uno1982/godot</td>
+<td><code>uno-local</code> = <code>E:/godot-dev/uno</code> (or fetched into <code>refs/remotes/uno-sync/*</code> on Linux)</td>
+<td>tag <code>4.8-physx-0.6.0-beta</code></td>
+<td>Only <code>modules/godot_physx/</code> is taken. Never merge whole upstream trees into Astra. The local clone stays stock.</td>
+</tr>
+<tr>
+<td>Godot upstream</td>
+<td>merged through Astra history</td>
+<td>4.8</td>
+<td>Engine-level merges only.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="sync-state-log">Sync state log</h2>
+<p>One row per sync, added in the same commit as the sync.</p>
+<table>
+<thead>
+<tr>
+<th>Date</th>
+<th>Source</th>
+<th>What changed</th>
+<th>Astra commit</th>
+<th>Verification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2026-10-07</td>
+<td>uno <code>godot_physx</code></td>
+<td>Module adapted to Godot 4.8 master</td>
+<td><code>63ea6da992</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-10-08</td>
+<td>uno <code>godot_physx</code></td>
+<td>Updated to physx module <code>5681d7519a</code></td>
+<td><code>be69ff39db</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-10-31</td>
+<td>uno <code>godot_physx</code></td>
+<td>Updated to physx module <code>97bd583c28</code></td>
+<td><code>04653f28ba</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-11-07</td>
+<td>uno <code>godot_physx</code></td>
+<td>Updated to physx module <code>92da57bda8</code></td>
+<td><code>d55e32b399</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-11-16</td>
+<td>uno <code>godot_physx</code></td>
+<td>Updated to physx module <code>847b2ca459</code></td>
+<td><code>ed6cd4a3e2</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>uno <code>godot_physx</code></td>
+<td>Updated to physx module <code>aaafe7ed42</code></td>
+<td><code>ca9be074b1</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-11-24</td>
+<td>Godot upstream</td>
+<td>Merge of Godot master <code>94fc09c62d</code></td>
+<td><code>50e5f5c491</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-12-04</td>
+<td>uno <code>godot_physx</code></td>
+<td>Ported <code>4.7-physx-0.3.0-beta</code> onto the 4.8 base</td>
+<td><code>cd4aaaf898</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-12-04</td>
+<td>uno <code>godot_physx</code></td>
+<td>PS3DE/PS3DT enums, <code>Color[]</code>, editor viewport includes</td>
+<td><code>ccc23cca96</code></td>
+<td>not recorded</td>
+</tr>
+<tr>
+<td>2026-12-12</td>
+<td>uno <code>godot_physx</code></td>
+<td>Three-way port of <code>4.8-physx-0.4.0-beta</code> (<code>990501ccc4</code>). Branch <code>astra-engine-0.3.0-physx</code> fast-forwarded from <code>6e072e1ded</code></td>
+<td><code>0c0c0933a6</code></td>
+<td>Editor build with no warnings or errors. Mono glue and GodotSharp regenerated. Headless smoke test found all 12 PhysX classes. <code>_tests</code> build run with <code>--test</code>: 1535 test cases, exit 0.</td>
+</tr>
+<tr>
+<td>2026-12-14</td>
+<td>uno <code>godot_physx</code></td>
+<td>Editor icons for <code>PhysXFlowingWater3D</code> and <code>PhysXWaterSource3D</code> (<code>88a0bf1485</code>), cherry-picked</td>
+<td>this commit</td>
+<td>Editor build (SCons, <code>-j 16</code>) exit 0 with no errors. Icons are SVG only and were not checked in the editor UI.</td>
+</tr>
+<tr>
+<td>2026-12-29</td>
+<td>uno <code>godot_physx</code></td>
+<td>Linear line <code>990501ccc4..fd57f792</code> (<code>0.5.0-beta</code> and <code>0.6.0-beta</code>) cherry-picked commit by commit (per-file <code>git apply --3way</code>, only <code>modules/godot_physx/</code>). Brings PXTGI 0.5.0/0.6.0 improvements, space-query <code>SeparationRayShape3D</code> and surface contact points, cloth grab/attach + editor cloth preview, vehicles in <code>Area3D</code> and <code>PhysXVehicleBase3D</code>, Jolt 6DOF drive limits and motor limit <code>0</code> = no force, body speed caps (500 m/s, 2700 °/s), per-<code>World3D</code> screen effects, glslang error messages, MPM reaction-target serials and MPM surface-mode sync. <code>88a0bf1485</code> skipped (already at <code>cfe93315d1</code>), <code>3d695b24cb</code> already present (no-op). Four commits had conflicts, resolved by hand (see Local patches below).</td>
+<td>this commit</td>
+<td>Linux Mono editor build (SCons, CPU PhysX, <code>-j 24</code>) exit 0. Mono glue regenerated and <code>build_assemblies.py</code> exit 0. <code>nm -D</code> <code>astra_*</code> exports: 269/269 match the pre-sync binary. Headless PhysX GDScript suite 18/18 pass (new classes, speed caps, <code>SeparationRayShape3D</code>, <code>ShapeCast3D</code> surface point, hinge motor limit 0, 6DOF drive limit). Active-ragdoll C# suite <code>failures=0</code>, including link-body raycasts. MPM render-mode switch and clear smoke on Vulkan llvmpipe exit 0. PXTGI GPU output not visually checked. Audit: token-level check of all 3823 Astra-added lines against upstream base found 0 lost local lines; only <code>modules/godot_physx/</code> plus docs changed; diffstat matches upstream's 5812+/2535- delta. Fast-forwarded to <code>main</code> (<code>661afd6e96</code>).</td>
+</tr>
+</tbody>
+</table>
+<h2 id="repeating-a-sync">Repeating a sync</h2>
+<ol>
+<li>Follow section 2 of <a href="../archive/ASTRA_BUILD.html">ASTRA_BUILD.md</a>. Vendor only <code>modules/godot_physx/</code>.</li>
+<li>Keep the 4.8 adaptations (<code>PS3DE::</code> and <code>PS3DT::</code> enums, and <code>Color::operator[]</code>) and the patches listed under &quot;Local patches to vendored modules&quot;.</li>
+<li>Build the editor with the runbook command.</li>
+<li>Regenerate the Mono glue, then rebuild GodotSharp.</li>
+<li>For tests, build with <code>tests=yes extra_suffix=_tests</code>. Run <code>bin/godot.windows.editor.x86_64._tests.mono.console.exe --test</code>. Exit code 0 means no failures, because passing tests print nothing.</li>
+<li>Add a row above.</li>
+</ol>
+<h2 id="local-patches-to-vendored-modules">Local patches to vendored modules</h2>
+<p>Astra changes inside a vendored folder. A sync overwrites the files, so re-apply these afterwards.</p>
+<h3 id="articulation-link-bodies-modules-godot-physx-objects-godot-physx-body-3d-h-and-cpp">Articulation link bodies (<code>modules/godot_physx/objects/godot_physx_body_3d.h</code> and <code>.cpp</code>)</h3>
+<p>A <code>GodotPhysXBody3D</code> can adopt an articulation link as its actor. This gives each ragdoll link a body RID, so
+raycasts report the link. <code>modules/astra_physx_abi/astra_physx_abi.cpp</code> calls it.</p>
+<ul>
+<li>Header: the <code>adopted_link</code> flag, <code>adopt_articulation_link()</code> and <code>is_adopted_articulation_link()</code>.</li>
+<li>Source: <code>adopt_articulation_link()</code>, and an early branch in <code>_destroy_actor()</code>, <code>_build_actor()</code> and <code>set_space()</code>.</li>
+<li>A lost <code>adopt_articulation_link()</code> fails the compile. A lost branch still compiles; without the one in
+<code>_destroy_actor()</code>, the body releases a link that the articulation owns.</li>
+<li>Check after a sync: run <code>modules/astra_animation/tests/active-ragdoll</code> and look for
+&quot;ASTRA_TEST link bodies answer raycasts: PASS&quot;.</li>
+</ul>
+<h3 id="persistent-fluid-multimesh-buffers-modules-godot-physx-nodes-physx-particle-fluid-3d-h-and-cpp">Persistent fluid MultiMesh buffers (<code>modules/godot_physx/nodes/physx_particle_fluid_3d.h</code> and <code>.cpp</code>)</h3>
+<p><code>_update_render()</code> writes the sphere and foam transforms into members (<code>sphere_buffer</code>, <code>foam_sphere_buffer</code>)
+instead of a new <code>PackedFloat32Array</code> per update. A lost patch still compiles and only brings the allocation back.</p>
+<h3 id="in-place-mpm-isosurface-modules-godot-physx-nodes-physx-particle-fluid-3d-h-cpp-new-nodes-astra-dynamic-triangle-surface-h-cpp-tests">In-place MPM isosurface (<code>modules/godot_physx/nodes/physx_particle_fluid_3d.{h,cpp}</code>, new <code>nodes/astra_dynamic_triangle_surface.{h,cpp}</code>, <code>tests/</code>)</h3>
+<p>The MPM surface re-mesh writes into a persistent dynamic-update surface (<code>AstraDynamicTriangleSurface</code>) instead of
+<code>mesh_clear</code> + <code>mesh_add_surface_from_arrays</code>. It is rebuilt only when the triangle soup outgrows it.
+<code>MPMFluidSolver::get_surface_mesh</code> no longer clears its output arrays. Upstream 0.6.0's <code>_mpm_sync_surface_mesh()</code>
+creates and frees <code>array_mesh</code> / <code>array_mesh_instance</code> on render-mode switches; it calls <code>mpm_surface.reset()</code> whenever
+it creates or frees <code>array_mesh</code> so a recreated mesh gets a fresh surface 0. A lost patch still compiles and only brings
+back the rebuilds (or draws nothing after a mode round-trip).</p>
+<h3 id="mpm-clear-without-an-upload-modules-godot-physx-particles-mpm-fluid-solver-h-cpp">MPM clear without an upload (<code>modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}</code>)</h3>
+<p><code>clear_particles()</code> zeroes only the slots written since the last clear (<code>dirty_slots</code>) with <code>buffer_clear</code> on the render
+thread, and does nothing for an empty store. A lost patch still compiles and brings back the full zeroed upload.</p>
+<h3 id="mpm-solver-astra-additions-around-rt-step-rt-build-and-reaction-targets">MPM solver Astra additions around <code>rt_step</code> / <code>rt_build</code> and reaction targets</h3>
+<ul>
+<li><code>modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}</code>: Astra's <code>rt_set_absorb()</code> and <code>rt_set_blob_attractors()</code>
+sit directly above <code>rt_step()</code> (keep them when upstream edits <code>rt_step</code>'s signature), and Astra's <code>rt_build()</code> takes
+<code>int p_mm_stride</code> (multi-float stride for the particle buffer). Losing <code>p_mm_stride</code> breaks the <code>rt_build</code> definition
+and callers.</li>
+<li><code>modules/godot_physx/nodes/physx_particle_fluid_3d.cpp</code>: on top of upstream 0.6.0's <code>b735a436</code> step-serial reaction
+targets, Astra clears <code>_mpm_in_flight</code> in the pooled MPM <code>clear_particles()</code> branch so pre-clear impulses never reach
+post-clear bodies.</li>
+</ul>
+<h3 id="precooked-triangle-meshes-modules-godot-physx-shapes-godot-physx-shape-3d-h-cpp">Precooked triangle meshes (<code>modules/godot_physx/shapes/godot_physx_shape_3d.{h,cpp}</code>)</h3>
+<p><code>cook_concave()</code> cooks faces on any thread, with the same input and flags as <code>set_data()</code> (shared helper
+<code>_concave_cooking_input</code>). <code>set_data()</code> accepts <code>{&quot;faces&quot;, &quot;backface_collision&quot;, &quot;cooked&quot;}</code> and loads the bytes
+instead of cooking. <code>modules/astra_physx_abi</code> exports it as <code>astra_physx_cook_triangle_mesh</code>. A lost patch breaks
+the <code>astra_physx_abi</code> compile.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#upstream-sources" style="padding-left:6px">Upstream sources</a></li><li><a class="toc-link" href="#sync-state-log" style="padding-left:6px">Sync state log</a></li><li><a class="toc-link" href="#repeating-a-sync" style="padding-left:6px">Repeating a sync</a></li><li><a class="toc-link" href="#local-patches-to-vendored-modules" style="padding-left:6px">Local patches to vendored modules</a></li><li><a class="toc-link" href="#articulation-link-bodies-modules-godot-physx-objects-godot-physx-body-3d-h-and-cpp" style="padding-left:14px">Articulation link bodies (`modules/godot_physx/objects/godot_physx_body_3d.h` and `.cpp`)</a></li><li><a class="toc-link" href="#persistent-fluid-multimesh-buffers-modules-godot-physx-nodes-physx-particle-fluid-3d-h-and-cpp" style="padding-left:14px">Persistent fluid MultiMesh buffers (`modules/godot_physx/nodes/physx_particle_fluid_3d.h` and `.cpp`)</a></li><li><a class="toc-link" href="#in-place-mpm-isosurface-modules-godot-physx-nodes-physx-particle-fluid-3d-h-cpp-new-nodes-astra-dynamic-triangle-surface-h-cpp-tests" style="padding-left:14px">In-place MPM isosurface (`modules/godot_physx/nodes/physx_particle_fluid_3d.{h,cpp}`, new `nodes/astra_dynamic_triangle_surface.{h,cpp}`, `tests/`)</a></li><li><a class="toc-link" href="#mpm-clear-without-an-upload-modules-godot-physx-particles-mpm-fluid-solver-h-cpp" style="padding-left:14px">MPM clear without an upload (`modules/godot_physx/particles/mpm_fluid_solver.{h,cpp}`)</a></li><li><a class="toc-link" href="#mpm-solver-astra-additions-around-rt-step-rt-build-and-reaction-targets" style="padding-left:14px">MPM solver Astra additions around `rt_step` / `rt_build` and reaction targets</a></li><li><a class="toc-link" href="#precooked-triangle-meshes-modules-godot-physx-shapes-godot-physx-shape-3d-h-cpp" style="padding-left:14px">Precooked triangle meshes (`modules/godot_physx/shapes/godot_physx_shape_3d.{h,cpp}`)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/archive-search-index.js"></script>
+  <script src="../assets/archive-search.js"></script>
+</body>
+</html>

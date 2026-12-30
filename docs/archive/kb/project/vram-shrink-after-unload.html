@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / vram-shrink-after-unload.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/vram-shrink-after-unload.md</span></div></div>
+        <h1>What</h1>
+        
+        <p><code>instance_bench.gd</code> runs its cases in one process: small_1k, then
+massive_100k twice, then small_1k again. The second small_1k run used
+far more VRAM than the first (<code>Performance.RENDER_VIDEO_MEM_USED</code>, MB):</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Video</th>
+<th>Buffers</th>
+<th>Textures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>small_1k, fresh</td>
+<td>72.2</td>
+<td>15.0</td>
+<td>52.2</td>
+</tr>
+<tr>
+<td>small_1k after massive_100k, before</td>
+<td>300</td>
+<td>84-104</td>
+<td>52.2</td>
+</tr>
+</tbody>
+</table>
+<p>Textures were the same, so the rest was buffers and other allocations.
+Every buffer created and freed was logged temporarily (size, name, RID)
+and the live set compared between the two small_1k runs.</p>
+<h1 id="why">Why</h1>
+<p>Four allocators only grew:</p>
+<ol>
+<li><strong>GPU instance slots and buffers.</strong> Freed slots went on a LIFO free
+list, so the slot range never shrank, and the instance table, scenario
+members, two-pass history and the visible list grew but never shrank.</li>
+<li><strong>The CPU render list instance buffers</strong>
+(<code>SceneState::instance_buffer[]</code>, 176 B per element). Grown to a power
+of two for the largest frame, and kept. One list stayed at 131,072
+elements (22 MB) while small_1k filled it with nothing: the empty fill
+returned before any size check.</li>
+<li><strong>The RenderingDevice upload staging ring.</strong> Building massive_100k
+uploads more than one frame's blocks, so the ring added 256 KB blocks
+up to 139 (35 MB). Upstream never frees them. The ring hands every
+block out in turn, so none of them ever looks idle.</li>
+<li><strong>The RenderingDevice transfer workers.</strong> A buffer or texture created
+with data is copied through a worker's own staging buffer. The buffer
+is the next power of two of the largest transfer the worker ever made,
+and stays. This was neither buffer nor texture memory in the monitors,
+only in the video total: 33 MB after massive_100k, and more after
+loading a level with large meshes and textures.</li>
+</ol>
+<h1 id="fix">Fix</h1>
+<ul>
+<li><strong>Slots:</strong> the lowest free slot is taken (a bitmap), and the slot
+range ends at the highest slot in use. The instance table is truncated
+to it.</li>
+<li><strong>GPU instance buffers:</strong> <code>gpu_buffer_fits()</code> in
+<code>gpu_buffer_capacity.h</code>: a buffer over 16,384 elements is recreated
+when less than a quarter of it is needed. It is recreated at
+<code>gpu_buffer_capacity()</code>, which leaves at least an eighth of headroom,
+so content near a boundary does not resize back and forth. Only buffers
+sized by the scene's content use it, not the shadow batch buffers that
+one frame sizes.</li>
+<li><strong>Render list instance buffers:</strong> each list keeps the largest element
+count of the frame, with shadow passes appended to it. After 120 frames
+in a row below a quarter of the buffer (and over 16,384 elements), the
+frame's first fill recreates it at the power of two of the last peak.
+Empty fills count too.</li>
+<li><strong>Staging ring:</strong> <code>RenderingDevice::_trim_staging_blocks()</code> counts the
+blocks each frame claims. It keeps the largest count for each of five
+windows of 60 frames. Every 60 frames, if the ring holds more than
+twice the busiest frame's need times the frames in flight, blocks that
+no frame in flight can read are freed down to that need. Download
+blocks are left alone: pending readbacks keep their IDs.</li>
+<li><strong>Transfer workers:</strong> <code>RenderingDevice::_trim_transfer_workers()</code>
+checks every 60 frames. A worker with no new operation for five checks
+(300 frames) and a staging buffer over 64 KB frees it. It waits for the
+worker's fence first, which was signaled long ago. A worker in use by
+another thread is skipped (<code>try_lock()</code>). The next transfer creates a
+buffer of the size it needs.</li>
+</ul>
+<h1 id="results">Results</h1>
+<p>Same bench, Vulkan (video MB):</p>
+<table>
+<thead>
+<tr>
+<th>Run</th>
+<th>Before</th>
+<th>Buffers and staging ring</th>
+<th>All four</th>
+<th>Buffers after</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>small_1k, fresh</td>
+<td>72.2</td>
+<td>72.2</td>
+<td>70.2</td>
+<td>15.0</td>
+</tr>
+<tr>
+<td>massive_100k, second run</td>
+<td>244</td>
+<td>168</td>
+<td>136</td>
+<td>78.1</td>
+</tr>
+<tr>
+<td>small_1k after massive_100k</td>
+<td>300</td>
+<td>115</td>
+<td>83.2</td>
+<td>25.4</td>
+</tr>
+</tbody>
+</table>
+<p>D3D12 gives the same within 1 MB (83.8 after). GPU time is unchanged
+(small_1k 0.166 ms, massive_100k 0.78-0.95 ms, as before). The 100k
+scene itself got smaller because its CPU list buffer was mostly unused.</p>
+<p>Level bench (<code>misc/stock_compare_project/level_bench.gd --frames=300</code>),
+VRAM MB and GPU p50, against the build before, run in the same session:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Stock 4.7.2</th>
+<th>Before</th>
+<th>After</th>
+<th>GPU p50 before / after (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>town</td>
+<td>167</td>
+<td>192</td>
+<td>186</td>
+<td>- / 0.712</td>
+</tr>
+<tr>
+<td>forest</td>
+<td>158</td>
+<td>221</td>
+<td>165</td>
+<td>1.678 / 1.679</td>
+</tr>
+<tr>
+<td>city_extreme</td>
+<td>188</td>
+<td>415</td>
+<td>287</td>
+<td>3.486 / 3.490</td>
+</tr>
+</tbody>
+</table>
+<p>The level gains are the transfer workers: the staging buffers made for
+loading the level are freed 300 frames after loading ends. With
+<code>--frames=100</code> town still reads 192 MB.</p>
+<h1 id="still-open">Still open</h1>
+<p>The second small_1k run still uses 13 MB more than a fresh one: about
+10 MB of buffers (six unnamed storage buffers of 0.4 to 2.8 MB, one of
+them a 16,384-element render list buffer, below the shrink size).</p>
+<p>Letting render list buffers shrink down to 4,096 elements took the
+second small_1k run from 82.9 to 78.7 MB and town from 174 to 169 MB,
+but town's render CPU went from 0.603 to about 0.63 ms (10 alternated
+rounds). Each list shrank once, at frame 123, and never grew back, so
+the cost is not reallocation; the cause was not found, and the change
+was dropped. Two copies of the same exe later gave town 0.603-0.623 and
+0.610-0.638 ms over four rounds, so town's render CPU spreads by about
+0.03 ms between runs; the change was slower in 8 of 10 rounds (medians
+0.602 and 0.631), so it may be worth measuring again with more rounds.</p>
+<h1 id="settings">Settings</h1>
+<p>None. Every fallback is kept: a buffer grows as before, and a staging
+block or worker buffer is only freed when no GPU work can still read it.
+The cost is a staging buffer created again when a large transfer comes
+after 300 idle frames.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#why" style="padding-left:-2px">Why</a></li><li><a class="toc-link" href="#fix" style="padding-left:-2px">Fix</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#still-open" style="padding-left:-2px">Still open</a></li><li><a class="toc-link" href="#settings" style="padding-left:-2px">Settings</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

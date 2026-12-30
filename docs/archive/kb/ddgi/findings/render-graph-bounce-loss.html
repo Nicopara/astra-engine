@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What happened — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../assets/compact.css" />
+  <script src="../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../index.html">Docs</a> / <a href="../../../../archive/index.html">Archive</a> / kb / ddgi / findings / render-graph-bounce-loss.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/ddgi/findings/render-graph-bounce-loss.md</span></div></div>
+        <h1>What happened</h1>
+        
+        <p>While adding XeGTAO (branch <code>dev-ddgi-ao</code>), XeGTAO's main compute pass ran
+before the DDGI apply pass in the same frame. The DDGI probes then lost
+their bounce light: interior test view, GI buffer mean 13.4 down to 8.1
+after 600 frames, the same as with bounce energy 0. Budgeted and realtime
+updates both.[^ddgi-log]</p>
+<h1 id="what-it-isn-t-tested-converged-at-600-frames">What it isn't (tested, converged at 600 frames)</h1>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>XeGTAO quality, resolution, radius, intensity 0, dummy normal buffer</td>
+<td>Same 8.1: not the AO values</td>
+</tr>
+<tr>
+<td>Only the XeGTAO depth prefilter</td>
+<td>Fine: the main pass triggers it</td>
+</tr>
+<tr>
+<td>Godot SSAO instead</td>
+<td>Fine</td>
+</tr>
+<tr>
+<td>Shader execution reordering off</td>
+<td>Still dark</td>
+</tr>
+<tr>
+<td><code>FORCE_FULL_ACCESS_BITS</code> in the render graph</td>
+<td>Still dark</td>
+</tr>
+<tr>
+<td>Explicit RT buffer dependencies (<code>ray_bounce</code>, <code>probe_buffer</code>, <code>update_list</code>)</td>
+<td>Still dark</td>
+</tr>
+<tr>
+<td>Khronos synchronization validation</td>
+<td>No hazard reported in the DDGI passes</td>
+</tr>
+</tbody>
+</table>
+<h1 id="what-fixes-it">What fixes it</h1>
+<p>Any of: <code>GODOT_RG_REORDER=0</code>, <code>GODOT_RG_FULL_BARRIERS=1</code>, a graph
+synchronization point at any DDGI step, or running XeGTAO after the DDGI
+apply pass (shipped). So some synchronization the render graph derives
+around the DDGI passes is too weak once other compute work shares their
+levels. Cause not found.</p>
+<h1 id="consequences">Consequences</h1>
+<ul>
+<li>XeGTAO runs after the GI processing; bent normals can't feed the DDGI
+lookup in the same frame.</li>
+<li>Any compute work added before DDGI (compositor effects, new features) may
+trigger it again. Check DDGI brightness converged, with and without the
+new work, after adding a pass near it.</li>
+</ul>
+<h1 id="seen-again-flicker-in-spots-2026-11-27">Seen again: flicker in spots (2026-11-27)</h1>
+<p>Since 0.10.1 (GPU geometry compute passes before the colour passes, on by
+default) the probes flicker: the interior flicker test (600 + 60 frames)
+gives <code>flicker_std</code> 0.55-1.0 and <code>flicker_px</code> 8-16%, against 0.12-0.13
+and 0.18% on the 0.8.1 and 0.9.1 release editors. The brightened image
+shows a round blotch per probe on floor, walls and ceiling; the
+converged mean is unchanged (0.0117-0.0122). <code>--gi=none</code> doesn't flicker.
+Turning off one GPU geometry path at a time (<code>gpu_instances</code>,
+<code>gpu_instance_table</code>, <code>mesh_occlusion</code>, <code>multimesh_gpu_culling</code>,
+<code>cluster_lod</code>) or VRS changed nothing. On the same build, 2 alternating
+runs each:</p>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>flicker_std</th>
+<th>flicker_px</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>default</td>
+<td>0.595-0.720</td>
+<td>9.60-13.02%</td>
+</tr>
+<tr>
+<td><code>GODOT_RG_REORDER=0</code></td>
+<td>0.130-0.135</td>
+<td>0.19%</td>
+</tr>
+<tr>
+<td><code>GODOT_RG_FULL_BARRIERS=1</code></td>
+<td>0.129-0.130</td>
+<td>0.19%</td>
+</tr>
+</tbody>
+</table>
+<p>Same class of cause; this time it shows as noise, not a dark result. The
+smoke test printed the bad <code>flicker_px</code> for weeks without failing: it
+had no threshold.</p>
+<p>Narrowed with a temporary hook that put a graph synchronization point at
+any label or DDGI step (<code>add_synchronization()</code>, chosen by an environment
+variable, one build):</p>
+<ul>
+<li>a sync point anywhere from the TLAS build to the start of the opaque
+pass fixes it; at render setup, the depth pre-pass, the sky or TAA it
+doesn't;</li>
+<li>a one-frame dump of every command's level and tracked resources showed
+no misordered pair among tracked resources (only shadow atlas region
+draws share a level, as designed). So the hazard is an access the graph
+doesn't see. The ray tracing shaders read vertex, index and material
+data through buffer device addresses, which the graph can't track;</li>
+<li>a timestamp at the start of DDGI doesn't fix it (a timestamp only
+orders the commands since the previous timestamp, so the TLAS build and
+the DDGI buffer updates stay free); a timestamp after the DDGI apply
+pass does.</li>
+</ul>
+<p>Fixed with a fence: <code>capture_timestamp(&quot;After DDGI&quot;)</code> at the end of
+<code>RenderForwardClusteredPT::_ddgi_process()</code>, so work recorded after DDGI
+can't be reordered into it. Interior flicker test, 6 runs: <code>flicker_std</code>
+0.125-0.140, <code>flicker_px</code> 0.19-0.26%. Cost (room view, 1080p,
+<code>--gpu-profile</code>, alternating with the build without the fence): GPU frame
+1.313-1.323 against 1.313-1.331 ms, <code>ddgi_ms</code> 0.532-0.535 against
+0.531-0.537 ms. Brightened captures of two consecutive frames: the probe
+blobs that jumped between frames are gone. The smoke test now fails above
+1% <code>flicker_px</code> (fixed build 0.00-0.32%, without the fence 12.94%).</p>
+<p>Still open: which buffer is read without a dependency. A fence after DDGI
+does not protect DDGI from work recorded before it; the October case
+(XeGTAO before the apply pass) was avoided by moving XeGTAO.</p>
+<h1 id="next-steps">Next steps</h1>
+<ul>
+<li>A GPU capture (for example Nsight Graphics) of the dark case.</li>
+<li>Read how the graph places the RT list and the bounce compute pass in
+levels in the dark case (<code>PRINT_RENDER_GRAPH</code> with labels).</li>
+</ul>
+<p>[^ddgi-log]: DDGI.md findings log</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#what-it-isn-t-tested-converged-at-600-frames" style="padding-left:-2px">What it isn&#x27;t (tested, converged at 600 frames)</a></li><li><a class="toc-link" href="#what-fixes-it" style="padding-left:-2px">What fixes it</a></li><li><a class="toc-link" href="#consequences" style="padding-left:-2px">Consequences</a></li><li><a class="toc-link" href="#seen-again-flicker-in-spots-2026-11-27" style="padding-left:-2px">Seen again: flicker in spots (2026-11-27)</a></li><li><a class="toc-link" href="#next-steps" style="padding-left:-2px">Next steps</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../assets/search-index.js"></script>
+  <script src="../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../assets/archive-search.js"></script>
+</body>
+</html>

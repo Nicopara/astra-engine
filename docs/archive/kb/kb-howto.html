@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rules — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <link rel="stylesheet" href="../../assets/compact.css" />
+  <script src="../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../index.html">Docs</a> / <a href="../../archive/index.html">Archive</a> / kb / kb-howto.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/kb-howto.md</span></div></div>
+        <h1>Rules</h1>
+        
+        <ol>
+<li><strong>Record as you go.</strong> Every finished step, measurement, finding, decision
+or paper read gets a concept or an update to one, in the same commit as
+the work. Add a line to <a href="../../archive/kb/log.html">the log</a>.</li>
+<li><strong>One concept per file.</strong> Frontmatter needs <code>type</code>; add <code>title</code>,
+<code>description</code>, <code>tags</code>, <code>status</code>, <code>generated</code>. Use <code>sources</code> for where a
+claim comes from (papers, commits, measurements) and footnotes keyed to
+<code>sources[].id</code> for specific claims.</li>
+<li><strong>Public-safe.</strong> The fork is public. No personal names, email addresses,
+local machine paths or private project names. Cite papers by title,
+venue and DOI or URL, never by a local file path.</li>
+<li><strong>Measured, not guessed.</strong> Put numbers with their conditions (GPU,
+resolution, frames, commit). If something wasn't tested, say so.</li>
+<li><strong>Trust.</strong> <code>generated.by</code> is the writer (<code>claude_code/&lt;model&gt;</code> for the
+agent, <code>human:&lt;id&gt;</code> for a person). Add <code>verified</code> only when someone or a
+process checked the content. Use <code>status: draft</code> for ideas not yet
+tried, <code>deprecated</code> for things proven wrong (keep them: they stop the
+same mistake twice).</li>
+<li><strong>Link, don't copy.</strong> Runbooks (CUSTOM_BUILD.md, DDGI.md, ...) stay the
+source for procedures; concepts link to them.</li>
+<li><strong>Index.</strong> Keep each directory's <code>index.md</code> listing its concepts with
+their descriptions.</li>
+<li><strong>Mistakes and successes.</strong> When something goes wrong (a false claim,
+a wasted rebuild, a test that measured the wrong thing, a correction
+from the user), add a <code>Mistake</code> in <a href="/mistakes/">mistakes/</a>: what
+happened, why, and the rule. When an approach works clearly better than
+what came before, add a <code>Success</code> in <a href="/successes/">successes/</a>: what,
+why it worked, when to reuse it. Read both before testing or measuring.</li>
+</ol>
+<h1 id="types-used-here">Types used here</h1>
+<table>
+<thead>
+<tr>
+<th>Type</th>
+<th>For</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Overview</code></td>
+<td>A system or area of the project</td>
+</tr>
+<tr>
+<td><code>Finding</code></td>
+<td>Something learned from a test or investigation</td>
+</tr>
+<tr>
+<td><code>Decision</code></td>
+<td>A choice made and why</td>
+</tr>
+<tr>
+<td><code>Proposal</code></td>
+<td>An improvement idea, not yet built</td>
+</tr>
+<tr>
+<td><code>Reference</code></td>
+<td>A paper or talk, summarized for this project</td>
+</tr>
+<tr>
+<td><code>Playbook</code></td>
+<td>A procedure</td>
+</tr>
+<tr>
+<td><code>Technique</code></td>
+<td>A testing or debugging method that worked</td>
+</tr>
+<tr>
+<td><code>Mistake</code></td>
+<td>Something an agent got wrong, why, and the rule that prevents it</td>
+</tr>
+<tr>
+<td><code>Success</code></td>
+<td>An approach that worked, why, and when to reuse it</td>
+</tr>
+</tbody>
+</table>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#types-used-here" style="padding-left:-2px">Types used here</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../assets/search-index.js"></script>
+  <script src="../../assets/archive-search-index.js"></script>
+  <script src="../../assets/archive-search.js"></script>
+</body>
+</html>

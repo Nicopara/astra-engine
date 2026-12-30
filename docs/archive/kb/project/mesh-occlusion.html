@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / mesh-occlusion.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/mesh-occlusion.md</span></div></div>
+        <h1>What</h1>
+        
+        <p><code>rendering/geometry/mesh_occlusion/enabled</code> (default on). Before it, HZB
+occlusion covered only CLOD groups, GPU-culled MultiMesh and GPU-path
+MeshInstance3D. Meshes on the CPU render list (lightmapped, VoxelGI,
+skinned, blend shapes, fade, visibility range) were never occlusion-culled.</p>
+<h1 id="how">How</h1>
+<p>After the depth pre-pass and HZB build (<code>_setup_mesh_occlusion()</code>,
+<code>_occlude_meshes()</code> in <code>mesh_hiz.cpp</code>, kernel <code>mesh_occlusion.glsl</code>):
+one record per opaque list element (world box = union of the instances the
+element draws, index or vertex count, instance count). The kernel uses the
+shared <code>hzb_box_occluded()</code> with the GPU-instance rounding bound and writes
+one 5-word indirect command per element. The opaque colour pass draws a
+tested element with <code>draw_list_draw_indirect()</code> on that command (0 instances
+when hidden); untested elements keep the direct draw. Depth pre-pass and
+shadows unchanged: saves shading, not depth. <code>meshes_occluded</code> statistic.
+<code>mesh_occlusion.ready</code> is reset every frame, so a frame that skips the setup
+never reuses old commands.</p>
+<h2 id="two-pass-depth-2026-11-24-gpu-first-plan-g3">Two-pass depth (2026-11-24, GPU-first plan G3)</h2>
+<p><code>rendering/geometry/mesh_occlusion/two_pass</code> (default on). History: one word
+per GPU instance slot (<code>gpu_slot</code>, stable for the instance's life), 1 if
+occluded when last tested, in <code>MeshOcclusionBuffers::history</code> per viewport;
+each element lists its instances' slots. Before the pre-pass,
+<code>_split_mesh_occlusion()</code> (<code>MODE_SPLIT</code>) writes per element a phase-1 depth
+command with its instances only if one was visible last time; the pre-pass
+draws tested elements through it. The occlusion test (moved before the
+phase-2 pass) also writes the phase-2 command (visible now, not in phase 1,
+read from the phase-1 command, not the history: an instance's surfaces are
+separate elements sharing a slot) and the history. The phase-2 depth pass
+(<code>depth_phase2_only</code>) draws them with CLOD and MultiMesh phase 2. Depth
+commands carry the depth pass's own index count (<code>PASS_MODE_DEPTH</code> draws the
+shadow mesh). New history slots read as visible. <code>meshes_depth_deferred</code>
+statistic.</p>
+<p>Proof: <code>mesh_occlusion.tscn</code> (permanent fixture): 20 hidden meshes left out
+of colour and phase-1 depth; static views and 30 alternating front/back
+frames equal the reference; one-pass and off match. The scene has SSAO
+because the colour pass writes depth itself (GREATER_OR_EQUAL): without a
+depth reader a missing phase-2 draw does not show. Negative control (phase-2
+instance count forced to 0): 30 of 30 alternating frames differ.
+<code>multimesh_occlusion.tscn</code> got SSAO for the same reason.</p>
+<p>Speed: <code>hzb_bench</code> with 170 of its 225 dense objects (about 66 k triangles
+each) on the CPU list (CLOD budget exceeded, before the budget was raised):
+GPU p50 street 3.095 to 1.687 ms, corner 2.324 to 1.546, aerial 6.073 to
+5.375; depth p50 about halved. With every object on CLOD the bench has no
+tested CPU-list mesh left. The valley map has none either.</p>
+<h2 id="two-pass-depth-for-the-gpu-path-2026-11-24">Two-pass depth for the GPU path (2026-11-24)</h2>
+<p><code>rendering/geometry/gpu_instances/occlusion_two_pass</code> (default on), in
+<code>gpu_instance_cull.glsl</code> (<code>VIEW_FLAG_TWO_PASS</code>, bindings 14-17). The camera
+run reads a per-table-slot history (<code>GPUInstanceScenario::history_buffer</code>,
+the same <code>gpu_slot</code> key as the CPU list), records per member whether it went
+to phase 1, and appends members whose instance was visible when last tested
+to phase-1 commands and IDs (layout of <code>commands_buffer</code>/<code>ids_buffer</code>); the
+depth pre-pass draws those. <code>MODE_OCCLUDE</code> (now before the phase-2 pass)
+writes the history and appends visible members not in phase 1 to the phase-2
+lists; the phase-2 depth pass draws GPU buckets from them with its own
+render-pass uniform set. Reading the phase-1 flag instead of the history
+avoids the race between an instance's surfaces. Without two-pass the
+bindings get stand-in buffers the shader does not touch.
+<code>gpu_instances_depth_deferred</code> statistic.</p>
+<p>Proof: <code>mesh_occlusion.tscn</code> runs every check for the GPU path too (spheres
+without a visibility range): 20 occluded and deferred, static and 30
+alternating frames equal the reference; negative control (phase-2 append
+removed): 30 of 30 alternating frames differ. All large-world fixtures pass.</p>
+<p>Speed: neutral. <code>hzb_bench</code> (64 buildings on the GPU path) within 1-3%;
+<code>instance_bench</code> (up to 100k nodes, little occlusion) within noise: a first
+off-then-on run showed the 100k cases 1.2 ms slower, the reversed on-then-off
+run showed no difference (run order, not the feature). Gains need GPU path
+meshes with expensive depth behind occluders.</p>
+<p>Not tested: GPU path, CLOD and MultiMesh/particle elements (own paths),
+points, shaders using <code>VERTEX</code>/<code>POSITION</code>/custom transforms (box may not
+bound them), XR, wireframe and overdraw debug modes; HZB preconditions
+(depth pre-pass, no MSAA/compositor/render region, no depth-writing or
+stencil opaque shader) apply.</p>
+<h1 id="proof-2026-11-24-linux-rtx-3060-vulkan-net-editor">Proof (2026-11-24, Linux, RTX 3060, Vulkan, .NET editor)</h1>
+<p>Scratch fixture: wall, 20 visibility-range spheres behind it, 5 in front,
+3 over the edge. Setting off: 0 occluded; on: exactly 20; images
+byte-identical; camera behind the wall: the 5 front spheres occluded.
+Large-world <code>hzb</code>, <code>hzb_two_pass</code>, <code>multimesh_occlusion</code>, <code>clod</code>,
+<code>culling</code>, <code>statistics</code>, <code>gpu_instances</code> (279 HZB, 0 image differences)
+pass. <code>clod_raster</code> asserts that only CLOD builds the HZB; it now pins
+mesh occlusion off, like the other occlusion settings (D035). Path tracer
+and DDGI smoke pass; the PhysX example project was not on this machine.</p>
+<h2 id="local-batches-and-the-frame-time-number-2026-11-27">Local batches and the frame-time number (2026-11-27)</h2>
+<p><code>mesh_occlusion_bench.tscn</code> (roadmap G9): 12 x 12 walled courtyards, each
+with 9 spheres of about 4 k triangles and a subsurface scattering material.
+SSS keeps them on the CPU list; a visibility range no longer does, since
+the GPU instance path takes those. The walls hide the courtyards from the
+street; from above they are open.</p>
+<p>The first run found nothing tested: <code>meshes_occluded</code> 0. The CPU list
+draws equal consecutive elements as one instanced draw, and the HZB test
+uses one box around the whole batch. Batches only break at the 16 sort
+depth layers, so a batch spans the town's width at one distance, and its
+box covers the open street. With mesh occlusion on,
+<code>_fill_instance_data()</code> now ends a batch (<code>p_local_batches</code>) before its
+merged box gets longer than 8 times its first member's. Equal keys come in
+cull (BVH) order, so the batches stay local. The depth pre-pass already
+keeps hidden pixels from shading: the saving is vertex and raster work in
+the depth and colour passes.</p>
+<p>RTX 5070, Vulkan, 1920x1080, p50 ms, mesh occlusion off / on:</p>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>GPU frame</th>
+<th>Depth pass</th>
+<th>Opaque pass</th>
+<th>Render CPU</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>street</td>
+<td>1.043 / 0.570</td>
+<td>0.413 / 0.182</td>
+<td>0.462 / 0.217</td>
+<td>0.198 / 0.251</td>
+</tr>
+<tr>
+<td>aerial (all visible)</td>
+<td>1.078 / 1.095</td>
+<td>0.441 / 0.454</td>
+<td>0.466 / 0.467</td>
+<td>0.198 / 0.253</td>
+</tr>
+</tbody>
+</table>
+<p>D3D12: street GPU 1.017 / 0.546, aerial 1.042 / 1.060. In the street
+view 199 batches are occluded. The cost of smaller batches
+is about 0.055 ms of render CPU for about 200 more draws, paid in every
+view. Images are identical with occlusion off and on (the bench fails
+otherwise). The depth and opaque stage timestamps are now taken for every
+camera render, not only with CLOD or MultiMesh culling.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#how" style="padding-left:-2px">How</a></li><li><a class="toc-link" href="#two-pass-depth-2026-11-24-gpu-first-plan-g3" style="padding-left:6px">Two-pass depth (2026-11-24, GPU-first plan G3)</a></li><li><a class="toc-link" href="#two-pass-depth-for-the-gpu-path-2026-11-24" style="padding-left:6px">Two-pass depth for the GPU path (2026-11-24)</a></li><li><a class="toc-link" href="#proof-2026-11-24-linux-rtx-3060-vulkan-net-editor" style="padding-left:-2px">Proof (2026-11-24, Linux, RTX 3060, Vulkan, .NET editor)</a></li><li><a class="toc-link" href="#local-batches-and-the-frame-time-number-2026-11-27" style="padding-left:6px">Local batches and the frame-time number (2026-11-27)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

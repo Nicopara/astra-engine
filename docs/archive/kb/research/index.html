@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Research — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / research / index.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/research/index.md</span></div></div>
+        <h1>Research</h1>
+        
+        <p>Papers and talks read, summarized for this project. Implement from the
+ideas; check the license before taking any code.</p>
+<h1 id="planetary-scale-procedural-city-audited-2026-12-08">Planetary-scale procedural city (audited 2026-12-08)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/planetary-city-architecture-audit.html">Architecture audit</a> - five-lens adversarial audit of the v1 planetary city design, run twice with different models (same verdict, run 2 added ten findings)</li>
+<li><a href="../../../archive/kb/research/planetary-city-architecture-v2.html">Architecture v2 decisions</a> - the seven amendments that make the design feasible on this fork, plus the ten second-audit hardening amendments</li>
+</ul>
+<h1 id="global-illumination-read-2026-10-12">Global illumination (read 2026-10-12)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/sdfddgi.html">SDFDDGI</a> - DDGI with SDF scene tracing, SDF probe relocation, SDF visibility, Contact GI on GTAO</li>
+<li><a href="../../../archive/kb/research/enemies-adaptive-probe-volumes.html">Enemies: adaptive probe volumes</a> - Unity: SDF-guided brick subdivision, validity mask weighting, virtual offset, dilation, seam dithering</li>
+<li><a href="../../../archive/kb/research/ghost-of-yotei-ambient.html">Ghost of Yotei ambient lighting</a> - octree probes, interior masking, relit octahedral G-buffer probes, screen-space RT probes</li>
+<li><a href="../../../archive/kb/research/enlisted-scalable-gi.html">Enlisted scalable GI</a> - voxel scene clipmap with G-buffer feedback, probe update queues, convex interior filtering</li>
+<li><a href="../../../archive/kb/research/forza-adaptive-probe-placement.html">Adaptive placement of GI probes (Forza)</a> - procedural layered probe point clouds for baking</li>
+<li><a href="../../../archive/kb/research/gaussian-probe-compression.html">Gaussian compression for probes</a> - Gaussian + MLP compression of baked SH probes, cascaded lighting volumes</li>
+</ul>
+<h1 id="probes-baking-and-reconstruction-read-2026-10-12-second-set">Probes, baking and reconstruction (read 2026-10-12, second set)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/unity6-adaptive-probe-volumes.html">Unity 6 Adaptive Probe Volumes</a> - 4x4x4 bricks at 1/3/9/27 m, baked sky occlusion x dynamic sky color, scenario blending, streaming</li>
+<li><a href="../../../archive/kb/research/tetrahedral-probe-interpolation.html">Tetrahedral probe interpolation (GDC 2012)</a> - Delaunay tets, barycentric weights, coherent walks</li>
+<li><a href="../../../archive/kb/research/cod-iw-precomputed-lighting.html">CoD: Infinite Warfare precomputed lighting</a> - decoupled self-visibility, regular tet light grid with per-probe visibility, SH de-ringing, least-squares baking</li>
+<li><a href="../../../archive/kb/research/stupid-sh-tricks.html">Stupid SH Tricks</a> - SH irradiance, ringing and windowing, lights from SH</li>
+<li><a href="../../../archive/kb/research/gi-downscaling.html">GI downscaling</a> - GI at 1/4-1/32 resolution: downsampled G-buffer, depth-normal upsampling, L1 SH</li>
+<li><a href="../../../archive/kb/research/ff7-rebirth-gi.html">FF7 Rebirth GI analysis</a> - ambient cube probes, reflection leaks, specular occlusion fixes</li>
+<li><a href="../../../archive/kb/research/zhihu-571673961.html">Zhihu article 571673961</a> - not read: access refused</li>
+</ul>
+<h1 id="ddgi-sources-and-engines-read-2026-10-12">DDGI sources and engines (read 2026-10-12)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/majercik-ddgi-reference.html">DDGI papers and reference code (Majercik 2019, 2021)</a> - our sampling matches the reference; it averages in gamma 5 space and floors visibility at 0.05</li>
+<li><a href="../../../archive/kb/research/o3de-diffuse-probe-grid.html">O3DE DiffuseProbeGrid</a> - RTXGI in O3DE: thresholds, emissive multiplier, a simpler low resolution composite; no code taken</li>
+</ul>
+<h1 id="reflections-read-2026-10-31">Reflections (read 2026-10-31)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/pixel-projected-reflections.html">Pixel-projected reflections</a> - planar reflections by scattering with an atomic min on packed offsets; used for PlanarReflector3D</li>
+<li><a href="../../../archive/kb/research/cubemap-normalization.html">Cubemap normalization</a> - static probes scaled by irradiance at the pixel over the probe's (Black Ops II, Frostbite, AC4, Unity APV); used with DDGI</li>
+<li><a href="../../../archive/kb/research/mirrored-camera-reflections.html">Mirrored-camera reflections</a> - real mirrors by a second render from the reflected camera: plane clipping, flipped culling, screen percentage, roughness prefiltering with contact hardening (read 2026-11-01, step 8)</li>
+</ul>
+<h1 id="glass-read-2026-11-01">Glass (read 2026-11-01)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/cheap-glass-shading.html">Cheap good-looking glass</a> - blur-pyramid frosted glass (Doom), thin-walled panes, parallel-slab refraction (Cyberpunk), Beer-Lambert tint, depth test against foreground leaks</li>
+</ul>
+<h1 id="what-they-mean-for-ddgi">What they mean for DDGI</h1>
+<ul>
+<li><a href="../../../archive/kb/ddgi/improvements/index.html">DDGI improvement proposals, ranked</a></li>
+</ul>
+<h1 id="rendering-pipeline-read-2026-11-26">Rendering pipeline (read 2026-11-26)</h1>
+<ul>
+<li><a href="../../../archive/kb/research/mesh-shaders.html">Mesh shaders</a> - D3D12/Vulkan/Metal limits, vendor meshlet sizes, culling vs meshlet size, platform coverage, Godot RD PR 88934; D002 still holds</li>
+<li><a href="../../../archive/kb/research/o3de-atom-renderer.html">O3DE Atom renderer</a> - frame graph transient aliasing and load/store elision, depth-binned tile light culling, CPU auto-instancing, job pipelining, shader variant fallback; ideas for this fork</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#planetary-scale-procedural-city-audited-2026-12-08" style="padding-left:-2px">Planetary-scale procedural city (audited 2026-12-08)</a></li><li><a class="toc-link" href="#global-illumination-read-2026-10-12" style="padding-left:-2px">Global illumination (read 2026-10-12)</a></li><li><a class="toc-link" href="#probes-baking-and-reconstruction-read-2026-10-12-second-set" style="padding-left:-2px">Probes, baking and reconstruction (read 2026-10-12, second set)</a></li><li><a class="toc-link" href="#ddgi-sources-and-engines-read-2026-10-12" style="padding-left:-2px">DDGI sources and engines (read 2026-10-12)</a></li><li><a class="toc-link" href="#reflections-read-2026-10-31" style="padding-left:-2px">Reflections (read 2026-10-31)</a></li><li><a class="toc-link" href="#glass-read-2026-11-01" style="padding-left:-2px">Glass (read 2026-11-01)</a></li><li><a class="toc-link" href="#what-they-mean-for-ddgi" style="padding-left:-2px">What they mean for DDGI</a></li><li><a class="toc-link" href="#rendering-pipeline-read-2026-11-26" style="padding-left:-2px">Rendering pipeline (read 2026-11-26)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

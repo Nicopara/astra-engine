@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Stability Research — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../assets/compact.css" />
+  <script src="../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../index.html">Docs</a> / <a href="../../../../archive/index.html">Archive</a> / kb / ddgi / improvements / stability-research.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/ddgi/improvements/stability-research.md</span></div></div>
+        <h1>Stability Research</h1>
+        
+        <h1 id="where-the-fork-stands">Where the fork stands</h1>
+<p>DDGI suite on <code>dev-renderer-next</code> (<code>957eff26cf</code>), 2026-11-27:</p>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>flicker (static interior)</td>
+<td><code>flicker_std</code> 0.104, <code>flicker_px</code> 0.00%</td>
+</tr>
+<tr>
+<td>weather</td>
+<td>patchiness outdoor mean 0.204 (max 0.318), interior 0.021; lag after the storm 94 / 82 frames</td>
+</tr>
+<tr>
+<td>scroll (8 m/s)</td>
+<td>mean error 2.71-2.83, 2.5-2.7% of pixels off by more than 16 levels</td>
+</tr>
+<tr>
+<td>bake</td>
+<td>2.3 s, baked first frames <code>flicker_std</code> 0.0</td>
+</tr>
+</tbody>
+</table>
+<p>A still view no longer flickers. What is left: patchiness while the
+weather changes, the lag after a change, error at the scroll edge, and a
+moving lamp's trailing light (<a href="../../../../archive/kb/ddgi/findings/moving-light-trailing.html">moving light</a>).</p>
+<h1 id="techniques-checked-against-ddgi-update-glsl">Techniques, checked against <code>ddgi_update.glsl</code></h1>
+<table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>Source</th>
+<th>Here</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hysteresis blend</td>
+<td>DDGI 2019</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Firefly clamp of single rays (hue kept)</td>
+<td>scaling</td>
+<td>Yes (<code>ddgi.schedule.z</code>)</td>
+</tr>
+<tr>
+<td>Hysteresis lowered on real light changes only</td>
+<td>scaling, morgan</td>
+<td>Yes: change above two standard errors of the ray mean, confirmed by two updates in the same direction</td>
+</tr>
+<tr>
+<td>New probes ramp up their hysteresis</td>
+<td>thesis via adgi</td>
+<td>Yes (<code>young_limit</code>)</td>
+</tr>
+<tr>
+<td>Per-probe convergence measure, fewer updates when converged</td>
+<td>rtxgi (Probe Variability)</td>
+<td>Partly: per-probe <code>variability</code> scales the update rate; nothing stops tracing a converged volume</td>
+</tr>
+<tr>
+<td>Relocation, classification</td>
+<td>scaling</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Perceptual (gamma) encoding of irradiance before blending</td>
+<td>scaling, RTXGI default gamma 5</td>
+<td><strong>No</strong>: <code>mix(result, previous, hysteresis)</code> in linear</td>
+</tr>
+<tr>
+<td>Global hysteresis drop on gameplay events (explosion, time of day jump)</td>
+<td>morgan</td>
+<td>No API; per-probe detection only</td>
+</tr>
+<tr>
+<td>Jittered lookup / seam dithering</td>
+<td>giathome, Enemies</td>
+<td>No (cascades blend at their edges)</td>
+</tr>
+<tr>
+<td>Reservoir resampling of probe and screen samples</td>
+<td>resampling</td>
+<td>No (path tracer territory, large)</td>
+</tr>
+</tbody>
+</table>
+<h1 id="candidates-by-value-for-cost">Candidates, by value for cost</h1>
+<ol>
+<li><strong>Perceptual irradiance encoding</strong> (small). Store irradiance as
+<code>pow(x, 1/gamma)</code> and blend there; decode when sampling. The paper says
+it speeds convergence in dark areas and dampens the low-frequency
+flicker that single bright rays leave. Cost: the blend of encoded values
+is not the linear mean, so a probe whose rays vary reads darker; it may
+also change the noise-aware change detection, which works in linear.
+Measure with the whole suite: <code>flicker</code>, <code>weather</code> patchiness and lag,
+and <code>mean_linear</code> against the current build (see
+<a href="../../../../archive/kb/mistakes/tuned-speed-before-stability.html">tuned for speed before checking flicker</a>).</li>
+<li><strong>A lighting-event call</strong> (small): something like
+<code>DDGIVolume.notify_lighting_changed(strength)</code>, lowering the hysteresis
+for a few updates as the paper's heuristics do (small change: -15% for 4
+frames, large: -50% for 10), for changes the game knows about
+(time-of-day jumps, explosions). Targets the weather lag.</li>
+<li><strong>Stop tracing converged volumes</strong> (medium): when the volume's
+variability stays low and nothing moved or changed, skip probe traces
+(RTXGI Probe Variability). A GPU saving, not a stability fix; the
+scheduler already favours changing probes.</li>
+<li><strong>Neighbour blend for inside probes</strong> (<a href="../../../../archive/kb/ddgi/improvements/inside-probe-neighbour-blend.html">proposal</a>)
+and <strong>scroll init from the coarser cascade</strong> (<a href="../../../../archive/kb/ddgi/improvements/scroll-init-from-coarser.html">proposal</a>)
+target the patchy and scroll-edge errors.</li>
+<li><strong>Screen-space temporal filtering of the apply output</strong> is how
+GI-1.0 and Brixelizer stabilise; this fork removed its screen-space
+near-field history because it left spots that moved with the camera
+(<a href="../../../../archive/kb/ddgi/findings/near-field-camera-spots.html">finding</a>). With DLSS Ray
+Reconstruction or TAA already accumulating, a second history needs a
+clear failing case first.</li>
+</ol>
+<h1 id="second-pass-2026-11-29-noise-sources-in-the-inputs">Second pass (2026-11-29): noise sources in the inputs</h1>
+<p>The first pass looked at the blend. This one looked at what goes into it,
+after the Low preset was measured at about 2.7x the flicker of Medium to
+Ultra (<a href="../../../../archive/kb/ddgi/findings/low-quality-ray-noise.html">finding</a>). Sources:
+RTXGI-DDGI <code>DDGIVolume.h</code> and <code>ProbeBlendingCS.hlsl</code> (read in full), a
+hobby engine's rotated-ray measurements (VulkanEngine pull request 88).</p>
+<table>
+<thead>
+<tr>
+<th>Source of noise</th>
+<th>Here</th>
+<th>RTXGI / literature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rays per probe</td>
+<td>Low 64, Medium 128, High 192, Ultra 256</td>
+<td>Default 256</td>
+</tr>
+<tr>
+<td>Fixed rays (not blended)</td>
+<td>A quarter: 16 of 64 at Low</td>
+<td>32 of 256 (an eighth)</td>
+</tr>
+<tr>
+<td>Per-update change of a texel</td>
+<td>Noise-aware hysteresis, change confirmed twice</td>
+<td>Also a hard clamp: if the luminance of the change is above <code>probeBrightnessThreshold</code> (0.10, gamma space), the change is multiplied by 0.25</td>
+</tr>
+<tr>
+<td>Big changes</td>
+<td>Hysteresis down to 0.4 on a confirmed change</td>
+<td>Hysteresis minus 0.75 when the max color change is above <code>probeIrradianceThreshold</code> (0.25); darkening always moves at least 1/1024</td>
+</tr>
+<tr>
+<td>Encoding</td>
+<td>Linear</td>
+<td>Gamma 5 (<code>probeIrradianceEncodingGamma</code>)</td>
+</tr>
+<tr>
+<td>Distance (visibility) blend</td>
+<td>Same hysteresis as irradiance, no noise term</td>
+<td>Same: one hysteresis, no clamp, lobe exponent 50</td>
+</tr>
+<tr>
+<td>Light at a ray hit</td>
+<td>One light picked by unshadowed weight (<code>lights_evaluate_direct_lighting</code>, RIS), plus specular</td>
+<td>Not covered; ReGIR (grid of light reservoirs) is the many-light answer</td>
+</tr>
+</tbody>
+</table>
+<p>New candidates, by value for cost (1 and 2 tried):</p>
+<ol>
+<li><strong>Steadier Low preset</strong> (trivial). Done 2026-11-29: 128 rays x 512
+probes per frame, as steady as Medium at Low's cost
+(<a href="../../../../archive/kb/ddgi/findings/low-quality-ray-noise.html">finding</a>). Fixed rays at
+an eighth not tried.</li>
+<li><strong>Brightness clamp of each update</strong> (small, <code>ddgi_update.glsl</code>). Scale
+a texel's change down when its luminance jumps more than a threshold
+in one update, as RTXGI does. Targets single bright rays (a sunlit
+patch seen from a dark room) that the firefly clamp and the
+confirmation rule let through. Risk: slower response to real changes;
+the confirmed-change path must bypass it. Pair it with the perceptual
+encoding above, since RTXGI's threshold is in gamma space. Done
+2026-11-30 for Low and Custom: threshold 0.10 in gamma-5 luminance,
+skipped for young texels, confirmed changes and fixed-ray gradients;
+Low <code>flicker_std</code> 0.031 to 0.028
+(<a href="../../../../archive/kb/ddgi/findings/low-quality-ray-noise.html">finding</a>). Response time
+and the clamp at Medium not measured.</li>
+<li><strong>Shadow-aware light selection at probe hits</strong> (medium). In an interior
+lit by the sun through a window, most hits pick the sun by its
+unshadowed weight and find it shadowed: little light per ray and high
+variance. Options: always sample the directional light plus one picked
+light, or a per-probe (or ReGIR grid cell) record of which lights were
+visible last update, used as the selection weight. Measure with a
+room that has the sun and a few omni lights.</li>
+<li><strong>Diffuse-only light at probe hits</strong> (small). The probe hit adds the
+specular term toward the probe; a glossy surface then sends a
+direction-dependent highlight into one probe texel. Diffuse probes
+don't need it. Check the energy change first (<code>mean_linear</code>).</li>
+<li><strong>Noise-aware distance blend</strong> (small). The visibility moments use the
+plain hysteresis; at Low, 48 rays with a cos^50 lobe leave few rays per
+texel, and a noisy mean distance makes the Chebyshev test flip, which
+shows as light leaking on and off. Use the same noise rule as the
+irradiance texels, or a higher hysteresis for distance.</li>
+</ol>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#where-the-fork-stands" style="padding-left:-2px">Where the fork stands</a></li><li><a class="toc-link" href="#techniques-checked-against-ddgi-update-glsl" style="padding-left:-2px">Techniques, checked against `ddgi_update.glsl`</a></li><li><a class="toc-link" href="#candidates-by-value-for-cost" style="padding-left:-2px">Candidates, by value for cost</a></li><li><a class="toc-link" href="#second-pass-2026-11-29-noise-sources-in-the-inputs" style="padding-left:-2px">Second pass (2026-11-29): noise sources in the inputs</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../assets/search-index.js"></script>
+  <script src="../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../assets/archive-search.js"></script>
+</body>
+</html>

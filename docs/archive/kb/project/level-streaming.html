@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / level-streaming.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/level-streaming.md</span></div></div>
+        <h1>What</h1>
+        
+        <p><code>modules/level_streaming</code> has two nodes:</p>
+<ul>
+<li><code>LevelStreamer3D</code> streams the cells below it around a target node.</li>
+<li><code>LevelStreamCell3D</code> is one streamed part of the level: a <code>.tscn</code>, a box,
+preload and unload distances, a stable ID and its neighbors.</li>
+</ul>
+<p>The setup, the design and the acceptance test are in
+<a href="../../docs/level-streaming.md">docs/level-streaming.md</a>.</p>
+<p>What the fork already had, and what was reused:</p>
+<ul>
+<li><code>ResourceLoader</code> threaded requests.</li>
+<li><code>WorkerThreadPool</code>. Instantiating off the main thread is safe: nodes
+outside the tree pass the thread guards, and the physics RID owners are
+thread-safe.</li>
+<li>The texture streaming module, unchanged: it streams mips, not scenes.</li>
+</ul>
+<p>There was no scene streamer in the fork.</p>
+<p>New in the engine: one export hook,
+<code>EditorExportPlugin::get_runtime_dependencies()</code>. Without it, &quot;export
+selected scenes&quot; leaves out scenes that a level names only by path. With
+the hook, an export of only <code>main.tscn</code> contains all 14 cell scenes, and a
+control scene that no cell names is not exported.</p>
+<h1 id="acceptance-results-2026-11-24">Acceptance results (2026-11-24)</h1>
+<p>Conditions:</p>
+<ul>
+<li>Hardware and system: RTX 3060, NVIDIA 620.70.06, Vulkan Forward+,
+1920x1080 window, VSync off, no frame cap, Linux.</li>
+<li>Builds: <code>production=yes</code> editor and <code>template_release</code> at <code>b31fae70f0</code>
+plus this change.</li>
+<li>The exported game ran from a copy, with the source project made
+unreadable (<code>devtools/test/level_streaming.sh</code>).</li>
+<li>3 streamed runs alternated with 3 fully preloaded runs
+(<code>--preload-all</code>).</li>
+<li>The fixture is light: frames take about 0.8 ms.</li>
+</ul>
+<p>All 6 runs pass every check:</p>
+<ul>
+<li>The player's cell is ready on every physics frame of the drive:
+0 not-ready frames and 0 frames without ground, in 3 of 3 streamed runs.</li>
+<li>After the shop is unloaded and reloaded, its door stays open and its
+light stays off.</li>
+<li>On the revisit, the shop's sign texture, light, floor collision,
+doorway ray and navigation path from the street are all there.</li>
+<li>The image of a reloaded street cell matches the image before its unload,
+with a mean difference of 0.0005-0.0006 (values 0-1).</li>
+<li>Crossing the boundaries 12 times loads <code>street_07</code> once and unloads
+<code>street_02</code> once. Neither comes back.</li>
+<li>After the teleport thrash, cell states and children are consistent, with
+49-53 stale results dropped.</li>
+<li>On a failed destination, <code>cell_failed</code> is emitted and <code>destination_ready</code>
+is not. The destination recovers after the retry.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Streamed (3 runs)</th>
+<th>Preloaded (3 runs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Frame p50 / p95 / p99</td>
+<td>0.776 / 1.144 / 1.347 ±0.10 ms</td>
+<td>0.800 / 1.144 / 1.302 ±0.04 ms</td>
+</tr>
+<tr>
+<td>Driving phases, p99</td>
+<td>1.28-1.48 ms</td>
+<td>1.33-1.42 ms</td>
+</tr>
+<tr>
+<td>Boundary frames after startup, p95 / p99 / max</td>
+<td>4.4 / 7.6 / 8.7 ms</td>
+<td>none</td>
+</tr>
+<tr>
+<td>Activation (<code>add_child</code>), p50 / max after startup</td>
+<td>58 µs / 6.5 ms</td>
+<td>none</td>
+</tr>
+<tr>
+<td>First cell ready (startup, cold shaders)</td>
+<td>171-284 ms</td>
+<td>175-284 ms (all cells)</td>
+</tr>
+<tr>
+<td>Cold teleport (<code>prefetch_position</code> to <code>destination_ready</code>)</td>
+<td>25-34 ms</td>
+<td>0.7 ms (already loaded)</td>
+</tr>
+<tr>
+<td>Peak RSS</td>
+<td>724-738 MiB</td>
+<td>690-703 MiB</td>
+</tr>
+<tr>
+<td>Peak video memory</td>
+<td>200-201 MiB</td>
+<td>216 MiB</td>
+</tr>
+</tbody>
+</table>
+<p>Notes:</p>
+<ul>
+<li>The boundary frames are the frame of an activation or unload and the
+2 frames after it. They cluster in the teleport thrash phase (p99
+9.5 ms), which loads and unloads about 2 cells per frame. While driving,
+the boundary frames stay below 4.6 ms, and the preloaded runs have
+driving maxima of 5.6-6.8 ms as well. Spikes of 12-17 ms that are not
+boundary frames appear in both modes: system noise.</li>
+<li>The worst activation, 6.5 ms for <code>street_09</code>, happened only during the
+thrash, while worker threads were instantiating. It is a lead for
+optimization lane D: activation contention.</li>
+<li>Two physics frames (33 ms at 60 Hz) of <code>ready_physics_frames</code> make up
+most of the cold teleport delay. The load and instantiation take a few
+milliseconds.</li>
+<li>Streaming uses 25-35 MiB more peak RSS than preloading this small level.
+The thrash keeps scenes in flight on the workers. VRAM is 15 MiB lower.</li>
+</ul>
+<p>Physics: GodotPhysics3D, the engine default (the fixture does not select
+PhysX).</p>
+<h1 id="unit-tests">Unit tests</h1>
+<p><code>modules/level_streaming/tests/test_level_streaming.h</code> (4 cases, 51
+assertions, run with <code>--test --test-case=&quot;*LevelStreaming*&quot;</code> on a
+<code>tests=yes</code> build) covers these:</p>
+<ul>
+<li>registration, including cells deeper than direct children</li>
+<li>a duplicate ID rejected, then promoted when the first cell leaves</li>
+<li>re-registration after an ID change</li>
+<li>every configuration warning</li>
+<li>the distance to rotated and scaled cells</li>
+<li>the saved-state copy semantics</li>
+</ul>
+<p>The configuration warnings are C++ only, because
+<code>get_configuration_warnings()</code> is not bound to scripts.</p>
+<h1 id="not-verified">Not verified</h1>
+<ul>
+<li>Authoring was not done by clicking in the Inspector. <code>generate.py</code> writes
+the same properties the Inspector edits.</li>
+<li>.NET builds were not tested, and nor were Windows exports.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#acceptance-results-2026-11-24" style="padding-left:-2px">Acceptance results (2026-11-24)</a></li><li><a class="toc-link" href="#unit-tests" style="padding-left:-2px">Unit tests</a></li><li><a class="toc-link" href="#not-verified" style="padding-left:-2px">Not verified</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

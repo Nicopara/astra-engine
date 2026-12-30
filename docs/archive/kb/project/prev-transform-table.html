@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / prev-transform-table.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/prev-transform-table.md</span></div></div>
+        <h1>What</h1>
+        
+        <p>After OD10, city_extreme used 232 MB against 188 MB in stock 4.7.2. The
+largest fork-only buffer was the GPU instance table: one 160-byte record
+per instance slot, 35 MB at 200k nodes. 48 bytes of each record were the
+previous transform, read only by the scene shader for motion vectors.</p>
+<p><code>GeometryInstanceForwardClustered::prev_transform</code> equals <code>transform</code>
+except on the frames right after a move (<code>set_transform()</code> sets it, and
+<code>age_out_motion()</code> resets it one frame later and marks the record dirty).
+A static level has almost no such instances.</p>
+<h1 id="change">Change</h1>
+<ul>
+<li><code>GPUInstanceTable::Record</code> drops <code>prev_transform</code>: 112 bytes
+(<code>gpu_instance_cull.glsl</code>, <code>gpu_instance_scatter.glsl</code> and
+<code>scene_forward_clustered_inc.glsl</code> follow).</li>
+<li><code>GPUInstancePrevTable</code>: 48-byte entries, allocated lowest first with a
+<code>GPUInstanceSlots</code>, a CPU mirror, and one <code>buffer_update</code> per frame for
+the span of entries written. Its buffer grows and shrinks with
+<code>gpu_buffer_capacity()</code> / <code>gpu_buffer_fits()</code> like the other content
+buffers.</li>
+<li>When a record is rebuilt, <code>_gpu_instance_table_build_record()</code> reports
+whether the previous transform differs from the transform. If so, the
+slot gets (or keeps) an entry, and <code>gpu_flags</code> holds the entry plus one
+from bit 8 (<code>GPU_FLAG_PREV_SHIFT</code>). Otherwise the entry is freed.
+Freed slots, and slots past the highest in use, free theirs too.</li>
+<li>Scene shader binding 52 (<code>gpu_instance_prev</code>); <code>gpu_instance_data()</code>
+reads the entry when <code>gpu_flags &gt;&gt; 8</code> is not 0 and uses the transform
+otherwise.</li>
+<li>Compaction: when the highest entry in use is more than twice the live
+entries plus 256, every entry is freed and its record marked dirty; the
+rebuild that frame packs them from 0.</li>
+</ul>
+<h1 id="the-span-leak-first-version">The span leak (first version)</h1>
+<p>Every instance has a differing previous transform on the frame it is
+created (from the default transform), so all 20,000 instances of
+<code>dynamic_20k</code> got entries. The 18,000 static ones freed theirs two frames
+later. But the 2,000 that move every frame kept entries spread up to
+19,991, so the buffer stayed at 32,768 entries and each frame uploaded a
+960 KB span. Measured after <code>small_1k</code> in the same process: GPU 0.701 to
+0.736 ms, render CPU +0.03 ms, video +1.4 MB. Run alone, the case
+happened to show no difference, which hid it at first. With compaction:
+2,000 entries in a 2,048-entry buffer, GPU 0.701 to 0.700 ms, video
+-1.5 MB.</p>
+<h1 id="results">Results</h1>
+<p>Level bench (two rounds, identical VRAM in both) and instance bench
+(static view, two repeats in two rounds):</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>VRAM before / after (MB)</th>
+<th>GPU p50 before / after (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>town</td>
+<td>175 / 175</td>
+<td>0.715-0.719 / 0.719-0.724</td>
+</tr>
+<tr>
+<td>forest</td>
+<td>149 / 146</td>
+<td>1.636-1.652 / 1.644-1.646</td>
+</tr>
+<tr>
+<td>city_extreme</td>
+<td>232 / 222</td>
+<td>3.375-3.379 / 3.369-3.426</td>
+</tr>
+<tr>
+<td>small_1k</td>
+<td>69.9 / 69.9</td>
+<td>0.167 / 0.167</td>
+</tr>
+<tr>
+<td>dynamic_20k</td>
+<td>86.7 / 85.2</td>
+<td>0.696-0.701 / 0.698-0.701</td>
+</tr>
+<tr>
+<td>massive_100k</td>
+<td>107.0 / 101.8</td>
+<td>0.890-0.909 / 0.888-0.910</td>
+</tr>
+<tr>
+<td>churn_100k</td>
+<td>131.5 / 120.3</td>
+<td>0.830-0.980 / 0.830-0.977</td>
+</tr>
+</tbody>
+</table>
+<p>Stock 4.7.2: town 167, forest 158, city_extreme 188 MB.</p>
+<h1 id="tests">Tests</h1>
+<p><code>gpu_instances.ps1</code> passes on Vulkan and D3D12 (15 of 15 images, TAA and
+FSR 2 motion vectors equal to the CPU path), and on Vulkan with every
+pipeline forced to the ubershader. With the shader made to ignore the
+entries, the motion vector comparison fails (about 900-1,000 values per
+frame differ), so the test covers the new path. <code>instance_table.ps1</code>
+(including its self-test), <code>large_world.ps1</code> and the smoke tests pass.</p>
+<h1 id="then-no-lightmap-uv-scale-od13">Then: no lightmap UV scale (OD13)</h1>
+<p>The record's 16-byte lightmap UV scale had no reader either: the scene
+shader reads it only with <code>INSTANCE_FLAGS_USE_LIGHTMAP</code>, and the GPU path
+(the only reader of records) takes no lightmapped instances
+(<code>_gpu_instance_eligible()</code>). The record is now 96 bytes, three 32-byte
+sectors; <code>gpu_instance_data()</code> writes a constant. The element check no
+longer compares the field.</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>VRAM OD12 / OD13 (MB)</th>
+<th>GPU p50 OD12 / OD13 (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>town</td>
+<td>175 / 174</td>
+<td>0.721-0.723 / 0.724-0.784</td>
+</tr>
+<tr>
+<td>forest</td>
+<td>146 / 145</td>
+<td>1.637-1.655 / 1.640-1.656</td>
+</tr>
+<tr>
+<td>city_extreme</td>
+<td>222 / 219</td>
+<td>3.355-3.363 / 3.366-3.378</td>
+</tr>
+<tr>
+<td>dynamic_20k</td>
+<td>85.2 / 84.7</td>
+<td>0.696-0.701 / 0.694-0.698</td>
+</tr>
+<tr>
+<td>massive_100k</td>
+<td>101.8 / 100.1</td>
+<td>0.886-0.910 / 0.884-0.903</td>
+</tr>
+<tr>
+<td>churn_100k</td>
+<td>120.3 / 116.6</td>
+<td>0.828-0.974 / 0.826-0.971</td>
+</tr>
+</tbody>
+</table>
+<p><code>gpu_instances.ps1</code> (Vulkan, D3D12), <code>instance_table.ps1</code>,
+<code>large_world.ps1</code> and the smoke tests pass.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#change" style="padding-left:-2px">Change</a></li><li><a class="toc-link" href="#the-span-leak-first-version" style="padding-left:-2px">The span leak (first version)</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#tests" style="padding-left:-2px">Tests</a></li><li><a class="toc-link" href="#then-no-lightmap-uv-scale-od13" style="padding-left:-2px">Then: no lightmap UV scale (OD13)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

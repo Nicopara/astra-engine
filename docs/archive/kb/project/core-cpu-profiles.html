@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Conditions — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / core-cpu-profiles.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/core-cpu-profiles.md</span></div></div>
+        <h1>Conditions</h1>
+        
+        <p>Windows 11, Ryzen 5 3600, MSVC production editor build with
+<code>debug_symbols=yes</code> (same optimization), branch
+<code>feat/core-stl-simd-modernization</code> after merging <code>dev-gpu-renderer</code>
+(<code>640dae3f85</code>). <code>devtools/profile/sampler.exe</code>, 1-2 ms interval, 12-25 s per
+workload, innermost inline frame. Percentages are of the busiest thread's
+busy samples (waits excluded). Editor binaries count allocations
+(<code>DEBUG_ENABLED</code>); release templates do not.</p>
+<h1 id="core-share-by-workload">Core share by workload</h1>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th>core/templates + string + math</th>
+<th>Hash tables</th>
+<th>Other core items</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>nodes</code>: 10k moving nodes, 200 freed and added per frame</td>
+<td>36.5%</td>
+<td>4.2%</td>
+<td>LocalVector 7.0% (<code>Node::_update_children_cache_impl</code> walks the children), DynamicBVH 6.0%, <code>Span::find</code> 2.0% (<code>SceneTree::add_to_group</code>)</td>
+</tr>
+<tr>
+<td><code>script</code>: GDScript logic</td>
+<td>28.4%</td>
+<td>6.3% (Dictionary's <code>HashMap&lt;Variant, Variant&gt;</code> 3.5%)</td>
+<td>String 9.4% (<code>sprintf</code> 3.6%), CowData 7.3%, refcounts 2.6%</td>
+</tr>
+<tr>
+<td><code>instance</code>: 2k-node scene instanced and freed per frame</td>
+<td>37.3%</td>
+<td>15.6%</td>
+<td>RID_Alloc 4.8%, StringName 3.4%, refcounts 3.2%</td>
+</tr>
+<tr>
+<td>Editor startup, test project</td>
+<td>30.1%</td>
+<td>10.9% (mostly Theme lookups)</td>
+<td>StringName 4.2%, CowData 4.2%</td>
+</tr>
+<tr>
+<td>Overgrown Subway level, render thread</td>
+<td>22.9%</td>
+<td>3.0%</td>
+<td>DynamicBVH 4.5%, RID_Alloc 2.9%</td>
+</tr>
+</tbody>
+</table>
+<p>Hash table time is almost all lookups (<code>HashMap::_lookup_idx_unchecked</code>
+3.4-5.2%, <code>HashSet::_lookup_key_idx</code> 2.5-3.2%, <code>AHashMap::_lookup_idx</code>
+0.5-2.5%), which are memory-latency bound: the hash array, then the element
+node. On <code>instance</code> their callers are signals (<code>emit_signalp</code>, <code>connect</code>,
+<code>_disconnect</code>, <code>is_connected</code>: 5.1%) and the renderer's <code>DependencyTracker</code>
+(5.2%).</p>
+<h1 id="scene-instancing-rids-locks-heap">Scene instancing: RIDs, locks, heap</h1>
+<p>With stack samples (<code>instance</code>, 4,578 busy samples, waits excluded):</p>
+<ul>
+<li>RID allocator checks, mutex locks and atomics: 12.6% in <code>RID_Alloc</code> and
+SRW lock acquire/release. Most comes from <code>RenderingServer::free()</code>, which
+asks about twenty thread-safe <code>RID_Owner</code>s in turn whether they own the
+RID (<code>owns_mesh</code> 2.3%, <code>owns_shadow_atlas</code>, <code>owns_texture</code>,
+<code>owns_reflection_probe</code>, <code>owns_shader</code>, ...), each <code>owns()</code> taking the
+owner's mutex, and from <code>RendererSceneCull::free</code> and
+<code>RendererCanvasCull::free</code>. <code>get_or_null()</code> is already lock-free.</li>
+<li>Heap: <code>RtlAllocateHeap</code> 9.9% and <code>RtlFreeHeap</code> 4.0%. Largest callers:
+<code>DependencyTracker::update_dependency</code> and <code>update_end</code> and its destructor
+(about 4.7%, node allocations of <code>HashMap</code>/<code>HashSet</code> inserts), signal
+<code>connect</code>/<code>_disconnect</code> (about 2.5%).</li>
+</ul>
+<p>Upstream made <code>owns()</code> lock-free and reverted it (godotengine/godot
+PR #112657, revert #114963): GPUParticles3D broke on Apple Silicon only
+(issue #114900); acquire/release fixes and forced fences did not help on an
+M4, no root cause was found, nobody reproduced it on x86. This fork does
+not target macOS. D012 (<a href="../../docs/core-modernization/decisions.md">decisions</a>)
+makes <code>owns()</code> lock-free on x86-64 only: the <code>instance</code> workload went from
+13.83 to 12.37 ms per frame (median of 5 alternating rounds, every round
+lower), RID checks and locks from 12.6% to 7.0% of its main thread. D013
+keeps <code>HashSet</code>'s four arrays in one allocation and makes
+<code>DependencyTracker::update_end()</code> collect into a <code>LocalVector</code>: 12.58 to
+11.69 ms, heap calls 16.0% to 14.6% of the main thread.</p>
+<h1 id="what-it-means">What it means</h1>
+<p>The container implementations are not the main cost; how they are used is
+(linear scans in scene code, per-insert node allocation, an ownership chain
+that locks twenty mutexes per free). Gains are in those call patterns and in
+lock-free reads, not in replacing the containers.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#core-share-by-workload" style="padding-left:-2px">Core share by workload</a></li><li><a class="toc-link" href="#scene-instancing-rids-locks-heap" style="padding-left:-2px">Scene instancing: RIDs, locks, heap</a></li><li><a class="toc-link" href="#what-it-means" style="padding-left:-2px">What it means</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mesh Shaders — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / research / mesh-shaders.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/research/mesh-shaders.md</span></div></div>
+        <h1>Mesh Shaders</h1>
+        
+        <h1 id="summary">Summary</h1>
+<p>Read 2026-11-26 (online research, no code written, nothing measured here).</p>
+<h2 id="hard-api-limits">Hard API limits</h2>
+<p>D3D12 (spec v0.86):[^d3d12spec]</p>
+<table>
+<thead>
+<tr>
+<th>Limit</th>
+<th>Value</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Threads per AS or MS group</td>
+<td>128</td>
+</tr>
+<tr>
+<td>Output vertices / primitives per MS group</td>
+<td>256 / 256</td>
+</tr>
+<tr>
+<td>MS output size</td>
+<td><code>vert_bytes*ALIGN32(nv) + prim_bytes*ALIGN32(np) &lt;= 32 KB</code></td>
+</tr>
+<tr>
+<td>Attribute rows (vertex + primitive)</td>
+<td>32 float4 rows</td>
+</tr>
+<tr>
+<td>AS to MS payload</td>
+<td>16 KB</td>
+</tr>
+<tr>
+<td>Groupshared</td>
+<td>MS 28 KB, AS 32 KB</td>
+</tr>
+<tr>
+<td>DispatchMesh</td>
+<td>each dimension &lt; 64k, product &lt;= 2^22</td>
+</tr>
+<tr>
+<td>Indirect</td>
+<td><code>D3D12_INDIRECT_ARGUMENT_TYPE_DISPATCH_MESH</code> via ExecuteIndirect</td>
+</tr>
+<tr>
+<td>Caps query</td>
+<td><code>D3D12_FEATURE_D3D12_OPTIONS7</code> <code>MeshShaderTier</code></td>
+</tr>
+</tbody>
+</table>
+<p>Ordering: within a group, primitives rasterize in write order; groups in
+(x,y,z) order; mesh groups launched by the same AS group may retire in any
+order.</p>
+<p>Vulkan <code>VK_EXT_mesh_shader</code>: limits are per device in
+<code>VkPhysicalDeviceMeshShaderPropertiesEXT</code>. AMD, Intel and NVIDIA expose
+256 vertices / 256 primitives, the de-facto common floor.[^zeux]
+Indirect: <code>vkCmdDrawMeshTasksIndirectEXT</code> and <code>...IndirectCountEXT</code>.[^vkext]
+Metal 3 has the same model (object + mesh stage).[^metal]</p>
+<p>Stage names: task (Vulkan) = amplification (D3D12) = object (Metal).</p>
+<h2 id="meshlet-sizing">Meshlet sizing</h2>
+<ul>
+<li>NVIDIA: 64 vertices, 84 or 126 triangles (output granularity:
+84<em>3 = 252 B, 126</em>3 = 378 B of indices).[^zeux][^nvapi]</li>
+<li>AMD: 128 vertices, 256 triangles, <code>numthreads(128,1,1)</code>, thread i writes
+vertex i and primitive i; 64/126 is about as fast but duplicates more
+vertices.[^gpuopen]</li>
+<li>Intel: no published numbers found.</li>
+<li>Vendors differ in shape too: NVIDIA prefers small groups with several
+outputs per thread, AMD large groups with one output per thread.[^vkext]</li>
+<li>Below 32 threads per group (8 or 16 triangle meshlets) wastes lanes.[^zeux]</li>
+</ul>
+<p>Transform reuse (best grid meshlets): V64/T98 ACMR 0.65, V128/T200 0.60,
+V256/T450 0.57.[^zeux] Bunny: meshlets transform 1.24x the unique vertices,
+a vertex-cache-optimized index buffer 1.40x.[^gpuopen]</p>
+<h2 id="culling-efficiency-vs-meshlet-size-zeux-test-scene">Culling efficiency vs meshlet size (Zeux test scene)</h2>
+<table>
+<thead>
+<tr>
+<th>Culling</th>
+<th>64 tri</th>
+<th>256 tri</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cone (backface), with LOD</td>
+<td>14%</td>
+<td>3%</td>
+</tr>
+<tr>
+<td>Cone, without LOD</td>
+<td>32%</td>
+<td>21%</td>
+</tr>
+<tr>
+<td>Occlusion</td>
+<td>~80%</td>
+<td>~66%</td>
+</tr>
+</tbody>
+</table>
+<p>Larger meshlets lose more culling than they gain in transform reuse.[^zeux]</p>
+<h2 id="amplification-task-shader-advice">Amplification / task shader advice</h2>
+<ul>
+<li>Process 32-64 meshlets per AS group; compact with wave prefix ops.[^gpuopen]</li>
+<li>One AS group should launch at least 32 MS groups.[^gpuopen]</li>
+<li>Keep the payload small: it goes through memory.[^gpuopen]</li>
+<li>Do per-object culling with draw-indirect, not one task invocation per
+object.[^nvapi]</li>
+</ul>
+<h2 id="mesh-shaders-vs-compute-culling-indirect-draws">Mesh shaders vs compute culling + indirect draws</h2>
+<ul>
+<li>NVIDIA: gains are not guaranteed over the classic pipeline.[^nvapi]</li>
+<li>Microsoft argues compute + ExecuteIndirect pays a UAV barrier between
+cull and draw that a mesh pipeline avoids.[^xbox]</li>
+<li>Tellusim (2021, dense unculled scene, several vendors): best mesh shader
+and MDI results were both slower than compute rasterization.[^tellusim]</li>
+<li>No recent cross-vendor benchmark with realistic culling was found.</li>
+<li>Nanite rasterizes small triangles in compute and uses the hardware path
+(mesh / primitive shaders) only for large ones.</li>
+</ul>
+<h2 id="platform-coverage">Platform coverage</h2>
+<ul>
+<li>NVIDIA Turing+, AMD RDNA2+, Intel Arc (Linux ANV on by default). NVK has
+it since Mesa 26.2.[^mesa262]</li>
+<li>Mobile Vulkan (Adreno, Mali): no evidence found of <code>VK_EXT_mesh_shader</code>.</li>
+<li>MoltenVK: PR 2642 (2025) was work in progress, CTS failed.[^mvk2642]
+KosmicKrisp: no evidence found.</li>
+</ul>
+<h2 id="godot-renderingdevice">Godot RenderingDevice</h2>
+<p>PR 88934 (open, not merged as of 2026-11):[^pr88934]</p>
+<ul>
+<li>Adds <code>SHADER_STAGE_MESH_TASK</code>, <code>SHADER_STAGE_MESH</code>, <code>#[mesh_task]</code> /
+<code>#[mesh]</code> sections, <code>draw_list_dispatch_mesh()</code>, <code>..._indirect()</code>,
+<code>..._indirect_count()</code>; a render pipeline takes a mesh stage instead of
+a vertex stage.</li>
+<li>Vulkan works. D3D12 untested: Godot's SPIR-V to DXIL (Mesa NIR) path has
+no mesh or amplification stages. Metal stubs only.</li>
+<li>No engine fallback; custom shaders only. No maintainer merge decision
+since 2024.</li>
+</ul>
+<h1 id="what-it-means-here">What it means here</h1>
+<ul>
+<li><a href="../../knowledge/TECHNICAL_DECISIONS.md">D002</a> (compute + indexed
+indirect before mesh shaders) still holds. Our default D3D12 path could
+not use mesh shaders through RD without new DXIL work, and Metal and
+mobile lack them.</li>
+<li>If tried later, it is an optional Vulkan fast path for CLOD clusters:
+meshlets 64v/126t (NVIDIA) or 128v/256t (AMD), task shader doing cone +
+HZB culling of 32-64 clusters per group, keeping the existing compute
+path as fallback. Take PR 88934 as the RD base. Compare against our
+compute culling on the same scene before keeping it.</li>
+<li>Not measured on this fork. No numbers above are Godot numbers.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#summary" style="padding-left:-2px">Summary</a></li><li><a class="toc-link" href="#hard-api-limits" style="padding-left:6px">Hard API limits</a></li><li><a class="toc-link" href="#meshlet-sizing" style="padding-left:6px">Meshlet sizing</a></li><li><a class="toc-link" href="#culling-efficiency-vs-meshlet-size-zeux-test-scene" style="padding-left:6px">Culling efficiency vs meshlet size (Zeux test scene)</a></li><li><a class="toc-link" href="#amplification-task-shader-advice" style="padding-left:6px">Amplification / task shader advice</a></li><li><a class="toc-link" href="#mesh-shaders-vs-compute-culling-indirect-draws" style="padding-left:6px">Mesh shaders vs compute culling + indirect draws</a></li><li><a class="toc-link" href="#platform-coverage" style="padding-left:6px">Platform coverage</a></li><li><a class="toc-link" href="#godot-renderingdevice" style="padding-left:6px">Godot RenderingDevice</a></li><li><a class="toc-link" href="#what-it-means-here" style="padding-left:-2px">What it means here</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

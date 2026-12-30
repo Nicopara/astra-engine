@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Developer tools — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <link rel="stylesheet" href="../../assets/compact.css" />
+  <script src="../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../index.html">Docs</a> / <a href="../../archive/index.html">Archive</a> / devtools / README.md</div>
+        <div class="topbar"><span class="badge">Module READMEs</span><div class="topbar-actions"><span>devtools/README.md</span></div></div>
+        <h1>Developer tools</h1>
+        
+        <p>Scripts for setting up a PC, building, testing and releasing this Godot
+build (upstream Godot + NVIDIA DLSS / path tracer + PhysX 5). They are
+Windows PowerShell scripts; run them from PowerShell or cmd in the
+repository root, not from Git Bash.</p>
+<p>The maintenance rules (syncing upstream, NVIDIA and PhysX, conflict rules,
+versioning) are in <a href="../../archive/CUSTOM_BUILD.html">CUSTOM_BUILD.md</a>. Feature notes:
+<a href="../DDGI.md">DDGI.md</a>, <a href="../PATHTRACER_TESTING.md">PATHTRACER_TESTING.md</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Script</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup/</code></td>
+<td><code>setup_dev_windows.ps1</code></td>
+<td>Sets up a new PC in one go (below)</td>
+</tr>
+<tr>
+<td><code>build/</code></td>
+<td><code>build.ps1</code></td>
+<td>Builds the editor, the .NET editor, the export templates or a whole release</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>smoke.ps1</code></td>
+<td>The smoke tests every merge and release must pass</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>scene_bench.ps1</code></td>
+<td>SceneTree / Node / transform scenarios (idle, deep, wide, moving parents, sparse and heavy updates, scripts, native processing, churn, reparenting, instancing, 2D/3D), 1k-100k nodes, builds alternated (<a href="../docs/benchmarks/scene-runtime.md">numbers</a>)</td>
+</tr>
+<tr>
+<td><code>profile/</code></td>
+<td><code>profile.ps1</code>, <code>analyze.py</code></td>
+<td>CPU sampling profiles without elevation: a user-mode stack sampler with inlined frames, summaries by source directory, type and caller (<a href="../../archive/devtools/profile/README.html">README</a>)</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>core_templates_bench.py</code></td>
+<td>Actual HEAD versus working-tree Vector/String/hash-container microbenchmarks; alternating samples, correctness checks and live allocation bytes</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>large_world.ps1</code></td>
+<td>Real scene import, GPU culling/CLOD commands, native materials/shadows and lifetime regressions</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>forest.ps1</code></td>
+<td>Dense lit forest: source versus GPU culling/CLOD/HZB pixel A/B with light and shadow controls</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>gpu_intervals.ps1</code></td>
+<td>Whole-frame GPU time per timestamp interval, including work recorded before the viewport; <code>-FixedFps</code> for moving cameras, <code>-ExtraArgs --view-time=T</code> for one valley view</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>instance_bench.ps1</code></td>
+<td>Many separate MeshInstance3D nodes (1k-100k): frame, render CPU, GPU p50/p95/p99; <code>-Stages</code> for per-stage CPU, <code>-Table</code> turns on the GPU instance table, <code>-GpuInstances</code> the GPU path for eligible instances</td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>instance_table.ps1</code></td>
+<td>GPU instance table against its CPU copy (growth, moves, reuse, rebuild) plus a self-test; also run by <code>large_world.ps1</code></td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>gpu_instances.ps1</code></td>
+<td>GPU path for eligible instances: drawn counts against the CPU cull and images against the CPU path through moves, layers, hiding, ineligible materials, frees, more views; plus a self-test; also run by <code>large_world.ps1</code></td>
+</tr>
+<tr>
+<td><code>test/</code></td>
+<td><code>forest_map.ps1</code></td>
+<td>Day/night valley fly-through with GPU geometry, volumetric fog, many lights and emissives; route screenshots</td>
+</tr>
+<tr>
+<td><code>test/ddgi/</code></td>
+<td><code>ddgi_tests.ps1</code>, <code>ddgi_eval.py</code></td>
+<td>DDGI measurements: flicker, light switch, weather, scrolling, GPU time, baking, comparison shots</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td><code>update_class_docs.ps1</code>, <code>check_class_docs.py</code></td>
+<td>Keeps the class reference (editor help) complete</td>
+</tr>
+<tr>
+<td><code>package/</code></td>
+<td><code>package_editor_win64.ps1</code>, <code>package_templates_win64.ps1</code></td>
+<td>Release zips and export template <code>.tpz</code> files</td>
+</tr>
+</tbody>
+</table>
+<p>Everything a script writes goes to <code>devtools/out/</code> (not tracked), except the
+build (<code>bin/</code>) and the packages (<code>dist/</code>).</p>
+<h2 id="set-up-a-new-pc">Set up a new PC</h2>
+<ol>
+<li>Install Git, Python 3.8+ and Visual Studio 2022 (or the Build Tools) with
+the &quot;Desktop development with C++&quot; workload. For PhysX GPU dynamics also
+the CUDA Toolkit 12.8 (<code>winget install Nvidia.CUDA --version 12.8</code>), for
+the C# editor the .NET SDK 8 or newer.</li>
+<li>Clone into a short folder (MSVC can't handle paths over 260 characters,
+and the build's deepest files add about 150), then run the setup:<pre><code>git clone -b nvidia-dlss-physx https://github.com/Diginaat/godot.git godot-rtx
+cd godot-rtx
+powershell -ExecutionPolicy Bypass -File devtools\setup\setup_dev_windows.ps1 -Build
+</code></pre>
+</li>
+</ol>
+<p>The setup checks the tools, installs SCons and Godot's D3D12 build
+dependencies, sets the git remotes the runbook uses (<code>upstream</code>, <code>origin</code> =
+NVIDIA-RTX, <code>physx</code>, <code>fork</code> = Diginaat), builds the PhysX, Blast and Flow
+SDKs once in a <code>physx-sdk</code> folder next to the repository (about 20 minutes
+the first time), writes the SDK paths into <code>custom.py</code> and, with <code>-Build</code>,
+builds the editor. Run it again any time: finished steps are skipped.</p>
+<p>Options: <code>-Mono</code> (also the .NET editor), <code>-NoGpu</code> (PhysX without CUDA),
+<code>-PhysXDir &lt;folder&gt;</code> (build the SDKs somewhere else).</p>
+<p><code>custom.py</code> holds this PC's build options and is read by every SCons run, so
+builds need no long command lines. It is not tracked by git.</p>
+<p>DLSS is optional: in the editor, click <strong>Get NVIDIA DLSS...</strong> to install
+NVIDIA's runtime files next to it.</p>
+<h2 id="build">Build</h2>
+<pre><code>devtools\build\build.ps1                         # editor
+devtools\build\build.ps1 -Mono                   # .NET editor, with C# glue and assemblies
+devtools\build\build.ps1 -Target templates       # release and debug export templates
+devtools\build\build.ps1 -Target templates -Mono # .NET export templates
+devtools\build\build.ps1 -Target release         # all six builds a GitHub release needs
+</code></pre>
+<p><code>-KeepGoing</code> reports all compile errors in one pass (scons <code>-k</code>); <code>-Jobs N</code>
+limits the parallel jobs. All builds use <code>production=yes</code>: staying on one
+flag set keeps them incremental. Close any editor running from <code>bin\</code> first,
+or linking fails with &quot;Access is denied&quot;.</p>
+<h2 id="test">Test</h2>
+<pre><code>devtools\test\smoke.ps1          # standard editor
+devtools\test\smoke.ps1 -Mono    # .NET editor
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>Test</th>
+<th>Passes when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PhysX, game and editor</td>
+<td><code>PhysX 5.x initialized</code> in the log, exit code 0, no errors</td>
+</tr>
+<tr>
+<td>Path tracer, Vulkan</td>
+<td>a screenshot is written, no &quot;Raytracing not supported&quot;</td>
+</tr>
+<tr>
+<td>DDGI, interior</td>
+<td>the test scene renders and measures, no errors</td>
+</tr>
+</tbody>
+</table>
+<p>The PhysX tests use Wild Ox Studios' example project; clone it next to this
+repository (<code>git clone https://github.com/uno1982/godot-physx-example</code>) or
+pass <code>-PhysXExample &lt;folder&gt;</code>. Without it they are skipped. Logs and the
+screenshot are in <code>devtools\out\smoke</code>.</p>
+<p>Core container microbenchmarks (Windows, MSVC, Python 3.9+):</p>
+<pre><code class="language-powershell">python devtools/test/core_templates_bench.py --build-only
+# Once all engine builds have stopped:
+python devtools/test/core_templates_bench.py --skip-build --samples 11
+</code></pre>
+<p>Baseline defaults to <code>HEAD</code>; <code>--baseline &lt;commit&gt;</code> selects another compatible
+revision. Files are read with <code>git show</code> into isolated output directories; no
+checkout or reset occurs. Both variants compile actual container headers,
+<code>memory.cpp</code>, <code>hashfuncs.cpp</code> and the two required String method definitions
+extracted verbatim from their own <code>ustring.cpp</code>. Only diagnostic handlers are
+stubbed, and any diagnostic fails the run. This is <strong>not</strong> an engine/frame-time
+benchmark. Insertion timings include destruction; lookup setup is untimed.
+Allocation figures are live requested Godot bytes, excluding CRT heap overhead
+and input fixtures; they are not RSS or peak usage. Each vector/String detach
+case includes its original and detached buffers.</p>
+<p>The runner rejects measurement while a compiler/linker or SCons is active.
+One warmup pair is excluded; 11 pairs alternate baseline/candidate order.
+Checksums and allocation cleanup must pass, with matching container results
+across variants. Output: <code>devtools/out/core_templates_bench/</code> contains source
+fingerprints, build logs, raw samples, p50/p95, median absolute deviation and
+allocation sizes. A ratio above 1 means the migration is slower. Byte-hash
+checksums intentionally differ because the algorithms differ.</p>
+<p>Native indirect foundation checks (requires real GPU rendering, not headless):</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File devtools/test/large_world.ps1 -Driver vulkan
+powershell -ExecutionPolicy Bypass -File devtools/test/large_world.ps1 -Driver d3d12
+</code></pre>
+<p>Conditions and limitations: <a href="../knowledge/PERFORMANCE_BENCHMARKS.md">large-world validation</a>.
+Runner checks both indirect command safety and the native GPU frustum culler.
+The latter validates source IDs, two simultaneous viewports and native material
+pixels at 65/100k potential instances. It is not a frame-time benchmark.</p>
+<p>Visual large-world scenes (real GPU rendering; screenshots in <code>devtools/out/</code>):</p>
+<pre><code class="language-powershell">powershell -ExecutionPolicy Bypass -File devtools/test/forest.ps1 -Driver vulkan
+powershell -ExecutionPolicy Bypass -File devtools/test/forest_map.ps1 -Driver vulkan -Variant day
+powershell -ExecutionPolicy Bypass -File devtools/test/forest_map.ps1 -Driver vulkan -Variant night
+</code></pre>
+<p>To fly through the valley yourself, open <code>misc/large_world_test_project</code> and run
+<code>forest_map.tscn</code> (day) or <code>forest_night.tscn</code> (night). F switches between the
+automatic route and free flight, G toggles GPU culling/CLOD/HZB live.</p>
+<h3 id="ddgi-measurements">DDGI measurements</h3>
+<pre><code>devtools\test\ddgi\ddgi_tests.ps1 -Test flicker    # static interior: brightness and flicker
+devtools\test\ddgi\ddgi_tests.ps1 -Test switch     # lights switched: how fast the GI follows
+devtools\test\ddgi\ddgi_tests.ps1 -Test weather    # a storm rolls in: patchiness and lag
+devtools\test\ddgi\ddgi_tests.ps1 -Test scroll     # moving camera: error left by scrolling
+devtools\test\ddgi\ddgi_tests.ps1 -Test bench      # GPU time per DDGI pass at 1080p
+devtools\test\ddgi\ddgi_tests.ps1 -Test bake       # bake and load the interior volume
+devtools\test\ddgi\ddgi_tests.ps1 -Test compare    # the README comparison shots
+devtools\test\ddgi\ddgi_tests.ps1 -Test all
+</code></pre>
+<p>Add test project arguments with <code>-Extra</code>, for example
+<code>-Extra &quot;--quality=3&quot;,&quot;--realtime=1&quot;</code>. What each number means, and the
+results so far, are in <a href="../DDGI.md">DDGI.md</a>. The image measurements need
+Pillow and NumPy (<code>python -m pip install pillow numpy</code>).</p>
+<h2 id="class-reference">Class reference</h2>
+<pre><code>devtools\docs\update_class_docs.ps1
+</code></pre>
+<p>Updates the XML of the editor help from the built editor, restores the docs
+of classes the build doesn't include, lists every fork entry that still has
+no description and validates the XML. <code>python devtools\docs\check_class_docs.py -v</code>
+only does the listing.</p>
+<h2 id="release">Release</h2>
+<ol>
+<li>Bump <code>CUSTOM_VERSION</code>, update the versioning table in CUSTOM_BUILD.md and
+the version line in README.md, commit (&quot;chore(release): prepare x.y.z&quot;).</li>
+<li><code>devtools\build\build.ps1 -Target release</code> (the version stamp is the commit).</li>
+<li><code>devtools\test\smoke.ps1</code> and <code>devtools\test\smoke.ps1 -Mono</code>.</li>
+<li>Package:<pre><code>powershell -File devtools\package\package_editor_win64.ps1
+powershell -File devtools\package\package_editor_win64.ps1 -Mono
+powershell -File devtools\package\package_templates_win64.ps1
+powershell -File devtools\package\package_templates_win64.ps1 -Mono
+</code></pre>
+The scripts print the release tag and title. Public packages never contain
+NVIDIA Streamline / DLSS files; games exported with the editor get them
+from the editor's folder.</li>
+<li>Push the branch and the tag, then
+<code>gh release create &lt;tag&gt; --target &lt;full commit SHA&gt; --title &quot;&lt;title&gt;&quot; dist\...</code>.</li>
+</ol>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#set-up-a-new-pc" style="padding-left:6px">Set up a new PC</a></li><li><a class="toc-link" href="#build" style="padding-left:6px">Build</a></li><li><a class="toc-link" href="#test" style="padding-left:6px">Test</a></li><li><a class="toc-link" href="#ddgi-measurements" style="padding-left:14px">DDGI measurements</a></li><li><a class="toc-link" href="#class-reference" style="padding-left:6px">Class reference</a></li><li><a class="toc-link" href="#release" style="padding-left:6px">Release</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../assets/search-index.js"></script>
+  <script src="../../assets/archive-search-index.js"></script>
+  <script src="../../assets/archive-search.js"></script>
+</body>
+</html>

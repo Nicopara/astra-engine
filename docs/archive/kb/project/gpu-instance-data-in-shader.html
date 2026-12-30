@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / gpu-instance-data-in-shader.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/gpu-instance-data-in-shader.md</span></div></div>
+        <h1>What</h1>
+        
+        <p>After OD9, city_extreme (200k nodes) used 287 MB of VRAM against 188 MB
+in stock 4.7.2, and 139 MB of it was buffers (stock: 30). The largest
+buffer was <code>GPU Instances Instance Data</code>: one <code>SceneState::InstanceData</code>
+(176 B) per member (an instance surface), 55 MB. The camera view's cull
+pass wrote it for every live member each frame, visible or not, because
+the shadow passes draw from it too.</p>
+<p>Every field of that copy comes from three buffers the GPU path already
+has:</p>
+<ul>
+<li>the instance table record (transform, previous transform, flags,
+instance uniforms offset, layer mask, lightmap UV scale),</li>
+<li>the member (table slot, bucket, material table slot),</li>
+<li>the bucket (compressed mesh AABB, material feedback index, UV scale),</li>
+</ul>
+<p>plus three view flags (GI buffers, SDFGI, motion pass) and constants
+(fade 255, no GI offset).</p>
+<h1 id="change">Change</h1>
+<ul>
+<li><code>scene_forward_clustered_inc.glsl</code>: binding 47 is the instance table,
+49 the members, 50 the buckets and 51 a 16-byte view flags buffer.
+<code>gpu_instance_data()</code> builds the <code>InstanceData</code> the cull pass wrote.
+<code>scene_instance_load()</code> now runs in every pipeline: in the GPU path it
+builds the instance once per stage into <code>scene_instance</code>; specialized
+CPU-path pipelines still read <code>instances.data[]</code> directly (the
+specialization constant folds the branch away).</li>
+<li><code>gpu_instance_cull.glsl</code>: no instance data output (binding 4 removed).</li>
+<li><code>gpu_instances.cpp</code>: no <code>output_buffer</code>. The camera view writes its
+flags into the scenario's <code>view_buffer</code> (<code>buffer_update</code>, 16 bytes).
+Shadow passes read none of those flags, as before.</li>
+<li><code>RenderForwardClustered::GPUInstanceBindings</code> carries members, buckets
+and view to <code>_setup_render_pass_uniform_set()</code> and the shadow passes.</li>
+</ul>
+<h1 id="results">Results</h1>
+<p>Level bench, <code>--frames=300</code>, two rounds with the builds alternated (both
+rounds gave the same VRAM):</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Stock 4.7.2</th>
+<th>Before</th>
+<th>After</th>
+<th>GPU p50 before / after (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>town</td>
+<td>167</td>
+<td>186</td>
+<td>175</td>
+<td>0.716 / 0.706-0.758</td>
+</tr>
+<tr>
+<td>forest</td>
+<td>158</td>
+<td>165</td>
+<td>149</td>
+<td>1.672 / 1.622</td>
+</tr>
+<tr>
+<td>city_extreme</td>
+<td>188</td>
+<td>287</td>
+<td>232</td>
+<td>3.455 / 3.313</td>
+</tr>
+</tbody>
+</table>
+<p>Instance bench, static view:</p>
+<table>
+<thead>
+<tr>
+<th>Case</th>
+<th>Video before / after (MB)</th>
+<th>GPU p50 before / after (ms)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>small_1k</td>
+<td>70.2 / 69.9</td>
+<td>0.167-0.193 / 0.166-0.194</td>
+</tr>
+<tr>
+<td>massive_100k</td>
+<td>131.8 / 107.0</td>
+<td>0.948 / 0.903</td>
+</tr>
+<tr>
+<td>churn_100k</td>
+<td>160.4 / 135.7</td>
+<td>0.872 / 0.823</td>
+</tr>
+</tbody>
+</table>
+<p>CPU time is unchanged. The cold shader stall (<code>shader_bench.ps1 -Cold -Mv</code>, 120 materials) is unchanged: 44.9 and 44.6 s before, 44.4 and
+45.2 s after. <code>gpu_instances.ps1</code> passes on Vulkan and D3D12: 15 images
+and the TAA and FSR 2 motion vectors equal to the CPU path. It passes
+too with every pipeline forced to the ubershader.</p>
+<h1 id="why-it-is-faster">Why it is faster</h1>
+<p>Each member's 176-byte write per frame (17 MB at 100k members) is gone.
+The draws read the record, member and bucket instead, and only for the
+instances they draw.</p>
+<h1 id="still-open">Still open</h1>
+<p>city_extreme is still 44 MB above stock: the instance table (35 MB), the
+member and ID lists, and the HZB. The table could drop the previous
+transform for instances that never move: done in OD12
+(<a href="../../../archive/kb/project/prev-transform-table.html">prev-transform-table</a>, 232 to 222 MB).</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#change" style="padding-left:-2px">Change</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#why-it-is-faster" style="padding-left:-2px">Why it is faster</a></li><li><a class="toc-link" href="#still-open" style="padding-left:-2px">Still open</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

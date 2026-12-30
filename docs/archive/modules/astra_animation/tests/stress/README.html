@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra animation stress test — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../../assets/compact.css" />
+  <script src="../../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../../index.html">Docs</a> / <a href="../../../../../archive/index.html">Archive</a> / modules / astra_animation / tests / stress / README.md</div>
+        <div class="topbar"><span class="badge">Module READMEs</span><div class="topbar-actions"><span>modules/astra_animation/tests/stress/README.md</span></div></div>
+        <h1>Astra animation stress test</h1>
+        
+        <p>A small Godot project that measures what the animation module costs per frame and per
+physics tick. It builds a grid of skeletons with a skinned mesh each and drives them
+through the pose path the game uses (one native batch per skeleton per physics tick).
+Later phases of the active ragdoll plan add the ragdoll and its passes to this scene.</p>
+<h2 id="run">Run</h2>
+<p>Build the editor first, then:</p>
+<pre><code class="language-powershell">.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --build-solutions --path modules\astra_animation\tests\stress
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --path modules\astra_animation\tests\stress -- --count=1 --seconds=5 --out=report.json
+</code></pre>
+<p>Leave out <code>--headless</code> to get GPU frame times. Options after <code>--</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--count</code></td>
+<td>1</td>
+<td>number of skeletons</td>
+</tr>
+<tr>
+<td><code>--seconds</code></td>
+<td>5</td>
+<td>measured run length after a one second warm-up</td>
+</tr>
+<tr>
+<td><code>--bones</code></td>
+<td>85</td>
+<td>bones per skeleton</td>
+</tr>
+<tr>
+<td><code>--out</code></td>
+<td><code>user://stress_report_&lt;count&gt;.json</code></td>
+<td>report file</td>
+</tr>
+<tr>
+<td><code>--budget-main-ms</code></td>
+<td>off</td>
+<td>fails the run when the 95th percentile of <code>pose_write_ms</code> is above this</td>
+</tr>
+<tr>
+<td><code>--budget-gpu-ms</code></td>
+<td>off</td>
+<td>fails the run when the 95th percentile of <code>render_gpu_ms</code> is above this</td>
+</tr>
+</tbody>
+</table>
+<p>The exit code is 0 when the run passes, 1 when a budget is exceeded and 2 for bad
+arguments or a failed pose submission.</p>
+<h2 id="counters">Counters</h2>
+<p>Each counter is reported as minimum, median, 95th percentile, 99th percentile and maximum.</p>
+<table>
+<thead>
+<tr>
+<th>Counter</th>
+<th>What it measures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>frame_ms</code></td>
+<td>wall time between frames</td>
+</tr>
+<tr>
+<td><code>engine_process_ms</code></td>
+<td>engine idle process time per frame, which includes the skeleton update pass</td>
+</tr>
+<tr>
+<td><code>engine_physics_ms</code></td>
+<td>engine physics process time per frame</td>
+</tr>
+<tr>
+<td><code>pose_write_ms</code></td>
+<td>time spent submitting the pose batches in one physics tick</td>
+</tr>
+<tr>
+<td><code>render_setup_cpu_ms</code></td>
+<td>render setup time on the CPU per frame</td>
+</tr>
+<tr>
+<td><code>render_gpu_ms</code></td>
+<td>GPU frame time; zero when run headless</td>
+</tr>
+</tbody>
+</table>
+<h2 id="baseline-before-the-active-ragdoll-work">Baseline before the active ragdoll work</h2>
+<p>One skeleton with 85 bones, headless, editor built from commit 192687146a:</p>
+<table>
+<thead>
+<tr>
+<th>Counter</th>
+<th>Median</th>
+<th>95th percentile</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pose_write_ms</code></td>
+<td>0.006</td>
+<td>0.008</td>
+</tr>
+<tr>
+<td><code>engine_process_ms</code></td>
+<td>0.040</td>
+<td>23.5 (first measured frame)</td>
+</tr>
+<tr>
+<td><code>engine_physics_ms</code></td>
+<td>0.047</td>
+<td>1.25</td>
+</tr>
+</tbody>
+</table>
+<p>The raw report is <code>docs/active-ragdoll-reports/phase0_pose_pipeline_1x85_headless.json</code>.</p>
+<p>The same run on the editor built from the active ragdoll branch (commit d07b674b05)
+gave a pose batch of 0.005 ms median and 0.008 ms at the 95th percentile, with an
+engine process pass of 0.715 ms median. The process difference between the two
+builds is not yet explained, so later phases compare against the branch build only.
+Its report is <code>phase0_pose_pipeline_1x85_headless_worktree_build.json</code>.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#run" style="padding-left:6px">Run</a></li><li><a class="toc-link" href="#counters" style="padding-left:6px">Counters</a></li><li><a class="toc-link" href="#baseline-before-the-active-ragdoll-work" style="padding-left:6px">Baseline before the active ragdoll work</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../../assets/search-index.js"></script>
+  <script src="../../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../../assets/archive-search.js"></script>
+</body>
+</html>

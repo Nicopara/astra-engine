@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / process-loop-misses.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/process-loop-misses.md</span></div></div>
+        <h1>What</h1>
+        
+        <p>The stock comparison (<a href="../../../archive/kb/project/stock-compare-2026-11.html">stock-compare-2026-11</a>)
+had the fork only 1.2x faster than stock 4.7.2 for nodes with a GDScript
+<code>_process()</code> (<code>scene_bench.gd</code> script: <code>t += delta; position.y = sin(t)</code>),
+and slower for 10k running timers (native: 0.146 against 0.125 ms).</p>
+<p>Profile of script at 100k nodes, main thread:</p>
+<ul>
+<li><code>GDScriptInstance::notification()</code> built a <code>LocalVector</code> of the script's
+inheritance chain for every notification, then looked for
+<code>_notification()</code> in each script. Every process frame of every scripted
+node paid a heap allocation and free: 11% (<code>LocalVector::push_back</code>
+5.6%, <code>RtlSizeHeap</code>, <code>RtlFreeHeap</code>).</li>
+<li><code>Node::_gdvirtual__process_call</code> 25.6% self: the first touch of the
+script instance. <code>Object::script_instance</code> lies far from the object's
+start (after the signal maps), outside the lines the process loop
+prefetched (M6 in the scene runtime roadmap).</li>
+<li><code>Node3D::get_position</code> 14.6%: the local transform is about 140 bytes
+into Node3D's data.</li>
+</ul>
+<p>In native, <code>Object::_notification_forward()</code> spent 11% on reading
+<code>script_instance</code> (also a miss), and <code>HashSet::has()</code> on the empty
+removed-node set cost 5%, because its lookup function is not inlined.</p>
+<h1 id="changes">Changes</h1>
+<ul>
+<li><code>GDScriptInstance::notification()</code> first checks whether any script in
+the chain has <code>_notification()</code>; most have none and return at once.</li>
+<li><code>SceneTree::_process_group()</code>:
+<ul>
+<li>also prefetches the script instance pointer's line and the first line
+after <code>Node</code> (where a subclass's fields start, such as a Timer's
+state), 8 nodes ahead;</li>
+<li>4 nodes ahead, for a node still in the tree, reads the script instance
+pointer (that line has arrived) and prefetches the script instance, the
+instance ID line and, for a Node3D, the local transform;</li>
+<li>checks <code>is_empty()</code> before <code>has()</code> on the removed-node set.</li>
+</ul>
+</li>
+<li>Small accessors that only return addresses:
+<code>Object::_get_script_instance_address()</code>, <code>_get_instance_id_address()</code>,
+<code>Node3D::_get_local_transform_address()</code>.</li>
+</ul>
+<h1 id="results">Results</h1>
+<p>Frame ms, medians of 3 rounds, same machine and build options:</p>
+<table>
+<thead>
+<tr>
+<th>Scenario</th>
+<th>Before</th>
+<th>Allocation fix</th>
+<th>And prefetch</th>
+<th>Stock 4.7.2</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>script 10k</td>
+<td>1.486</td>
+<td>1.178</td>
+<td>1.141</td>
+<td>2.33</td>
+</tr>
+<tr>
+<td>script 100k</td>
+<td>36.1</td>
+<td>33.1</td>
+<td>23.6</td>
+<td>44.4-45.6</td>
+</tr>
+<tr>
+<td>native 10k</td>
+<td>0.148</td>
+<td></td>
+<td>0.145</td>
+<td>0.123-0.127</td>
+</tr>
+<tr>
+<td>native 100k</td>
+<td>2.71</td>
+<td></td>
+<td>2.53</td>
+<td>4.16-4.20</td>
+</tr>
+</tbody>
+</table>
+<h1 id="failed-variants">Failed variants</h1>
+<ul>
+<li>Prefetching two more lines after <code>Node</code>, blindly (+64, +128 bytes):
+script 100k −11%, but native 100k +21% (lines past a small Timer's end).</li>
+<li>Prefetching the instance ID line for every node: native 100k +20-25%.
+With about seven prefetches per node, eight nodes ahead, there are more
+misses in flight than the core keeps. Extra lines now go only to
+scripted nodes, at the second stage.</li>
+</ul>
+<h1 id="open">Open</h1>
+<ul>
+<li>Native 10k is still about 0.02 ms (15%) slower than the official 4.7.2
+build. What is left is the virtual notification chain and misses on the
+Timer state. Part of it may be the toolchain: the official Windows
+builds use LTO with another compiler, this build uses MSVC without LTO.
+Not checked.</li>
+<li>Native property access from GDScript (<code>position</code>) goes through
+<code>Object::get_native()</code> / <code>set_native()</code> with Variant arguments: about
+13% of script 100k beyond the getter and setter themselves. A validated
+call needs a guard for subclasses that rebind a property.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#changes" style="padding-left:-2px">Changes</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#failed-variants" style="padding-left:-2px">Failed variants</a></li><li><a class="toc-link" href="#open" style="padding-left:-2px">Open</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

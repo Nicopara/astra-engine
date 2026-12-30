@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dropped (2026-11-15) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / core-template-storage.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/core-template-storage.md</span></div></div>
+        <h1>Dropped (2026-11-15)</h1>
+        
+        <p>Not merged. The <a href="../../../archive/kb/project/core-template-benchmarks.html">A/B benchmark</a> showed
+integer-keyed HashMap/AHashMap/HashSet 1.3-2.6x slower with 50-57% more live
+bytes, and the storage rewrite gained only 5-15% on Vector/String copies. The
+files below were removed from the branch (kept on a local backup branch,
+<code>backup/core-stl-wip-2026-11-15</code>). What survived as its own patch:
+<code>hash_buffer()</code> (wyhash below 256 bytes, XXH3 above) used only for String and
+CharString keys inside the three hash tables (<code>hash_table_key()</code>), and the
+LocalVector bulk copy from 256 elements. A new index design must beat the
+current tables on the integer cases before it comes back.</p>
+<h1 id="compatibility-boundary">Compatibility boundary</h1>
+<p><code>Vector</code>, <code>String</code> and character strings retain copy-on-write and their existing
+handle sizes. <code>FlatSharedBuffer</code> replaces the former storage implementation;
+header offsets, Godot allocation accounting, zero-construction traits and raw
+pointer APIs remain. Element construction/copy/destruction uses STL algorithms;
+byte relocation retains Godot's existing relocatability requirement. Vector uses
+STL copy/fill/reverse/sort, retaining Godot's comparator diagnostics when requested.
+String's actual header is <code>core/string/ustring.h</code>; it uses the packed buffer and
+<code>std::char_traits</code>. This is <strong>not</strong> a direct <code>std::vector</code>/<code>std::basic_string</code>
+storage substitution, which would change sharing, handle sizes and interop.
+C++17 remains the minimum; no unconditional C++20 <code>consteval</code> use.[^storage]</p>
+<p><code>HashMap</code> keeps its allocator-owned stable nodes and insertion-order list.
+<code>AHashMap</code> and <code>HashSet</code> keep densely packed elements, append-stable indices and
+swap-with-last removal. The shared index uses <code>robin_hood::unordered_flat_map</code>
+over full 32-bit Godot hashes. Packed <code>{hash,next}</code> entries resolve equal hashes
+with the configured Godot comparator. This avoids duplicated keys and supports
+constant custom hashers without the library's limited-probe overflow. All
+library allocations use Godot Memory hooks. Public capacity values retain their
+existing growth policies; diagnostic indices now enumerate dense entries.
+Internal C++ map/set object layouts change and require a complete engine rebuild;
+the packed String/Vector extension-boundary layouts do not.[^index]</p>
+<p>The index adds bookkeeping. <a href="../../../archive/kb/project/core-template-benchmarks.html">Controlled microbenchmarks</a>
+show numeric map/set regressions and approximately 50–57% more live allocation
+bytes, despite faster byte hashing/String lookup. Do not publish as a performance
+upgrade. Upstream robin-hood-hashing no longer receives
+ordinary maintenance; 3.11.5 is pinned as explicitly requested.[^robin-hood]</p>
+<p>Ordered <code>RBMap</code>, <code>RBSet</code> and <code>VSet</code> retain sorted semantics and comparator-only
+key support. They cannot become unordered hash containers without breaking
+their API contracts. Consumers such as <code>LRUCache</code> inherit the new hash backend.</p>
+<h1 id="hash-policy">Hash policy</h1>
+<p>Container-internal scalar/pointer hashing uses a portable constexpr wyhash64
+mixer. String/C-string byte hashing uses wyhash below 256 bytes and XXH3 at or
+above 256 bytes. This boundary is an explicit initial policy, not a measured
+crossover. Floating-point zero signs and NaN payloads normalize before hashing.
+Custom hashers remain in control of their full hashes. Other self-hashing types
+keep their existing <code>hash()</code> implementations.</p>
+<p>Named DJB2/Murmur functions <strong>and the public <code>HashMapHasherDefault</code></strong> preserve
+their outputs: these feed API fingerprints, RID/ObjectID and NodePath hashes,
+not only hash tables. <code>hash_table_key</code> selects the new policy only inside the
+three migrated containers. The separate xxHash copy is required because the
+existing Zstandard copy unconditionally disables XXH3.</p>
+<h1 id="validation-state">Validation state</h1>
+<table>
+<thead>
+<tr>
+<th>Gate</th>
+<th>State</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MSVC C++17 syntax check of new regression tests</td>
+<td>Passed</td>
+</tr>
+<tr>
+<td>Standalone constexpr integer mixer against upstream</td>
+<td>1,000,000 value/seed pairs passed</td>
+</tr>
+<tr>
+<td>Isolated production editor with <code>tests=yes</code></td>
+<td>Passed after test-reference symbol isolation</td>
+</tr>
+<tr>
+<td>Focused Vector/String/hash/Array/Dictionary/Variant tests</td>
+<td>269 passed, 3,801,958 assertions (includes migration tests)</td>
+</tr>
+<tr>
+<td>New ABI/lifecycle/collision/churn/hash-vector tests</td>
+<td>9 passed, 3,749,785 assertions</td>
+</tr>
+<tr>
+<td>Full engine tests and runtime smoke</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>.NET runtime / other platforms / sanitizers</td>
+<td>Not run</td>
+</tr>
+<tr>
+<td>Benchmark harness correctness</td>
+<td>HEAD and candidate executables pass checksum/allocation-cleanup checks; contended timings discarded</td>
+</tr>
+<tr>
+<td>Memory and performance benchmarks</td>
+<td>24 cases, 11 alternating pairs completed; numeric-container regressions block performance acceptance</td>
+</tr>
+</tbody>
+</table>
+<p>Tests cover sharing/detachment, self append and subspans, lifecycle accounting,
+UTF-16 traits, stable HashMap nodes across resize/sort/key replacement, 512
+constant-hash keys, dense removal, reuse, 10,000 deterministic churn operations
+against STL reference state, allocation cleanup and comparison against pinned
+upstream wyhash/XXH3 at threshold and alignment edges.[^tests]</p>
+<h2 id="reproducible-microbenchmark">Reproducible microbenchmark</h2>
+<p><code>devtools/test/core_templates_bench.py</code> reads original headers from <code>HEAD</code>
+without changing the checkout. Both standalone binaries compile real Godot
+allocation/hash implementations and verbatim required String methods. It
+compares 24 vector/String/map/set/hash workloads with fixed inputs, matching
+non-hash checksums, allocation cleanup, one warmup pair and 11 alternating
+sample pairs. Hash algorithms intentionally produce different checksums.
+MSVC uses C++17, <code>/O2 /MT</code>, no LTO, and <code>DEBUG_ENABLED</code> allocation accounting.
+It refuses measurement while compilers/linkers or SCons run. See
+<a href="../../../archive/devtools/README.html">developer tools</a> for commands and measurement limits.</p>
+<h1 id="rollback">Rollback</h1>
+<p>This changes no serialized format. Roll back the container/hash implementation,
+String storage header and Mono offset accessor together, then rebuild the entire
+engine; do not mix old and new map/set object files. Keep thirdparty dependency
+licensing changes with their dependency files. No user changes, caches or
+projects need deletion. Do not publish before validation gates pass.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#compatibility-boundary" style="padding-left:-2px">Compatibility boundary</a></li><li><a class="toc-link" href="#hash-policy" style="padding-left:-2px">Hash policy</a></li><li><a class="toc-link" href="#validation-state" style="padding-left:-2px">Validation state</a></li><li><a class="toc-link" href="#reproducible-microbenchmark" style="padding-left:6px">Reproducible microbenchmark</a></li><li><a class="toc-link" href="#rollback" style="padding-left:-2px">Rollback</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

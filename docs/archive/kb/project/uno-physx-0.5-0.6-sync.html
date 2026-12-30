@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>godot_physx sync to 0.5.0-beta and 0.6.0-beta — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / uno-physx-0.5-0.6-sync.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/uno-physx-0.5-0.6-sync.md</span></div></div>
+        <h1>godot_physx sync to 0.5.0-beta and 0.6.0-beta</h1>
+        
+        <p>Ported the 48-commit linear upstream line <code>990501ccc4..fd57f792</code> (PXTGI module
+only; two commits were already present). Procedure and conflict-resolution
+notes live in <code>CUSTOM_BUILD.md</code> (Sync state log and Local patches). Only
+<code>modules/godot_physx/</code> came from upstream.</p>
+<h2 id="defaults-and-behaviors-that-changed-under-existing-scenes">Defaults and behaviors that changed under existing scenes</h2>
+<ol>
+<li><strong>A joint motor force/torque limit of 0 is now no force, not unlimited</strong>
+(upstream <code>fbf3565a</code>). Pass <code>INF</code> (or a large force) for an unlimited motor.
+Checked on Linux: a <code>HingeJoint3D</code> with <code>motor/max_impulse = 0</code> and target
+velocity 10 rad/s held angular speed at 0.0000 rad/s over 30 ticks, then
+reached 9.92 rad/s after setting <code>max_impulse = 1000</code>.</li>
+<li><strong>Rigid body speed caps default to Jolt's values</strong> (upstream <code>b17686d6</code>):
+<code>physics/physx_3d/simulation/max_linear_velocity</code> = 500 m/s and
+<code>max_angular_velocity</code> = 2700 °/s (47.12 rad/s, lower than PhysX's previous
+100 rad/s cap). Projects moving or spinning bodies faster than these must
+raise or override them in ProjectSettings. Read once into project settings;
+verified in headless physics (a body launched at 5000 m/s settled at ~493 m/s
+and spin at ~46.4 rad/s).</li>
+<li><strong>6DOF drive limits now bind motor and spring</strong> (upstream <code>24e1a6dc</code>):
+<code>linear_drive_x/force_limit</code> / <code>angular_drive_x/torque_limit</code> properties on
+<code>Generic6DOFJoint3D</code> take effect once explicitly set and win over motor and
+spring limits. Their getters return the set value.</li>
+<li><strong><code>collide_shape()</code> and <code>get_rest_info()</code> report points on the collider's
+surface, and <code>ShapeCast3D</code> finds flat box/cylinder contacts</strong> (upstream
+<code>121788df</code>). Remove any game-side offset that compensated the old shifted
+contact points. Also <code>SeparationRayShape3D</code> casts along its local <strong>+Z</strong> and
+works in <code>intersect_shape</code> without the old null-shape error. Verified
+headless: <code>ShapeCast3D</code> over a box top at y = -49.0 returned contact point
+y = -49.0000.</li>
+<li><strong>Sky light no longer leaks into closed rooms, and water reflects the sky</strong>
+(upstream <code>05099c91</code>, <code>8d049699</code>). Rooms closed to the sky go dark; window-lit
+rooms look ~7–15% darker (raise light intensity where scenes were tuned with
+the leak). Water nodes default <code>receive_gi</code> off so they reflect the real sky
+instead of a near-camera GI grid seam; turn <code>receive_gi</code> back on for water
+under roofs. Water nodes also gain render <code>layers</code>.</li>
+<li><strong>PXTGI <code>light_update_speed</code></strong> (default 1.0, range 0.5–4): higher follows
+light changes faster with more grain; lower averages over more frames. New
+default history window is longer (up to 128 frames when light and camera are
+still). PXTGI reflection pass now samples the pre-transparent frame and skips
+stereo viewports (<code>PhysXGICaptureEffect</code>). PXTGI visual quality was not
+re-benchmarked on this port (GPU GI not measured here).</li>
+</ol>
+<h2 id="new-capabilities-added">New capabilities added</h2>
+<ul>
+<li><strong>Cloth grabbing and editor preview</strong>: <code>PhysXCloth3D</code> and
+<code>PhysXSkinnedCloth3D</code> gain <code>grab(node, radius)</code> / <code>release(node)</code>; new
+<code>PhysXClothGrabber3D</code> node (keyframable); <code>attachments</code> on
+<code>PhysXSkinnedCloth3D</code>; editor <strong>Simulate Cloth</strong> toolbar button from
+<code>PhysXClothPreviewPlugin</code> (preview state is not saved).</li>
+<li><strong>Vehicles</strong>: <code>PhysXVehicle3D</code>, <code>PhysXMotorcycle3D</code>, <code>PhysXTank3D</code> now extend
+<code>PhysXVehicleBase3D</code>; <code>Area3D</code> detects them and applies gravity/wind; vehicles
+fall with space gravity and reset custom center of mass when mode returns to
+Auto.</li>
+<li><strong>Screen-space effects stay in their own <code>World3D</code></strong>: <code>PhysXFlow3D</code>, lens dirt,
+lens flare, light shafts, screen-space hair and screen-space fluid no longer
+draw into <code>SubViewport</code>s that have a different world.</li>
+<li><strong>Error reporting</strong>: shader compile failures print glslang's message.</li>
+</ul>
+<h2 id="mpm-interplay-with-astra-s-local-rework">MPM interplay with Astra's local rework</h2>
+<ul>
+<li>Upstream <code>b735a436</code> tags GPU reaction-impulse readbacks with a step serial and
+applies each batch to the bodies recorded for that step, not the current
+frame's collider list. On this fork, also clear <code>_mpm_in_flight</code> in the pooled
+<code>clear_particles()</code> branch so pre-clear impulses never reach post-clear
+bodies.</li>
+<li>Upstream <code>68e95ecf</code> (<code>_mpm_sync_surface_mesh</code>) creates/frees the isosurface
+mesh on render-mode switches; adapted to call <code>mpm_surface.reset()</code> whenever
+the mesh is created or freed so Astra's in-place
+<code>AstraDynamicTriangleSurface</code> rebuilds cleanly on the new mesh. Smoke-tested
+on Vulkan llvmpipe (Xvfb): spawn → isosurface → particles → isosurface → emit
+→ clear ran with exit 0 and no MPM warnings.</li>
+</ul>
+<h2 id="verification-summary-2026-12-29">Verification summary (2026-12-29)</h2>
+<ul>
+<li>Linux editor build (<code>platform=linuxbsd target=editor module_mono_enabled=yes accesskit=no angle=no physx_sdk=... linkflags=-Wl,--export-dynamic-symbol=astra_*</code>):
+exit 0. Baseline binary retained before rebuild; all 269 <code>astra_*</code> dynamic
+exports still present after rebuild.</li>
+<li>Mono glue regenerated; <code>build_assemblies.py</code> exit 0. Generated
+<code>PhysXClothGrabber3D.cs</code>, <code>PhysXVehicleBase3D.cs</code> and <code>Pxtgi3D.LightUpdateSpeed</code>.</li>
+<li>Active-ragdoll C# suite (<code>dotnet build</code>, 0 errors; headless run):
+<code>failures=0</code>, including &quot;link bodies answer raycasts&quot; (confirms the
+articulation-link adoption local patch and joint drive paths still work).</li>
+<li>Local-patch audit: a token-level check of all 3823 lines Astra added to
+<code>modules/godot_physx/</code> relative to the shared upstream base found 0 lost
+lines; the only deleted file is upstream's own <code>godot_physx_vehicle_control.h</code>
+replacement by <code>physx_vehicle_base_3d.{h,cpp}</code>.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#defaults-and-behaviors-that-changed-under-existing-scenes" style="padding-left:6px">Defaults and behaviors that changed under existing scenes</a></li><li><a class="toc-link" href="#new-capabilities-added" style="padding-left:6px">New capabilities added</a></li><li><a class="toc-link" href="#mpm-interplay-with-astra-s-local-rework" style="padding-left:6px">MPM interplay with Astra&#x27;s local rework</a></li><li><a class="toc-link" href="#verification-summary-2026-12-29" style="padding-left:6px">Verification summary (2026-12-29)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

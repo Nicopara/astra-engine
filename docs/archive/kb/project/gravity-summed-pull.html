@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Summed planet gravity — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / gravity-summed-pull.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/gravity-summed-pull.md</span></div></div>
+        <h1>Summed planet gravity</h1>
+        
+        <h2 id="rule">Rule</h2>
+<p>For a point <code>p</code>:</p>
+<ul>
+<li>If a gravity box contains <code>p</code>, the box's local gravity is returned (boxes override planets, as before).</li>
+<li>Otherwise every planet with <code>|p - centre| &lt; soi</code> adds <code>-radial * magnitude * fade</code>. The magnitude is <code>surface_gravity</code> at or inside the surface and <code>surface_gravity * (R / d)^2</code> outside it. <code>fade</code> is 1 until the outer 20% of the sphere of influence, then falls smoothly to 0 at its edge.</li>
+<li>If no planet contributed, the result is <code>default_gravity</code>.</li>
+</ul>
+<p><code>get_up(p)</code> is the normalised negative of <code>get_gravity(p)</code>, so the up vector and the pull always come from the same sum.</p>
+<h2 id="why">Why</h2>
+<p>The old rule used only the strongest planet. In a cluster of several small planets, a player between two planets would feel one planet's pull, and the seam between them would snap. A sum gives a smooth blend, and the star can pull on ships the same way as the planets.</p>
+<h2 id="probe-results-2026-12-13">Probe results (2026-12-13)</h2>
+<table>
+<thead>
+<tr>
+<th>Point</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Midpoint between the two planets</td>
+<td>(0, 0, 0): pulls cancel</td>
+</tr>
+<tr>
+<td>Off-axis between the planets</td>
+<td>(0, -0.074224, 0): small net pull</td>
+</tr>
+<tr>
+<td>Near planet A</td>
+<td>(0, -4.36, 0): dominated by A</td>
+</tr>
+<tr>
+<td>Beyond every sphere of influence</td>
+<td>(0, -9.81, 0): the default, not zero</td>
+</tr>
+<tr>
+<td>Up, off-axis</td>
+<td>(0, 1, 0)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="consequences">Consequences</h2>
+<ul>
+<li>Callers that want &quot;no planet here&quot; must compare with the default vector. Zero is never returned.</li>
+<li>The sum is computed in the engine. Game code only reads <code>get_gravity</code> and <code>get_up</code>, and nothing in the game registers planets yet, so flat behaviour is unchanged.</li>
+<li>Registering planets is a game-side step. It needs a walkable surface first, or the player falls to the planet's centre.</li>
+<li>Cost per query was not measured. The sum touches every planet, so measure it before relying on many planets per frame.</li>
+</ul>
+<h2 id="related">Related</h2>
+<ul>
+<li>The per-frame frame for player nodes (mesh, camera, input) follows <code>get_up</code>. Flat worlds use an identity frame.</li>
+<li>Game-side wiring (registration, orbit clock, ship hover) lives in the the game project workspace, not in this engine fork.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#rule" style="padding-left:6px">Rule</a></li><li><a class="toc-link" href="#why" style="padding-left:6px">Why</a></li><li><a class="toc-link" href="#probe-results-2026-12-13" style="padding-left:6px">Probe results (2026-12-13)</a></li><li><a class="toc-link" href="#consequences" style="padding-left:6px">Consequences</a></li><li><a class="toc-link" href="#related" style="padding-left:6px">Related</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

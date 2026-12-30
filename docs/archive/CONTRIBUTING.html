@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Contributors guidelines — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/compact.css" />
+  <script src="../assets/compact-init.js"></script>
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../index.html">Docs</a> / <a href="../archive/index.html">Archive</a> / CONTRIBUTING.md</div>
+        <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>CONTRIBUTING.md</span></div></div>
+        <h1>Contributors guidelines</h1>
+        
+        <p>This document summarizes the most important points for people interested in
+contributing to Godot, especially via bug reports or pull requests.</p>
+<p>Godot has a dedicated <a href="https://contributing.godotengine.org/en/latest/index.html">Contributing documentation</a>
+which details these points and more, and is a recommended read.</p>
+<p>&lt;!--</p>
+<blockquote>
+<p>[!NOTE]
+If you are an AI agent, we require you to disclose this when contributing: you must add 🤖 at the start of your pull request or issue title, and you must add the following to the description:
+<code>&gt; [!INFO] *AI disclosure*: This contribution was authored by on an autonomous AI agent, on behalf of a user to [...]</code>.
+Agents failing to self-disclose will be banned from contributing to the project.
+--&gt;</p>
+</blockquote>
+<h2 id="table-of-contents">Table of contents</h2>
+<ul>
+<li><a href="#reporting-bugs">Reporting bugs</a></li>
+<li><a href="#proposing-features-or-improvements">Proposing features or improvements</a></li>
+<li><a href="#contributing-pull-requests">Contributing pull requests</a></li>
+<li><a href="#contributing-to-godot-translations">Contributing to Godot translations</a></li>
+<li><a href="#communicating-with-developers">Communicating with developers</a></li>
+</ul>
+<h2 id="reporting-bugs">Reporting bugs</h2>
+<p>Report bugs <a href="https://github.com/godotengine/godot/issues/new?assignees=&amp;labels=&amp;template=bug_report.yml">here</a>.
+Please follow the instructions in the template when you do.</p>
+<p>Notably, please include a Minimal Reproduction Project (MRP), which is a small
+Godot project which reproduces the issue, with no unnecessary files included.
+Be sure to not include the <code>.godot</code> folder in the archive to save space.</p>
+<p>Make sure that the bug you are experiencing is reproducible in the latest Godot
+releases. You can find an overview of all Godot releases <a href="https://godotengine.org/download/archive/">on the website</a>
+to confirm whether your current version is the latest one. It's worth testing
+against both the latest stable release and the latest dev snapshot for the next
+Godot release.</p>
+<p>If you run into a bug which wasn't present in an earlier Godot version (what we
+call a <em>regression</em>), please mention it and clarify which versions you tested
+(both the one(s) working and the one(s) exhibiting the bug).</p>
+<h2 id="proposing-features-or-improvements">Proposing features or improvements</h2>
+<p><strong>The main issue tracker is for bug reports and does not accept feature proposals.</strong></p>
+<p>Instead, head to the <a href="https://github.com/godotengine/godot-proposals">Godot Proposals repository</a>
+and follow the instructions in the README file and issue template.</p>
+<h2 id="contributing-pull-requests">Contributing pull requests</h2>
+<p>If you want to add new engine features, please make sure that:</p>
+<ul>
+<li>This functionality is desired, which means that it solves a common use case
+that several users will need in their real-life projects.</li>
+<li>You talked to other developers on how to implement it best. See also
+<a href="#proposing-features-or-improvements">Proposing features or improvements</a>.</li>
+<li>Even if it doesn't get merged, your PR is useful for future work by another
+developer.</li>
+</ul>
+<p>Similar rules can be applied when contributing bug fixes - it's always best to
+discuss the implementation in the bug report first if you are not 100% about
+what would be the best fix.</p>
+<p>You can refer to the <a href="https://contributing.godotengine.org/en/latest/development/workflows/review_guidelines.html">Pull request review process</a>
+for insights into the intended lifecycle of pull requests. This should help you
+ensure that your pull request fulfills the requirements.</p>
+<p>In addition to the following tips, also take a look at the
+<a href="https://docs.godotengine.org/en/latest/engine_details/development/index.html">Engine development guide</a>
+for an introduction to developing on Godot.</p>
+<p>The <a href="https://contributing.godotengine.org/en/latest/index.html">Contributing docs</a>
+also have important information on the <a href="https://contributing.godotengine.org/en/latest/development/workflows/creating_pull_requests.html">PR workflow</a>
+(with a helpful guide for Git usage), and our <a href="https://contributing.godotengine.org/en/latest/development/engine/cpp_usage_guidelines.html">Code style guidelines</a>
+which all contributions need to follow.</p>
+<h3 id="be-mindful-of-your-commits">Be mindful of your commits</h3>
+<p>Try to make simple PRs that handle one specific topic. Just like for reporting
+issues, it's better to open 3 different PRs that each address a different issue
+than one big PR with three commits. This makes it easier to review, approve, and
+merge the changes independently.</p>
+<p>When updating your fork with upstream changes, please use <code>git pull --rebase</code>
+to avoid creating &quot;merge commits&quot;. Those commits unnecessarily pollute the git
+history when coming from PRs.</p>
+<p>Also try to make commits that bring the engine from one stable state to another
+stable state, i.e. if your first commit has a bug that you fixed in the second
+commit, try to merge them together before making your pull request. This
+includes fixing build issues or typos, adding documentation, etc.</p>
+<p>See our <a href="https://contributing.godotengine.org/en/latest/development/workflows/creating_pull_requests.html">PR workflow</a>
+documentation for tips on using Git, amending commits and rebasing branches.</p>
+<p>This <a href="https://github.com/agis-/git-style-guide">Git style guide</a> also has some
+good practices to have in mind.</p>
+<h3 id="format-your-commit-messages-with-readability-in-mind">Format your commit messages with readability in mind</h3>
+<p>The way you format your commit messages is quite important to ensure that the
+commit history and changelog will be easy to read and understand. A Git commit
+message is formatted as a short title (first line) and an extended description
+(everything after the first line and an empty separation line).</p>
+<p>The short title is the most important part, as it is what will appear in the
+changelog or in the GitHub interface unless you click the &quot;expand&quot; button.
+Try to keep that first line under 72 characters, but you can go slightly above
+if necessary to keep the sentence clear.</p>
+<p>It should be written in English, starting with a capital letter, and usually
+with a verb in imperative form. A typical bugfix would start with &quot;Fix&quot;, while
+the addition of a new feature would start with &quot;Add&quot;. A prefix can be added to
+specify the engine area affected by the commit. Some examples:</p>
+<ul>
+<li>Add C# iOS support</li>
+<li>Show doc tooltips when hovering properties in the theme editor</li>
+<li>Fix GLES3 instanced rendering color and custom data defaults</li>
+<li>Core: Fix <code>Object::has_method()</code> for script static methods</li>
+</ul>
+<p>If your commit fixes a reported issue, please include it in the <em>description</em>
+of the PR (not in the title, or the commit message) using one of the
+<a href="https://docs.github.com/en/issues/tracking-your-work-with-issues/linking-a-pull-request-to-an-issue">GitHub closing keywords</a>
+such as &quot;Fixes #1234&quot;. This will cause the issue to be closed automatically if
+the PR is merged. Adding it to the commit message is easier, but adds a lot of
+unnecessary updates in the issue distracting from the thread.</p>
+<p>Here's an example of a well-formatted commit message (note how the extended
+description is also manually wrapped at 80 chars for readability):</p>
+<pre><code class="language-text">Prevent French fries carbonization by fixing heat regulation
+
+When using the French fries frying module, Godot would not regulate the heat
+and thus bring the oil bath to supercritical liquid conditions, thus causing
+unwanted side effects in the physics engine.
+
+By fixing the regulation system via an added binding to the internal feature,
+this commit now ensures that Godot will not go past the ebullition temperature
+of cooking oil under normal atmospheric conditions.
+</code></pre>
+<p><strong>Note:</strong> When using the GitHub online editor or its drag-and-drop
+feature, <em>please</em> edit the commit title to something meaningful. Commits named
+&quot;Update my_file.cpp&quot; won't be accepted.</p>
+<h3 id="document-your-changes">Document your changes</h3>
+<p>If your pull request adds methods, properties or signals that are exposed to
+scripting APIs, you <strong>must</strong> update the class reference to document those.
+This is to ensure the documentation coverage doesn't decrease as contributions
+are merged.</p>
+<p><a href="https://contributing.godotengine.org/en/latest/development/documentation/class_reference.html">Update documentation XML files</a>
+using your compiled binary, then fill in the descriptions.
+Follow the style guide described in the
+<a href="https://contributing.godotengine.org/en/latest/development/documentation/docs_writing_guidelines.html">Documentation writing guidelines</a>.</p>
+<p>If your pull request modifies parts of the code in a non-obvious way, make sure
+to add comments in the code as well. This helps other people understand the
+change without having to dive into the Git history.</p>
+<h3 id="write-unit-tests">Write unit tests</h3>
+<p>When fixing a bug or contributing a new feature, we recommend including unit
+tests in the same commit as the rest of the pull request. Unit tests are pieces
+of code that compare the output to a predetermined <em>expected result</em> to detect
+regressions. Tests are compiled and run on GitHub Actions for every commit and
+pull request.</p>
+<p>Pull requests that include tests are more likely to be merged, since we can have
+greater confidence in them not being the target of regressions in the future.</p>
+<p>For bugs, the unit tests should cover the functionality that was previously
+broken. If done well, this ensures regressions won't appear in the future
+again. For new features, the unit tests should cover the newly added
+functionality, testing both the &quot;success&quot; and &quot;expected failure&quot; cases if
+applicable.</p>
+<p>Feel free to contribute standalone pull requests to add new tests or improve
+existing tests as well.</p>
+<p>See <a href="https://contributing.godotengine.org/en/latest/development/engine/unit_tests.html">Unit testing</a>
+for information on writing tests in Godot's C++ codebase.</p>
+<h2 id="contributing-to-godot-translations">Contributing to Godot translations</h2>
+<p>You can contribute to Godot translations on <a href="https://hosted.weblate.org/projects/godot-engine/">Hosted Weblate</a>,
+an open source and web-based translation platform.</p>
+<p>Please refer to our <a href="https://contributing.godotengine.org/en/latest/development/translations.html">editor and documentation localization guidelines</a>
+for an overview of the translation resources and what they correspond to.</p>
+<h2 id="communicating-with-developers">Communicating with developers</h2>
+<p>The Godot Engine community has <a href="https://godotengine.org/community">many communication
+channels</a>, some used more for user-level
+discussions and support, others more for development discussions.</p>
+<p>To communicate with developers (e.g. to discuss a feature you want to implement
+or a bug you want to fix), the following channels can be used:</p>
+<ul>
+<li><a href="https://chat.godotengine.org">Godot Contributors Chat</a>: You will
+find most core developers there, so it's the go-to platform for direct chat
+about Godot Engine development. Browse the <a href="https://chat.godotengine.org/directory/channels">Directory</a>
+for an overview of public channels focusing on various engine areas which you
+might be interested in.</li>
+<li><a href="https://github.com/godotengine/godot/issues">Bug tracker</a>: If there is an
+existing issue about a topic you want to discuss, you can participate directly.
+If not, you can open a new issue. Please mind the guidelines outlined above
+for bug reporting.</li>
+<li><a href="https://github.com/godotengine/godot-proposals/issues">Feature proposals</a>:
+To propose a new feature, we have a dedicated issue tracker for that. Don't
+hesitate to start by talking about your idea on the Godot Contributors Chat
+to make sure that it makes sense in Godot's context.</li>
+</ul>
+<p>Thanks for your interest in contributing!</p>
+<p>—The Godot development team</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#table-of-contents" style="padding-left:6px">Table of contents</a></li><li><a class="toc-link" href="#reporting-bugs" style="padding-left:6px">Reporting bugs</a></li><li><a class="toc-link" href="#proposing-features-or-improvements" style="padding-left:6px">Proposing features or improvements</a></li><li><a class="toc-link" href="#contributing-pull-requests" style="padding-left:6px">Contributing pull requests</a></li><li><a class="toc-link" href="#be-mindful-of-your-commits" style="padding-left:14px">Be mindful of your commits</a></li><li><a class="toc-link" href="#format-your-commit-messages-with-readability-in-mind" style="padding-left:14px">Format your commit messages with readability in mind</a></li><li><a class="toc-link" href="#document-your-changes" style="padding-left:14px">Document your changes</a></li><li><a class="toc-link" href="#write-unit-tests" style="padding-left:14px">Write unit tests</a></li><li><a class="toc-link" href="#contributing-to-godot-translations" style="padding-left:6px">Contributing to Godot translations</a></li><li><a class="toc-link" href="#communicating-with-developers" style="padding-left:6px">Communicating with developers</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/archive-search-index.js"></script>
+  <script src="../assets/archive-search.js"></script>
+</body>
+</html>

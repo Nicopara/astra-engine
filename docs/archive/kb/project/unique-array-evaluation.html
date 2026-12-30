@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Scope and baseline — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / unique-array-evaluation.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/unique-array-evaluation.md</span></div></div>
+        <h1>Scope and baseline</h1>
+        
+        <p>Baseline <code>172e099b95307708005dafcf719693d20b1e7088</code>, archived original headers
+and Memory source; candidate overlays <strong>only</strong> working-tree <code>local_vector.h</code>.
+No inherited hash/String/COW prototype participates. Windows x86-64, Ryzen 5
+3600, MSVC <code>/O2 /MT</code>, C++17, DEBUG_ENABLED, no LTO. CPU affinity/frequency not
+pinned. The driver refuses measurement while compilers/SCons are active.</p>
+<p>Initial matrix: seven sizes (0, 1, 16, 256, 4,096, 32,768, 1,048,576 integers)
+and eight paired operations: append, reserved append, initialized resize, copy,
+copy-then-move, sequential traversal, deterministic permuted access, copy-then-
+pop-all. Setup is excluded for prepared read fixtures; create/copy/destruction
+costs are included where named. This is 56 paired workloads, not comprehensive
+coverage of every container or element category.[^runner][^workload]</p>
+<p>Contract checks cover deep-copy independence, moves, nontrivial lifetime,
+capacity-preserving clear, explicit reset, self-push, initialized integer resize
+and original shared Vector COW detachment. They do not prove all aliases,
+OOM/exception handling, over-aligned types or all nontrivial relocatability.</p>
+<h1 id="allocation-measurement">Allocation measurement</h1>
+<p>Timing binary compiles original Memory code <strong>without hooks</strong>. A second untimed
+binary force-includes CRT malloc/calloc/realloc/free hooks only in memory.cpp.
+Measured standard vectors allocate through an experimental Godot allocator;
+standard-library fixture allocations do not participate. Hooks leave the real
+allocator implementation intact. Counts include all repeated cycles, excluding
+prepared source fixtures. Count/timing checksums must match.</p>
+<p><code>live_requested_bytes</code> comes from Godot accounting. <code>crt_peak_delta</code> tracks
+CRT <code>_msize</code> usable sizes including engine headers; it is neither RSS nor
+physical process peak. Allocation/reallocation/free events are separate.
+For 32,768-element unreserved append, each original LocalVector cycle uses one
+allocation and 24 reallocations; the tested MSVC std::vector uses 27 allocations
+and no reallocations. Its growth cannot automatically substitute for Godot's
+byte-relocating realloc behavior. No production STL storage adoption follows.</p>
+<h1 id="narrow-candidate">Narrow candidate</h1>
+<p>Original LocalVector Span constructor copies elements individually. Reuse
+existing <code>copy_arr_placement</code> only for trivially copyable spans with at least
+256 elements; retain the original loop for small/nontrivial copies. No API,
+layout, storage, allocator or COW change. This is not std::vector adoption.
+Threshold is an initial local policy selected from tested integer sizes, not a
+universal hardware optimum. Nontrivial types keep constructor/destructor paths.</p>
+<p>An unconditional bulk-copy candidate was rejected: small sizes regressed
+~19–31% in that experiment, while unrelated STL controls also shifted. Its
+samples and exact candidate header remain under the ignored <code>copy/rejected_*</code>
+artifacts. Do not pool that run with the thresholded candidate.</p>
+<h1 id="controlled-copy-only-results">Controlled copy-only results</h1>
+<p>Eleven alternating original/candidate process pairs, one warmup per process,
+seven sizes. Larger copies process roughly 256 MiB per sample to avoid short
+measurement intervals; small sizes cap repetitions at 32,768. p95 is nearest-
+rank maximum of eleven observations. Unit: <strong>ns per complete copy/destruction</strong>.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Integers</th>
+<th style="text-align:right">Original p50</th>
+<th style="text-align:right">Candidate p50</th>
+<th style="text-align:right">Original p95</th>
+<th style="text-align:right">Candidate p95</th>
+<th style="text-align:right">Candidate/original</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0</td>
+<td style="text-align:right">2.390</td>
+<td style="text-align:right">2.628</td>
+<td style="text-align:right">2.548</td>
+<td style="text-align:right">2.792</td>
+<td style="text-align:right">1.100</td>
+</tr>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">37.933</td>
+<td style="text-align:right">38.599</td>
+<td style="text-align:right">38.071</td>
+<td style="text-align:right">39.835</td>
+<td style="text-align:right">1.018</td>
+</tr>
+<tr>
+<td style="text-align:right">16</td>
+<td style="text-align:right">44.308</td>
+<td style="text-align:right">44.266</td>
+<td style="text-align:right">46.802</td>
+<td style="text-align:right">45.670</td>
+<td style="text-align:right">0.999</td>
+</tr>
+<tr>
+<td style="text-align:right">256</td>
+<td style="text-align:right">126.385</td>
+<td style="text-align:right">52.701</td>
+<td style="text-align:right">128.598</td>
+<td style="text-align:right">59.698</td>
+<td style="text-align:right">0.417</td>
+</tr>
+<tr>
+<td style="text-align:right">4,096</td>
+<td style="text-align:right">1,524.786</td>
+<td style="text-align:right">347.400</td>
+<td style="text-align:right">1,533.148</td>
+<td style="text-align:right">352.039</td>
+<td style="text-align:right">0.228</td>
+</tr>
+<tr>
+<td style="text-align:right">32,768</td>
+<td style="text-align:right">25,972.363</td>
+<td style="text-align:right">9,634.619</td>
+<td style="text-align:right">26,313.037</td>
+<td style="text-align:right">10,393.115</td>
+<td style="text-align:right">0.371</td>
+</tr>
+<tr>
+<td style="text-align:right">1,048,576</td>
+<td style="text-align:right">1,019,729.688</td>
+<td style="text-align:right">814,082.813</td>
+<td style="text-align:right">1,030,420.313</td>
+<td style="text-align:right">830,675.000</td>
+<td style="text-align:right">0.798</td>
+</tr>
+</tbody>
+</table>
+<p>All count/capacity/live-byte/CRT-peak measurements match between original and
+candidate copy cases. All workload checksums match. Small empty/single copies
+show 0.24/0.67 ns extra respectively; do not claim zero regression. At 32K,
+the unrelated STL control differs markedly (46.45 -&gt; 14.86 us), so layout/heap
+effects remain a confounder for attribution of that particular size. The 256/4K
+controls are much closer (49.48 -&gt; 50.59 ns and 334.92 -&gt; 346.78 ns), supporting
+further validation of the sizeable native-copy improvement there. These results
+are not engine frame-time improvements or allocator-independent guarantees.</p>
+<p>Artifacts: <code>devtools/out/unique_array_bench/</code> baseline/candidate matrices and
+<code>copy/paired.csv</code>, <code>copy/paired_results.json</code>, per-build source hashes and counts.
+The candidate passed the MSVC production editor build with tests=yes (15m09s)
+and <strong>279 focused core tests / 3,803,093 assertions</strong>, zero failures. The engine
+build includes inherited uncommitted prototypes; standalone before/after
+measurements isolate only the LocalVector header against original sources.
+This is a narrow Windows checkpoint, not global Phase 1, cross-platform, full
+test-suite or engine-workload acceptance. Threshold-neighborhood measurements,
+more element types, sanitizer/OOM/aliasing gates and Linux/ARM remain open.[^phase]</p>
+<h1 id="follow-up-threshold-boundary-sweep">Follow-up: threshold boundary sweep</h1>
+<p><strong>Supersedes the earlier near-neutral small-copy observation.</strong> Same original
+commit and committed LocalVector header (<code>ee5973f764</code>), no engine edits. New
+copy-only harness configuration adds 64/128/255/257/512 sizes; MSVC C++17 <code>/O2 /MT</code>, same CPU, 11 alternating original/candidate process pairs, one warmup per
+process. Twelve sizes total. Non-power-of-two sizes are rejected outside copy-
+only mode. Old seven-size results are retained separately.</p>
+<table>
+<thead>
+<tr>
+<th style="text-align:right">Integers</th>
+<th style="text-align:right">Original p50 ns</th>
+<th style="text-align:right">Candidate p50 ns</th>
+<th style="text-align:right">Candidate/original</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td style="text-align:right">0</td>
+<td style="text-align:right">2.39</td>
+<td style="text-align:right">2.63</td>
+<td style="text-align:right">1.100</td>
+</tr>
+<tr>
+<td style="text-align:right">1</td>
+<td style="text-align:right">35.82</td>
+<td style="text-align:right">39.68</td>
+<td style="text-align:right">1.108</td>
+</tr>
+<tr>
+<td style="text-align:right">16</td>
+<td style="text-align:right">41.32</td>
+<td style="text-align:right">50.31</td>
+<td style="text-align:right">1.218</td>
+</tr>
+<tr>
+<td style="text-align:right">64</td>
+<td style="text-align:right">53.20</td>
+<td style="text-align:right">70.68</td>
+<td style="text-align:right">1.329</td>
+</tr>
+<tr>
+<td style="text-align:right">128</td>
+<td style="text-align:right">93.01</td>
+<td style="text-align:right">104.57</td>
+<td style="text-align:right">1.124</td>
+</tr>
+<tr>
+<td style="text-align:right">255</td>
+<td style="text-align:right">124.79</td>
+<td style="text-align:right">136.25</td>
+<td style="text-align:right">1.092</td>
+</tr>
+<tr>
+<td style="text-align:right">256</td>
+<td style="text-align:right">125.43</td>
+<td style="text-align:right">60.48</td>
+<td style="text-align:right">0.482</td>
+</tr>
+<tr>
+<td style="text-align:right">257</td>
+<td style="text-align:right">124.63</td>
+<td style="text-align:right">57.60</td>
+<td style="text-align:right">0.462</td>
+</tr>
+<tr>
+<td style="text-align:right">512</td>
+<td style="text-align:right">197.86</td>
+<td style="text-align:right">65.90</td>
+<td style="text-align:right">0.333</td>
+</tr>
+<tr>
+<td style="text-align:right">4,096</td>
+<td style="text-align:right">1,538.43</td>
+<td style="text-align:right">429.90</td>
+<td style="text-align:right">0.279</td>
+</tr>
+<tr>
+<td style="text-align:right">32,768</td>
+<td style="text-align:right">11,184.96</td>
+<td style="text-align:right">2,292.04</td>
+<td style="text-align:right">0.205</td>
+</tr>
+<tr>
+<td style="text-align:right">1,048,576</td>
+<td style="text-align:right">988,392.19</td>
+<td style="text-align:right">811,689.06</td>
+<td style="text-align:right">0.821</td>
+</tr>
+</tbody>
+</table>
+<p>At 64 ints, MAD is 1.02% original / 0.77% candidate, versus 32.9% higher p50
+time; STL control is 39.51 -&gt; 39.90 ns. At 255/256/257, controls are also close.
+That is sufficient to block general performance acceptance, but it does not
+identify the cause or establish a real-engine caller regression. Different
+executable/code layouts and allocator behavior remain possible contributors.
+Do not average these results with the earlier run or hide the regressions behind
+large-copy gains. Merely retaining the same small-copy source loop is not proof
+of unchanged generated-code performance.</p>
+<p>Allocation/reallocation/free counts, capacity, live requested bytes and CRT
+peak deltas match before/after for all twelve sizes; this is now a mandatory
+driver assertion, not just a manual post-check. Counter/timing checksums and
+all standalone contracts pass. A reporting omission was fixed: the old copy
+case did not populate <code>live_requested_bytes</code> (printed zero); the untimed binary
+now captures the copy's requested bytes excluding source fixtures, with no
+counter calls added to the timed copy loop. Historical zero fields were not
+evidence of zero allocation or zero retained memory.</p>
+<p>Artifacts: <code>devtools/out/unique_array_bench/boundary/copy/paired_results.json</code>,
+<code>paired.csv</code> and per-variant manifests/counters. The previous editor test result
+remains 279 passed; no full engine rebuild was needed for this tools-only change.
+Next: inspect codegen and representative call sites, then decide whether to
+retain, revise or explicitly roll back the policy. No silent retuning applied.</p>
+<h1 id="follow-up-specialized-copy-only-build-2026-11-10-recorded-2026-11-15">Follow-up: specialized copy-only build (2026-11-10, recorded 2026-11-15)</h1>
+<p><code>unique_array_bench.py --boundary --specialize-copy</code> compiles the other
+workloads' control flow out of both executables (<code>ARRAY_BENCH_SPECIALIZE_COPY</code>),
+same committed header (<code>ee5973f764</code>), same sizes and pairing:</p>
+<table>
+<thead>
+<tr>
+<th>Integers</th>
+<th style="text-align:right">0</th>
+<th style="text-align:right">1</th>
+<th style="text-align:right">16</th>
+<th style="text-align:right">64</th>
+<th style="text-align:right">128</th>
+<th style="text-align:right">255</th>
+<th style="text-align:right">256</th>
+<th style="text-align:right">257</th>
+<th style="text-align:right">512</th>
+<th style="text-align:right">4,096</th>
+<th style="text-align:right">32,768</th>
+<th style="text-align:right">1,048,576</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Candidate/original</td>
+<td style="text-align:right">1.50</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">0.97</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">0.99</td>
+<td style="text-align:right">0.38</td>
+<td style="text-align:right">0.34</td>
+<td style="text-align:right">0.28</td>
+<td style="text-align:right">0.27</td>
+<td style="text-align:right">0.20</td>
+<td style="text-align:right">0.82</td>
+</tr>
+</tbody>
+</table>
+<p>The 1-255 element &quot;regressions&quot; of the generic boundary sweep disappear when
+the harness's own branches are gone, so they came from the harness's code
+layout, not from the header. The size-0 ratio is 0.96 vs 1.43 ns, at the
+timer's resolution. Decision: keep the 256-element bulk copy as committed.
+Two other candidates (<code>local_vector_copy_candidate.py</code>: <code>std::uninitialized_copy_n</code>
+for every size, and a single-element special case) were 7-15% slower at 1-16
+elements in the generic harness and are not used.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#allocation-measurement" style="padding-left:-2px">Allocation measurement</a></li><li><a class="toc-link" href="#narrow-candidate" style="padding-left:-2px">Narrow candidate</a></li><li><a class="toc-link" href="#controlled-copy-only-results" style="padding-left:-2px">Controlled copy-only results</a></li><li><a class="toc-link" href="#follow-up-threshold-boundary-sweep" style="padding-left:-2px">Follow-up: threshold boundary sweep</a></li><li><a class="toc-link" href="#follow-up-specialized-copy-only-build-2026-11-10-recorded-2026-11-15" style="padding-left:-2px">Follow-up: specialized copy-only build (2026-11-10, recorded 2026-11-15)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

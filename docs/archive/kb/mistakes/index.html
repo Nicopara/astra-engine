@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mistakes — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / mistakes / index.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/mistakes/index.md</span></div></div>
+        <h1>Mistakes</h1>
+        
+        <ul>
+<li>
+<p><a href="../../../archive/kb/mistakes/per-line-subprocess-inflated-the-timing.html">A log timestamper that started a process per line inflated a startup timing</a> - timestamp in one process; compare with a run that logs to a file</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/import-group-priority-stalled-the-open.html">Raising the priority of the import tasks came with a stalled editor open</a> - the low-priority limit keeps workers free; check what a group's tasks wait for, repeat the run</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/test-run-exit-zero-without-running.html">A test run that ran nothing exited with 0</a> - require doctest's summary; for split runs compare assertion counts with one full run</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/filtered-build-output-hid-the-failure.html">A filter on build output hid that the build had failed</a> - print the exit code first, check the output file exists; run engine tests from bin/</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/test-build-hid-a-dropped-export.html">A test build hid that a new ABI export was dropped by the linker</a> - check nm -D on the build without tests; give a new ABI .cpp a link anchor named outside the export pattern</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/headless-renderer-hid-draw-validation.html">A GPU-buffer change was checked only against the headless renderer</a> - the dummy RenderingServer skips draw validation; assert its invariants in tests and draw on a real GPU before installing</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/revision-compared-across-objects.html">A test compared one bundle's revision counter with another bundle's</a> - compare a counter only with the same object's earlier value; run a failing test on the base commit before blaming a merge</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/review-missed-trailing-argument.html">A static review reported p_wait = false; the argument was on the line after the lambda</a> - read a call to its closing parenthesis; show memory corruption with a test before ranking it critical</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/linux-abi-compiler-assumptions.html">Linux ABI builds assumed implicit headers and exception support</a> - include <code>&lt;cerrno&gt;</code> directly and guard C++ exception handlers</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/editor-build-solutions-no-op.html">Headless editor build reported success and compiled nothing</a> - build C# changes with dotnet build and read the error count; check the assembly timestamp</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/headless-scenetree-initialize-not-in-tree.html">Headless SceneTree._initialize runs before the root is in the tree</a> - set global transforms from the first physics frame, not in _initialize</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/ground-snap-velocity.html">Ground snap sent an idle capsule downhill</a> - use the first downward contact and exclude placement corrections from movement velocity</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/worker-fetch-redirect-mode.html">A Worker rejected a Fetch redirect mode at runtime</a> - test the pinned Worker runtime and use manual redirects for credentialed loopback calls</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/duplicate-razor-generator.html">Two references ran the Astra Razor generator twice</a> - use one analyzer input and verify the restored package</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/singular-bone-pose-decomposition.html">Decomposing a zero-scale bone emitted an error</a> - explicitly collapse or reject degenerate transforms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/unreferenced-static-module-export.html">A DLL export in an unreferenced static-library object was omitted</a> - reference the export from module registration and check runtime lookup</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/jump-smaller-than-the-grid.html">Ruled out scrolling with a jump smaller than the probe grid</a> - a short teleport scrolls the volume; move farther than the grid to reset it</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/copy-benchmark-retained-bytes.html">Copy benchmark retained-byte omission</a> - populate memory metrics per workload in untimed passes; zero defaults are not measured zero</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/benchmark-snapshot-dependencies.html">Benchmark snapshot dependencies</a> - validate infrastructure against original sources; declare generated prerequisites and optional dependency fingerprints</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/bundled-xxhash-without-xxh3.html">Bundled xxHash without XXH3</a> - inspect local feature defines; compare constexpr mixers against upstream references</p>
+</li>
+</ul>
+<p>Mistakes agents made in this project: what went wrong, why, and the rule
+that prevents it. Read these before testing or measuring. Add one whenever
+something goes wrong: a false claim, a wasted rebuild, a test that
+measured the wrong thing, a correction from the user.
+What worked is in <a href="/successes/">successes</a>.</p>
+<ul>
+<li>
+<p><a href="../../../archive/kb/mistakes/case-alone-hid-the-leak.html">A case run alone hid a per-frame cost</a> - rerun the regressing sequence before calling it an artifact; print a new table's live count and span once</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/bisected-before-reading-the-kb.html">Bisected before reading the KB</a> - search kb/ for the symptom before any rebuild; GPU regressions: render graph switches first</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/gui-clicks-on-a-shared-desktop.html">GUI clicks on a shared desktop</a> - only drive and capture the test window; stop when other apps are on screen</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/editor-theme-validation.html">Editor theme validation</a> - query the generated editor theme, not a Control's possibly null local theme</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/python-build-interpreter.html">Build interpreter mismatch</a> - check existing Python installations before installing SCons or rebuilding SDKs</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/popup-alpha-without-native-composition.html">Popup alpha without native composition</a> - compare desktop pixels as well as viewport alpha; account for screen origins</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/new-translation-unit-assumptions.html">New translation-unit assumptions</a> - check explicit includes, namespaces and container signatures in this fork</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/native-doc-self-closing-section.html">Native doc self-closing section</a> - validate embedded class help in editor startup as well as RST</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/shared-texture-mip-readback.html">Shared texture mip readback</a> - inspect owner mip chains, not assumed shared-view copy offsets</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/deferred-help-after-editor-teardown.html">Deferred help after editor teardown</a> - static worker callbacks need editor lifetime guards</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/doctool-gdscript-docs-flag.html">Ran doctool with --gdscript-docs from the repository root</a> - 567 stray XMLs and unrelated doc rewrites; use <code>--doctool .</code> alone and keep only the change's hunks</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/conclusions-from-unconverged-runs.html">Reported a bug from runs that hadn't converged</a> - repeat and converge before claiming a difference</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/metric-measured-noise.html">Metrics that measured noise</a> - measure the noise floor first, then pick thresholds</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/uncontrolled-test-conditions.html">Ran a GI test with auto exposure and real-time timing</a> - pin everything that adapts or animates over time</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/assumed-cost-scales-with-work.html">Assumed shader cost scales with work</a> - measure the code compiled out first</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/tuned-speed-before-stability.html">Tuned for speed before checking flicker</a> - run the whole suite per variant</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/script-bugs-taken-for-engine-bugs.html">Test script bugs looked like engine bugs</a> - fail fast on script errors, check tests on known answers</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/three-runs-of-a-noisy-test.html">Credited a fix on 3 runs of a noisy test</a> - know the test's spread on the baseline first</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/encoding-convention-mismatch.html">Mixed up an encoding convention</a> - check the value range of shared helpers before pairing them</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/generated-code-quoting.html">Quoting broke generated scripts</a> - put code in files, make edits all-or-nothing</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/test-setting-in-animation-callback.html">A test setting lived in the animation callback</a> - still tests ran with the wrong sun; check one final image of a new scene</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/powershell-single-arg-splat.html">Single-flag benchmark runs measured the defaults</a> - cast splatted arguments to [string[]], call array-taking scripts in-process, check each flag took effect</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/stale-generated-shader-header.html">A restored shader source didn't rebuild its generated header</a> - touch restored files; check the .gen.h when a shader change doesn't show</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/long-run-of-an-unfit-scene.html">Recorded a long run of a scene that couldn't show the problem</a> - check one frame shows the effect before a long run</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/readback-callback-after-renderer-teardown.html">A per-frame readback callback outlived the renderer</a> - guard static async callbacks with a lifetime flag; resolve quit crashes with the event log and a map file</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/motion-test-that-did-not-move.html">A walking test that didn't walk</a> - check the first and last frames of a motion test differ as intended</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/metric-blind-to-the-artifact.html">A flicker metric that could not see the flicker</a> - check crops around each event; measure the artifact, not a proxy; reproduce the user's exact motion</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/renderer-bound-frame-for-scene-changes.html">Judged a scene-side change on renderer-bound frame time</a> - code layout moves windowed MeshInstance3D frames 2-11%; judge on <code>op</code> and headless runs with a layout control</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/iterated-builds-instead-of-design.html">Built and benched five variants of one milestone</a> - profile and estimate hot-path cost first, one design, one build, one control</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/interrupted-mono-build-shared-objects.html">An interrupted .NET build left its objects for the standard build</a> - standard and .NET builds share objects; after stopping a .NET build, delete outputs written since, then rebuild</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/test-scene-without-hard-quit.html">A test scene that could not quit</a> - give every automated run <code>--quit-after</code>, check for <code>SCRIPT ERROR</code> before looping</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/cached-positional-shadows-in-tests.html">Static test expected a spot shadow pass every frame</a> - positional shadows are cached; make the shadow dirty in frames that must render it</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/billboard-winding-under-cull-disabled.html">Camera-facing splats were wound as back faces</a> - wind generated billboards clockwise from the camera; <code>cull_disabled</code> flips NORMAL on back faces</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/pressure-budget-from-total-size.html">Streaming pressure budget sized from the total data</a> - measure per-view working sets before choosing a pressure budget</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/timestamps-after-texture-readback.html">GPU stage check read timestamps after a texture readback</a> - read RD timestamps before get_image(); a readback stalls and begins a new frame</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/tonemapped-noise-averages-darker.html">Averaged noisy frames after the tonemapper</a> - compare brightness in linear HDR at a fixed exposure; a reference must not depend on spp</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/d3d12-buffer-copy-then-compute-write.html">GPU buffer copy followed by compute writes broke D3D12</a> - seed a buffer that compute writes with buffer_update, not buffer_copy; run new GPU paths on D3D12 too</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/fix-before-locating-the-cost.html">Built the fix before timing the stages</a> - time the suspect with start and end timestamps before building a fix for it</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/single-frame-render-info-comparison.html">A single-frame render info comparison passed by timing luck</a> - compare late or cyclic counters as sums over whole cycles; isolate parts with switches in one build</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/viewport-time-misses-pre-viewport-work.html">The viewport's GPU time missed work recorded before the viewport</a> - measure whole-frame GPU time for features that record work outside the viewport; never one GPU timestamp per object</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/bench-without-the-feature-active.html">A benchmark ran with the feature it measures inactive</a> - check counters and timings are nonzero before printing numbers; shared mesh+material batches CLOD objects out of CLOD</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/separate-runs-order-bias.html">Separate runs had an order bias; a draw count was taken for the cost</a> - alternate A/B settings inside one process with an A/A floor; remove the suspected counter and measure again before naming a cause</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/warm-runs-on-a-new-exe.html">Warm A/B runs on a new exe measured the driver cache</a> - cold run first for every build; NVIDIA's driver cache is per exe</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/template-older-than-the-module.html">The export template was built before the new module</a> - build the template after the module's last config change; check the class is in the template before an exported run</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/engine-limit-capped-the-workload.html">An engine limit capped the benchmark workload</a> - check ERROR lines and a workload sanity value before reading numbers; one CSV per row shape</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/sdk-build-outside-the-dev-shell.html">SDK build outside the developer shell</a> - build PhysX/Blast/Flow inside vcvars64 -vcvars_ver=14.44; CUDA 12.8 rejects v145</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/averaged-tonemapped-noisy-reference.html">The path traced reference was the mean of tonemapped noisy frames</a> - 16 spp frames averaged after tonemapping were ~6% too dark; make references at 128 spp and check that more spp does not brighten them</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/flat-test-scenes-hid-texture-gap.html">Flat-colored test scenes hid that OSC-GI's rays ignored textures and alpha</a> - all views used plain colors; a textured, alpha-scissor view went from 24.9 to 31.3 dB once hits read textures and alpha test</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/noise-correlated-history-decisions.html">Temporal decisions that depend on the sample they weight bias the result</a> - resets, history length or guiding driven by noisy values made dark entries drift 15 to 36% bright or dip 14% dark</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/low-discrepancy-index-by-frame.html">A low-discrepancy sequence indexed by frame number for items updated every 4th frame</a> - strided R2 creeps; index by the item's own update count</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/physics-checks-shared-one-world.html">Physics checks left their bodies in the world</a> - free earlier bodies before each spawn; a second body looks like solver weakness</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/impulse-on-articulation-link.html">A PhysX header note was recorded as measured behaviour</a> - 5.10 does apply eIMPULSE to links; measure the old path before naming a cause</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/limit-brake-applied-as-outside-torque.html">The joint limit brake was applied as an outside torque</a> - put damping-like terms in the drive, not addTorque</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/claimed-both-raycasts-after-testing-one.html">Claimed raycasts reported links after testing one path</a> - test the query path the caller uses</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/rejected-armature-with-the-bug-it-masked.html">A real fix was dropped with the bug it had masked</a> - after fixing the contaminating bug, measure the rejected change again</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/drift-judged-over-three-seconds.html">A drift fix was judged over three seconds</a> - run past the check window and see that the value stopped growing</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/checked-only-on-a-used-machine.html">Builds were only checked in folders that had built before</a> - fresh clone, empty package cache, read the CI result</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/new-abi-merged-without-the-abi-harness.html">A new native ABI was merged without running the ABI harness</a> - run the harness after any ABI change, with the changed assembly built in Release</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/mistakes/crash-test-without-a-memory-limit.html">A test meant to crash the engine took the machine down</a> - run such tests under a memory limit, just past the edge</p>
+</li>
+</ul>
+
+      </main>
+      
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

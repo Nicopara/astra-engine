@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What was seen — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../assets/compact.css" />
+  <script src="../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../index.html">Docs</a> / <a href="../../../../archive/index.html">Archive</a> / kb / ddgi / findings / low-quality-ray-noise.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/ddgi/findings/low-quality-ray-noise.md</span></div></div>
+        <h1>What was seen</h1>
+        
+        <p>Flicker in spots on the DDGI test project's interior view, run from the
+editor at the project's default quality (Low). The KB's render graph
+flicker (<a href="../../../../archive/kb/ddgi/findings/render-graph-bounce-loss.html">finding</a>) was
+ruled out first: on the same build, <code>GODOT_RG_FULL_BARRIERS=1</code> and the
+editor's debugger (<code>--remote-debug</code>) changed nothing (2 runs each).</p>
+<h1 id="measurement">Measurement</h1>
+<p><code>dev-renderer-next</code> (<code>647923e4c8</code>), RTX 5070, Vulkan, <code>--view=interior --gi=ddgi --anim=0 --res=1920x1080 --frames=600 --measure=60</code>, 2 runs per
+level:</p>
+<table>
+<thead>
+<tr>
+<th>Quality</th>
+<th>Rays per probe (blended)</th>
+<th>flicker_std</th>
+<th>flicker_px</th>
+<th>mean_linear</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low</td>
+<td>64 (48)</td>
+<td>0.077, 0.080</td>
+<td>0.04%, 0.18%</td>
+<td>0.0123</td>
+</tr>
+<tr>
+<td>Medium</td>
+<td>128 (96)</td>
+<td>0.029, 0.029</td>
+<td>0.00%</td>
+<td>0.0124</td>
+</tr>
+<tr>
+<td>High</td>
+<td>192 (144)</td>
+<td>0.029, 0.024</td>
+<td>0.00%</td>
+<td>0.0124-0.0125</td>
+</tr>
+<tr>
+<td>Ultra</td>
+<td>256 (192)</td>
+<td>0.027, 0.028</td>
+<td>0.00%</td>
+<td>0.0125</td>
+</tr>
+</tbody>
+</table>
+<p>A quarter of the rays (<code>counts.z = rays / 4</code>, up to the fixed ray limit)
+are fixed rays, used for relocation, classification and change detection
+but not blended. At Low that leaves 48 random rays per update. RTXGI's
+default is 256 rays per probe, with 32 fixed.[^rtxgi-header] A hobby engine
+measured mean flicker falling 2.5-2.7x from 256 to 768 rotated rays
+per probe.[^rotation-pr]</p>
+<p>The <code>flicker_px</code> threshold (pixels over 2 levels) hides it: all Low runs
+stay under 1%, while the eye sees the spots. <code>flicker_std</code> is the number
+to watch for this.</p>
+<h1 id="same-ray-budget-fewer-probes-2026-11-29">Same ray budget, fewer probes (2026-11-29)</h1>
+<p>The Low preset now spends its rays as 128 per probe on 512 probes per
+frame, the same 65,536 rays per frame as 64 x 1024. Measured with Custom
+quality (<code>--custom=rays,ppf,6,12</code>, the path the preset takes), same build
+and conditions as above:</p>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>flicker_std (3 runs)</th>
+<th>GI buffer mean, converged</th>
+<th>Frames to 90% / 98% after sun x0.5 (2 runs)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Low, 64 x 1024</td>
+<td>0.076-0.096</td>
+<td>12.73</td>
+<td>233-235 / 270-280</td>
+</tr>
+<tr>
+<td>96 x 704</td>
+<td>0.049-0.081</td>
+<td>-</td>
+<td>250-255 / 274-276</td>
+</tr>
+<tr>
+<td>128 x 512</td>
+<td>0.029-0.037</td>
+<td>13.87</td>
+<td>253-256 / 279-280</td>
+</tr>
+<tr>
+<td>Medium, 128 x 2048</td>
+<td>0.028-0.031</td>
+<td>13.81</td>
+<td>-</td>
+</tr>
+<tr>
+<td>Ultra, 256 x 8192</td>
+<td>-</td>
+<td>14.54</td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<p>GI buffer mean: <code>--debug=1 --res=960x540</code>, 600 frames, mean of 30.
+Cost, room view at 1080p, <code>--gpu-profile</code>, 2 runs: <code>ddgi_ms</code> 0.409-0.410
+(Low) against 0.406-0.407 (128 x 512); the trace takes 0.003 ms more,
+the blend 0.012 ms less.</p>
+<p>So 128 x 512 is as steady as Medium and converges to Medium's brightness
+at Low's cost. 64 rays were also biased dark (8% below Medium). Not
+verified why; likely the skewed noise of few rays (most updates miss the
+bright patch and read low) meeting the noise-aware blend and the firefly
+clamp, which trim the rare high updates. The price is about 20 frames more to reach 90%
+of a light change; 98% is the same.</p>
+<h1 id="how-to-apply">How to apply</h1>
+<ul>
+<li>
+<p>Low is now 128 x 512 (<code>RenderDDGI::get_quality()</code>). Below 128 rays per
+probe, expect flicker and a darker result; spend a smaller budget on
+fewer probes per frame instead of fewer rays.</p>
+</li>
+<li>
+<p><code>flicker_px</code> misses this kind of flicker; check <code>flicker_std</code>.</p>
+</li>
+<li>
+<p>Realtime updates use <code>realtime_rays_per_probe</code>, default 64, on up to
+16,384 probes per frame: probably the same flicker and dark bias. Not
+measured yet.</p>
+</li>
+<li>
+<p>The <a href="../../../../archive/kb/ddgi/improvements/stability-research.html">brightness clamp</a>
+(<code>rendering/global_illumination/ddgi/brightness_clamp</code>, default 0.10)
+is on at Low and Custom only. Interior at 1080p, <code>flicker_std</code> of two
+runs (GI mean unchanged, 0.0124 at 128 x 512):</p>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>clamp 0</th>
+<th>clamp 0.10</th>
+<th>clamp 0.05</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>old Low, 64 x 1024</td>
+<td>0.090, 0.085</td>
+<td>0.063, 0.061</td>
+<td>0.046, 0.044</td>
+</tr>
+<tr>
+<td>Low, 128 x 512</td>
+<td>0.032, 0.030</td>
+<td>0.028, 0.028</td>
+<td>0.022, 0.022</td>
+</tr>
+</tbody>
+</table>
+<p>Medium without the clamp: 0.027. The clamp's effect on response time
+and cost, and the clamp at Medium, are not measured yet.</p>
+</li>
+</ul>
+<p>[^rtxgi-header]: RTXGI-DDGI SDK, DDGIVolume.h
+[^rotation-pr]: ZihanWG/VulkanEngine pull request 88</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#measurement" style="padding-left:-2px">Measurement</a></li><li><a class="toc-link" href="#same-ray-budget-fewer-probes-2026-11-29" style="padding-left:-2px">Same ray budget, fewer probes (2026-11-29)</a></li><li><a class="toc-link" href="#how-to-apply" style="padding-left:-2px">How to apply</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../assets/search-index.js"></script>
+  <script src="../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ranking — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../assets/compact.css" />
+  <script src="../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../index.html">Docs</a> / <a href="../../../../archive/index.html">Archive</a> / kb / ddgi / improvements / index.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/ddgi/improvements/index.md</span></div></div>
+        <h1>Ranking</h1>
+        
+        <p>Value is for this fork's DDGI (dynamic, hardware ray traced, uniform
+grids, scrolling cascades, baking). Cost is a rough guess before any code.
+Status per proposal in the last column.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Proposal</th>
+<th>Fixes</th>
+<th>Cost</th>
+<th>From</th>
+<th>Status</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/sample-driven-updates.html">Sample-driven probe updates</a></td>
+<td>Probes that pixels use update first; faster visible convergence, less wasted budget</td>
+<td>Small</td>
+<td>Ghost of Yotei</td>
+<td>Done (<code>dev-ddgi-sched</code>)</td>
+</tr>
+<tr>
+<td>2</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/scroll-init-from-coarser.html">Initialize scrolled probes from the coarser cascade</a></td>
+<td>Finer cascade usable at once after scrolling; fewer blotches at the scroll edge</td>
+<td>Small</td>
+<td>Enlisted</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>3</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/interior-volumes.html">Interior volumes against thin-wall leaks</a></td>
+<td>Leaks through walls thinner than a quarter of the spacing (a known limit)</td>
+<td>Medium</td>
+<td>Ghost of Yotei, Enlisted, Enemies</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>4</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/contact-gi.html">Contact GI on XeGTAO</a></td>
+<td>AO only darkens; bounce light at contacts is lost</td>
+<td>Medium</td>
+<td>SDFDDGI</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>5</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/inside-probe-neighbour-blend.html">Neighbour blend for inside probes</a></td>
+<td>Black or strip artifacts where several probes are inside geometry</td>
+<td>Small</td>
+<td>Ghost of Yotei, Enemies</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>6</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/screen-space-probes.html">Screen-space probes for near-field detail</a></td>
+<td>Detail below the probe spacing; contact bounce</td>
+<td>Large</td>
+<td>Ghost of Yotei</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>7</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/adaptive-density.html">Adaptive probe density</a></td>
+<td>Uniform density wastes probes in open space, lacks them near geometry</td>
+<td>Large</td>
+<td>Enemies, Ghost of Yotei, Forza</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>8</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/compressed-baked-data.html">Compressed baked data</a></td>
+<td>Baked data size</td>
+<td>Small to large</td>
+<td>Gaussian compression, Enemies, Unity APV</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>9</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/low-res-apply-directional.html">Low-resolution apply with directional output</a></td>
+<td>The apply pass is half the DDGI cost; half resolution softens edges</td>
+<td>Medium</td>
+<td>GI downscaling, Stupid SH Tricks</td>
+<td>Done (<code>dev-ddgi-quality</code>)</td>
+</tr>
+<tr>
+<td>10</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/specular-occlusion.html">Specular occlusion for the DDGI reflection output</a></td>
+<td>Bright reflections in shadowed corners and interiors</td>
+<td>Small to medium</td>
+<td>FF7 Rebirth analysis, Enlisted</td>
+<td>Proposed</td>
+</tr>
+<tr>
+<td>11</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/least-squares-bake.html">Least-squares baking with a smoothness regularizer</a></td>
+<td>Interpolation error, seams and noise in baked data</td>
+<td>Medium</td>
+<td>CoD: Infinite Warfare</td>
+<td>Done (<code>dev-ddgi-quality</code>)</td>
+</tr>
+<tr>
+<td>12</td>
+<td><a href="../../../../archive/kb/ddgi/improvements/near-field-rays.html">Near-field rays for the apply pass</a></td>
+<td>Bounce light from nearby objects as a lagging blob at the probes</td>
+<td>Medium</td>
+<td>Hybrid probe + per-pixel ray GI</td>
+<td>Removed 2026-10-31 (camera-dependent spots)</td>
+</tr>
+</tbody>
+</table>
+<p>Stability research of 2026-11-27, checked against the shaders:
+<a href="../../../../archive/kb/ddgi/improvements/stability-research.html">stability research</a> (perceptual
+irradiance encoding is the main technique not in yet).</p>
+<p>Small ideas not worth their own page yet:</p>
+<ul>
+<li>
+<p><strong>Baked sky visibility separate from the rest</strong> (Unity APV): sky light =
+dynamic sky color x baked sky occlusion, so a baked volume follows time
+of day without probe updates.</p>
+</li>
+<li>
+<p><strong>Regular cells, not random points</strong> (CoD: IW): if probes become
+irregular, build regular tetrahedra/bricks; random Delaunay meshes
+flicker.</p>
+</li>
+<li>
+<p><strong>Seam dithering</strong> (Enemies): jitter the sample position in the tangent
+plane with animated interleaved gradient noise near cascade borders;
+TAA hides it. Our cascades already blend over their edges, so only if
+seams show.</p>
+</li>
+<li>
+<p><strong>First-seen probes at lower ray count</strong> (Enlisted): a separate cheap
+queue for never-traced probes.</p>
+</li>
+<li>
+<p><strong>History rejection by normalized luminance difference, averaged per
+probe</strong> (Ghost of Yotei, from AMD GI-1.0): compare with our light change
+detection before changing anything; DDGI.md warns that value-adaptive
+blending biases unless the change stands out of the noise.</p>
+</li>
+</ul>
+<h1 id="order-of-work">Order of work</h1>
+<p>Start with 1 and 2 (small, measurable with the existing test project:
+convergence frames, flicker). Then 3, which needs a new node and
+authoring. 4 belongs with the XeGTAO branch.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#order-of-work" style="padding-left:-2px">Order of work</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../assets/search-index.js"></script>
+  <script src="../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../assets/archive-search.js"></script>
+</body>
+</html>

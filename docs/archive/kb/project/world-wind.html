@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Implemented — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / world-wind.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/world-wind.md</span></div></div>
+        <h1>Implemented</h1>
+        
+        <p>Step 1 of the native weather (see <code>WEATHER.md</code> at the repository root):
+<code>modules/weather/</code> adds the <code>WindServer</code> singleton and <code>WindReceiver3D</code>.</p>
+<ul>
+<li><strong>One wind for everything.</strong> Mean speed and heading plus gusts: two octaves
+of value noise that travel with the mean wind, so gust fronts cross a
+grass field at the wind's speed, and swing the heading. <code>sample(position)</code>
+on the CPU; three <code>vec4</code> global shader parameters for shaders.</li>
+<li><strong>Same noise twice.</strong> C++ and GLSL versions of the noise are kept
+identical; on Vulkan the GPU result matched the CPU within 0.043 m/s at
+10 m/s over 256 points.</li>
+<li><strong>Shader include without a file.</strong> A <code>ShaderInclude</code> whose path
+(<code>res://.builtin/wind.gdshaderinc</code>) is taken over in memory is found by
+<code>#include</code>, because the resource loader checks the cache first.</li>
+<li><strong>Globals before scenes.</strong> The module adds the globals at the scene
+initialization level, before <code>global_shader_parameters_load_settings()</code>,
+which only sets names that already exist.</li>
+<li><strong>Bodies.</strong> <code>WindReceiver3D</code> applies drag at its own position, area from
+the collision shapes as seen along the wind, clamped so one step never
+overshoots the wind's speed.</li>
+<li><strong>Grass and cloth.</strong> <code>GrassField3D</code>'s default material bends with the wind
+when the module exists (<code>#define WIND</code>), and <code>PhysXCloth3D</code> adds the world
+wind through the <code>WindServer</code> singleton, looked up by name so neither
+depends on the module at compile time.</li>
+</ul>
+<h1 id="weather-core-step-2">Weather core (step 2)</h1>
+<ul>
+<li><strong>Types are data.</strong> <code>WeatherProfile</code> holds 13 indexed parameters;
+<code>WeatherLibrary</code> names them. A new weather type is a profile in a library.</li>
+<li><strong>Blending is generic.</strong> It walks the property list (floats, colors,
+vectors; <code>degrees</code> hints the short way round), so script subclasses blend
+their own values. A transition to a new class starts from a fresh
+instance of it, because the script's default values aren't available
+through <code>Script::get_property_default_value()</code> at runtime.</li>
+<li><strong>Effects are resources</strong> in <code>Weather.effects</code>, with virtual
+<code>_start/_stop/_update/_apply_quality</code>, edited inline and saved with the
+scene. <code>WeatherLightingEffect</code> is the first.</li>
+<li><strong>Scene values are borrowed.</strong> <code>Weather.drive()</code> keeps the scene's own
+value (an outside edit becomes the new base) and <code>restore_scene()</code> puts it
+back before every editor save and on exit. 24 headless checks pass.</li>
+</ul>
+<h1 id="sky-step-3">Sky (step 3)</h1>
+<ul>
+<li><strong>Drive or replace.</strong> A sky shader with a <code>cloud_coverage</code> uniform is
+driven in place; any other sky is swapped for the built-in weather sky
+while the effect runs, both through <code>drive()</code>, so the scene file never
+changes. A <code>ProceduralSkyMaterial</code> passes on its colours.</li>
+<li><strong>No assets.</strong> The built-in sky's shader is a C++ string and its two
+cloud textures are <code>NoiseTexture2D</code> resources built in code (the module
+depends on <code>noise</code>).</li>
+<li><strong>Clouds and wind.</strong> The drift is subtracted (the shader adds it to its
+lookup) and wrapped where the textures repeat.</li>
+</ul>
+<h1 id="rain-and-wet-surfaces-step-4">Rain and wet surfaces (step 4)</h1>
+<ul>
+<li><strong>Effects own internal nodes.</strong> The rain's particles, collider and
+occlusion viewport are internal children of the <code>Weather</code> node, built on
+start and freed on stop, so they are never saved.</li>
+<li><strong>Built-in shaders by path.</strong> The wetness include and a wet surface
+shader live in the resource cache under <code>res://.builtin/</code>. Includes are
+not dependencies; a material using the built-in shader is, so an export
+plugin skips those paths.</li>
+<li><strong>Occlusion only when it matters.</strong> The top-down height map renders once
+per grid step of camera movement, and only while something is wet.</li>
+<li><strong>Read back what you set.</strong> <code>global_shader_parameter_get()</code> is
+editor-only on real renderers; effects keep their own copy.</li>
+</ul>
+<h1 id="haze-and-mist-motes-step-5">Haze and mist motes (step 5)</h1>
+<ul>
+<li><strong>Haze in the lowest air.</strong> A camera-following <code>FogVolume</code> holds ground
+mist that thins with height, rain shafts and spray; the environment's own
+volumetric fog density moves into it, so the sky stays clear above.</li>
+<li><strong>Snap, don't slide.</strong> The volume moves in world-snapped steps and the
+shader works in world space: a volume moved every frame smears the fog's
+temporal filter.</li>
+<li><strong>Effects find each other.</strong> <code>Weather.get_effect(class)</code> lets the haze
+lean its shafts like the rain without depending on the effect order.</li>
+<li><strong>Detail fog can't show.</strong> Floating droplets (<code>GPUParticles3D</code>) wrap
+inside a box around the camera and drift at a capped fraction of the wind.</li>
+</ul>
+<h1 id="lightning-step-6">Lightning (step 6)</h1>
+<ul>
+<li><strong>Flicker is return strokes.</strong> One to four strokes down the same channel
+within a second, each lighting the scene and the clouds near the strike.</li>
+<li><strong>Bolts by midpoint displacement</strong>, drawn as additive camera-facing
+ribbons with a minimum pixel width, kept inside the far plane.</li>
+<li><strong>Thunder through a signal.</strong> <code>Weather.lightning_struck(position, distance)</code> decouples the sound from the flash.</li>
+<li><strong>Own nodes are not scene nodes.</strong> <code>find_children()</code> returns internal
+children: the sun search skips the weather node's own lights.</li>
+</ul>
+<h1 id="sound-step-7">Sound (step 7)</h1>
+<ul>
+<li><strong>No audio files in the engine.</strong> Rain, wind and thunder are
+synthesized once per run on worker threads from noise shaped in the
+frequency domain; they match the offline generator's files within the
+spread of random takes.</li>
+<li><strong>Loops by construction.</strong> A loop's length is the FFT length, so the
+shaped noise is periodic and drops wrap around: no seam to hide.</li>
+<li><strong>Thunder is late on purpose.</strong> <code>Weather.lightning_struck</code> queues a clap
+<code>distance / 343</code> seconds out; closeness picks crack or rumble and the
+low-pass cutoff.</li>
+</ul>
+<h1 id="local-wind-zones-step-8">Local wind zones (step 8)</h1>
+<ul>
+<li><strong>Zones in a texture.</strong> <code>WindZone3D</code> nodes register with the
+<code>WindServer</code>, which packs them into a small float texture (5 texels each)
+for the shaders and applies the same math on the CPU; GPU matched CPU
+within 0.031 m/s.</li>
+<li><strong>Add or replace.</strong> Directional, radial and vortex zones add to the
+world's wind; replace with strength 0 is a shelter.</li>
+<li><strong>Weather stays global.</strong> The weather reads <code>sample_global()</code>, so a fan
+near the camera doesn't slant all the rain.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#weather-core-step-2" style="padding-left:-2px">Weather core (step 2)</a></li><li><a class="toc-link" href="#sky-step-3" style="padding-left:-2px">Sky (step 3)</a></li><li><a class="toc-link" href="#rain-and-wet-surfaces-step-4" style="padding-left:-2px">Rain and wet surfaces (step 4)</a></li><li><a class="toc-link" href="#haze-and-mist-motes-step-5" style="padding-left:-2px">Haze and mist motes (step 5)</a></li><li><a class="toc-link" href="#lightning-step-6" style="padding-left:-2px">Lightning (step 6)</a></li><li><a class="toc-link" href="#sound-step-7" style="padding-left:-2px">Sound (step 7)</a></li><li><a class="toc-link" href="#local-wind-zones-step-8" style="padding-left:-2px">Local wind zones (step 8)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Audit of the planetary-scale procedural city design (v1) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / research / planetary-city-architecture-audit.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/research/planetary-city-architecture-audit.md</span></div></div>
+        <h1>Audit of the planetary-scale procedural city design (v1)</h1>
+        
+        <p>A five-lens agent audit (rendering/precision, deterministic PCG, streaming/networking,
+adversary, engine realism against this fork) of the v1 design document. This was
+<strong>analysis, not measurement</strong>: all numbers below are order-of-magnitude engineering
+estimates from the audit, not benchmarks run on this fork.</p>
+<h2 id="verdict">Verdict</h2>
+<p>Theoretically possible, <strong>not as written</strong>. The visibility/precision skeleton is sound
+and mostly already engineered in this fork, but v1's two headline differentiators
+(&quot;GPU-only, no-readback, bit-identical generation&quot; and dynamic server meshing) have no
+sound mechanism, and the document contains three internal contradictions.</p>
+<h2 id="blockers">Blockers</h2>
+<ol>
+<li>Cross-vendor bit-exact GPU generation is impossible as specified (FMA contraction,
+transcendental error bounds, wave sizes, atomic compaction ordering); &quot;no readback&quot;
+hides divergence instead of preventing it. One-ULP mask-threshold flips at planet
+scale mean ~1e4-1e5 divergent buildings between machines.</li>
+<li>&quot;Zero-bandwidth static geometry&quot; contradicts the server's duty to validate physics
+on the generated city: without a CPU copy there is no collision/LOS authority.</li>
+<li>Generation coupled to the runtime quadtree: the server has no camera, so any
+LOD-dependent evaluation diverges; per-leaf tangent-frame grids also do not tile
+across seams.</li>
+<li>Simulation data (collision proxies, navmesh, street lighting, destruction persistence)
+for ~1e6 procedural buildings is unarchitected — the majority of real cost.</li>
+<li>Godot 4.8 (and this fork) has no portal/VisArea system.</li>
+<li>PhysX 5 is float32-only, so v1's &quot;64-bit physics&quot; row is false; Jolt compiles
+double (<code>JPH_DOUBLE_PRECISION</code>) as the alternative.</li>
+</ol>
+<h2 id="highest-risks">Highest risks</h2>
+<p>Impostor economics for 1e5 unique blocks (hundreds of GB; archetype-shared atlases
+required) and a 5-20 km band with no adequate texel density; server meshing asserted
+with no mechanism (industry precedent: static meshing shipped, quasi-dynamic still in
+internal testing); <code>Hash(floor(x),floor(y),floor(z))</code> over float coords as a
+determinism anti-pattern (1 ULP at a cell boundary flips the hash); WFC collapse-order
+sensitivity in a parallel GPU pass; version drift with no stable IDs or hotfix story;
+the Houdini section promising unique geometry while mandating instance-only output.</p>
+<h2 id="what-survived">What survived</h2>
+<p>float64 storage + camera-relative/sector-rebased float32 submission; foundation skirts
+(millimetre sagitta per block at planetary radii); hollow shells; object-container-style
+streaming bounding RAM; editor-time baked Houdini output (the honest reading of the
+Mighty Bridge pattern); per-instance entropy from a spatial hash of <em>discrete</em> IDs.
+The fork already covers roughly the coordinate, planet, PCG, LOD/impostor and
+single-authority netcode layers (<code>astra_voxel</code>, <code>astra_pcg</code>, <code>astra_world</code>,
+<code>Astra.Net</code>, double-precision builds, indirect draw).</p>
+<h2 id="outcome">Outcome</h2>
+<p>Decisions taken the same day: see <a href="../../../archive/kb/research/planetary-city-architecture-v2.html">the v2 decision record</a>
+and the rewritten document <a href="../../../archive/docs/planetary_scale_procedural_city_architecture_v2.html">docs/planetary_scale_procedural_city_architecture_v2.md</a>.</p>
+<h2 id="second-run-new-model-same-document-2026-12-08">Second run (new model, same document, 2026-12-08)</h2>
+<p>The full five-lens audit was repeated later the same day with a different orchestrating
+model and fresh auditors. It reproduced the verdict unchanged (&quot;not possible as
+written&quot;) and independently converged on the same amendments already adopted in v2,
+while adding findings the first run missed:</p>
+<ul>
+<li>no aggregate tier for a city silhouette against the limb — a surface shader cannot
+occlude sky;</li>
+<li>camera-relative rendering versus persistent float32 instance buffers: world-space
+instance transforms shear at 6 cm/1e6 m and 0.5 m/6.4e6 m; rebasing needs the
+forbidden readback, so instances must be sector-local with a shader origin delta;</li>
+<li>placement defined twice, incompatibly: per-patch tangent grids versus world-space
+hashing, so refining a leaf pops and replaces buildings instead of refining them;</li>
+<li>quantified seed-hash failure: ~45 wrong buildings per urbanized planet from a pure
+float64 chain, ~5e5 if one float32 leaks in;</li>
+<li>v1's precision motivation overstated ~1000x (float32 ULP is ~4 mm at 50 km, not
+&quot;jitter after a few kilometres&quot;), and the LOD distance bands off by 5-10x;</li>
+<li>fp64 in shaders is a portability hazard (unsupported or 1/16-rate on consumer GPUs);</li>
+<li>dense-district collision regeneration takes minutes, so collision/navmesh must ship
+as baked, digest-keyed blobs — the only budget-feasible answer;</li>
+<li>&quot;zero-bandwidth&quot; is the wrong win: a session saves ~10-25 MB, while storage savings
+are the real benefit;</li>
+<li>a signed world manifest with kit deprecation policy is needed, not just version
+strings;</li>
+<li>grammar borders need halos of one footprint radius with exact clipping;</li>
+<li>meshing needs a shared static-collision arbiter and aggregate handoffs (crewed ship
+plus cargo is one transfer unit).</li>
+</ul>
+<p>All ten were folded into v2 the same day (amendments in sections 2.1, 2.3, 3.4, 3.5,
+3.7, 5.1, 5.4, 6.3 and 7; new register rows B7-B9 and R11-R15).</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#verdict" style="padding-left:6px">Verdict</a></li><li><a class="toc-link" href="#blockers" style="padding-left:6px">Blockers</a></li><li><a class="toc-link" href="#highest-risks" style="padding-left:6px">Highest risks</a></li><li><a class="toc-link" href="#what-survived" style="padding-left:6px">What survived</a></li><li><a class="toc-link" href="#outcome" style="padding-left:6px">Outcome</a></li><li><a class="toc-link" href="#second-run-new-model-same-document-2026-12-08" style="padding-left:6px">Second run (new model, same document, 2026-12-08)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

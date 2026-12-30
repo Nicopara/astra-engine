@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / gpu-buffer-vram.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/gpu-buffer-vram.md</span></div></div>
+        <h1>What</h1>
+        
+        <p>The stock comparison (<a href="../../../archive/kb/project/stock-compare-2026-11.html">stock-compare-2026-11</a>)
+showed the fork using more VRAM than stock in every level. Two findings:</p>
+<ul>
+<li><strong>Small scenes.</strong> With every GPU-driven feature off, a 1,000-node scene
+used exactly what stock uses (68.8 MB). The default settings added
+11.4 MB, almost all of it the HZB: an R32F pyramid of the depth buffer
+padded to powers of two (2048 x 1024 with 12 mips at 720p).</li>
+<li><strong>Large levels.</strong> In city_extreme (200k nodes) the biggest buffers were
+the per-member instance data (176 B each) and the instance table
+(160 B per slot). Power-of-two growth gave 262,145 members 524,288
+slots: 88 MB of instance data for 46 MB in use.</li>
+</ul>
+<p>The 144 MB extra that the instance bench reported at 1k nodes is not a
+cost of small scenes. It is capacity left from its larger cases, which run
+in the same process.</p>
+<h1 id="changes">Changes</h1>
+<ul>
+<li><code>gpu_buffer_capacity()</code> (<code>gpu_buffer_capacity.h</code>): powers of two up to
+65,536 elements; above that, an eighth of headroom rounded up to a
+multiple of 16,384. Used by the instance table, the GPU instance path,
+mesh occlusion, MultiMesh culling and cluster LOD. The table first had a
+quarter of headroom, but 200k x 1.25 rounded to the same 262,144 slots.</li>
+<li>The HZB's mip 0 is the farthest depth of each 2 x 2 pixels
+(<code>MODE_FIRST</code> in <code>mesh_hiz_reduce.glsl</code>). <code>hzb_box_occluded()</code> keeps
+full-resolution coordinates, starts at level 1 and reads mip
+<code>level - 1</code>. The test stays conservative, because a coarser texel holds
+a farther or equal depth. <code>hzb.gd</code> checks the new mip 0 against a CPU
+reduction.</li>
+<li>The GPU instance buffers carry resource names (for example
+&quot;GPU Instances Instance Data&quot;), so RenderDoc and memory tools show them.</li>
+</ul>
+<h1 id="results">Results</h1>
+<p>VRAM (<code>RENDER_VIDEO_MEM_USED</code>, MB) and GPU p50 (ms), 300 frames, two runs:</p>
+<table>
+<thead>
+<tr>
+<th>Preset</th>
+<th>Stock</th>
+<th>Before</th>
+<th>Growth only</th>
+<th>Growth and HZB</th>
+<th>GPU, growth only / both</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>town</td>
+<td>167</td>
+<td>201</td>
+<td>200</td>
+<td>192</td>
+<td>0.706 / 0.687</td>
+</tr>
+<tr>
+<td>forest</td>
+<td>158</td>
+<td>237</td>
+<td>229</td>
+<td>221</td>
+<td>1.430 / 1.411</td>
+</tr>
+<tr>
+<td>city_extreme</td>
+<td>188</td>
+<td>475</td>
+<td>423</td>
+<td>415</td>
+<td>3.335 / 3.309</td>
+</tr>
+</tbody>
+</table>
+<p>The 1,000-node scene went from 80.2 to 72.2 MB (stock 68.8).
+<code>mesh_occlusion_bench</code> counted the same occluded meshes and instances.
+Its street view stayed at about 0.53 ms of GPU time with occlusion on.</p>
+<h1 id="open">Open</h1>
+<ul>
+<li>The per-member instance data (55 MB at 200k nodes): gone, the scene
+shader builds it (<a href="../../../archive/kb/project/gpu-instance-data-in-shader.html">gpu-instance-data-in-shader</a>, OD10).</li>
+<li>Buffers never shrink after a level is unloaded: done
+(<a href="../../../archive/kb/project/vram-shrink-after-unload.html">vram-shrink-after-unload</a>, OD9).</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#changes" style="padding-left:-2px">Changes</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#open" style="padding-left:-2px">Open</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

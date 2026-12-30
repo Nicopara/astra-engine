@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhysX source patches — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../../assets/compact.css" />
+  <script src="../../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../../index.html">Docs</a> / <a href="../../../../../archive/index.html">Archive</a> / modules / godot_physx / misc / physx_patches / README.md</div>
+        <div class="topbar"><span class="badge">Module READMEs</span><div class="topbar-actions"><span>modules/godot_physx/misc/physx_patches/README.md</span></div></div>
+        <h1>PhysX source patches</h1>
+        
+        <p><code>build_physx.py</code> applies every <code>*.patch</code> here (sorted by name) to the PhysX
+checkout after clone/locate and before project generation. Each is a <code>-p1</code> diff
+rooted at the repo (<code>a/physx/...</code>), and is skipped cleanly if already applied.</p>
+<p>These are fixes the pinned <code>PHYSX_REF</code> (<code>ovphysx-0.5.11</code>) doesn't have, either
+upstream fixes that landed later or our own build fixes. Drop a patch once the
+ref is bumped past it.</p>
+<table>
+<thead>
+<tr>
+<th>Patch</th>
+<th>Upstream</th>
+<th>Fixes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0001-heightfield-gpu-boundary-crash.patch</code></td>
+<td><a href="https://github.com/NVIDIA-Omniverse/PhysX/pull/503">PR #503</a> / <a href="https://github.com/NVIDIA-Omniverse/PhysX/issues/502">issue #502</a></td>
+<td>GPU sphere–height-field narrowphase reads ~8 GB out of bounds at a height-field rim triangle (the <code>BOUNDARY</code> adjacency sentinel is passed to <code>getTriangle()</code> unchecked) → <code>CUDA_ERROR_ILLEGAL_ADDRESS</code>, dead CUDA context. Latent until the bad address is unmapped, which a renderer sharing the GPU makes reliable.</td>
+</tr>
+<tr>
+<td><code>0002-gpu-turing-sm75-arch.patch</code></td>
+<td>none (build config)</td>
+<td>The GPU arch list has no SASS for <code>sm_75</code> (Turing: RTX 20-series / GTX 16-series). Those cards JIT every PhysX CUDA kernel from PTX at load and run GPU dynamics ~8× slower. Adds <code>sm_75</code> to the SASS lists.</td>
+</tr>
+<tr>
+<td><code>0003-linux-clang-no-werror.patch</code></td>
+<td>none (build config)</td>
+<td>The Linux clang build uses <code>-Werror -Weverything</code>, so every clang release that adds a warning breaks the SDK build (clang 22: <code>-Wmissing-include-dirs</code>, <code>-Wnrvo</code>, <code>-Wformat-signedness</code>). Drops <code>-Werror</code>; the warnings are still printed.</td>
+</tr>
+<tr>
+<td><code>0004-cuda13-toolkit.patch</code></td>
+<td>none (build config)</td>
+<td>Builds and loads with the CUDA 13 toolkit (new <code>cuCtxCreate</code>, plus stubs for two new launch functions). Only kicks in on CUDA 13, 12.x builds don't change.</td>
+</tr>
+<tr>
+<td><code>0005-blast-linux-host-gcc.patch</code></td>
+<td>none (build config)</td>
+<td>Builds Blast on Linux with a normal GCC instead of NVIDIA's GCC 9 container. No <code>-Werror</code>, three missing includes, <code>-fnew-inheriting-ctors</code> for GCC 13, <code>-no-pie</code> for the tests, and <code>-fno-strict-aliasing</code> since Blast casts between its vector types and optimized builds hang in fracture authoring without it.</td>
+</tr>
+<tr>
+<td><code>0006-blast-cutout-double-free.patch</code></td>
+<td>none (not reported yet)</td>
+<td>Blast's cutout code runs a vector's destructor by hand and then deletes it, so it's freed twice. MSVC gets away with it, on Linux cutout fracturing crashes.</td>
+</tr>
+<tr>
+<td><code>0007-flow-linux-arch.patch</code></td>
+<td>none (build config)</td>
+<td>Flow's <code>build.sh</code> uses the <code>arch</code> command, which some distros (Arch) don't have. <code>uname -m</code> gives the same thing everywhere.</td>
+</tr>
+<tr>
+<td><code>0008-vs2026-v143.patch</code></td>
+<td>none (build config)</td>
+<td>With Visual Studio 2026 and no Visual Studio 2022 installed, generates the vc17 presets with the VS 2026 generator and the v143 toolset (VS 2026's &quot;MSVC v143&quot; component), so the SDK is the same as from VS 2022 and CUDA 12.x still works. Flow's <code>build.bat</code> uses the v143 toolset folder there too. Machines with VS 2022 generate exactly as before.</td>
+</tr>
+<tr>
+<td><code>0009-android-bionic.patch</code></td>
+<td>none (build config)</td>
+<td>Builds the CPU SDK for Android (<code>build_physx.py --platform android</code>). Android's C library (bionic) has no mutex priority protocol, no <code>&lt;bits/local_lim.h&gt;</code> and no <code>pthread_cancel</code>; those Linux-only calls are left out there. Linux and other platforms don't change. Embark's PhysX 5.1 fork made the same first two fixes.</td>
+</tr>
+<tr>
+<td><code>0010-blast-android.patch</code></td>
+<td>none (build config)</td>
+<td>Builds Blast for Android (<code>build_physx.py --platform android --blast</code>, with <code>misc/blast_android/CMakeLists.txt</code>). The C API is <code>extern &quot;C&quot;</code> on Android as on Linux (<code>NV_LINUX_FAMILY</code>), <code>NsArray.h</code> uses <code>&lt;type_traits&gt;</code> there (libc++ has no <code>tr1</code>), and the authoring code's point packing gets a scalar version for builds without SIMD math (Blast's ARM path), where <code>Vec3V</code> and <code>Vec4V</code> are different types. Desktop builds don't change.</td>
+</tr>
+<tr>
+<td><code>0011-flow-android.patch</code></td>
+<td>none (build config)</td>
+<td>Builds Flow for Android (<code>build_physx.py --platform android --flow</code>, with <code>misc/flow_android/CMakeLists.txt</code>). Flow's own Vulkan and CPU devices aren't built there (their window and swapchain code needs X11); the module runs Flow on Godot's RenderingDevice instead, so on Android <code>NvFlowGetDeviceInterface</code> returns an empty interface that the loader can still copy. Desktop builds don't change.</td>
+</tr>
+</tbody>
+</table>
+
+      </main>
+      
+    </div>
+  </div>
+  <script src="../../../../../assets/search-index.js"></script>
+  <script src="../../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../../assets/archive-search.js"></script>
+</body>
+</html>

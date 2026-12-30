@@ -1,0 +1,2177 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PhysX 3D physics module — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / modules / godot_physx / README.md</div>
+        <div class="topbar"><span class="badge">Module READMEs</span><div class="topbar-actions"><span>modules/godot_physx/README.md</span></div></div>
+        <h1>PhysX 3D physics module</h1>
+        
+        <p>A <a href="https://github.com/NVIDIA-Omniverse/PhysX">PhysX 5</a> implementation of Godot's
+<code>PhysicsServer3D</code>, in the same shape as the built-in Jolt and Godot Physics
+backends. It is selected per project and every 3D physics node
+(<code>RigidBody3D</code>, <code>CharacterBody3D</code>, <code>Area3D</code>, the joints, <code>RayCast3D</code>, …) works
+against it unchanged.</p>
+<p>The reason to use it over Jolt is <strong>GPU rigid-body dynamics</strong> on NVIDIA
+hardware, and the room that a built-in backend leaves for GPU particle,
+destruction and fluid effects that have no representation in the stock physics
+interface. On the CPU alone, Jolt is the better choice.</p>
+<h2 id="godot-version">Godot version</h2>
+<p>This branch is the module on <strong>Godot 4.8</strong> (rebased onto <code>4.8-stable</code>). For
+Godot 4.7 use the <code>physx5-4.7</code> branch, here and in the example project; it gets
+fixes only.</p>
+<h2 id="example-project-and-tests">Example project and tests</h2>
+<p>Scenes and a regression-test suite for the module live in a separate Godot
+project: <a href="https://github.com/uno1982/godot-physx-example">godot-physx-example</a>.
+<code>demo/...</code> paths referenced in this document (such as the demo boat,
+<code>demo/common/boat/boat.tscn</code>) are relative to that repository. Its <code>test/</code>
+directory holds per-feature tests that run against a custom build: <code>test/cpu/</code>
+headless, <code>test/gpu/</code> and <code>test/flow/</code> in a window (they need the renderer). See
+the project's README for the run instructions. Its <code>master</code> branch goes with
+this one; its <code>physx5-4.7</code> branch with Godot 4.7.</p>
+<h2 id="building">Building</h2>
+<p>The PhysX 5 SDK is <strong>not vendored</strong> — it is built out of tree and linked in. The
+module is skipped (with a one-line notice) unless an SDK is configured, so a
+stock Godot build is unaffected.</p>
+<h3 id="prerequisites">Prerequisites</h3>
+<p>On top of everything a normal Godot Windows editor build needs (Python, SCons,
+Visual Studio with the C++ workload and Windows SDK, the D3D12 Agility SDK):</p>
+<ul>
+<li><strong>Python's <code>zstandard</code> package</strong> — Godot 4.8's build needs it:
+<code>python -m pip install zstandard</code>, with the Python SCons runs on (Linux too:
+<code>python3 -m pip install --user zstandard</code>).</li>
+<li><strong>CMake</strong> and <strong>git</strong> — the PhysX SDK builds with its own CMake.</li>
+<li><strong>CUDA Toolkit</strong> — only for a GPU build (<code>--gpu</code>); built and tested against
+12.8. On Windows: <code>winget install Nvidia.CUDA --version 12.8</code> (installs to
+<code>C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v12.8</code> and sets
+<code>CUDA_PATH</code>; open a fresh terminal afterwards). The end-user machine only
+needs an NVIDIA driver (<code>nvcuda.dll</code> / <code>libcuda.so.1</code>), not the toolkit.
+CUDA 13 works too, but needs a newer driver (R580+) and drops <code>sm_70</code>, so
+stick with 12.8.</li>
+<li><strong>Visual Studio 2026</strong> works without Visual Studio 2022: add its individual
+component <strong>&quot;MSVC v143 – VS 2022 C++ x64/x86 build tools&quot;</strong>. The PhysX SDK
+and Flow are then built with v143 as on VS 2022 (so CUDA 12.8 still works;
+Blast brings its own compiler either way), and Godot builds with VS 2026's
+own compiler; they link together fine. It needs a CMake that knows VS 2026
+(the one VS 2026 installs does).</li>
+</ul>
+<p>On <strong>Linux</strong>, on top of a normal Godot Linux editor build: <strong>CMake</strong>, <strong>git</strong>
+and <strong>clang</strong> (the PhysX SDK is built with clang even when Godot itself is built
+with GCC, the two link together fine). Tested with clang 18 and 22, and GCC
+13 and 16 for Blast. For GPU builds nvcc might want an older GCC, point it
+there with <code>NVCC_CCBIN</code> (Arch's <code>cuda</code> package already does).</p>
+<p>Win64 / MSVC and Linux x86-64 are built and tested, CPU and GPU, with and
+without Blast and Flow. On Linux <code>SCsub</code> copies <code>libPhysXGpu_64.so</code> and the
+Blast and Flow <code>.so</code> files next to the binary and sets an <code>$ORIGIN</code> rpath so
+they're found.</p>
+<p>The <code>.so</code> files need the glibc of the machine that built them (or newer), so
+build release SDKs on an older distro, not a rolling one. The
+<code>nvidia/cuda:12.8.1-devel-ubuntu24.04</code> docker image works for both the GPU
+and Blast builds.</p>
+<h3 id="step-1-build-the-physx-sdk">Step 1 — build the PhysX SDK</h3>
+<pre><code>python modules/godot_physx/misc/build_physx.py            # CPU only
+python modules/godot_physx/misc/build_physx.py --gpu      # + GPU dynamics / fluid
+</code></pre>
+<p><code>--platform</code> defaults to the host OS (<code>windows</code> on Windows, <code>linuxbsd</code>
+elsewhere) — pass it explicitly to be sure, e.g. <code>--platform linuxbsd --gpu</code>.
+Run it on the machine you're building for.</p>
+<p>This clones NVIDIA's PhysX repo (pinned) into a <code>physx-sdk/</code> folder next to the
+Godot repo, applies the Godot-tuned preset, builds and installs it, then prints
+the exact <code>scons</code> command for step 2. Pass <code>--src &lt;dir&gt;</code> to reuse an existing
+PhysX checkout instead of cloning.</p>
+<p>To build the SDK by hand instead: static libraries, static CRT
+(<code>NV_USE_STATIC_WINCRT=True</code>, i.e. <code>/MT</code> on Windows), <code>release</code> config. Then
+point scons at the install directory (the one containing <code>include/</code> and <code>bin/</code>)
+with <code>physx_sdk=&lt;path&gt;</code> or the <code>PHYSX_SDK</code> environment variable.</p>
+<h3 id="step-2-build-the-editor">Step 2 — build the editor</h3>
+<pre><code>scons platform=windows target=editor physx_sdk=&lt;path from step 1&gt;            # CPU
+scons platform=windows target=editor physx_sdk=&lt;path&gt; physx_gpu=yes          # GPU
+scons platform=linuxbsd target=editor physx_sdk=&lt;path from step 1&gt;           # Linux (CPU)
+scons platform=linuxbsd target=editor physx_sdk=&lt;path&gt; physx_gpu=yes         # Linux (GPU)
+</code></pre>
+<p>For a <strong>GPU</strong> build, <code>SCsub</code> also copies <code>PhysXGpu_64.dll</code> (<code>libPhysXGpu_64.so</code>
+on Linux) next to the built binary automatically (a real SCons dependency,
+keyed on <code>physx_sdk=</code>'s own library — it only re-copies when that changes,
+not on every build).</p>
+<p>At startup a GPU build logs <code>PhysX: CUDA context ready on device '...'</code>; if no
+usable CUDA device is found it warns and falls back to CPU simulation.</p>
+<p><code>build_physx.py</code> compiles native GPU code (SASS) for <code>sm_75</code> (Turing) through
+<code>sm_120</code> (Blackwell), plus a PTX fallback the driver JITs for anything newer.
+Older cards (Pascal <code>sm_61</code> and below) aren't targeted; widen the SASS list in
+<code>misc/physx_patches/0002-gpu-turing-sm75-arch.patch</code> if you need one. A card
+with no matching SASS still runs, but every kernel is JIT-compiled at load and
+GPU dynamics is several times slower.</p>
+<p>To confirm a stock build is unaffected, build with
+<code>module_godot_physx_enabled=no</code> (or simply without an SDK configured).</p>
+<h3 id="optional-blast-sdk-physxdestructible3d">Optional — Blast SDK (<code>PhysXDestructible3D</code>)</h3>
+<p>Runtime mesh fracture/destruction (<code>PhysXDestructible3D</code>, the in-editor
+fracture dialog) needs a second, separate SDK on top of PhysX: NVIDIA's
+<a href="https://github.com/NVIDIA-Omniverse/PhysX/tree/main/blast">NvBlast</a>. It lives
+in the <em>same</em> checkout <code>build_physx.py</code> clones for PhysX itself (a <code>blast/</code>
+subdirectory of that monorepo, version-locked to the same release), builds
+with its own premake5-based build system, and is entirely optional — the
+module is skipped (again with a one-line notice) unless <code>blast_sdk=</code> is also
+set, so a PhysX build without it is unaffected.</p>
+<pre><code>python modules/godot_physx/misc/build_physx.py --blast          # + CPU-only PhysX
+python modules/godot_physx/misc/build_physx.py --gpu --blast    # + GPU PhysX
+</code></pre>
+<p>This builds PhysX as usual, then also runs Blast's own <code>build.bat</code>/<code>build.sh</code>
+and prints the resulting SDK path plus the exact <code>scons</code> command for step 2.
+Unlike PhysX's static libraries, Blast ships as DLLs (<code>.so</code> on Linux):
+<code>NvBlast</code>, <code>NvBlastGlobals</code>, <code>NvBlastExtAuthoring</code>, <code>NvBlastExtShaders</code>.
+<code>SCsub</code> copies all four next to the built binary when <code>blast_sdk=</code> is set,
+same as the GPU library above.</p>
+<p>On Linux Blast is built with your own GCC instead of NVIDIA's build
+container (<code>build.sh --no-docker</code>, patch 0005 makes that work). The first run
+downloads about 3 GB of deps into <code>~/.cache/packman</code>.</p>
+<pre><code>scons platform=windows target=editor physx_sdk=&lt;path&gt; blast_sdk=&lt;path from --blast&gt;            # CPU
+scons platform=windows target=editor physx_sdk=&lt;path&gt; physx_gpu=yes blast_sdk=&lt;path from --blast&gt;  # GPU
+scons platform=linuxbsd target=editor physx_sdk=&lt;path&gt; blast_sdk=&lt;path from --blast&gt;           # Linux (CPU)
+scons platform=linuxbsd target=editor physx_sdk=&lt;path&gt; physx_gpu=yes blast_sdk=&lt;path from --blast&gt; # Linux (GPU)
+</code></pre>
+<p>To build the SDK by hand instead: point scons at the Blast install directory
+(the one containing <code>include/</code> and <code>bin/</code>) with <code>blast_sdk=&lt;path&gt;</code> or the
+<code>BLAST_SDK</code> environment variable.</p>
+<p>To confirm a Blast-less build still works, build with <code>physx_sdk=</code> set but no
+<code>blast_sdk=</code> — <code>PhysXDestructible3D</code> and the fracture dialog simply won't be
+registered.</p>
+<h3 id="optional-nvidia-flow-physxflow3d">Optional — NVIDIA Flow (<code>PhysXFlow3D</code>)</h3>
+<p>Smoke, fire and dust (<code>PhysXFlow3D</code>, <code>PhysXFlowEmitter3D</code>) need NVIDIA Flow,
+the <code>flow/</code> subdirectory of the same PhysX monorepo. Like Blast it is entirely
+optional: without <code>flow_sdk=</code> the Flow nodes simply aren't registered, and
+scenes that use them open with placeholders.</p>
+<pre><code>python modules/godot_physx/misc/build_physx.py --flow                  # + CPU-only PhysX
+python modules/godot_physx/misc/build_physx.py --gpu --blast --flow    # everything
+</code></pre>
+<p>This runs Flow's own <code>build.bat</code>/<code>build.sh</code> after PhysX (and Blast), and ends
+with one <code>scons</code> command for everything built, e.g.:</p>
+<pre><code>scons platform=windows target=editor physx_sdk=&lt;path&gt; physx_gpu=yes blast_sdk=&lt;path&gt; flow_sdk=&lt;PhysX checkout&gt;/flow
+</code></pre>
+<p><code>flow_sdk=</code> is the checkout's <code>flow/</code> directory itself. To build Flow by hand,
+run its script from that directory; MSVC 14.44 needs warning C4756 silenced
+(the script does this for you):</p>
+<pre><code>cd &lt;PhysX checkout&gt;/flow
+set CL=/wd4756
+build.bat
+</code></pre>
+<p>Nothing is linked: Flow's loader opens <code>nvflow.dll</code> and <code>nvflowext.dll</code>
+(<code>libnvflow.so</code> and <code>libnvflowext.so</code> on Linux) at run time, and <code>SCsub</code>
+copies both next to the built binary. Without them the Flow
+nodes show a configuration warning and stay inert.</p>
+<h3 id="optional-alembic-physxgroom-importer">Optional — Alembic (<code>PhysXGroom</code> importer)</h3>
+<p>Hair grooms are imported from Alembic (<code>.abc</code>) files, which takes the Alembic
+and Imath libraries. Only the <strong>editor</strong> needs them: an imported groom is an
+ordinary resource, so export templates and exported games build and run
+without them. Without <code>alembic_sdk=</code> the editor just has no <code>.abc</code> importer;
+<code>PhysXGroom3D</code> and already-imported grooms still work.</p>
+<pre><code>python modules/godot_physx/misc/build_physx.py --gpu --blast --flow --alembic
+</code></pre>
+<p><code>--alembic</code> clones Alembic 1.8.12 and Imath 3.2.3 into an <code>alembic-sdk</code>
+directory beside the PhysX checkout, builds both as static libraries (Ogawa
+only, the static CRT on Windows as Godot links it) and adds
+<code>alembic_sdk=&lt;that directory&gt;/install</code> to the printed <code>scons</code> command. To
+build them by hand, use the same CMake options: see <code>build_alembic()</code> in
+<code>misc/build_physx.py</code>. Alembic 1.8.12 needs <strong>CMake 3.29 or newer</strong>; Ubuntu
+22.04 ships 3.22, so there install a newer one first (for example
+<code>python3 -m pip install --user &quot;cmake&gt;=3.29&quot;</code>, with <code>~/.local/bin</code> on <code>PATH</code>).
+Both are BSD-3-Clause, and <code>SCsub</code> copies their notice,
+<code>ALEMBIC-LICENSE.md</code>, next to the editor (see License below).</p>
+<h2 id="exporting-a-game">Exporting a game</h2>
+<p>Godot's downloadable export templates don't contain this module, so a game
+exports with a template you build yourself, <strong>with the same options as the
+editor</strong> (<code>physx_gpu</code>, <code>blast_sdk</code>, <code>flow_sdk</code>):</p>
+<pre><code>scons platform=windows target=template_release physx_sdk=&lt;path&gt; physx_gpu=yes blast_sdk=&lt;path&gt; flow_sdk=&lt;path&gt;
+scons platform=windows target=template_debug   physx_sdk=&lt;path&gt; physx_gpu=yes blast_sdk=&lt;path&gt; flow_sdk=&lt;path&gt;
+</code></pre>
+<p>(<code>platform=linuxbsd</code> for Linux.) Both land in <code>bin/</code> next to the editor, and
+<code>SCsub</code> copies the module's libraries there too. In the export preset, set
+<strong>Custom Template → Release / Debug</strong> to those binaries. Until you do, the
+export dialog reports that no export template was found: there are no
+official templates for this build, and the custom path is what replaces them.</p>
+<p>Alternatively, install them as this version's templates: copy them into the
+editor's export templates folder (<strong>Editor → Manage Export Templates → Open
+Folder</strong>, then the <code>&lt;version&gt;</code> folder, e.g. <code>4.8.stable</code>; create it if missing) named
+<code>windows_release_x86_64.exe</code> / <code>windows_debug_x86_64.exe</code> (Linux:
+<code>linux_release.x86_64</code> / <code>linux_debug.x86_64</code>), <strong>with the module's libraries
+next to them</strong>. Presets then need no custom path.</p>
+<p>The editor then ships the libraries with the game by itself: when exporting
+for Windows or Linux it copies them from the <strong>folder of the export template</strong>
+the preset uses (the custom template's, or else the editor's templates folder
+for this version) next to the exported executable, along with
+<code>PHYSX-LICENSE.txt</code> (the BSD-3-Clause notice the binaries must carry). Because
+they come from the template's folder, a Windows editor exporting with a Linux
+template folder ships the Linux <code>.so</code> files. If one is missing there, the
+export warns and says what the game loses:</p>
+<table>
+<thead>
+<tr>
+<th>Library</th>
+<th>Without it</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>NvBlast.dll</code>, <code>NvBlastGlobals.dll</code>, <code>NvBlastExtAuthoring.dll</code>, <code>NvBlastExtShaders.dll</code> (<code>libNvBlast*.so</code>)</td>
+<td>the game doesn't start (Blast is linked at load time)</td>
+</tr>
+<tr>
+<td><code>PhysXGpu_64.dll</code> (<code>libPhysXGpu_64.so</code>, ~350 MB)</td>
+<td>PhysX runs on the CPU; the game logs which file is missing</td>
+</tr>
+<tr>
+<td><code>nvflow.dll</code>, <code>nvflowext.dll</code> (<code>libnvflow*.so</code>)</td>
+<td>the Flow nodes stay inert</td>
+</tr>
+</tbody>
+</table>
+<p>On Linux the binary looks for the <code>.so</code> files next to itself (<code>SCsub</code> sets an
+<code>$ORIGIN</code> rpath). macOS and web aren't supported by the module yet.</p>
+<h3 id="android-arm64-cpu-only">Android (arm64, CPU only)</h3>
+<p>Android games use the CPU PhysX SDK, Blast and Flow, built for Android with
+the NDK Godot's Android build uses: install the Android SDK, the NDK version
+<code>platform/android/detect.py</code> names and CMake + Ninja (the Android SDK
+manager's <code>cmake</code> package has both), set <code>ANDROID_HOME</code>, then:</p>
+<pre><code>python modules/godot_physx/misc/build_physx.py --platform android --blast --flow --src &lt;a separate PhysX checkout&gt;
+(cd platform/android/java &amp;&amp; ./gradlew clean)   # before scons: it empties the folder scons fills
+scons platform=android target=template_debug   arch=arm64 &lt;the printed physx_sdk= blast_sdk= flow_sdk=&gt;
+scons platform=android target=template_release arch=arm64 &lt;the printed physx_sdk= blast_sdk= flow_sdk=&gt;
+cd platform/android/java &amp;&amp; ./gradlew generateGodotTemplates
+</code></pre>
+<p>Blast's and Flow's own builds have no Android target, so <code>--blast</code> and
+<code>--flow</code> build them with <code>misc/blast_android</code> and <code>misc/flow_android</code> instead:
+Blast as static libraries linked into the game, Flow's <code>libnvflow.so</code> and
+<code>libnvflowext.so</code> packed into the templates by <code>SCsub</code>. Flow's shaders come
+from its own build for the machine you build on, which <code>--flow</code> runs first
+(the module only uses their SPIR-V, which is the same everywhere). The last
+step packs the templates into <code>bin/android_debug.apk</code>, <code>bin/android_release.apk</code>
+and <code>bin/android_source.zip</code>. Point the Android export preset's <strong>Custom
+Template → Debug / Release</strong> at the two <code>.apk</code> files (or install them as this
+version's templates), and enable <strong>Project Settings → Rendering → Textures →
+VRAM Compression → Import ETC2 ASTC</strong>, which Android export needs. The module is
+linked into the game's library, so nothing else is shipped.</p>
+<p>Tested there (an Android 15 emulator and a Fire HD 8 tablet: Mali-G52, Fire OS 8
+/ Android 11): rigid bodies, sleeping, joints, areas, ray
+casts, <code>PhysXVehicle3D</code> and <code>PhysXTank3D</code> on the Compatibility and Mobile
+renderers, the MPM fluid on the Mobile renderer (Vulkan compute; it matched
+the desktop step for step), and Blast: <code>PhysXBlastAuthoring.fracture_mesh</code> and
+<code>fracture_mesh_async</code> in the game, and a <code>PhysXDestructible3D</code> breaking into
+pieces; and Flow on the Mobile renderer (simulated on Godot's RenderingDevice,
+read back, and ray marched the same as on the desktop). Flow takes at most one
+step per rendered frame, so on a slow device (8 fps on that tablet) the smoke
+runs behind game time; MPM fluid at desktop particle counts is far too heavy
+for a low-end mobile GPU. Other CPU-path
+features (character bodies, motorcycles, CPU cloth and soft bodies, the other
+compositor effects) are built in but untried there. Not available: GPU
+dynamics and the PBD fluid (CUDA) and the Alembic importer. Only <code>arm64</code> is
+built.</p>
+<h2 id="selecting-the-backend">Selecting the backend</h2>
+<p><strong>Project Settings → Physics → 3D → Physics Engine → <code>PhysX</code></strong>, or in
+<code>project.godot</code>:</p>
+<pre><code>[physics]
+3d/physics_engine=&quot;PhysX&quot;
+</code></pre>
+<p>The choice is project-wide and applied at startup; it cannot be changed per
+scene or at runtime.</p>
+<h2 id="project-settings">Project settings</h2>
+<p>Under <code>physics/physx_3d/simulation/</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Default</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>solver_type</code></td>
+<td><code>PGS</code></td>
+<td><code>PGS</code> is PhysX's classic solver and matches the other backends' feel in large rigid-body scenes. <code>TGS</code> is steadier for joint chains under sustained external forces (wind, thrusters) but can be looser on joints in big mixed piles. GPU soft bodies need <code>TGS</code> for firm soft-vs-soft contact.</td>
+</tr>
+<tr>
+<td><code>enhanced_determinism</code></td>
+<td><code>false</code></td>
+<td>Makes the CPU simulation reproducible across runs on the same binary and platform, independent of worker-thread count and API call order. It is <strong>not</strong> cross-platform deterministic and has a performance cost. Enabling it forces the CPU solver even when a CUDA device is present, because the GPU solver is never deterministic.</td>
+</tr>
+<tr>
+<td><code>gpu_dynamics</code></td>
+<td><code>true</code></td>
+<td>GPU builds only. When off, no CUDA context is made and the scene runs on the CPU solver, as on a machine without CUDA (<code>PhysX.is_gpu_available()</code> is <code>false</code>). Every step waits for the GPU's results, so the CPU solver can be faster when the GPU is busy with other work (heavy rendering, a voice or language model on the same card) or the scene has few awake bodies but many joints, such as ragdolls. The GPU features fall back as they do without CUDA: <code>PhysXParticleFluid3D</code> and <code>PhysXGranular3D</code> on <code>Auto</code> use the MPM solver (compute shaders, any GPU), <code>PhysXCloth3D</code> on <code>Auto</code> uses its CPU solver, <code>SoftBody3D</code> on <code>Auto</code> runs on the CPU, and <code>PhysXSkinnedCloth3D</code> never needed CUDA. On the example project's playground (RTX 5070) the GPU path stepped a ball pile in 8–9.5 ms against the CPU's 11 ms with the GPU idle, but 21–23 ms against 7.6 ms with another program keeping the GPU about 90% busy. Measure both in your own scene.</td>
+</tr>
+<tr>
+<td><code>allow_sleep</code></td>
+<td><code>true</code></td>
+<td>When off, no rigid body ever sleeps — the same as turning <code>RigidBody3D.can_sleep</code> off on every body. Useful for debugging or setups that need every body integrated every step.</td>
+</tr>
+<tr>
+<td><code>stabilization</code></td>
+<td><code>true</code></td>
+<td><code>PxSceneFlag::eENABLE_STABILIZATION</code> — damps low-mass stacked bodies toward rest so piles settle and sleep instead of jittering. Turn it off if it causes visible drift on very light bodies.</td>
+</tr>
+<tr>
+<td><code>max_depenetration_velocity</code></td>
+<td><code>0.0</code></td>
+<td>The fastest (m/s) overlapping rigid bodies are pushed apart. <code>0</code> (the default) = unlimited, PhysX's own default. A cap (around <code>4</code>) lets bodies that start inside each other (spawns, a growing shape) ease apart instead of popping, but stacks and piles then sink into each other and slump: tall stacks of loose boxes no longer hold. Applies to <code>RigidBody3D</code>-style bodies, not to vehicles, cloth or fluids.</td>
+</tr>
+<tr>
+<td><code>max_linear_velocity</code>, <code>max_angular_velocity</code></td>
+<td><code>500</code> m/s, <code>2700</code> °/s</td>
+<td>The fastest a rigid body moves and spins, as Jolt's <code>limits/max_linear_velocity</code> and <code>max_angular_velocity</code> (same defaults), so a scene made on Jolt reaches the same top speeds. Applies to <code>RigidBody3D</code>-style bodies, not to vehicles, cloth or fluids.</td>
+</tr>
+<tr>
+<td><code>jointed_position_iterations</code>, <code>jointed_velocity_iterations</code></td>
+<td><code>8</code>, <code>2</code></td>
+<td>Solver iterations of a body with joints (ragdoll bones, hinged props); a body without joints runs at 4 and 1. Fewer are cheaper but let joints stretch more: 16 collapsing ragdolls stepped about 34 % faster at 4 and 1 on the GPU path and about 19 % on the CPU path. On the GPU path the highest count of any body applies to the whole scene, so a scene with one jointed body pays for these counts on all of its bodies.</td>
+</tr>
+<tr>
+<td><code>cpu_worker_threads</code></td>
+<td><code>0</code> (auto)</td>
+<td>Size of the PhysX CPU task pool. <code>0</code> picks a value based on the active path: a small pool (2–4) when GPU dynamics is running, since the CPU mostly waits on the GPU each step; most of the machine otherwise. A fixed value overrides this in both cases — setting it high while on the GPU path will usually cost performance, not gain it.</td>
+</tr>
+</tbody>
+</table>
+<p>And <code>physics/physx_3d/soft_body/mode</code> — <code>Auto</code> / <code>CPU</code> / <code>GPU</code> for the stock
+<code>SoftBody3D</code> node (see <a href="#soft-bodies--stock-softbody3d">Soft bodies</a>).</p>
+<p>The standard <code>physics/3d/sleep_threshold_linear</code>, <code>sleep_threshold_angular</code> and
+<code>time_before_sleep</code> project settings also apply — they are mapped onto PhysX's
+sleep energy threshold and wake counter.</p>
+<h3 id="physics-on-its-own-thread">Physics on its own thread</h3>
+<p>The standard <code>physics/3d/run_on_separate_thread</code> setting is supported: the
+PhysX step runs on the physics server's thread while the main thread processes
+and renders the next frame. The module's own nodes (vehicles, <code>PhysXCloth3D</code>,
+<code>PhysXParticleFluid3D</code>, <code>PXTGI3D</code>) follow the same rules as the stock bodies:
+what they change outside <code>_physics_process()</code> reaches PhysX in order before
+the next step, and the vehicles' getters read outside it return the state as
+of the end of the last <code>_physics_process()</code>, as <code>RigidBody3D</code>'s do. Inside
+<code>_physics_process()</code> everything reads and writes the live simulation.</p>
+<h3 id="what-a-step-costs">What a step costs</h3>
+<p><code>PhysX.space_get_step_stats(get_world_3d().space)</code> returns what the last physics
+step of a space cost and did: the time of each stage (force integration, area
+overrides and overlaps, the solve, reading bodies back, signals and scripts) in
+microseconds, and counts of bodies, contact pairs, triggers, joints and actors
+added or removed. Read it from <code>_physics_process()</code> to see every step. It costs
+nothing measurable. With GPU dynamics the contact-pair counts only cover the
+pairs left to the CPU. In an engine built with a profiler (Tracy or Perfetto) the
+same stages show up as zones named <code>PhysX: ...</code>.</p>
+<h2 id="lens-dirt-physxlensdirt3d">Lens dirt — <code>PhysXLensDirt3D</code></h2>
+<p>Dust, smudges and droplet marks on the lens that light up where bright light
+reaches it, the way other engines' bloom dirt masks do: the frame's bright
+light, spread wide as a lens scatters it, multiplies a dirt texture and is
+added on top. Any bright light lights it (sky, sun, fire, headlights, the
+light shafts, Flow flames); clean (black) parts of the texture and dark parts
+of the frame stay untouched. Add the node, give it a dirt texture (bright on
+black, at the screen's aspect ratio: it's stretched to fit).</p>
+<ul>
+<li><code>threshold</code> <code>0</code> (default): all light counts, brighter light more. Godot's
+default sky sits around <code>0.5</code> and only the sun's disk goes past <code>1</code>, so a
+threshold near <code>1</code> keeps the dirt to the brightest sources.</li>
+<li>Unlike <code>Environment.glow_map</code>, which multiplies Godot's glow by a texture
+(dimming it where the texture is dark), this only adds light.</li>
+<li>Forward+ and Mobile, about 0.05 ms at 1080p. Demo: the light shafts demos,
+key <code>3</code>; example texture <code>demo/common/textures/lens_dirt.png</code>.</li>
+</ul>
+<h2 id="lens-flare-physxlensflare3d">Lens flare — <code>PhysXLensFlare3D</code></h2>
+<p>A camera lens flare: every bright part of the frame (sun, fire, headlights,
+Flow flames) is reflected back over the screen as a row of soft, tinted
+ghosts through the screen's center, plus a faint halo ring. It's image-based,
+so no light needs tagging, and a light that's covered or leaves the frame
+stops flaring. Add the node; that's all.</p>
+<ul>
+<li>The look is a <code>PhysXLensFlareSettings</code> resource (<code>settings</code>): ghost colors
+and scales (up to 8), chroma split, halo width / mask / fisheye
+compression, threshold, tint. Save it from the Inspector to reuse a look as
+a preset; with none, the node draws the default warm eight-ghost flare.</li>
+<li>Drawn after the light shafts and before <code>PhysXLensDirt3D</code>, so the flare
+lights a dirty lens too.</li>
+<li>Forward+ and Mobile, about 0.05 ms at 1080p. Demo: the light shafts demos,
+key <code>4</code>.</li>
+</ul>
+<h2 id="global-illumination-pxtgi3d-experimental">Global illumination — <code>PXTGI3D</code> (experimental)</h2>
+<p>PXTGI: real-time bounce light with nothing to bake. Light from the sun, omni
+and spot lights and emissive surfaces bounces off what it reaches, every
+frame, and moving bodies take part as they move. Add the node anywhere in the
+scene; hide it to turn it off (Godot's own lighting comes back).</p>
+<p>Rays from the visible surfaces first follow what's on screen; where they
+leave it, they continue against the scene's collision shapes, which stand in
+for the geometry (a body's color comes from its mesh's material). Light
+reaching off-screen surfaces is kept in a radiance cache, which also gives
+multiple bounces.</p>
+<ul>
+<li>Only what has collision shapes bounces light off screen: box, sphere,
+capsule, cylinder, convex, concave (trimesh) and heightmap shapes.
+<code>Area3D</code> shapes are trigger volumes and take no part. Emissive meshes
+without a body count as their bounding box (not with <code>gi_mode</code> Disabled).
+<code>WorldBoundaryShape3D</code> and Blast chunks (<code>PhysXDestructible3D</code>) don't take
+part yet, except as what's on screen. Radiance-cache rays that leave the
+scene see the sky (or the background color).</li>
+<li>A body's look comes from the mesh under it, or else the mesh it sits
+under (a model with its collision body as a child), or else the first
+mesh beside it in a small group (up to 8 children): its albedo the colors
+of its surfaces averaged by their areas (a wall's thin colored trim tints
+it only as much as it covers; a surface PXTGI can't read is left out), its
+glow from its brightest surface, given off only where that surface is on
+the shape (a pot's thin light strip glows as a band, not the whole pot;
+a glow given in a node's metadata covers the whole shape). PXTGI reads a
+<code>StandardMaterial3D</code>'s albedo color but not its albedo texture's colors,
+and can't read a <code>ShaderMaterial</code> at all; give one a <code>pxtgi_albedo</code> and/or
+<code>pxtgi_emission</code> Color in its metadata (or put them on the
+<code>MeshInstance3D</code> or the physics body), or off screen it bounces as its
+albedo color (neutral gray for a <code>ShaderMaterial</code>) with no glow. The tags
+are read only by PXTGI: they don't change how the material draws.</li>
+<li>Glass lets the light through even when it has a collision shape: a body
+whose meshes are all drawn see-through (alpha transparency, less than half
+opaque on average, or an add, subtract or multiply blend) and don't glow is
+left out of the GI. Where the collision is a trimesh made from the drawn
+mesh, only the triangles on its glass surfaces are, so a door with a glass
+panel or a wall with its window can be one mesh; with any other shape, give
+the glass its own body. A glass <code>ShaderMaterial</code> needs a <code>pxtgi_albedo</code> with a
+low alpha to say so (Measure Materials tags it as solid), or hide its
+collision shape. The glass doesn't tint the light, and traced reflections
+don't show it.</li>
+<li>A <code>pxtgi_emission</code> Color must say how bright the material actually draws.
+It's read as sRGB, like an albedo color; its linear value is the glow's
+strength in the material's own units (nits with physical light units on):
+for a glow of <code>L</code>, use <code>Color(L, L, L).linear_to_srgb()</code>. PXTGI lights the
+scene from it, but the camera, reflection probes and PXTGI's own screen
+rays see what the shader draws. If the two differ (a shader that scales its
+<code>EMISSION</code> by a hidden factor, say, as some importers' converted materials
+do), probes and reflections disagree with PXTGI's light: a probe capturing
+far brighter lamps than the tag says blows out what it lights.</li>
+<li><strong>Measure Materials</strong> (a button on a <code>PXTGI3D</code>'s inspector) does the
+tagging for a scene: it lists the materials PXTGI can't read in full
+(<code>ShaderMaterial</code>s with no <code>pxtgi_emission</code> tag on the material or its
+mesh, and <code>ShaderMaterial</code>s or textured <code>StandardMaterial3D</code>s with no
+<code>pxtgi_albedo</code>), each measured by drawing it (<code>PXTGIEmissionMeter</code>): with
+no light, so the glow shown is what the shader really draws, hidden
+multipliers included; then under an even white light and in a white sky's
+reflections, so the albedo shown is the share of light it bounces,
+textures and tints averaged over the surface: a dielectric's diffuse color,
+a metal's reflection (about its color when glossy, dimmer when rough, as
+Godot draws it). The ones that
+glow come ticked for a glow tag, and every one for an albedo tag; edit a
+glow to override it, untick what you don't want, and Tag Selected writes
+the tags (undoable) and saves materials kept in their own files.
+Double-click a row to go to a mesh using it. A glow that changes over time
+is tagged with its mean; a material inside an imported file can't be
+tagged (the tag would be lost on reimport), make it unique or save it to a
+file first. The tags are measured once: measure again after changing a
+material's textures or glow. Nothing is measured at run time, so the tags
+cost nothing in a game.</li>
+<li>A material's <code>AO</code> output above 1 multiplies all of its indirect light
+(PXTGI's included) instead of darkening it; keep it within 0–1.
+Converted materials can carry intensities far above 1 that their source
+engine clamps.</li>
+<li><strong>Characters</strong> off screen (a character seen in a mirror, its shadow from a
+light behind the camera): by default PXTGI sees a character only through
+its collision shapes, which for a character with physical bones (a ragdoll)
+are the bones' capsules, following the animation while it isn't limp, in
+neutral gray (a bone isn't next to the character's mesh, so it takes no
+color from it). They shadow and block bounce light roughly; a character
+without physical bones isn't seen at all. To trace the character as
+itself, give its skinned <code>MeshInstance3D</code> a <code>pxtgi_traced</code> of <code>true</code> in
+its metadata (Inspector &gt; Metadata; on a mesh inside an imported model,
+turn on Editable Children first): PXTGI then traces that mesh's own
+triangles, skinned to its pose every frame, and leaves out the capsules of
+that mesh's skeleton (the physics still uses them). Each triangle has
+its surface's color (its albedo color times its albedo texture at the
+triangle's middle, or a <code>pxtgi_albedo</code> tag), so a mirror shows the
+character's shape and colors, not its texture's fine detail or normal
+maps. It also shadows and blocks bounce light by its shape. Reflections
+don't take the screen's view inside its bounds (the side of the character
+the camera sees, its back from a camera behind it): they trace the mesh
+there, so a mirror in front of a third-person character shows its front.
+Its glow, if it has one, isn't traced. With reflections set to traced +
+probes, what a mirror shows of static surfaces takes its color from the
+probes' captures, which don't have a moving character where it is now:
+there a character's shadow doesn't show on the floor in the mirror (leave
+moving characters out of a probe's <code>cull_mask</code>, or the capture keeps them
+where they stood when it was made).</li>
+<li>Which triangles a traced mesh uses: its own <strong>LODs</strong>, the ones Godot's
+importer generates (the Import dock's <em>Generate LODs</em>, on by default for
+meshes in glTF, FBX and other scenes). PXTGI doesn't simplify meshes
+itself. For each surface it takes the coarsest LOD that still has that
+surface's share of a triangle budget: about 3000 for <code>true</code>, or the number
+given as <code>pxtgi_traced</code> (an int, e.g. <code>1500</code>); if every LOD has fewer, it
+uses the full surface. A LOD only drops triangles, so the vertices, bone
+weights and UVs stay the mesh's own and the skinning is exact. A mesh
+with no LODs (imported with Generate LODs off, or built in code) is traced
+at full detail: correct, but more triangles to trace and more vertices to
+skin each frame. The demo's mannequin has 13744 triangles; a budget of
+1000 lands on a 1716-triangle LOD, about the same shape in a mirror.</li>
+<li>Cost: the mesh is read once (its LODs, vertices, bone weights,
+textures; a GPU readback, so a brief hitch when it is first tagged), then
+each frame its vertices are skinned on the CPU and only its part of the
+geometry is uploaded. Tracing it costs GPU time where rays reach it (on
+an RTX 5070, about 0.3 ms more than its capsules with the character
+filling a large mirror, of which about 0.08 ms is tracing triangle meshes
+at all, which a scene with trimesh colliders pays already); the triangle
+budget changes that little.</li>
+<li>Lights: the sun is the brightest visible <code>DirectionalLight3D</code> that lights
+surfaces; of omni and spot lights, the 8 of each Godot draws that come
+nearest the camera, chosen every frame. Nodes added or removed are picked
+up within a few frames, from the scene tree's signals (no periodic walk
+of the whole scene).</li>
+<li>With physical light units on, lights and emission are taken at the
+strength Godot renders them (lumens, lux, <code>emission_intensity</code>, the
+camera's exposure).</li>
+<li>Forward+ only. It uses SDFGI as its switch: while visible it turns SDFGI on
+in the scene's <code>Environment</code> at cheap settings (two cascades) and replaces
+its light; hidden or removed, the environment's own SDFGI settings are back.
+Alpha-blended materials and volumetric fog can't take PXTGI's light and are
+lit by those two cascades, about 25 m around the camera.
+The module's water keeps out of them and reflects the real sky: no hard
+edge where they end. Under a roof, turn on its <code>receive_gi</code> or place a
+reflection probe there.
+The scene needs an <code>Environment</code>. While visible, Godot's SDFGI step is
+replaced in every world, so another <code>World3D</code> can't use SDFGI at the same
+time (VoxelGI alone is fine). Each viewport keeps its own history.</li>
+<li>Reflections: surfaces at or below <code>reflection_roughness_cutoff</code> (<code>0.5</code>)
+get traced reflections; rougher ones reflect the light PXTGI's rays found
+there, and the sky only as far as they saw it (probes still draw over it).
+Raising the cutoff into common materials' roughness costs a lot.
+<code>reflection_mode</code> picks Godot's own, traced on screen only, traced on
+screen and then against the collision shapes (the default), or that plus
+reflection probes.</li>
+<li>Reflection probes override PXTGI inside their box, as they do SDFGI and
+VoxelGI: a probe's cubemap replaces the traced reflections (any
+<code>intensity</code> above 0) and its ambient replaces the bounce light (any
+<code>ambient_mode</code> but <code>Disabled</code>). PXTGI skips tracing what a probe
+replaces (its box less its <code>blend_distance</code>), so probe-lit areas cost
+little. A probe with <code>ambient_mode</code> <code>Disabled</code> keeps PXTGI's bounce light
+and only supplies reflections; <code>intensity</code> 0 keeps the traced ones.</li>
+<li>Cost (RTX 5070, 1920×1080): about 0.5–0.8 ms in the demo rooms; in the
+physics playground (2,000 boxes being blown apart) about 2 ms with
+<code>rays_per_texel</code> <code>2</code>. <code>rays_per_texel</code> and <code>world_ray_distance</code> trade
+quality for speed.</li>
+<li><code>emissive_candidates</code> (default <code>6</code>) steadies the light from emissives: each
+point weighs that many and traces one, so light beside a strip doesn't crawl
+in a scene with many of them. More is steadier and costs a little more of the
+trace pass; a scene with no emissives pays nothing.</li>
+<li>The bounce light (light from surfaces and the sky; not direct light, not
+reflections) is averaged over frames: about 20 with the camera still, growing
+to 128 where it's steady (which calms the noise), down to 6 while the camera
+moves at 1 m/s or turns at 45 degrees a second (walking into a dark tunnel,
+the light from where it was fades faster). Where a light switches, flickers
+or moves, that part of the screen drops to the last 4 frames.
+<code>light_update_speed</code> (default <code>1.0</code>, <code>0.5</code> to <code>4</code>) divides the frame counts
+for a still camera: at <code>0.5</code> it's 40 growing to 256 and a change keeps 8, so
+the shade is smoother and changes show later; above <code>1</code> it follows changes
+sooner and is noisier. While the camera moves it changes little: 6 frames
+at <code>1</code> and below, 4 from <code>1.5</code> up. The cost is the same at any value. Light
+from off screen fades through
+the radiance cache over a second or two. At a camera cut or a teleport,
+<code>reset_history()</code> starts over from the new view (<code>reset_history(true)</code>
+empties the cache too).</li>
+<li><code>debug_view</code> draws what PXTGI traces over the view: the rays of the
+surface point at <code>debug_point</code>, colored by how each ended (on screen, a
+collision shape, the sky, out of reach), or the radiance cache's cells;
+Stats draws nothing and <code>get_debug_stats()</code> returns the frame's counters
+(how many rays hit, the hit fraction this frame and accumulated). They
+read the GPU's results back every frame: a debugging aid.</li>
+<li>Demos: <code>demo/editor/rendering/gi_courtyard.tscn</code>, <code>gi_courtyard_night.tscn</code>,
+<code>gi_cornell_box.tscn</code>, <code>demo/cpu/physx_playground_gi.tscn</code> (key <code>G</code>),
+<code>gi_mirror_character.tscn</code> (a traced character in a mirror, first person).</li>
+</ul>
+<h2 id="mirrors-physxmirror3d">Mirrors — <code>PhysXMirror3D</code></h2>
+<p>A flat mirror drawn by a scene capture, as Unreal's <code>SceneCaptureComponent2D</code>
+draws one: a second camera renders the world into a texture, and the mirror's
+glass shows it. It shows the real render (textures, normal maps, Godot's
+lights and shadows, characters as drawn), at the cost of rendering what the
+mirror sees again.</p>
+<ul>
+<li>Add a <code>PhysXMirror3D</code> on the mirror's surface: the glass is a rectangle of
+<code>size</code> in the node's XY plane, facing its +Z, and the node draws it. Each
+frame the capture camera sits at the viewing camera's eye mirrored through
+the glass, its near plane on the glass, so nothing behind the mirror is
+drawn into it. It renders in linear HDR and the glass shows it unshaded:
+the viewing camera tone maps it with the rest of the frame.</li>
+<li>It renders only while the glass is seen (in the camera's frustum, from its
+front), at <code>resolution_scale</code> of the camera's height (at most
+<code>max_resolution</code>), every <code>update_interval</code> frames. <code>cull_mask</code>, <code>far</code> and
+<code>lod_threshold</code> keep what it draws down.</li>
+<li><code>gi</code>: with a <code>PXTGI3D</code> in the scene, PXTGI lights the capture as it lights
+the room, which costs PXTGI again at the capture's resolution. Off, the
+capture has direct light only and PXTGI doesn't run for it. The lens
+effects (flare, dirt, shafts) aren't drawn in the capture.</li>
+<li><code>material</code>: a <code>ShaderMaterial</code> for the glass gets the capture as its
+<code>mirror_texture</code> uniform (sample it at <code>vec2(1.0 - UV.x, UV.y)</code>), to tint
+it, dim it or add dirt.</li>
+<li>The glass is on its own render layer (<code>glass_layers</code>) that the capture
+leaves out. In the editor the glass is a plain mirror-like surface: the
+capture follows the game's camera. One camera, not one per eye (XR shows
+both eyes the same view).</li>
+</ul>
+<p><strong>Which to use</strong> for a character in a mirror:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>PXTGI traced (<code>pxtgi_traced</code>)</th>
+<th><code>PhysXMirror3D</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Looks</td>
+<td>The character's LOD, one color per triangle, lit by PXTGI</td>
+<td>The real render</td>
+</tr>
+<tr>
+<td>Surfaces</td>
+<td>Any smooth surface, any number (curved metal, glossy floors)</td>
+<td>One flat rectangle</td>
+</tr>
+<tr>
+<td>Costs</td>
+<td>Rays that reach the character</td>
+<td>Drawing what the mirror sees again</td>
+</tr>
+<tr>
+<td>Also</td>
+<td>The character shadows and bounces PXTGI's light</td>
+<td>Shows things without collision shapes</td>
+</tr>
+</tbody>
+</table>
+<p>In the demo's mirror room (<code>demo/editor/rendering/gi_mirror_character.tscn</code>,
+P switches between them) on an RTX 5070 at 1280×720, the mannequin dancing
+1.4 m from a 2.4 × 2.2 m mirror, GPU time for the frame including the capture:
+PXTGI traced 1.3–1.4 ms; <code>PhysXMirror3D</code> lit by PXTGI 2.2–2.4 ms at the view's
+full height, 1.7 ms at half, 1.55 ms at a quarter; without PXTGI in the capture
+1.2 ms at full height (but what only bounce light lights reads dark). A
+larger scene costs the capture more (it draws what the mirror sees), not
+PXTGI's traced reflection. Both can be in one scene: a <code>PhysXMirror3D</code> for a
+mirror to look into, <code>pxtgi_traced</code> for the character in glossy floors and
+for its shadows.</p>
+<h2 id="optimize-shaders-editor-tool">Optimize Shaders (editor tool)</h2>
+<p><strong>Project &gt; Tools &gt; Optimize Shaders...</strong> finds the shaders a project's
+materials use that could be one shader, and merges them. Every shader Godot
+compiles is a set of render pipelines the graphics driver keeps in system
+memory (tens of MB for a big one) that take time to compile and to free, and
+two <code>Shader</code> resources with the same code are compiled twice. Exporters that
+write a shader per material leave many: an Unreal project's material
+instances, each baked into its own <code>VisualShader</code>, came to 313 shaders in a
+test scene where 192 do the same.</p>
+<ul>
+<li>It reads the <code>ShaderMaterial</code>s saved in their own files (<code>.tres</code>, <code>.res</code>)
+under <code>res://</code> and groups the shaders whose code is the same, or differs
+only in its parameters' default values. Each group keeps the shader most
+of its materials use; the others' materials are moved onto it.</li>
+<li>Nothing looks different: a material that relied on a default the kept
+shader doesn't share gets that value set on itself. (Godot writes every
+parameter's value when it saves a material, so materials it saved don't
+rely on defaults.)</li>
+<li>Not merged: shaders whose code differs in anything else, a differing
+<code>instance uniform</code> or <code>global uniform</code> default (it can't be set on a
+material), shaders whose default textures differ (a <code>VisualShader</code>'s
+texture nodes: Godot hides those parameters from materials, so a material
+can't be given its own; shaders with the same textures still merge; the
+dialog counts these, as changing those nodes to Texture2D Parameter nodes
+would let them merge), and groups with no shader in its own file (one
+built into a file can't be used from another; save one as a <code>.tres</code>).</li>
+<li>Merge Selected moves the ticked groups' materials as one undoable action
+and saves them, keeping their UIDs. The changes are written to disk and can
+touch many files: back up the project or track it in version control first.</li>
+<li>The shaders no longer used stay on disk unless <strong>Delete the shaders left
+unused</strong> is ticked: then, after merging, a confirmation lists those no
+other file in the project depends on, and Delete moves them (and their
+<code>.uid</code> files) to the system trash; Keep Unused leaves them. Once they're
+deleted, undoing the merge needs them restored from the trash.</li>
+<li>Double-click a shader to find it in the FileSystem dock.</li>
+<li>Scripts can do the same with <code>PhysXShaderOptimizer</code> (<code>find_materials</code>,
+<code>find_groups</code>, <code>merge_group</code>); it needs a rendering device (not
+<code>--headless</code>), and a save made outside the editor may drop the files' UIDs.</li>
+</ul>
+<h2 id="characters-on-debris-piles">Characters on debris piles</h2>
+<p>A <code>CharacterBody3D</code> rides the floor it stands on: the body's velocity at the
+character's origin, spin included (as on Jolt and Godot Physics). On a pile
+of loose boxes or rubble that reads as being shoved around whenever a box
+shifts or tips underfoot. Put the debris on its own collision layer, include
+that layer in the character's <code>collision_mask</code> and leave it out of its
+<code>platform_floor_layers</code>: the character stands on, walks over and kicks the
+debris, but doesn't ride its motion. Props and platforms on other layers
+still carry it. The playground demo (<code>demo/cpu/physx_playground.tscn</code>) does
+this with a <code>debris</code> layer.</p>
+<h2 id="area3d-overrides">Area3D overrides</h2>
+<p>Areas detect rigid, kinematic and static bodies (<code>body_entered</code>,
+<code>get_overlapping_bodies()</code>), as Godot Physics and Jolt do, moving areas
+included.</p>
+<p>A passive area (<code>monitoring</code> off and no gravity, damping or wind override:
+interaction volumes, hurtboxes) costs the physics step nothing. Its shapes are
+PhysX triggers only while something uses them; otherwise they're query-only.
+Raycasts and shape queries with <code>collide_with_areas</code> still find it, and
+monitoring areas still see it. Turning <code>monitoring</code> on reports the bodies
+already inside, as usual. An override switched on at runtime on such an area
+acts from the step after (its overlaps are found during that step).</p>
+<p><code>Area3D</code> gravity, damping and wind overrides are applied to the rigid bodies
+that overlap the area, each physics step, folded across overlapping areas in
+<code>priority</code> order (<code>COMBINE</code> adds, <code>REPLACE</code> replaces):</p>
+<ul>
+<li><strong>Gravity</strong> — directional or point (<code>gravity_point</code>), with the optional
+<code>gravity_point_unit_distance</code> falloff.</li>
+<li><strong>Linear / angular damp</strong> — applied as a velocity-proportional drag on top of
+each body's own damping.</li>
+<li><strong>Wind</strong> — <code>wind_force_magnitude</code> along the <code>wind_source_path</code> node's −Z, with
+<code>wind_attenuation_factor</code> falloff over downwind distance. Note that stock Godot
+and Jolt apply area wind only to <code>SoftBody3D</code>; this backend also applies it to
+rigid bodies.</li>
+</ul>
+<p>A body resting in an area can fall asleep; changing the area's gravity or wind,
+or an area moving onto or off it, wakes it.</p>
+<p>The PhysX vehicles (<code>PhysXVehicle3D</code>, <code>PhysXMotorcycle3D</code>, <code>PhysXTank3D</code>) take
+part too: areas report them (the vehicle node is the body), and an area's
+gravity and wind act on them. Area damping doesn't: a vehicle keeps its own
+handling.</p>
+<h2 id="gpu-fluid-physxparticlefluid3d">GPU fluid — <code>PhysXParticleFluid3D</code></h2>
+<p>A <code>GeometryInstance3D</code>-derived node that fills a box region with GPU position-
+based fluid particles (PhysX 5 <code>PxPBDParticleSystem</code>). The particles collide with
+the rigid bodies in the same space and are drawn as a <code>MultiMesh</code> of spheres
+(<code>material_override</code> applies). Tunables: <code>particle_count</code>, <code>particle_size</code>,
+<code>viscosity</code>, <code>surface_tension</code>, <code>cohesion</code>, <code>vorticity</code>, and against the
+surfaces it touches <code>adhesion</code> and <code>surface_friction</code> (too little friction and a
+pool frays into single droplets that creep across the floor).</p>
+<p>Set <code>emitting</code> to stream particles in over time instead of spawning them all at
+once — a faucet or hose. Particles spawn near the node origin at <code>emission_rate</code>
+per second within <code>emission_radius</code> and with <code>emission_velocity</code> (node-local),
+and once <code>particle_count</code> is reached the oldest particles are recycled.</p>
+<p>Set <code>foam_enabled</code> to have the solver spawn diffuse particles — foam, spray and
+bubbles — where the fluid is agitated (<code>PxParticleAndDiffuseBuffer</code>). They render
+to match <code>render_mode</code> (see below), do not affect the fluid, and are tuned with
+<code>foam_particle_count</code>, <code>foam_lifetime</code>, <code>foam_threshold</code>, <code>foam_buoyancy</code>.</p>
+<p><code>get_submersion(world_aabb)</code> returns the 0..1 fraction of a box currently filled
+with fluid — a primitive for script-side buoyancy.</p>
+<p>Rigid-body interaction is collision only: bodies splash and displace the fluid,
+but PhysX PBD does not produce accurate density-based buoyancy (a light body
+does not cleanly float, a dense one does not cleanly sink through). Use
+<code>get_submersion()</code> to apply your own buoyant force where that matters.</p>
+<p><code>solver</code> picks the backend: <code>PBD (CUDA)</code> is the above; <code>MPM (compute)</code> is a
+cross-vendor MLS-MPM fluid on plain <code>RenderingDevice</code> compute (no CUDA);
+<code>Auto</code> uses PBD when a CUDA device is present, else MPM. The MPM path runs on
+the engine's main render device and reads back asynchronously, so visuals and
+the collider reaction land a few frames later.</p>
+<p>The MPM fluid grid is <strong>block-sparse and boundless</strong> — it allocates only the
+4³-cell blocks the fluid touches and follows the fluid as it flows, so
+<code>mpm_domain_size</code> no longer confines it (it's now just the <code>spawn()</code> box, the
+<code>mpm_auto_colliders</code> scan volume, and — via its Y — the implicit floor height).
+Fluid runs off ledges and spreads freely; add a <code>WorldBoundaryShape3D</code> to
+<code>mpm_colliders</code> or lower the domain for a true drop. The grid cell size is
+<code>2 × particle_size</code> (<code>mpm_grid_resolution</code> is <code>PhysXGranular3D</code>-only — its dense
+box grid still uses it). Cost is at parity with the old fixed-box grid.</p>
+<p><code>mpm_colliders</code> takes sphere, box, capsule, cylinder and world boundary shapes, from a
+body's first shape; anything else collides as a rough sphere, and the node warns
+about it. For a mesh, like a statue, add a <code>GPUParticlesCollisionSDF3D</code> around it
+(the stock node for GPU particles), press <strong>Bake SDF</strong> in the 3D editor's toolbar,
+and list that node in <code>mpm_colliders</code>:</p>
+<ul>
+<li>It's about as cheap as a box: with a 100,000-particle pool on an RTX 5070, a solve
+took 1.66 ms on one field against 1.63 ms on a box, and 1.77 ms on four. A field
+outside its box costs almost nothing, and fields share their memory (4 bytes a
+voxel) when they share a texture.</li>
+<li>It bakes the meshes visible inside its box, so keep the floor out with <code>bake_mask</code>.</li>
+<li>It bakes a mesh's stored vertices and ignores its skeleton, so a skinned mesh is
+baked in its bind pose, which can differ from the pose you see (by 10 cm on average
+on the demo's retargeted mannequin). For a skinned statue, freeze the pose first:
+save what <code>MeshInstance3D.bake_mesh_from_current_skeleton_pose()</code> returns, draw that
+instead, and bake it.</li>
+<li>A closed mesh is solid, and so is one whose openings are under about two voxels
+wide. A mesh with a wider opening, like a bell, stays hollow, and only its walls
+hold the fluid: bake them at least as thick as the fluid's grid cell
+(<code>2 × particle_size</code>). A wall's thickness is the voxel size times <code>thickness</code>, so
+a higher <code>resolution</code> makes walls <em>thinner</em>. A fast stream still leaks a little
+(1-2% at 15 m/s through 5 cm walls). A warning is printed if a hollow mesh's walls
+are too thin.</li>
+<li>The node can move and turn, and takes a uniform scale. Detail thinner than a grid
+cell is lost, and a mesh that deforms isn't followed.</li>
+</ul>
+<p>A dynamic <code>RigidBody3D</code> in <code>mpm_colliders</code> is pushed back by the fluid: it
+floats or sinks by its density (a ball half as dense as water floats, one twice
+as dense rests on the bottom). Its push arrives a few frames late, so a very
+light body (around 135 kg/m³) can be thrown out of the fluid when it falls in:
+make it heavier, or leave it out and drive its buoyancy from <code>get_submersion()</code>.
+<code>PhysXGranular3D</code> (MPM sand/snow) runs the original dense box grid, unchanged.</p>
+<p>GPU-only: the node is inert unless the active physics engine is PhysX and the
+build has GPU/compute support (<code>PBD</code> additionally needs a CUDA device). See the
+class reference for details.</p>
+<h3 id="editor">Editor</h3>
+<p><code>PhysXParticleFluid3D</code> has a viewport gizmo: a wireframe box for <code>spawn_region_size</code>
+(with drag handles), a ring for <code>emission_radius</code> and an arrow for
+<code>emission_velocity</code>. The node shows configuration warnings when the 3D physics
+engine is not PhysX, when <code>surface_anisotropy</code> is set without <code>surface_mesh</code> or
+while emitting, or at very high particle counts. The GPU sim does not run in the
+editor — press Play to see the fluid.</p>
+<h3 id="surface-rendering">Surface rendering</h3>
+<p><code>render_mode</code> picks how the fluid is drawn:</p>
+<ul>
+<li>
+<p><strong>Particles</strong> (default) — the sphere <code>MultiMesh</code>; foam is a second sphere cloud.</p>
+</li>
+<li>
+<p><strong>Isosurface</strong> — a smooth liquid mesh: the particles are smoothed and
+marching-cubed into a triangle mesh (PBD: <code>PxIsosurfaceExtractor</code> on the GPU;
+MPM: a compute march), rendered as an <code>ArrayMesh</code> through the normal material
+pipeline. Give it a water look with <code>material_override</code> (transparency +
+refraction). It's a real mesh — it casts shadows and shows in reflections and
+other cameras — but the most expensive mode, re-meshed every few steps.
+<code>surface_anisotropy</code> optionally feeds PhysX per-particle anisotropy to the PBD
+extractor for sharper crests — off by default; leave it off while emitting,
+where fast particles along the stream can mesh as spikes. Foam is its own
+coarser froth mesh. (Scenes saved with the older <code>surface_mesh = true</code> load as
+Isosurface.)</p>
+</li>
+<li>
+<p><strong>Screen Space</strong> — the surface is built on the screen each frame instead: the
+particles are splatted as spheres into a depth and thickness buffer, the depth
+is smoothed, and the scene lights the result: a quad drawn first in Godot's
+transparent pass puts the surface where the particles are (<code>LIGHT_VERTEX</code>,
+<code>NORMAL</code>), so every light and its shadows, ambient light, sky and probe
+reflections light it like any surface -- it darkens in shadow and at night
+instead of glowing. What's behind shows through it refracted, tinted by
+<code>screen_space_tint</code> over its thickness. The cost follows the pixels the fluid covers, not its volume,
+and nothing is read back — on the debris showcase (30k particles, 1080p, RTX
+5070) a physics frame costs 1.5 ms on MPM and 4.6 ms on PBD, against 4.0 and
+13.5 ms for Isosurface. <code>screen_space_resolution</code> (Full / Half / Quarter,
+default Half) is the splat and smoothing resolution; the shading and the edge
+against geometry stay full resolution. A <code>StandardMaterial3D</code>
+<code>material_override</code> sets the look as it does on a mesh (albedo and alpha: the
+fluid's own lit color, mixed with what's behind -- the material's alpha wherever
+there's fluid, as on a mesh, and denser where it's thicker; roughness, metallic, refraction, emission); any other
+material falls back to the <code>screen_space_*</code> settings. PBD foam draws as soft white flecks over
+the surface, fading with depth below it.</p>
+<p>It draws just before transparent geometry, in the camera that renders it, and
+writes the liquid's depth into the frame: transparent objects in front of the
+liquid draw over it, those behind it are hidden where it's solid (they aren't
+seen through clear liquid), and Flow's smoke and fire sort against it the
+same way. It casts no shadow, isn't fogged, isn't seen in reflections, and a
+material that reads the screen (refractive glass) doesn't see it; all screen-space fluids in
+view merge into one surface (shaded with the nearest one's look). It installs
+itself as a compositor effect the same way <code>PhysXFlow3D</code> does (see below).</p>
+</li>
+</ul>
+<h2 id="granular-physxgranular3d">Granular — <code>PhysXGranular3D</code></h2>
+<p>A <code>PhysXParticleFluid3D</code> subclass whose particles behave as grains — sand, gravel,
+snow — rather than a liquid: they pile up, hold a slope up to <code>friction</code> (the
+angle of repose, in degrees), and get plowed and cratered by bodies moving
+through them. <code>density</code>, <code>hardness</code> and <code>grain_cohesion</code> tune the material;
+emission, colliders, the domain and the sphere <code>MultiMesh</code> render are all
+inherited. There is no isosurface.</p>
+<p>Only the MPM compute solver holds a real angle of repose (PhysX PBD particle
+friction cannot pile), so <code>solver = Auto</code> always resolves to MPM here — which
+also means it runs on any GPU, no CUDA needed. Pick <code>PBD (CUDA)</code> explicitly only
+for a pour or cascade that never has to hold a shape. Granular uses the dense
+box grid, so unlike the fluid it <em>is</em> confined to <code>mpm_domain_size</code>.</p>
+<h2 id="smoke-fire-and-dust-physxflow3d-nvidia-flow">Smoke, fire and dust — <code>PhysXFlow3D</code> (NVIDIA Flow)</h2>
+<p><code>PhysXFlow3D</code> runs NVIDIA Flow: a sparse, unbounded grid that grows wherever
+the gas goes, with pressure projection, vorticity confinement and combustion
+(fuel, temperature, burn). It runs on Godot's own <code>RenderingDevice</code> (Vulkan or
+Direct3D 12), not CUDA, so it works on any GPU the Forward+ or Mobile renderer
+does. Nothing goes through the CPU unless <code>cpu_readback</code> is on (for
+<code>sample_smoke()</code> and <code>sample_temperature()</code>, e.g. heat damage from a fire).
+What burning makes is per flow, in the Combustion subgroup: how fast fuel burns
+and how much of it each burn uses, and the heat, smoke and expansion each burn
+adds (<code>combustion_*</code>, the Flow SDK's defaults). A clean gas flame lowers
+<code>combustion_smoke_per_burn</code>, a flame whose hot cap shouldn't linger lowers
+<code>combustion_temperature_per_burn</code>, and a negative
+<code>combustion_buoyancy_per_smoke</code> makes heavy smoke sink.</p>
+<p>Gas comes from <code>PhysXFlowEmitter3D</code> nodes: a sphere or box with <code>velocity</code>,
+<code>temperature</code>, <code>fuel</code>, <code>burn</code>, <code>smoke</code>, <code>divergence</code> and <code>couple_rate</code>. An
+emitter feeds the flow its <code>flow</code> path names, or with it empty, the scene's
+only flow — so emitters can live inside other scenes (a vehicle's wheels, a
+weapon's nozzle). With <code>collision</code> on, an emitter is a solid instead. Physics
+bodies within <code>collision_range</code> of the emitters are solids already (box,
+sphere, capsule and cylinder shapes), and moving bodies push the gas: a fast
+one (a fan's blades) carries the smoke and heat it sweeps through rather than
+erasing them.</p>
+<p><code>PhysXFlowPointEmitter3D</code> feeds gas from a cloud of points instead of one
+shape (NVIDIA Flow's point emitter): hand it positions each step with
+<code>set_points()</code>, and optionally per-point velocities, temperatures, fuels and
+smokes. Each point writes only the cells nearest to it, so points about a cell
+apart (or moving, with <code>substeps</code>) make a continuous source. Or set its
+<code>source</code> to a <code>PhysXParticleFluid3D</code> (PBD or MPM): it then takes its points
+from the fluid's particles every step by itself, at most <code>source_max_points</code>,
+without a script and without waiting for the GPU (on MPM it reads the copy the
+solver already brings back for drawing). The demo's
+<code>demo/editor/flow/burning_stream.tscn</code> sets the MPM liquid flamethrower on fire
+this way: 3,000 particles of the stream become hot fuel points, so the fire
+follows the arc and keeps burning where the liquid lands (RTX 5070: ~0.6 ms of
+GPU frame for the fire).</p>
+<p><code>PhysXFlowRenderEffect</code> draws every flow with Flow's own ray marcher after
+transparent geometry, self-shadowed by the scene's first <code>DirectionalLight3D</code>,
+back to front. It installs itself: with no <code>Compositor</code> in the world it puts
+one on the <code>World3D</code>, and a user's own <code>Compositor</code> gets the effect at the
+rendering-server level only — its effects array is never modified — and all
+of it is undone when the last flow leaves. A screen-space <code>PhysXParticleFluid3D</code>
+installs the same way (the two never displace each other) and writes its
+surface into the depth before transparent geometry, so the gas is marched only
+up to a liquid surface in front of the scene. <code>transparent_sorting</code> (off by
+default) sorts a flow with transparent geometry instead:</p>
+<ul>
+<li><strong>Gas Depth</strong> draws the gas before transparent geometry and writes its depth
+where it turns mostly opaque: a transparent object in front of the gas (a
+window, a force field) draws over it, one behind dense gas is hidden by it.
+An object inside the gas is cut off sharply at that depth, and one behind
+thin gas draws over it. About 0.15 ms at 1080p on an RTX 5070.</li>
+<li><strong>Split</strong> splits the gas at the nearest transparent surface, the gas in front
+drawn over it and the gas behind under it, so fire wrapping round a force
+field or glass inside smoke fades smoothly. The transparent materials must
+write depth (<code>depth_draw_always</code>; a double-sided shell can do it from a
+depth-only <code>next_pass</code> with <code>cull_back</code> and a higher <code>render_priority</code>, so it
+draws after the shell). Behind gas that's all but opaque they're
+hidden; elsewhere it sorts one layer (overlapping transparent surfaces are
+all taken to be at the nearest one). Added light should use
+<code>blend_premul_alpha</code> with <code>ALPHA = 0.0</code> rather than <code>blend_add</code> (Split reads
+the transparent geometry's coverage from the frame's alpha). About 1.35 ms
+at 1080p.</li>
+</ul>
+<p>A screen-space liquid is also drawn in the transparent pass and covers sorting
+gas in front of it: leave sorting off where gas is over a liquid. The look is
+per flow:
+<code>smoke_density</code>, <code>smoke_color</code> / <code>smoke_ramp</code>, <code>heat_ramp</code>,
+<code>temperature_range</code>, <code>emission_strength</code>, <code>shadow_steps</code>, and
+<code>ray_march_step_scale</code> (coarser steps are cheaper, for big or distant gas).</p>
+<p><strong>Point and spot lights in the gas.</strong> Flow's renderer only lights gas with the
+directional light. Turn on <code>light_scattering</code> and nearby <code>OmniLight3D</code> /
+<code>SpotLight3D</code> nodes glow in it too, each in its own color and with its own
+range, attenuation and spot cone, dimmed by the gas between it and each point
+(<code>scattering_shadow_steps</code>). With <code>scattering_receive_shadows</code> (Omni and Spot
+by default), scene objects block that glow using the lights' own shadow maps,
+so pillars in front of a lamp cut dark shafts through fog. A light's
+<code>light_volumetric_fog_energy</code> scales its glow, as it does for Godot's
+volumetric fog; set it to 0 to keep a light out of the gas. To light gas from a
+lamp inside an object, put the object on a render layer of its own and leave
+that layer out of the light's <code>shadow_caster_mask</code>. It's an extra pass over the
+pixels the gas covers, worked out at <code>scattering_resolution</code> (Quarter by
+default: the glow is soft, and that reads the same as full) and scaled up
+depth-aware — about 0.7 ms at 1080p with one shadowed light over a screen of
+ground fog in the demo (<code>demo/editor/flow/light_scattering.tscn</code>, which also
+shows the frame and Flow timings).</p>
+<p>With <code>scattering_directional</code>, a <code>DirectionalLight3D</code> scatters too, on top of
+Flow's own sun lighting, which is the same from every side: with
+<code>scattering_anisotropy</code> above 0, dust and smoke between the camera and the sun
+glow, brightest at their thin edges (<code>demo/editor/flow/tornado.tscn</code>; about
+0.9 ms over a big dust column at quarter resolution). Its <code>light_volumetric_fog_energy</code> scales
+that glow (0 leaves it out). Its scene shadows don't reach the gas yet (only
+the gas shades it, <code>scattering_shadow_reach</code> toward the sun), nor do GI or
+area lights.</p>
+<p>Things worth knowing:</p>
+<ul>
+<li><code>max_blocks</code> is a GPU memory budget: Flow reserves textures for all of it
+when the grid starts (about 0.45 MB a block; the default 1024 is about
+0.5 GB). A small plume uses a few hundred; <code>get_stats()</code> reports
+<code>active_blocks</code>, and gas that needs more is cut off with a warning.</li>
+<li>Nozzle-like emitters need a high <code>couple_rate</code> (~100-250): the default 2
+only nudges the gas toward the emitter's velocity.</li>
+<li>An emitter keeps every block inside its bounds active, every step, so its
+volume, not its shape, sets the cost: a thin box over the floor for ground
+fog is cheap, a sphere wide enough to cover the same floor is just as tall
+and keeps about three times the blocks. A low <code>couple_rate</code> (~0.1-0.3) on a
+wide emitter lets the gas drift and streak instead of being held in place.</li>
+<li>With <code>allocate</code> off, an emitter keeps no blocks of its own: it acts only
+where there's gas already. A wide box with only a <code>velocity</code> (and
+<code>temperature</code> 0, cooling what it carries at <code>couple_rate</code>) is a wind over
+the whole scene at no cost where the air is empty; <code>force_field.tscn</code> in the
+demo uses one to carry a flamethrower's fire around a shield.</li>
+<li>Heightmap and trimesh terrain isn't a solid for the gas yet
+(<a href="https://github.com/uno1982/godot/issues/41">#41</a>): <code>floor_enabled</code>
+keeps it above <code>floor_height</code>. Cold gas (<code>temperature</code> below 0, with
+<code>buoyancy</code>) slumps and spreads along a floor like dry-ice fog.</li>
+<li>A solid moves the gas with its own velocity where it is, spin included, so
+a fan, a rotor, a door or a sweeping arm stirs and pushes it. The velocity
+is the body's, or, for a body that reports none (a <code>StaticBody3D</code> or
+<code>AnimatableBody3D</code> moved by setting its transform from an animation or a
+script), worked out from how it moved. A box or cylinder on a spinning body
+(a fan's blade) is cut into a few slices, each with the velocity where it
+is; a shape that isn't spinning stays one solid. A body's collision
+shapes must be its direct children (a <code>CollisionShape3D</code> under a plain
+<code>Node3D</code> isn't part of the body).</li>
+<li>Burning fuel adds a lot of heat, so a fuel jet rises fast at the default
+<code>buoyancy</code>; lower it for flame throwers. Negative <code>divergence</code> keeps a jet
+tight.</li>
+<li>A grid can't resolve a crisp blowtorch or rocket cone (the flame front is
+far thinner than a cell); pair Flow with a glowing mesh for the sharp core
+— an opaque one, since Flow composites around depth.</li>
+<li>Shaders compile the first time each is used and are kept in Godot's shader
+cache folder; the editor's flows pause while the project runs from the
+editor.</li>
+</ul>
+<h2 id="light-shafts-physxlightshafts3d">Light shafts — <code>PhysXLightShafts3D</code></h2>
+<p>Screen-space sun shafts (&quot;god rays&quot;), the light shafts other engines offer
+as a post effect: add a <code>PhysXLightShafts3D</code> as a child of the
+<code>DirectionalLight3D</code> and the sun's light streams outward through the gaps in
+whatever stands in front of it (bloom), with the open air darkened along the
+rays it blocks (occlusion; the blockers themselves aren't, so a wall hiding
+the sun is no darker for it). It works on the rendered frame, so no fog is needed and
+it costs the same at any distance (a few tenths of a millisecond at 1080p),
+unlike Godot's volumetric fog, whose shafts are soft, end at
+<code>volumetric_fog_length</code> and need fog across the whole scene.
+Its &quot;shaft bloom&quot; isn't the Environment's glow: glow
+blurs every bright pixel into a halo, shaft bloom smears only the unblocked sky
+around the sun outward along lines from it (the two stack).</p>
+<ul>
+<li><code>mode</code> picks bloom, occlusion or both; <code>shaft_bloom_threshold</code> is relative to the
+light's energy, so only the sun and the sky right around it stream by
+default; <code>ray_length</code> and <code>edge_fade</code> set how far the rays reach and how
+fast they fade as the sun leaves the screen.</li>
+<li>Geometry and a screen-space <code>PhysXParticleFluid3D</code> block the light; a
+<code>PhysXFlow3D</code> gas blocks it by how much it darkens what's behind it (smoke
+does, fire doesn't), and glowing gas never streams like the sun (the light
+comes from the frame before the gas was drawn).</li>
+<li>Forward+ and Mobile renderers (the same look and cost, ~0.1 ms at 1080p on
+an RTX 5070); not Compatibility, which has no compositor effects. On Mobile,
+where Godot has no volumetric fog, this is the way to get sun shafts.</li>
+<li>Nothing is drawn with the sun behind the camera or an orthogonal camera.
+One shafts node per frame is drawn.</li>
+<li>Demos: <code>demo/editor/rendering/light_shafts.tscn</code> (keys to compare against
+Godot's volumetric fog), and <code>demo/editor/flow/light_shafts.tscn</code>, the same
+with a <code>PhysXFlow3D</code> fire in front of the sun.</li>
+</ul>
+<h2 id="sky-and-day-night-physxskyatmosphere3d">Sky and day/night — <code>PhysXSkyAtmosphere3D</code></h2>
+<p>A physically based sky: add a <code>PhysXSkyAtmosphere3D</code>, set its <code>sun</code> to the
+scene's <code>DirectionalLight3D</code>, and the sky comes from the light scattered in an
+Earth-like atmosphere, by the method Unreal's SkyAtmosphere uses (Hillaire
+2020). Small lookup tables are computed on the GPU, and a sky shader samples
+them. Blue noon skies, white haze at the horizon, orange and red sunsets,
+twilight and night all follow from where the sun is. The sky goes into the
+scene's <code>WorldEnvironment</code> (its background mode on Sky), so Godot's ambient
+light and reflections come from it. The <code>Environment</code> resource saved with the
+scene isn't changed.</p>
+<ul>
+<li>
+<p><code>drive_sun_color</code> (on) sets the sun light's color and energy from the air it
+shines through, and hides the light below the horizon (no shadow cost at
+night).</p>
+</li>
+<li>
+<p><code>drive_sun_direction</code> places the sun from <code>time_of_day</code>, <code>day_of_year</code>,
+<code>latitude</code> and <code>north_heading</code>. <code>day_length</code> (real minutes per day) runs the
+clock in game.</p>
+</li>
+<li>
+<p>The sun's disk takes the sun light's <code>light_angular_distance</code> (the angle
+that also softens its shadows) when it's above 0, else <code>sun_disk_size</code>; it
+stays brighter than the sky down to the horizon. A halo around it is
+painted into the sky (<code>sun_halo_size</code>, <code>sun_halo_intensity</code>,
+<code>sun_halo_curve</code>, as <code>ProceduralSkyMaterial</code>'s <code>sun_angle_max</code> and
+<code>sun_curve</code>), so the glow stays at the screen's edge once the disk has left
+it, where the <code>Environment</code>'s glow, made from what's on screen, goes with
+the disk. It takes the sunlight's color and fades as the sun sets.</p>
+</li>
+<li>
+<p>An optional <code>moon</code> light, with a <code>moon_phase</code>, gives moonlight at night. The
+moon's disk shows its phase. Stars come out at dusk and turn with the sky.
+For a night with no day, set only <code>moon</code>: the sky follows that light, with
+the sun as far below the horizon as the moon is above it.</p>
+</li>
+<li>
+<p><code>clouds_enabled</code> adds a cheap cloud layer in the sky shader:</p>
+<ul>
+<li>one layer of noise at <code>cloud_altitude</code>, drifting with <code>wind</code>;</li>
+<li>lit by the sun through the atmosphere (orange at sunset) and by the sky
+above;</li>
+<li>also in the radiance map, so overcast skies dim the ambient light.</li>
+</ul>
+<p>The layer is part of the sky: it doesn't shadow the ground or pass in front
+of geometry.</p>
+</li>
+<li>
+<p><code>volumetric_clouds</code> ray marches real clouds instead (Unreal's VolumetricCloud
+method): weather map, 3D noise, shadow rays toward the sun, multiple
+scattering. They're traced at half resolution and blended over frames, then
+drawn by the sky shader, so they sit behind all geometry. <code>cloud_depth_aware</code>
+also draws them in front of geometry, for flying through them or mountains
+reaching into them: a surface inside the cloud layer's reach is marched from
+the camera to it, one beyond the layer takes the sky's clouds for its
+direction, so the clouds match across silhouettes and the horizon. Only
+surfaces inside the layer are marched, so it adds no measurable time (under
+0.02 ms in <code>sky_flight.tscn</code>).
+<code>cloud_shadows</code>
+adds their shadows, from the sun by day and the moon by night: the cloud
+over the camera dims that light itself (its shadows fade under a cloud),
+and distant ground more shadowed than that is darkened from a shadow map.
+<code>cloud_type</code> picks a kind of cloud (cumulus, stratocumulus, stratus,
+altocumulus, altostratus, cumulonimbus) by filling in the cloud properties,
+which stay editable. About 0.9 ms at 1080p on an RTX 5070 (0.45 ms at
+<code>volumetric_resolution</code> 0.25); shadows add under 0.1 ms.</p>
+</li>
+<li>
+<p><code>cirrus_coverage</code> adds high cirrus as a cheap layer above everything, as
+streaks, small puffs or a thin veil with a halo (<code>cirrus_type</code>): 0.05 to
+0.09 ms.</p>
+</li>
+<li>
+<p>Aerial perspective, as Unreal's sky atmosphere: geometry sinks into the same
+air the sky is drawn from, by its distance, so distant mountains turn blue
+and pale and the far ground meets the horizon in the sky's color. The
+volumetric clouds use the same air, so a cloud and the ground behind it fade
+alike. It's on by default, with or without clouds:
+<code>aerial_perspective_distance_scale</code> thickens or thins it (0 turns it off),
+<code>aerial_perspective_start_depth</code> (0.1 km) keeps nearby geometry exact. A
+pass before the transparent pass applies it (too cheap to measure), so
+transparent objects don't get it. Godot's fog and volumetric fog still work
+on top for ground fog and local fog; turn the <code>Environment</code>'s distance fog
+off to avoid hazing the distance twice.</p>
+</li>
+<li>
+<p>The atmosphere's coefficients (Rayleigh, Mie, ozone, planet size) default to
+Earth's, in kilometers, and can be changed for other skies. <code>sky_intensity</code>
+sets the sky's brightness against the sunlight. Physically the sky is a few
+percent of sunlit ground; the default of 4 matches Godot's usual look
+without physical light units.</p>
+</li>
+<li>
+<p>Cost on an RTX 5070 at 1080p, with the sun moving every frame: about 0.13 ms
+over no sky, the same as <code>PhysicalSkyMaterial</code>. The cloud layer adds
+about 0.05 ms. Forward+ and Mobile renderers; not Compatibility.</p>
+</li>
+<li>
+<p>Limitations: with several 3D views open in the editor, the volumetric clouds
+are traced for the last one used (the others show them misplaced); cloud
+shadows fade out while the sun or moon is low; the volumetric clouds and
+their shadows have only had a quick check in XR; the passes over geometry (aerial
+perspective, cloud shadows, <code>cloud_depth_aware</code>) run before the transparent
+pass, so transparent objects get none of them; the Mobile renderer with MSAA
+gives compositor effects no depth, so those passes draw nothing there.</p>
+</li>
+<li>
+<p>Demos in <code>demo/editor/sky/</code>: <code>sky_cheap.tscn</code> (the cheap cloud layer),
+<code>sky_courtyard_day.tscn</code>, <code>sky_courtyard_night.tscn</code> (moon only) and
+<code>sky_courtyard_cycle.tscn</code> (a full day and night), <code>sky_flight.tscn</code> (fly
+through the clouds past mountains reaching into them).</p>
+</li>
+</ul>
+<h2 id="cloth-physxcloth3d">Cloth — <code>PhysXCloth3D</code></h2>
+<p>A cloth patch: a generated grid or a supplied triangle mesh, simulated and drawn
+as an <code>ArrayMesh</code> with a standard <code>material_override</code>. <code>simulation_mode</code> picks the
+solver:</p>
+<ul>
+<li><strong>GPU</strong> — a PhysX <code>PxDeformableSurface</code> (its own XPBD solver on CUDA). High
+vertex counts, proper draping and two-way rigid-body contact. Needs a
+<code>physx_gpu=yes</code> build and a CUDA device.</li>
+<li><strong>CPU</strong> — a built-in extended position-based-dynamics solver (<code>cloth/</code>). No
+PhysX dependency, so it runs on any platform. Collision goes through
+<code>PhysicsDirectSpaceState3D</code> queries and works regardless of the active engine.</li>
+</ul>
+<p><code>Auto</code> (the default) uses the GPU path when it can and falls back to the CPU one
+otherwise, transparently — the same node either way. <code>is_gpu_accelerated()</code>
+reports which ran.</p>
+<p>Pin an edge, the corners or explicit vertex indices with <code>pin_mode</code> /
+<code>pinned_vertices</code>, or attach the pins to a moving <code>Node3D</code> with <code>anchor_path</code>.
+Wind comes from an assigned <code>wind_area</code> (<code>Area3D</code>) plus a constant <code>wind</code> vector,
+with <code>drag</code> / <code>lift</code> / <code>wind_turbulence</code> shaping the response. The node has a
+viewport gizmo: the rest-grid outline with size handles, a marker on each pinned
+vertex and a wind arrow.</p>
+<h2 id="character-cloth-physxskinnedcloth3d">Character cloth — <code>PhysXSkinnedCloth3D</code></h2>
+<p>Clothing on a character: a robe, cape or skirt that moves with the animation
+and swings and drapes on its own. Point <code>mesh_instance_path</code> at the skinned
+<code>MeshInstance3D</code> (it needs a <code>Skin</code> and a <code>Skeleton3D</code>) and pick its <code>surface</code>;
+that surface becomes the cloth, and the source mesh is hidden and drawn from
+the simulated positions instead, straight from GPU textures.</p>
+<p>Each vertex has a <strong>max distance</strong> it may stray from where the animation puts
+it: <code>0</code> follows the animation exactly (shoulders, a waistband), larger values
+swing freely (a hem, the tail of a cape). Paint them in the viewport — select
+the node and press <strong>Paint Cloth</strong>: the garment shows as a heat map, left drag
+paints toward the brush value, <code>Shift</code> toward <code>0</code>, <code>Ctrl</code> smooths, with
+<strong>Fill</strong> and <strong>Ramp</strong> buttons and undo per stroke. Or take them from the mesh's
+vertex colors (<code>use_vertex_color</code>, painted in a modeling tool), or let
+<code>pin_height</code> / <code>max_distance</code> ramp them automatically from the waist down.</p>
+<p>It collides with the character's physical bones: run <strong>Skeleton3D &gt; Create
+Physical Skeleton</strong> and every enabled capsule, sphere or box shape on the
+<code>PhysicalBone3D</code>s is a collider (the bones don't need to simulate). Without a
+physical skeleton, capsules are placed automatically between the hips, spine,
+legs and arms, fitted to <code>body_mesh_path</code> if set. <code>use_physical_bones</code> off
+uses the automatic capsules even with a physical skeleton,
+<code>physical_bone_skip</code> leaves bones out, and <code>set_body_capsules()</code> adds your own
+capsules (world space, read every step: a held shield, a body proxy; they
+collide even with <code>collide_with_body</code> off); changing them takes effect live,
+without a rebuild. Collisions are swept across substeps so fast limbs don't
+jump through, and they win over the max distances; <code>backstop</code> keeps the cloth
+from sinking into the body, and free vertices are tethered to their nearest
+pinned one so long garments don't stretch. <code>animation_drive</code> pulls the cloth
+back toward its authored shape (useful for long robes), and <code>self_collision</code>
+is available, off by default. <code>collision_radius_scale</code> grows or shrinks the
+body's colliders when limbs poke through.</p>
+<p>Wind comes from a <code>wind</code> vector (m/s) and an <code>Area3D</code>'s wind (<code>wind_area</code>), with
+gusts from <code>wind_turbulence</code>: cloth facing it billows, cloth edge-on barely
+moves. It falls with the world's gravity, or with its own (<code>use_world_gravity</code>
+off, <code>fixed_gravity</code>), and <code>extra_acceleration</code> adds a force field of your own.</p>
+<p>It runs on compute shaders (no CUDA, any GPU the renderer supports), only in a
+running game, and after the animation each frame (<code>process_priority</code> 100).</p>
+<p>By default the cloth is drawn with a built-in material that takes the source
+material's albedo texture, albedo color and roughness. To draw it your own
+way (your character shader, normal maps, vertex colors), set
+<code>render_material</code> to a <code>ShaderMaterial</code> whose shader places the vertices from
+the simulation: <code>CUSTOM0.x</code> is the vertex's particle, and the cloth sets
+<code>cloth_positions</code> / <code>cloth_normals</code> (one texel per particle, source mesh
+space), <code>texture_width</code> and <code>normal_sign</code> on it. The class reference has a
+<code>vertex()</code> to start from. The source surface's UV, UV2, COLOR, TANGENT and
+CUSTOM1-3 come along (CUSTOM0 is the particle index). Each build draws with its
+own copy of the material, so one can be shared by several garments; setting
+it on a built cloth swaps the look without a rebuild.</p>
+<p>A build (on entering the tree, <code>rebuild()</code>, or a new <code>mesh_instance_path</code> /
+<code>body_mesh_path</code>) prepares the garment on the CPU and gives it a new render
+copy: about 9 ms for the demo's 2048-particle skirt. The shaders are compiled
+once per run and shared by every cloth, so only the first build pays for that.
+A script that draws the garment itself finds the render copy with
+<code>get_render_instance()</code>, and the particle each of its vertices is drawn from
+with <code>get_vertex_particles()</code>.</p>
+<h2 id="grabbing-cloth-and-the-editor-preview">Grabbing cloth and the editor preview</h2>
+<p>Both cloth nodes can be held by other nodes. <code>grab(node, radius)</code> makes a node
+hold the free vertices within <code>radius</code> of it until <code>release(node)</code>: a hand
+picking up a sheet, a pickup point carrying a cape. A <code>PhysXClothGrabber3D</code>
+does the same from properties (<code>cloth</code>, <code>radius</code>, <code>grabbing</code>), so it can be
+keyframed in an <code>AnimationPlayer</code>. <code>PhysXSkinnedCloth3D</code> also has
+<code>attachments</code>: nodes that hold the garment from the moment it's built, such as
+a marker lifting a hem.</p>
+<p>In the editor, <strong>Simulate Cloth</strong> in the 3D viewport toolbar runs every cloth in
+the scene in place: playing an animation or moving an attachment or a grabber
+moves it live, and a left click on a cloth grabs it with the mouse (the toolbar's
+<strong>Grab Radius</strong>). <strong>Reset</strong> starts over from the rest shape. Nothing the preview
+does is saved.</p>
+<h2 id="hair-physxgroom3d-experimental">Hair — <code>PhysXGroom3D</code> (experimental)</h2>
+<p>Hair and fur as real strands, from the Alembic grooms Blender, Houdini and
+Maya export (the kind Unreal Engine imports). Experimental: its look,
+settings, simulation and cost may still change.</p>
+<p>Drop an Alembic (<code>.abc</code>) groom into the project (it imports as a
+<code>PhysXGroom</code>, see the Alembic build option above), add a <code>PhysXGroom3D</code> and
+set its <code>groom</code>. Every open curve in the file becomes a
+strand, with its widths; <code>scale</code> and <code>default_width</code> in the Import dock cover
+files in other units or without widths.</p>
+<p>The importer also bakes the groom's <strong>self-shadowing</strong>: from each point, how
+many of the groom's other strands lie toward every direction (Indiana Jones
+and the Great Circle's approach, SIGGRAPH 2025). Lights and ambient light are
+dimmed by the strands in their way, so the hair is dark inside and near the
+roots and bright on the surface, at no cost per frame. It takes 13-20 seconds
+on import for a full head of hair; <code>self_shadow/rays</code> = 0 skips it, and
+<code>self_shadow</code> on the node sets how strongly it darkens.</p>
+<p>Two ways to draw it (<code>render_mode</code>):</p>
+<ul>
+<li><strong>Mesh</strong> (default): a ribbon per strand, turned toward the camera, at least a
+pixel wide; an ordinary mesh that works in every renderer and with every
+effect. Strands thinner than a pixel are dithered in a fine, even pattern
+(shifted per strand); any antialiasing smooths it (TAA, SMAA, FXAA, or
+MSAA 2x with SMAA). The cheaper mode: 0.7-1.4 ms of GPU time for
+a head filling a 1280×720 view (11-29 thousand strands, RTX 5070).</li>
+<li><strong>Screen Space</strong>: the module's own compute passes draw each strand with its
+exact share of every pixel it crosses, and Godot lights the two nearest
+strands in each pixel with the scene's lights and shadows. Smooth, thin
+hair with no anti-aliasing at all, and hair that stays whole when
+<code>width_scale</code> makes it very fine. 1.8-3.0 ms in the same view close up,
+about the same as Mesh at a distance. The mesh still casts the hair's
+shadows. Under an XR camera each eye gets its own hair (one pass over both
+eyes; the strands drawn once per eye).</li>
+</ul>
+<p>Which to use:</p>
+<ul>
+<li><strong>Mobile renderer</strong> (phones, standalone VR): <strong>Mesh</strong>, with MSAA, SMAA or
+FXAA (the Mobile renderer has no TAA). Screen Space's compute passes are
+heavy for mobile GPUs, and with MSAA on the Mobile renderer it gets no
+depth to test against, so it draws over what's in front of it.</li>
+<li><strong>Forward+</strong>: either. <strong>Screen Space</strong> for the smoothest hair without TAA,
+when the extra GPU time is there (about 1.2-1.5 ms more than Mesh for two
+heads close up at 1280×720); <strong>Mesh</strong> with TAA, SMAA or FXAA when it has to
+be cheap.</li>
+</ul>
+<p>Two shading models (<code>shading_model</code>), a choice of look more than of cost:
+<strong>Kajiya-Kay</strong> (default), stylized, bright and saturated with a crisp
+highlight; <strong>Marschner</strong> (Karis's real-time approximation, as Unreal Engine
+uses), realistic, a softer and more neutral sheen, and the glow of light
+through backlit hair. <code>roughness</code> widens the highlights in both,
+<code>root_color</code> / <code>tip_color</code> color the strands along their length. In Screen
+Space each groom keeps its own look, and the two models cost the same; in
+Mesh, Marschner costs about 0.1 ms more per frame with four lights on a
+close-up head.</p>
+<p>Lights only stop at the head if their <strong>shadows are on</strong>: a light without
+shadows reaches every strand, so hair on the far side of the head still
+lights up (with Marschner, it glows).</p>
+<p>At a distance the node draws <strong>fewer, wider strands</strong> (about half a segment per
+pixel of the groom on screen), so a far-off head costs a fraction of a close
+one: the importer shuffles the strands so any count drawn is an even sample.
+<code>GeometryInstance3D.lod_bias</code> keeps more of them, <code>max_strands</code> caps them (a
+quality setting), and <code>get_drawn_strand_count()</code> reports the current count.</p>
+<p>In a running game the hair <strong>moves</strong> (<code>simulate</code>, on by default): every
+strand is simulated on the GPU (similar to AMD's TressFX), in both render modes.
+The roots follow the node, so on a character put the groom under a
+<code>BoneAttachment3D</code> on the head bone. The rest of each strand swings with the
+head, falls under gravity (<code>gravity_scale</code> times the project's gravity) and
+blows in the <code>wind</code> (m/s), or in an <code>Area3D</code>'s wind (<code>wind_area</code>), while
+<code>stiffness</code> pulls it back toward the groomed shape (most at the roots) and
+<code>bend_stiffness</code> keeps its curls and waves; <code>damping</code> settles it. The strands
+stay off a sphere fitted to their roots (<code>collide_with_head</code>) and off the
+capsule and sphere shapes in <code>colliders</code>: a <code>CollisionShape3D</code>, a body's
+shapes, or a <code>Skeleton3D</code>'s physical bones (shoulders, neck, hands; placed
+from the bones' poses, ragdoll simulating or not). A teleport (the node moved
+further than the hair could swing) starts it over from the groomed shape, as
+does <code>reset_simulation()</code>. It costs about 0.16 ms of GPU time a frame for
+11 thousand strands and 0.28 ms for 22 thousand (RTX 5070). The grooms must
+be in meters, life size, for gravity and wind to look right (<code>scale</code> in the
+Import dock). Hidden grooms and grooms in the editor aren't simulated.</p>
+<p><strong>Hair shadows on skin.</strong> The hair casts shadows like any mesh, but under
+Godot's default light settings (a sun's shadow reaching 100 m, its bias and
+normal bias) a shadow-map texel is about a centimeter, and the shadow test is
+pushed out by about as much. Hair lying 0-2 cm off the scalp and face falls
+inside that, so its shadow on the skin doesn't show; on the shoulders, the
+body or the floor it does.</p>
+<ul>
+<li><strong>Gameplay</strong> (the default settings): hair shadows the body and the world,
+not the skin under it.</li>
+<li><strong>Close-ups and cinematics:</strong> fit the light's shadow to the shot. The demo's
+sun uses <code>directional_shadow_max_distance</code> 5 m, <code>shadow_bias</code> 0.03,
+<code>shadow_normal_bias</code> 0.5 and <code>shadow_blur</code> 1.5 (the omni backlight bias
+0.02 and normal bias 0.5), and the hair shadows the face and neck.</li>
+</ul>
+<p>The editor demo <code>demo/editor/hair/hair_styles.tscn</code> in the example project
+shows two of Blender's demo hairstyles on heads that turn, nod, tilt and sway
+(keys 1-5), with gusts of wind (G); Tab switches between the two render
+modes.</p>
+<h2 id="soft-bodies-stock-softbody3d">Soft bodies — stock <code>SoftBody3D</code></h2>
+<p>The stock <code>SoftBody3D</code> node works on this backend (the <code>soft_body_*</code>
+<code>PhysicsServer3D</code> API is implemented) — its gizmo for painting pinned vertices
+and its inspector (<code>total_mass</code>, <code>pressure_coefficient</code>, <code>linear_stiffness</code>,
+<code>simulation_precision</code>, <code>damping_coefficient</code>, <code>drag_coefficient</code>,
+<code>shrinking_factor</code>) all apply, no module-specific node.</p>
+<p>Each soft body resolves independently to one of two paths:</p>
+<ul>
+<li><strong>GPU</strong> — a PhysX <code>PxDeformableVolume</code> (tetrahedral FEM on CUDA). Cooked from
+the render mesh with a conforming tet mesh, so the collision surface lines up
+with the render vertices and reads straight back each step. GPU volumes also
+collide with <strong>each other</strong> (firmly under the TGS solver; on PGS the contact
+is soft and transient — a stack slowly compacts).</li>
+<li><strong>CPU</strong> — the same XPBD solver as CPU cloth (<code>cloth/</code>), over the welded render
+mesh. Edge constraints hold the shape; <code>pressure_coefficient &gt; 0</code> adds a
+volume constraint that keeps a closed mesh from collapsing. Collision against
+rigid bodies is a per-vertex <code>PhysicsDirectSpaceState3D</code> query. Soft bodies do
+<strong>not</strong> collide with each other on this path (same as Jolt and Godot Physics).</li>
+</ul>
+<p><code>physics/physx_3d/soft_body/mode</code> picks the path: <code>Auto</code> (default — GPU when the
+mesh tetrahedralizes and CUDA is present, else CPU, decided per body), <code>CPU</code>, or
+<code>GPU</code>. A per-body override is the node metadata <code>physx_soft_mode</code> = <code>&quot;cpu&quot;</code> or
+<code>&quot;gpu&quot;</code>. <code>enhanced_determinism</code> or <code>gpu_dynamics</code> off forces every soft body to CPU (no CUDA context).</p>
+<h2 id="chunk-bursts-physxchunkemitter3d">Chunk bursts — <code>PhysXChunkEmitter3D</code></h2>
+<p>Call <code>spawn_at(position, direction)</code> — typically from a raycast hit — and a burst
+of small rigid-body chunks flies out, bounces and settles. Real <code>PhysicsServer3D</code>
+bodies, not a particle effect, so they land on slopes and pile up convincingly;
+drawn as one <code>MultiMesh</code>. General-purpose: impact debris (the &quot;shoot the ground
+and chunks fly everywhere&quot; effect from PhysX-sponsored titles of the GameWorks
+era — Borderlands 2's debris system, for one), an exploding crate (<code>spread_degrees = 180</code> scatters a burst in every direction instead of a cone), a rockslide or
+falling debris (<code>emitting</code> + <code>emission_rate</code> for a continuous stream instead of a
+one-off burst), confetti that actually collides — anything that wants many small
+solid things flying and settling for real. <code>chunk_shape</code> picks box or sphere
+chunks; <code>chunk_mesh</code> overrides the default box/sphere with any mesh.</p>
+<p>Needs no PhysX-specific code (it talks to <code>PhysicsServer3D</code> generically, so it
+works on any backend), but on this module with a <code>physx_gpu=yes</code> build and a
+CUDA device it automatically rides the same GPU rigid-body dynamics as the rest
+of the scene — the whole space is GPU-accelerated, not individual actors — which
+is what makes a high <code>chunk_count</code> / <code>max_active</code> affordable. Lower them on the
+CPU path, the same way PhysX-era games scaled debris down without a supporting
+GPU.</p>
+<p><code>max_active</code> is a hard budget shared across every chunk this emitter has spawned,
+burst or continuous: past it, the oldest chunks are freed to make room. <code>lifetime</code>
+additionally recycles a chunk after it's been alive that long even under budget,
+so chunks never linger forever.</p>
+<h2 id="destruction-physxdestructible3d">Destruction — <code>PhysXDestructible3D</code></h2>
+<p>Real runtime mesh fracture via NVIDIA's <a href="https://github.com/NVIDIA-Omniverse/PhysX/tree/main/blast">NvBlast</a>
+(needs the separate <code>blast_sdk=</code> build — see Building above). Right-click a
+<code>MeshInstance3D</code> in the Scene tree dock, or a <code>Mesh</code> resource in the
+FileSystem dock, and pick <strong>Fracture with Blast...</strong> to open a live
+in-viewport authoring dialog: pick a fracture pattern, tune it, drag <strong>Explode</strong>
+to pull the preview's pieces apart and see their shapes, and Accept replaces the
+node with a <code>PhysXDestructible3D</code> using the result. (The same pipeline is
+script-callable headless as <code>PhysXBlastAuthoring.fracture_mesh()</code>.)</p>
+<p>Three fracture patterns: <strong>Voronoi</strong> (random cells, the default), <strong>Slicing</strong>
+(brick-like, evenly spaced planes per axis), and <strong>Cutout</strong> (a caller-supplied
+grayscale pattern texture extruded through the mesh — glass/tile-style
+breaks; needs cracks that reach the image edge, like a real broken pane, or
+the fracture is rejected before ever touching the native SDK).</p>
+<p>While intact, a <code>PhysXDestructible3D</code> renders and collides as the whole
+unfractured mesh. <code>apply_radial_damage(world_position, damage, min_radius, max_radius)</code> breaks it explicitly (an explosion, a weapon hit). A break splits
+it into connected pieces: whatever is still held together moves as one body
+(one convex hull per chunk), so a small hit chips a few chunks off and the rest
+stands; a single loose chunk becomes debris with a <code>shatter_speed</code>-scaled
+outward kick from the damage origin. <code>dynamic = true</code>
+additionally makes the intact object fall/collide like any other rigid body
+and auto-fractures it from a hard enough physical impact
+(<code>impact_strength</code>/<code>impact_damage_scale</code>), the way stacked destructible props
+behave in Unreal's own Blast integration; <code>dynamic = false</code> (the default)
+keeps it a fixed prop that only ever breaks from an explicit
+<code>apply_radial_damage()</code> call. For a fixed prop, <code>anchor</code> decides which pieces
+stay put once it breaks (debris always falls): <strong>Framed</strong> (the default) keeps
+any piece still touching the bottom, top, left or right edge of the intact
+mesh — a wall in a building, a door, a window: the part above a cut hangs from
+the frame, a chunk punched out of the middle drops; <strong>Grounded</strong> keeps only
+pieces touching the bottom — a freestanding wall or pillar: cut through, the
+top is let go; <strong>None</strong> lets everything go at the first break. Edges are the
+mesh's local X (left/right) and Y (bottom/top). Debris that falls below
+<code>kill_y</code> is removed for good. <code>mass</code> auto-computes from the mesh's volume
+(uncheck <code>auto_mass</code> for a true override) and is distributed across split
+pieces proportional to each one's own volume. <code>gi_mode</code> controls VoxelGI
+static/dynamic baking per piece (defaults to Static, matching a plain
+<code>MeshInstance3D</code>'s default — opt into Dynamic per-node, since a single
+fracture can spawn many pieces at once and a VoxelGI's dynamic-object
+tracking cost scales with how many it has to follow).</p>
+<p>Every surface of the mesh is fractured, and each piece draws its faces with
+their own surface's material (stored in the asset; the fracture dialog takes the
+<code>MeshInstance3D</code>'s surface override materials where it has them). Pieces keep the source mesh's
+UVs and normals through the cuts, and have tangents for normal maps.
+<code>material_override</code> replaces all the materials, and <code>interior_material</code> gives
+the cut faces their own: rock inside a painted wall, splinters inside a plank. Cut-face UVs are
+in mesh units, 1 UV to 1 unit, so the material's <code>uv1_scale</code> sets the tiling. They
+don't stretch, every piece has the same texture density, and the two faces of a
+crack show the same part of the texture, while each flat cut gets its own
+projection, so the pattern doesn't line up from one face of a piece to the next.
+An asset saved before these were kept still works, flat-shaded, without UVs and
+with its first surface only: fracture the mesh again to get them.</p>
+<p>Fracturing also cooks each piece's collision hull and stores it in the asset,
+so a break doesn't cook them on the main thread. A destructible whose asset was
+fractured before that shows a warning, and the asset's Inspector has a <strong>Cook
+Hulls</strong> button. Fracturing runs in
+the background: the dialog shows which of its six stages it is on, with a
+<strong>Stop</strong> button, and <code>PhysXBlastAuthoring.fracture_mesh_async()</code> does the same
+from a script. Fracturing a detailed mesh takes seconds, most of it cleaning
+the mesh up first (Godot's <code>SphereMesh</code> and <code>TorusMesh</code> repeat vertices along
+their UV seams, so they always get the cleanup).</p>
+<h2 id="vehicles-physxvehicle3d-physxmotorcycle3d-physxtank3d">Vehicles — <code>PhysXVehicle3D</code>, <code>PhysXMotorcycle3D</code>, <code>PhysXTank3D</code></h2>
+<p>Vehicle nodes backed by PhysX's <code>PxVehicle2</code>. The stock <code>VehicleBody3D</code> /
+<code>VehicleWheel3D</code> already work on this backend and remain the right choice for a
+project that may switch engines; these nodes exist for what that model can't
+offer: an engine torque response, Ackermann steering, a slip-based tire friction
+curve (grip peaks at small slip and falls off when sliding), and per-wheel drive.</p>
+<p>The node layout mirrors <code>VehicleBody3D</code>: a <code>CollisionShape3D</code> child with a
+<code>BoxShape3D</code> for the chassis, plus <code>PhysXVehicleWheel3D</code> children. Like
+<code>VehicleBody3D</code>, a vehicle faces its local <strong>+Z</strong> (<code>Vector3.MODEL_FRONT</code>, the
+front of an imported model), with +X on its left; <code>get_forward()</code> returns that
+axis and <code>get_forward_speed()</code> is positive driving forward. A wheel's own
+<code>position</code> is where it rests under static load, so a mesh parented under it
+follows the live suspension, steering and roll with no syncing code, and already
+sits at the right height in the editor. Wheels carry the suspension
+(<code>suspension_stiffness</code> / <code>_damping</code> / <code>_travel</code>) and tire
+(<code>tire_rest_grip</code>, <code>tire_slide_grip</code>, stiffnesses) parameters.</p>
+<p>All three extend <code>PhysXVehicleBase3D</code>, which holds what they share: mass, center
+of mass, sleeping, collision layers, the chassis material, <code>tire_grip</code>, the
+<code>RigidBody3D</code>-style forces, impulses, velocities and <code>teleport()</code>, the readouts,
+collision exceptions and <code>get_rid()</code>. It can't be added to a scene itself; in a
+script, <code>body is PhysXVehicleBase3D</code> matches any PhysX vehicle.</p>
+<ul>
+<li>
+<p><strong><code>PhysXVehicle3D</code></strong> — 4 wheels, exactly 2 with <code>use_as_steering</code> (the front
+axle). Drive with <code>throttle</code> / <code>brake</code> (0..1), <code>steer</code> (−1..1) and <code>reverse</code>.
+Front/rear anti-roll bars, <code>ackermann_strength</code>, custom <code>center_of_mass</code>.
+<code>drivetrain</code> picks how throttle reaches the wheels:</p>
+<ul>
+<li><strong>Direct</strong> (the default): throttle is wheel torque up to <code>max_engine_torque</code>,
+forward or in reverse.</li>
+<li><strong>Engine</strong>: PhysX's engine drive. An engine (<code>engine_peak_torque</code>,
+<code>engine_max_rpm</code>, <code>engine_idle_rpm</code>, an optional <code>engine_torque_curve</code>)
+drives the traction wheels through a clutch and a gearbox (<code>gear_ratios</code>
+first to top, <code>reverse_gear_ratio</code>, <code>final_drive_ratio</code>, <code>gear_switch_time</code>).
+With <code>automatic_transmission</code> on, the autobox shifts up and down
+(<code>autobox_up_ratio</code> / <code>_down_ratio</code> of max RPM, <code>autobox_latency</code>), and
+holds its gear while the clutch is pressed past halfway, so revving
+against the clutch for a launch doesn't climb the gears standing still.
+Otherwise the gearbox goes to <code>gear</code> (−1 reverse, 0 neutral, 1..). <code>reverse</code>
+selects the reverse gear either way, and <code>clutch</code> (0 engaged .. 1 pressed)
+is read every tick. With <code>clutch_assist</code> off, a manual gearbox only changes
+gear while the clutch is pressed past halfway. <code>differential</code> is <strong>Open</strong> (the torque is split evenly)
+or <strong>Limited Slip</strong> (torque moves off a wheel spinning faster than its
+partner; <code>limited_slip_*</code> biases per axle and between axles).
+<code>get_current_gear()</code>, <code>get_target_gear()</code> and <code>get_engine_rpm()</code> report the
+state. Every setting defaults to PhysX's own vehicle samples, which make a
+quick car; <code>engine_peak_torque</code> and the gear ratios tame it.</li>
+</ul>
+<p><code>tire_force_point</code> (0..1) sets the height where the tires push on the
+chassis. At 0 (the default, PhysX's own) that's the suspension mount, usually
+above the center of mass, so the body barely pitches or rolls under the tire
+forces. At 1 it's the contact patch on the ground, like <code>VehicleBody3D</code>'s
+wheels: hard acceleration squats the rear and can lift the front (a wheelie
+with a high, rear-set center of mass and rear grip), and braking dives the
+nose. Cornering gets the same lever, so a grippy car with a high center of
+mass can roll over in a hard turn. Less front grip than rear, a lower center
+of mass, or anti-roll bars keep it on its wheels.</p>
+</li>
+<li>
+<p><strong><code>PhysXMotorcycle3D</code></strong> — 2 wheels, front steering, rear traction. <code>PxVehicle2</code>
+has no balance mechanism, so staying upright is the script's job: read
+<code>get_roll_angle()</code> / <code>get_angular_velocity()</code> each tick and correct with
+<code>apply_torque_impulse()</code>, like a rider would. <code>drivetrain</code> works as on
+<code>PhysXVehicle3D</code> (Direct, or Engine with the same engine, gearbox, clutch and
+<code>clutch_assist</code> settings, and no differential: one wheel is driven). The
+engine settings default to a sport bike's: 110 N·m to 12000 RPM, six close
+gears, about 115 km/h in first. A bike without a rider carries little load on
+its rear tire, so it needs more <code>tire_friction</code> there than a road tire's, or
+the engine just spins it.</p>
+</li>
+<li>
+<p><strong><code>PhysXTank3D</code></strong> — 2–16 wheels, skid-steer. Each wheel is assigned to the left
+or right track from the sign of its local X (+X is the left side). Drive with signed <code>left_ratio</code> /
+<code>right_ratio</code> (−1..1): the sign is the direction, so opposite signs pivot in
+place without a gear change.</p>
+</li>
+</ul>
+<p>All three sleep when parked (<code>can_sleep</code>) and only simulate in a running game,
+never in the editor. <code>collision_mask</code> applies to the chassis and to the wheels:
+like a <code>RayCast3D</code>, a wheel only rests on shapes whose layer is in the mask, and
+never on an <code>Area3D</code>. <code>physics_material_override</code> sets the chassis box's contact
+material — how it grips or slides when the body itself touches something, on
+its roof after a flip or along a wall (default friction 0.5); tire grip is the
+wheels' own.</p>
+<p>Scripts can push and place a vehicle as they would a <code>RigidBody3D</code> (an
+autopilot, a ferry ramp, a respawn): <code>apply_force()</code> / <code>apply_impulse()</code> /
+<code>apply_torque()</code> and their central variants, <code>set_linear_velocity()</code> /
+<code>set_angular_velocity()</code>, and <code>teleport(transform)</code>, which moves the vehicle
+without rebuilding it. <code>tire_grip</code> scales every tire's grip live, for ice or
+mud, and the car and motorcycle have a rear-wheel <code>handbrake</code>.</p>
+<p>To the rest of the physics world a vehicle looks like a body. Raycasts, shape
+queries and <code>CharacterBody3D</code> motion hit its chassis and report the vehicle node
+as the collider, with <code>get_rid()</code> as its RID: put that in a query's <code>exclude</code> to
+see past the vehicle, and a character can stand on a moving car's roof.
+<code>add_collision_exception_with()</code> stops a vehicle colliding with a body or another
+vehicle, chassis and wheels both; from the body's side,
+<code>PhysicsServer3D.body_add_collision_exception(body.get_rid(), vehicle.get_rid())</code>
+does the same. <code>Area3D</code> detects vehicles, and its gravity and wind act on them
+(see <a href="#area3d-overrides">Area3D overrides</a>).</p>
+<h2 id="water-physxwatersurface3d">Water — <code>PhysXWaterSurface3D</code></h2>
+<p>An animated water surface with two GPU compute layers summed into one displaced
+mesh (created automatically as a child): a Tessendorf FFT ocean with a
+fetch-limited JONSWAP wind spectrum (<code>wind_speed</code>, <code>wind_direction</code>, <code>fetch</code>,
+over <code>ocean_domain_size</code>; heights in meters at <code>wave_amplitude</code> 1) and a local
+ripple layer — a damped shallow-water wave equation over <code>domain_size</code> whose
+wave speed follows <code>depth</code> — that bodies disturb.</p>
+<p>The water is a square by default. Set <code>surface_mesh</code> to any flat mesh (a disc
+baked from <code>CSGCylinder3D</code>, a kidney bean, a lake with an island) and its X/Z
+footprint becomes the water: the ripple grid fits itself to the outline, waves
+reflect off the shoreline, and the rendered surface is the footprint resampled
+into an even grid, so a coarse or fan-triangulated mesh still animates
+everywhere. With <code>fetch</code> left at 0 the footprint also sets the fetch, so an
+enclosed pool only gets small, short wind ripples while an open square is a
+developed sea. The simulation is centered on the node's position; keep the node
+unrotated and unscaled.</p>
+<p><code>choppiness</code> adds the ocean waves' horizontal displacement, so crests come
+to a point and troughs flatten. Where it squeezes the surface past
+<code>foam_threshold</code> whitecap foam forms; it's kept with the water, not the wave,
+and fades over <code>foam_persistence</code> seconds, so crests leave streaks that break
+into lace. A strong wind gets whitecaps and a light one doesn't. <code>normal_mode</code> picks how normals and foam are shaded: Per Pixel
+(default) uses exact slopes from the FFT, so crests stay smooth at any mesh
+density; Per Vertex follows the mesh, for a softer or faceted, stylized look.</p>
+<p>Set <code>seabed_from_floor</code> for water over uneven ground, like a beach or a lake
+bed: each ripple cell's depth is measured once from the floor (static bodies in
+<code>seabed_collision_mask</code>). Waves then travel at the local shallow-water speed,
+slowing over shallows, the shoreline falls wherever the ground rises above the
+water, and the ocean chop fades out over the last <code>shallow_fade_depth</code> meters.
+Without it, the constant <code>depth</code> applies everywhere. On a beach, each arriving
+crest also leaves a thin foam sheet at the waterline (<code>shore_foam_band</code>) that
+surges in with the wave and slides back out with the backwash and undertow
+(<code>shore_undertow</code>), the shallows turn milky, and the surface feathers out onto
+the sand along a waterline that scallops with the arriving waves rather than
+following the depth contour. That edge is measured in meters of water
+(<code>swash_reach</code>, <code>shore_edge_softness</code> in the material), so it behaves the same
+whatever <code>shallow_fade_depth</code> is. The bigger waves also run up past the
+still-water line as a thin film on the sand (<code>swash_run_up</code>,
+<code>swash_drain_speed</code>), and the sand they cover stays dark and glossy while it
+dries (<code>wet_sand_dry_time</code>). The material's <code>shore_detail_scale</code> sets how fine
+the swash edge, the rim lace and the wet-sand line are. The shore patterns
+mirror-repeat past the simulated square, so the beach keeps its variation all
+along the shore.</p>
+<p>For open water, <code>render_extent</code> renders the surface out to the horizon: the FFT
+ocean tiles seamlessly past the simulated square and ripples settle to still
+water there. The surface draws only the side facing the camera (the top from
+above, the underside from below), and its shaders take their clock from the
+node's <code>water_time</code> parameter rather than <code>TIME</code>, so an open scene doesn't
+keep the editor redrawing (and competing with Play Scene for the GPU).</p>
+<p><strong>An endless sea that follows the player.</strong> The FFT ocean is periodic and
+fixed to the world (it's sampled at world X/Z, by the shader and by
+<code>sample_height()</code> alike), so it has no edge: it covers the whole world by
+itself. Only the ripple square is bounded — the interactive patch where
+floaters splash — so keep it with the player: call <code>recenter(position)</code> when
+the player gets some distance from the node (the ocean storm demo uses 10 m).
+It moves the square without rebuilding the surface: the mesh, the textures and
+the ocean carry on, the waves don't move, and only the square's ripples are
+cleared (a surface with a <code>surface_mesh</code> footprint or a measured seabed still
+rebuilds, since its depths depend on where the square is). Together with
+<code>render_extent</code> that's an endless ocean out to the horizon. The one limit is
+ordinary floating-point precision far from the world origin — at hundreds of
+kilometers rendering and physics start to jitter, as for any Godot scene; large
+worlds shift their origin or use a double-precision build. Over a coastline,
+turn on <code>open_sea_beyond</code> so the sea past a moving square stays open deep water
+instead of carrying the square's edge — its seabed, shore foam and wet sand —
+outward.</p>
+<p>A custom water material must sample the ocean textures at world X/Z too
+(<code>world_xz / ocean_domain_size</code>, not relative to <code>grid_center</code>), or its drawn
+waves slide by the re-center distance on every <code>recenter()</code> while the physics
+stays put.</p>
+<p>The sea state can change during play: setting <code>wind_speed</code>, <code>wind_direction</code>,
+<code>wave_amplitude</code> or <code>fetch</code> on a running surface (or all four at once with
+<code>set_sea_state()</code>) regenerates the wave spectrum in place — every wave keeps its
+phase and grows, calms or turns, and ripples, wakes and foam carry on — so a
+storm can build smoothly, every frame if needed. Changing <code>ocean_domain_size</code>
+still rebuilds the surface.</p>
+<p><code>sample_height(position)</code> returns the same combined surface height on the CPU,
+for buoyancy scripts. Over dry cells (outside a <code>surface_mesh</code> footprint, or
+where the seabed is above the water) it returns <code>-INF</code> and <code>is_wet()</code> is false,
+so floaters on dry land don't float. The heights are read back from the GPU every
+physics tick while something samples them, and every eighth while nothing does
+(<code>readback_interval</code>, <code>idle_readback_interval</code>; 0 for the idle one reads nothing back
+for water that is only scenery). Call <code>submit_sphere()</code> once per physics tick per floating
+body so it actually pushes the water (<code>ripple_amplitude</code> scales the wake), or
+<code>submit_impulse()</code> for one-off splashes.</p>
+<p><code>caustics_enabled</code> (off by default -- the pass draws every frame, so turn it on
+where a floor shows through shallow water) renders a light-space caustic map
+with a direct <code>RenderingDevice</code> draw pass along <code>caustics_sun_direction</code>. Any material — the
+floor, walls, submerged props — can sample it by projecting its world position
+with <code>get_caustics_texture()</code>, <code>get_caustics_origin()</code>,
+<code>get_caustics_light_right()</code> / <code>_up()</code> and <code>get_caustics_half_extent()</code>, so the
+light pattern lands on anything under the water rather than only a flat floor.
+The map's green channel marks where sunlight actually came through the water
+(multiply by it, or a pool wall's outside picks up caustics), and the pattern
+repeats every <code>ocean_domain_size</code> (<code>get_caustics_tile_size()</code>), so a receiver
+can fold its position into one tile and light a whole seabed.</p>
+<p>More for games that push it further:</p>
+<ul>
+<li><code>step_mode</code> <strong>Per Frame</strong> runs the whole GPU step once per rendered frame
+instead of every physics tick, with the same waves and ripples: cheaper when
+several ticks run per frame (a high tick rate, or a frame that ran long).</li>
+<li><code>ripple_rest_threshold</code> above 0 stops solving the ripples while the water is
+calm, until something disturbs it.</li>
+<li><code>remeasure_seabed()</code> measures the floor again after it changed (a dug channel,
+a raised sandbar) and keeps the ripples and foam.</li>
+<li><code>sample_vertical_speed(position)</code> says how fast the surface is rising there.</li>
+<li><code>cull_margin</code> keeps the water drawn when a custom material displaces it
+further than its waves do (a whirlpool, a tsunami wall).</li>
+</ul>
+<p>Runs on any GPU with compute support, no CUDA needed. Without compute (e.g.
+headless) the surface stays flat and <code>sample_height()</code> returns <code>water_level</code>.</p>
+<h2 id="flowing-water-physxflowingwater3d-experimental">Flowing water — <code>PhysXFlowingWater3D</code> (experimental)</h2>
+<p>Water that flows over terrain which can change while the game runs: rivers
+running down a valley, lakes filling hollows, a flood finding its way through
+a channel the moment one is dug. A square grid of <code>grid_resolution</code> cells of
+<code>cell_size</code> (centered on the node) holds a depth of water per cell over the
+ground, stepped on the GPU every physics tick: the shallow water equations on a
+staggered grid (after Chentanez and Müller 2010) with momentum-conserving
+advection (Stelling and Duinmeijer 2003), so water runs out over dry ground at
+the right speed (a dam break's front, and the depth at the dam, follow Ritter's
+solution). Water is never made or lost, depth never goes negative, and the cost
+depends on the grid, not on how much water there is: about 0.04 ms a tick at
+256 by 256 cells and 0.3 ms at 1024 by 1024 (RTX 5070).</p>
+<p>The ground comes from the static collision under the water by default
+(<code>terrain_collision_mask</code>): the top of the first static body straight down at
+each cell, so any terrain system with collision works (mesh terrains, a terrain
+plugin's, CSG), and buildings and walls hold the water back; moving bodies
+aren't ground. Call <code>refresh_terrain()</code> after changing it. Or set <code>terrain</code> to
+a <code>CollisionShape3D</code> with a <code>HeightMapShape3D</code>: the shape is read again
+whenever it changes, so digging is just editing its <code>map_data</code>: each cell keeps
+its water, ground raised under water lifts it and it runs off, a channel cut
+through a ridge drains the lake behind it. <code>set_terrain_heights()</code> sets the
+ground directly instead (a voxel world's top surface, say).</p>
+<p>Water comes from <code>water_level</code> (<code>fill_on_start</code>), <code>PhysXWaterSource3D</code> nodes
+(springs, pipes and drains placed in the scene: <code>rate</code> in cubic meters a second,
+negative drains, over a disc of <code>radius</code>; they feed the water above them in the
+tree, or the one whose grid they're over, and can be moved or animated),
+<code>add_source()</code> (the same from a script), <code>add_water()</code>, <code>fill()</code> and the edges
+(<code>edge_mode</code>: walls, a sea at <code>water_level</code> beyond them, or open). <code>friction</code>
+is the bed's roughness (quadratic, as in Manning's law) and <code>damping</code> lets still
+water settle. The water renders as a mesh with a vertex per cell, raised to the
+surface, with <code>water_material</code> (the default: light through the water fading
+with depth, the sky's reflection, a soft clear edge at the shore, and wet
+ground where the water has been, drying over <code>wet_ground_dry_time</code>; wind waves
+from the same FFT wind sea as <code>PhysXWaterSurface3D</code> (<code>wind_speed</code>,
+<code>wind_direction</code>, <code>wind_fetch</code>, on a repeating <code>wind_tile_size</code> tile; light
+only, they don't move what floats), and on running water ripples carried by
+the current, with a fine chop rolling down shallow sheets and freshly poured
+water). Foam forms
+where the water churns (shear, currents meeting, drops; <code>foam_amount</code>), is
+carried downstream by the current and fades over <code>foam_lifetime</code>, so still
+water such as a lake's shore stays clear. <code>sample_height()</code>, <code>sample_depth()</code>
+and <code>sample_velocity()</code> read it on the CPU a frame or two behind
+(<code>cpu_readback</code>).</p>
+<p>In the editor the inspector's <strong>Simulate</strong> button runs the water in place
+(<code>set_editor_simulating()</code>), so a river can be laid out by moving sources and
+ground while it flows. <strong>Bake</strong> saves the water as it is
+(<code>capture_state()</code>) to <code>&lt;scene&gt;_&lt;node&gt;_water.res</code> next to the scene and sets
+<code>baked_state</code>: the game then starts with the river already running instead of
+filling from <code>water_level</code>. <strong>Clear Bake</strong> goes back to the fill. A bake is
+only used while <code>grid_resolution</code> matches it. The node's gizmo outlines the grid (and the
+level it fills to), and configuration warnings flag a grid with no ground
+under it or a bake that no longer fits.</p>
+<p>One water surface per column of cells: no water under overhangs or in caves.
+Needs a <code>RenderingDevice</code> (Forward+ or Mobile); headless, the water stays as it
+started.</p>
+<p><code>PhysXBuoyancy3D</code> and <code>PhysXBoat3D</code> float on it as on a <code>PhysXWaterSurface3D</code>
+(both are <code>PhysXWaterBody3D</code>s): the buoyancy's drag works on a body's speed
+through the water, so a river carries what floats on it downstream. What
+floats makes ripples (<code>submit_sphere()</code>, as on <code>PhysXWaterSurface3D</code>): they
+spread from it at the speed waves have in water that deep, are carried along by
+the current and die away (<code>body_ripple_amplitude</code>, <code>body_ripple_damping</code>), in a
+window <code>body_ripple_window</code> meters across that follows the camera,
+<code>body_ripple_cell_size</code> apart (<code>body_ripples</code> off: none); a log, longer than it
+is wide, makes them along its whole length. Short ripples travel
+slower than long ones, as on real water (<code>body_ripple_dispersion</code>; off, all go
+at the long waves' speed), which is what lets a slow boat leave a wake.</p>
+<p>A boat's <code>PhysXWaterWake3D</code> makes its wake in those same ripples: the hull
+presses down along its keel, raises a ridge at the bow and leaves foam lines and
+propeller foam, so the wake drifts with the current, stops at the banks and
+shows in the caustics. It lasts as long as the ripples do
+(<code>body_ripple_damping</code>), and the water takes up to four hulls at a time.
+Floaters don't ride these ripples: <code>sample_height()</code> is the flow's surface.</p>
+<p><code>caustics_enabled</code> (off by default) draws caustics as <code>PhysXWaterSurface3D</code>
+does: a light-space map along <code>caustics_sun_direction</code>, over a square
+<code>caustics_window</code> meters wide ahead of the camera, focused by the flow's own
+slopes, the bodies' ripples and the wind's waves (calmed in shallow and running
+water, as the material calms them), <code>caustics_reference_depth</code> below the
+surface. A ground material samples it with the same uniforms as the lake demo's
+receiver; <code>add_caustics_receiver()</code> keeps a material's up to date, or read
+<code>get_caustics_texture()</code> and its basis (<code>get_caustics_origin()</code>,
+<code>get_caustics_light_right()</code> / <code>_up()</code>, <code>get_caustics_half_extent()</code>)
+yourself. Green says whether a spot's sunlight came through water: multiply by
+it, or a bank beside the water gets light that never went through it. The
+pass costs too little to measure in the flowing water demo (RTX 5070). The
+current's procedural ripples don't focus light yet, so a running river shows
+fewer caustics than still water.</p>
+<h2 id="boats-physxbuoyancy3d-physxboat3d-physxwaterwake3d-physxwaterspray3d">Boats — <code>PhysXBuoyancy3D</code>, <code>PhysXBoat3D</code>, <code>PhysXWaterWake3D</code>, <code>PhysXWaterSpray3D</code></h2>
+<p>Four nodes, each a child of a <code>RigidBody3D</code>, that float and drive it on a
+<code>PhysXWaterSurface3D</code> (or a <code>PhysXFlowingWater3D</code>: <code>water_surface_path</code> takes
+either; left empty, the buoyancy floats on the water the body is in, so a boat
+scene dropped into any level with water floats without wiring). Buoyancy and the boat only apply <code>RigidBody3D</code> forces,
+so they work with whichever physics engine is selected, Jolt included.</p>
+<ul>
+<li><strong><code>PhysXBuoyancy3D</code></strong> floats the body: sample points on the hull (from its
+collision shapes by default) each carry a share of <code>hull_area</code>
+and are pushed up by the water they displace, so the body settles at its
+real draft, pitches and rolls with the waves and rights itself. By
+default a crate or the like is filled with blocks, each pushed from its lowest
+side, so it floats on its side or upside down too; a boat's hull (next to a
+<code>PhysXBoat3D</code> or <code>PhysXWaterWake3D</code>) gets six points on its bottom. A body that
+is a single ball, capsule or cylinder is pushed on its lowest side instead, by
+its shape's own volume, so balls, logs and barrels float as deep as real ones
+however they roll. <code>draft</code> sets how deep it sits whatever its mass. It reads the
+water with <code>sample_height()</code>, refreshed every physics tick, waves and other
+bodies' wakes included.</li>
+<li><strong><code>PhysXBoat3D</code></strong> drives it: thrust from a propeller at <code>propeller_position</code>
+(only while it's in the water) that <code>steering</code> turns like an outboard, the
+water across the propeller's leg (it steers with flow and holds the stern on
+course), and hull drag in the boat's frame — low along the keel, high
+sideways and vertically, at the bow and stern so the hull's length resists
+turning and pitching. <code>hull_drag.z</code> with <code>max_thrust</code> sets the top speed.
+With <code>follow_current</code> on, a river carries it and it has to steer against the
+current; off (the default), it handles in a river as on still water.</li>
+<li><strong><code>PhysXWaterWake3D</code></strong> leaves a wake: a small GPU ripple grid that slides
+with the boat (fixed to the water, so the wake stays where it was made) and
+that the hull pushes down, plus foam — two bands peeling off the hull's
+sides and a propeller band down the middle, fading over <code>foam_persistence</code>.
+The water material draws it and <code>sample_height()</code> includes it, so other
+floaters ride it. A grid big enough to hold a turning circle (<code>size</code>, with
+<code>cells</code> for about 0.25 m cells) and a <code>foam_persistence</code> of about a lap let
+the wake close into a ring. <code>hull_profile</code> gives the hull's shape seen from
+above (8 half-beam widths, bow to stern), so a pointed bow's foam hugs its
+sides; left empty, the hull is treated as a box.</li>
+<li><strong><code>PhysXWaterSpray3D</code></strong> drives ordinary <code>GPUParticles3D</code> nodes authored in
+the editor: bow emitters with speed, stern emitters with thrust, one-shot
+slam emitters when the hull drops back onto the water. Emitters are held at
+the water under their place on the hull. The spray leaves foam where it
+lands (worked out from the emitters' launch geometry, no particle collision
+needed); <code>water_collision</code> adds a collider on the water for spray that
+should land and skid. Save the emitters with <code>emitting</code> off — the node
+starts them — or the editor redraws every frame for them.</li>
+</ul>
+<p>The wake and the spray take the propeller's thrust from a <code>PhysXBoat3D</code> beside
+them, or from a script (<code>propeller_thrust</code>, 0 to 1) for a body driven another way.
+With a <code>hull_length</code> set by hand, <code>hull_offset</code> moves the wake's hull for a body
+that isn't centered on it.</p>
+<p>For water of your own (an ocean another shader draws, or the sea with a whirlpool
+in it), extend <code>PhysXWaterBody3D</code> in a script: its <code>_sample_height()</code>, and
+<code>_sample_velocity()</code> for a current, are what bodies float on.</p>
+<p>The demo boat is <code>demo/common/boat/boat.tscn</code>, in the beach, ocean storm and
+flowing water demos.</p>
+<h2 id="active-ragdolls-joint-drives">Active ragdolls — joint drives</h2>
+<p>Godot's joint API has no room for the drives an active ragdoll needs, so the
+<code>PhysX</code> singleton adds them. Each call takes a joint's RID
+(<code>Joint3D.get_rid()</code>, or <code>PhysX.physical_bone_get_joint(bone)</code> for a
+<code>PhysicalBone3D</code>) and works on pin, hinge, cone twist and Generic6DOF joints:</p>
+<table>
+<thead>
+<tr>
+<th>Call</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>joint_set_slerp_drive(joint, enabled, stiffness, damping, torque_limit = INF)</code></td>
+<td>One spring that turns body B toward the drive target's rotation along the shortest path, all three angles at once, in place of the 6DOF's per-axis angular springs and motors. It works through the joint's angular limits (a 6DOF axis without a valid limit range is freed, as for its springs). On a hinge it drives the hinge angle; the hinge is rebuilt as a PhysX D6 joint the first time, with the same limits and motor.</td>
+</tr>
+<tr>
+<td><code>joint_set_drive_acceleration(joint, enabled)</code></td>
+<td>The joint's spring stiffness and damping are accelerations, not forces: the same gains drive a light and a heavy bone alike. Motors keep their force units.</td>
+</tr>
+<tr>
+<td><code>joint_set_linear_spring_force_limit(joint, axis, limit)</code>, <code>joint_set_angular_spring_torque_limit(joint, axis, limit)</code></td>
+<td>The most force or torque a 6DOF spring may use (infinite by default), so a stiff spring can't snap a body around.</td>
+</tr>
+<tr>
+<td><code>joint_set_drive_target(joint, target, delta = 0)</code></td>
+<td>The pose the drives pull toward: body B's joint frame relative to body A's. One call that only moves the target, cheap enough for every bone every frame. With <code>delta</code> (the time since the last target, e.g. the physics frame's) the drives also move at the target's own velocity; without it they damp toward standing still and trail a moving target. A 6DOF joint's springs pull toward their equilibrium points until it's set; setting a new equilibrium point takes over again.</td>
+</tr>
+<tr>
+<td><code>joint_set_drive_target_from_poses(joint, pose_a, pose_b, delta = 0)</code></td>
+<td>The target that puts body A at global transform <code>pose_a</code> and body B at <code>pose_b</code>; no need to know the joint's frames.</td>
+</tr>
+<tr>
+<td><code>physical_bone_get_joint(bone)</code></td>
+<td>The RID of the joint between a <code>PhysicalBone3D</code> and its parent bone (empty for the root bone or <code>JOINT_TYPE_NONE</code>).</td>
+</tr>
+</tbody>
+</table>
+<p>The settings read back with matching getters (<code>joint_is_slerp_drive_enabled</code>,
+<code>joint_get_drive_target</code>, …). To make a simulated skeleton follow an animation,
+drive each bone toward the pose an animated copy of the skeleton is in (a
+<code>PhysicalBone3D</code>'s body sits at <code>bone pose * body_offset</code>):</p>
+<pre><code class="language-gdscript">func _physics_process(delta: float) -&gt; void:
+	for bone: PhysicalBone3D in bones:
+		var joint := PhysX.physical_bone_get_joint(bone)
+		if joint.is_valid():
+			var parent: PhysicalBone3D = parent_of[bone]
+			PhysX.joint_set_drive_target_from_poses(joint,
+					animated.get_bone_global_pose(parent.get_bone_id()) * parent.body_offset,
+					animated.get_bone_global_pose(bone.get_bone_id()) * bone.body_offset, delta)
+</code></pre>
+<p>with <code>PhysX.joint_set_slerp_drive(joint, true, 2000.0, 80.0)</code> and
+<code>PhysX.joint_set_drive_acceleration(joint, true)</code> once at the start. Only the
+two poses relative to each other matter, so skeleton-space poses do. An
+acceleration drive only counts the two bones at its joint, so a joint that
+carries more of the body (the spine holds up the torso, arms and head) needs
+its stiffness scaled up by about the mass it carries over its own bone's mass,
+or it sags to its limit. The drives act at the joints only: they hold the
+limbs' shape, while keeping the whole body upright (balance) stays up to the
+game, as in other engines. A pose a joint can't reach (past its limits, or a
+knee bent about another axis than its hinge's) is held as close as it goes, and
+every bone beyond it inherits the miss: a physical skeleton made for a limp
+ragdoll often has tighter limits than the animations need.</p>
+<p>A bone between two physical bones that has no <code>PhysicalBone3D</code> of its own (a
+clavicle between the chest and the upper arm, if Create Physical Skeleton
+skipped it) is still posed by the animation, while the arm hangs from the
+socket of the pose the joints were made in (the skeleton's rest pose). If those
+differ -- a retargeted rig's rest is usually a T-pose -- the mesh tears open at
+that bone. Give such a bone a physical bone too, so it's driven like the rest.
+Bones past the last physical bone (head, fingers) can keep their animation:
+play the same clip on the ragdoll's skeleton in step with the source.</p>
+<p>The example project's <code>demo/editor/joints/active_ragdoll.tscn</code> does this with
+the demo mannequin, its hips held where the animation has them by a
+<code>Generic6DOFJoint3D</code> to a static anchor (whose target is set the same way).</p>
+<h2 id="determinism-and-multiplayer">Determinism and multiplayer</h2>
+<ul>
+<li><strong>GPU dynamics is never deterministic</strong> — GPU solver scheduling varies run to
+run. Not usable for lockstep netcode or replays.</li>
+<li><strong>CPU simulation is deterministic only with <code>enhanced_determinism</code></strong> enabled,
+and only for the same binary on the same platform.</li>
+</ul>
+<p>For deterministic lockstep multiplayer, use the Jolt backend.</p>
+<h2 id="known-limitations">Known limitations</h2>
+<ul>
+<li><strong>Long joint chains under a strong sustained force.</strong> With the default <code>PGS</code>
+solver a long chain of pin/6DOF joints can come apart under a force many times
+its links' weight, such as area wind: 16 links pulled sideways at five times
+their weight opened meters wide, while the same chain at twice their weight,
+and 8 links at five times, settled with gaps of about 2 cm. <code>TGS</code> (the
+<code>solver_type</code> setting) held all of them within about 2 cm. Or add a
+<code>Generic6DOFJoint3D</code> linear/angular spring on each link to pull it back toward
+its rest pose (PhysX 5 removed joint projection, so a spring is the closest
+substitute).</li>
+<li><strong>Not yet implemented:</strong> joint softness / bias / restitution parameters.
+(6DOF linear and angular springs and motors are supported, mapped onto PhysX
+joint drives; a motor's force limit is a force or torque, as in Jolt, and a
+running motor keeps its bodies awake. As in Jolt, a motor limit of 0 (a 6DOF
+motor's force limit, a hinge motor's max impulse) is no force; use <code>INF</code> for
+an unlimited motor. Once set, <code>PARAM_LINEAR_DRIVE_FORCE_LIMIT</code>
+and <code>PARAM_ANGULAR_DRIVE_TORQUE_LIMIT</code> limit the motor and the spring alike,
+over the deprecated motor force limits and the <code>PhysX</code> spring limits, as in
+Jolt. SLERP and acceleration drives, spring
+force limits and drive targets are on the <code>PhysX</code> singleton, see
+<a href="#active-ragdolls--joint-drives">Active ragdolls</a>.)</li>
+<li><strong>Bounce between two bouncy bodies.</strong> Godot Physics and Jolt combine two
+bodies' <code>bounce</code> as their sum, clamped to 0..1. PhysX can only pick one
+side's value, so this backend uses the larger one: exact whenever one side's
+bounce is 0 (a bouncy ball on an ordinary floor), but two bouncy bodies bounce
+less than the sum, and an <code>absorbent</code> material counts as 0 instead of
+canceling the other side's bounce. Friction matches Godot's rule (<code>rough</code>
+wins), except that a <code>rough</code> material against a higher-friction one gets the
+higher friction.</li>
+<li><strong>Flowing water (<code>PhysXFlowingWater3D</code>)</strong> is experimental. What floats on it
+makes ripples but doesn't hold the water back or push it aside: logs can't dam
+a river (static bodies and raised ground do). Floaters ride its surface, not
+the ripples, boat wakes or wind waves drawn on it. The grid doesn't follow the camera, and the water ends at its edge.</li>
+<li><strong><code>PhysXWaterSurface3D</code></strong> has one flat water level and no currents: use
+<code>PhysXFlowingWater3D</code> for rivers.</li>
+<li><strong>Vehicles</strong> (<code>PhysXVehicle3D</code>, <code>PhysXMotorcycle3D</code>, <code>PhysXTank3D</code>) don't
+dent or break (<a href="https://github.com/uno1982/godot/issues/26">#26</a>).</li>
+<li><strong>Hair (<code>PhysXGroom3D</code>)</strong> simulation keeps strands off capsules and
+spheres only (no boxes, meshes or the floor) and off at most 16 of them,
+and the strands don't collide with each other. Screen Space hair writes its
+depth before transparent objects are drawn, where it covers at least half a
+pixel: transparent objects, Flow's gas, the light shafts and depth of field
+sort against it, but thinner edges and stray strands count as what's behind
+them, and what's worked out before it (SSAO, SSR, volumetric fog) doesn't
+see it. On the Mobile renderer with MSAA the effects that read depth (the
+hair's own test against the scene, Flow, the light shafts) get none, and
+draw over what's in front of them. Unreal's groom attributes (per-strand
+color, root UVs, guide strands) aren't read.</li>
+<li><strong><code>SeparationRayShape3D</code></strong> has no PhysX geometry: it's cast as a ray. In
+<code>move_and_slide</code> it lifts a character until its tip sits on what it hits
+(stairs), as on Godot Physics and Jolt. On a rigid body it's applied before
+each step as a frictional contact at the tip, not inside the PhysX solver,
+so a body on rays settles a little differently from Jolt (it loses more
+energy crossing bumps).</li>
+<li><strong>Area-to-area detection</strong> (<code>Area3D</code> monitoring another <code>Area3D</code>) costs some
+time every step, unlike every other collision pair in this module: PhysX never
+reports trigger-trigger pairs (only trigger-vs-rigid), so it's polled. The
+cost grows with the monitoring areas and what is near them: 930 monitoring
+areas among 9,300 take about 0.7 ms a step, all 9,300 monitoring about 6 ms
+(CPU, dev machine). <code>monitoring</code> defaults to <code>true</code>, so turn it off on areas
+that don't need <code>area_entered</code> / <code>body_entered</code>: a passive area (monitoring
+off, no override) costs the step nothing (see
+<a href="#area3d-overrides">Area3D overrides</a>).</li>
+<li><strong><code>HeightMapShape3D</code></strong> works — a <code>PxHeightField</code> quantized to 16 bits over the
+map's height range (so vertical resolution is <code>(max_height − min_height) / 65535</code>). A <code>NaN</code> height is a hole, as on Jolt: the triangles that touch it are
+left out, and bodies, rays and PXTGI's light go through. Like concave (trimesh) shapes, it is static/kinematic only. The GPU
+build requires the bundled PhysX patch
+(<code>misc/physx_patches/0001-heightfield-gpu-boundary-crash.patch</code>, upstream
+<a href="https://github.com/NVIDIA-Omniverse/PhysX/pull/503">PR #503</a>) — without it a
+body straddling the height-field boundary faults the GPU narrowphase and kills
+the CUDA context. <code>build_physx.py</code> applies it automatically.</li>
+<li><strong>Node scale</strong> is baked into the collision geometry when the actor is built
+(PhysX actor poses carry no scale): box per-axis, convex and trimesh via
+<code>PxMeshScale</code>, height field via row/column/height scale — full non-uniform
+scale on all of those, like Jolt. <strong>Sphere and capsule are uniform-only</strong>;
+non-uniform scale on them collapses to the mean axis and logs a warning once
+(a PhysX capsule/sphere can't be an ellipsoid), again matching Jolt. Changing
+a body's scale at runtime re-cooks its shapes.</li>
+<li><strong><code>PhysicalBone3D</code></strong> (physics-driven skeleton bones / ragdolls) simulates —
+bodies, joints, <code>omit_force_integration</code> (Custom Integrator bones / active
+ragdolls) and the per-step transform sync all work. The Bullet-era joint
+softness / bias / relaxation / ERP parameters are ignored (as they are on
+Jolt), so joint stiffness itself can't be dialed in; PhysX's <code>PxD6</code> cone
+defaults sit a little softer than Jolt's. For bones driven toward a pose
+(active ragdolls), see <a href="#active-ragdolls--joint-drives">Active ragdolls</a>. <code>SkeletonModifier3D</code> spring bones
+(<code>SpringBoneSimulator3D</code>,
+for hair and clothing) are engine-side and unaffected — they work identically
+on any backend.</li>
+<li><strong>Cylinder shapes</strong> are approximated by a 16-sided convex prism.</li>
+<li><strong>Concave (trimesh) shapes</strong> are supported on static and kinematic bodies
+only, as in most engines. They collide on their front faces only unless
+<code>backface_collision</code> is on, as on Jolt; with it on, the mesh is cooked with a
+flipped copy of every triangle (PhysX has no two-sided contact option), so
+it takes twice the memory and triangle tests. One difference from Jolt:
+overlap queries (<code>intersect_shape</code>, <code>collide_shape</code>, <code>get_rest_info</code>) see a
+one-sided mesh from behind too.</li>
+<li><strong><code>PhysXCloth3D</code> self-collision</strong> is disabled; that cloth can pass through
+itself (<code>PhysXSkinnedCloth3D</code> has opt-in <code>self_collision</code>). Cloth tearing is
+not implemented. <code>PhysXCloth3D</code> pins follow a single shared
+<code>anchor_path</code> (while the game runs, <code>grab()</code> or a <code>PhysXClothGrabber3D</code> can
+hold other parts of it); for cloth driven by a skeleton (a cape or robe on a
+character), use <code>PhysXSkinnedCloth3D</code>, or stock <code>SoftBody3D</code> with
+per-vertex pins.</li>
+<li><strong>NVIDIA Flow</strong> (<code>PhysXFlow3D</code>):
+<ul>
+<li>only box, sphere, capsule and cylinder shapes are solids for the gas;
+convex, concave and height-field shapes aren't yet
+(<a href="https://github.com/uno1982/godot/issues/41">#41</a>);</li>
+<li>it needs the Forward+ or Mobile renderer (not Compatibility, not
+headless);</li>
+<li>each flow is its own grid, drawn back to front by distance: flows that
+share the same space can still sort wrongly;</li>
+<li>it draws after transparent geometry by default, so an additive mesh
+inside the gas is painted over — use an opaque glowing mesh for a flame
+core, or set <code>transparent_sorting</code> (Gas Depth cuts at one depth, Split
+sorts one transparent layer that writes depth; with either, a screen-space
+liquid covers the gas in front of it);</li>
+<li>NanoVDB (volume) emitters aren't supported;</li>
+<li>creating a grid (a flow entering the scene) holds up the main thread while
+Flow sets up: about 5 ms for the first grid of a session and 2 ms for later
+ones here, but 290 ms while its shaders compile the first time, and 65–91 ms
+reported for each session's first grid on another machine
+(<a href="https://github.com/uno1982/godot/issues/33">#33</a>);</li>
+<li>it takes at most one step per rendered frame, so below 60 fps the gas
+falls behind game time (at 8 fps on a low-end tablet, about a third as
+fast);</li>
+<li>Flow doesn't build on macOS.</li>
+</ul>
+</li>
+<li><strong>XR (stereo):</strong> <code>PXTGI3D</code> doesn't work in a stereo viewport yet: it prints
+errors there and adds no light
+(<a href="https://github.com/uno1982/godot/issues/30">#30</a>). The light shafts, lens
+effects, Flow gas, screen-space fluid surface and Screen Space hair are per
+eye. <code>PhysXMirror3D</code> shows both eyes the same view, and the sky's volumetric
+clouds and their shadows have only had a quick check in XR.</li>
+<li><strong>Not yet implemented:</strong> articulations (<code>PxArticulation</code>), per-actor solver
+iteration counts and PhysX collision groups
+(<a href="https://github.com/uno1982/godot/issues/8">#8</a>).</li>
+<li><strong>Concave (trimesh) collision is cooked on the main thread</strong> when the shape
+is created: a large mesh holds up that frame
+(<a href="https://github.com/uno1982/godot/issues/22">#22</a>).</li>
+<li><strong>Re-adding bodies or areas to a space</strong> (moving them between worlds,
+toggling them in and out of the tree) puts them back one actor at a time:
+about 22 ms for 9,300 areas in one frame. Sleeping bodies come back asleep
+(<a href="https://github.com/uno1982/godot/issues/35">#35</a>).</li>
+<li><strong><code>PhysXSkyAtmosphere3D</code>:</strong> on the Mobile renderer with MSAA, compositor
+effects get no depth, so the aerial perspective and the depth-aware clouds
+(<code>cloud_depth_aware</code>) draw nothing there. In the editor, split 3D views share
+one volumetric cloud trace (the last-used view's camera).</li>
+<li>Windows and Linux x86-64 are the platforms built and tested. Android arm64
+builds CPU-only (see <a href="#android-arm64-cpu-only">Android</a>) and has been run on an
+emulator and one low-end tablet so far.</li>
+</ul>
+<h2 id="layout">Layout</h2>
+<table>
+<thead>
+<tr>
+<th>Path</th>
+<th>Contents</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>godot_physx_server_3d.*</code></td>
+<td><code>PhysicsServer3D</code> implementation; owns the PhysX foundation, physics, CPU dispatcher and CUDA context</td>
+</tr>
+<tr>
+<td><code>godot_physx_project_settings.*</code></td>
+<td>registers and reads the <code>physics/physx_3d/*</code> settings</td>
+</tr>
+<tr>
+<td><code>godot_physx_conversions.h</code></td>
+<td><code>Vector3</code> / <code>Quaternion</code> / <code>Transform3D</code> ↔ PhysX conversions</td>
+</tr>
+<tr>
+<td><code>objects/</code></td>
+<td>rigid bodies, areas, the GPU fluid, the GPU cloth surface and GPU soft bodies</td>
+</tr>
+<tr>
+<td><code>shapes/</code></td>
+<td>collision shape wrappers and mesh cooking</td>
+</tr>
+<tr>
+<td><code>spaces/</code></td>
+<td>the <code>PxScene</code> wrapper, direct space/body state, area-override application</td>
+</tr>
+<tr>
+<td><code>joints/</code></td>
+<td>all <code>Joint3D</code> types</td>
+</tr>
+<tr>
+<td><code>cloth/</code></td>
+<td>the CPU (XPBD) cloth solver, and <code>PhysXSkinnedCloth3D</code> with its compute-shader solver — no PhysX dependency</td>
+</tr>
+<tr>
+<td><code>nodes/</code></td>
+<td><code>PhysXParticleFluid3D</code>, <code>PhysXGranular3D</code>, <code>PhysXCloth3D</code>, <code>PhysXChunkEmitter3D</code>; the rendering nodes <code>PXTGI3D</code> (with its GI passes and <code>PXTGIEmissionMeter</code>), <code>PhysXMirror3D</code>, <code>PhysXLightShafts3D</code>, <code>PhysXLensFlare3D</code>, <code>PhysXLensDirt3D</code>; <code>PhysXShaderOptimizer</code></td>
+</tr>
+<tr>
+<td><code>sky/</code></td>
+<td><code>PhysXSkyAtmosphere3D</code>: the atmosphere's lookup tables, the sky shader, clouds and aerial perspective</td>
+</tr>
+<tr>
+<td><code>groom/</code></td>
+<td><code>PhysXGroom3D</code> hair: drawing, simulation, self-shadowing, and the Alembic importer (gated on <code>alembic_sdk=</code>, see Building above)</td>
+</tr>
+<tr>
+<td><code>particles/</code></td>
+<td>the MPM fluid/granular compute solvers and their GLSL shaders</td>
+</tr>
+<tr>
+<td><code>vehicle/</code></td>
+<td><code>PhysXVehicleBase3D</code>, <code>PhysXVehicle3D</code>, <code>PhysXMotorcycle3D</code>, <code>PhysXTank3D</code>, <code>PhysXVehicleWheel3D</code> and the <code>PxVehicle2</code> glue</td>
+</tr>
+<tr>
+<td><code>water/</code></td>
+<td><code>PhysXWaterSurface3D</code> and its ripple / FFT ocean / caustics compute and draw passes; <code>PhysXFlowingWater3D</code> (the shallow water solver, its ripples and caustics) and <code>PhysXWaterSource3D</code>; <code>PhysXBuoyancy3D</code>, <code>PhysXBoat3D</code>, <code>PhysXWaterWake3D</code> (and its wake compute pass) and <code>PhysXWaterSpray3D</code></td>
+</tr>
+<tr>
+<td><code>flow/</code></td>
+<td><code>PhysXFlow3D</code>, <code>PhysXFlowEmitter3D</code>, <code>PhysXFlowPointEmitter3D</code>, <code>PhysXFlowRenderEffect</code>, and Flow's context on Godot's <code>RenderingDevice</code> — optional, gated on <code>flow_sdk=</code> (see Building above)</td>
+</tr>
+<tr>
+<td><code>blast/</code></td>
+<td><code>PhysXDestructible3D</code>, <code>PhysXBlastAsset</code>, and the NvBlast fracture-authoring bridge — optional, gated on <code>blast_sdk=</code> (see Building above)</td>
+</tr>
+<tr>
+<td><code>editor/</code></td>
+<td>viewport gizmos; the Blast fracture dialog and its FileSystem/Inspector plugins; cloth painting; the Measure Materials and Optimize Shaders dialogs; the export plugin that ships the module's libraries with a game</td>
+</tr>
+<tr>
+<td><code>misc/</code></td>
+<td><code>build_physx.py</code> and the SDK presets and patches it applies, the Android builds of Blast and Flow, <code>package_release.py</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="license">License</h2>
+<p>The module's own source is under the MIT License — see <a href="LICENSE"><code>LICENSE</code></a>.
+Copyright (c) 2026 Wild Ox Studios.</p>
+<p>It links <strong>NVIDIA PhysX 5</strong> (<a href="https://github.com/NVIDIA-Omniverse/PhysX">https://github.com/NVIDIA-Omniverse/PhysX</a>),
+which is distributed under the BSD-3-Clause license — a full copy is in
+<a href="PHYSX-LICENSE.md"><code>PHYSX-LICENSE.md</code></a>. The PhysX SDK is <em>not</em> vendored here;
+<code>SCsub</code> links it from an out-of-tree build pointed at by <code>physx_sdk=</code> /
+<code>PHYSX_SDK</code>. The static PhysX libraries are compiled into the Godot binary, so
+any binary you distribute must carry the PhysX copyright notice and disclaimer
+(e.g. by shipping <code>PHYSX-LICENSE.md</code> alongside it or adding a stanza to the
+engine's <code>COPYRIGHT.txt</code>).</p>
+<p>With <code>physx_gpu=yes</code> the build also depends on <code>PhysXGpu_64.dll</code> /
+<code>libPhysXGpu_64.so</code> (same PhysX SDK, same BSD-3-Clause license, built from its
+GPU source) and, at runtime, on an NVIDIA driver's CUDA library (<code>nvcuda.dll</code> /
+<code>libcuda.so.1</code>) — the CUDA toolkit is only needed to <em>build</em> the SDK, not to
+ship it.</p>
+<p>With <code>blast_sdk=</code> set, the build also links <strong>NvBlast</strong>
+(<a href="https://github.com/NVIDIA-Omniverse/PhysX/tree/main/blast">https://github.com/NVIDIA-Omniverse/PhysX/tree/main/blast</a>) — the same
+<code>NVIDIA-Omniverse/PhysX</code> repository as PhysX itself, so the same
+BSD-3-Clause license in <code>PHYSX-LICENSE.md</code> covers it too. Unlike PhysX's
+static libraries, Blast ships as shared libraries (<code>NvBlast</code>, <code>NvBlastGlobals</code>,
+<code>NvBlastExtAuthoring</code>, <code>NvBlastExtShaders</code>) that must ship next to the Godot
+binary — see Building above.</p>
+<p>With <code>flow_sdk=</code> set, the build loads <strong>NVIDIA Flow</strong>
+(<a href="https://github.com/NVIDIA-Omniverse/PhysX/tree/main/flow">https://github.com/NVIDIA-Omniverse/PhysX/tree/main/flow</a>) at run time —
+again the same repository and BSD-3-Clause license. <code>nvflow.dll</code> and
+<code>nvflowext.dll</code> (<code>.so</code> on Linux) must ship next to the Godot binary.</p>
+<p>With <code>alembic_sdk=</code> set, an <strong>editor</strong> build links <strong>Alembic</strong>
+(<a href="https://github.com/alembic/alembic">https://github.com/alembic/alembic</a>) and <strong>Imath</strong>
+(<a href="https://github.com/AcademySoftwareFoundation/Imath">https://github.com/AcademySoftwareFoundation/Imath</a>) statically, for
+<code>PhysXGroom</code>'s <code>.abc</code> importer. Both are BSD-3-Clause; their notices are in
+<a href="ALEMBIC-LICENSE.md"><code>ALEMBIC-LICENSE.md</code></a>, which the build copies to <code>bin/</code>
+next to the editor. Ship that file with any editor binary you distribute that
+was built this way. Export templates never link them (a game loads the
+imported groom resource, not the <code>.abc</code>), so exported games need nothing extra.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#godot-version" style="padding-left:6px">Godot version</a></li><li><a class="toc-link" href="#example-project-and-tests" style="padding-left:6px">Example project and tests</a></li><li><a class="toc-link" href="#building" style="padding-left:6px">Building</a></li><li><a class="toc-link" href="#prerequisites" style="padding-left:14px">Prerequisites</a></li><li><a class="toc-link" href="#step-1-build-the-physx-sdk" style="padding-left:14px">Step 1 — build the PhysX SDK</a></li><li><a class="toc-link" href="#step-2-build-the-editor" style="padding-left:14px">Step 2 — build the editor</a></li><li><a class="toc-link" href="#optional-blast-sdk-physxdestructible3d" style="padding-left:14px">Optional — Blast SDK (`PhysXDestructible3D`)</a></li><li><a class="toc-link" href="#optional-nvidia-flow-physxflow3d" style="padding-left:14px">Optional — NVIDIA Flow (`PhysXFlow3D`)</a></li><li><a class="toc-link" href="#optional-alembic-physxgroom-importer" style="padding-left:14px">Optional — Alembic (`PhysXGroom` importer)</a></li><li><a class="toc-link" href="#exporting-a-game" style="padding-left:6px">Exporting a game</a></li><li><a class="toc-link" href="#android-arm64-cpu-only" style="padding-left:14px">Android (arm64, CPU only)</a></li><li><a class="toc-link" href="#selecting-the-backend" style="padding-left:6px">Selecting the backend</a></li><li><a class="toc-link" href="#project-settings" style="padding-left:6px">Project settings</a></li><li><a class="toc-link" href="#physics-on-its-own-thread" style="padding-left:14px">Physics on its own thread</a></li><li><a class="toc-link" href="#what-a-step-costs" style="padding-left:14px">What a step costs</a></li><li><a class="toc-link" href="#lens-dirt-physxlensdirt3d" style="padding-left:6px">Lens dirt — `PhysXLensDirt3D`</a></li><li><a class="toc-link" href="#lens-flare-physxlensflare3d" style="padding-left:6px">Lens flare — `PhysXLensFlare3D`</a></li><li><a class="toc-link" href="#global-illumination-pxtgi3d-experimental" style="padding-left:6px">Global illumination — `PXTGI3D` (experimental)</a></li><li><a class="toc-link" href="#mirrors-physxmirror3d" style="padding-left:6px">Mirrors — `PhysXMirror3D`</a></li><li><a class="toc-link" href="#optimize-shaders-editor-tool" style="padding-left:6px">Optimize Shaders (editor tool)</a></li><li><a class="toc-link" href="#characters-on-debris-piles" style="padding-left:6px">Characters on debris piles</a></li><li><a class="toc-link" href="#area3d-overrides" style="padding-left:6px">Area3D overrides</a></li><li><a class="toc-link" href="#gpu-fluid-physxparticlefluid3d" style="padding-left:6px">GPU fluid — `PhysXParticleFluid3D`</a></li><li><a class="toc-link" href="#editor" style="padding-left:14px">Editor</a></li><li><a class="toc-link" href="#surface-rendering" style="padding-left:14px">Surface rendering</a></li><li><a class="toc-link" href="#granular-physxgranular3d" style="padding-left:6px">Granular — `PhysXGranular3D`</a></li><li><a class="toc-link" href="#smoke-fire-and-dust-physxflow3d-nvidia-flow" style="padding-left:6px">Smoke, fire and dust — `PhysXFlow3D` (NVIDIA Flow)</a></li><li><a class="toc-link" href="#light-shafts-physxlightshafts3d" style="padding-left:6px">Light shafts — `PhysXLightShafts3D`</a></li><li><a class="toc-link" href="#sky-and-day-night-physxskyatmosphere3d" style="padding-left:6px">Sky and day/night — `PhysXSkyAtmosphere3D`</a></li><li><a class="toc-link" href="#cloth-physxcloth3d" style="padding-left:6px">Cloth — `PhysXCloth3D`</a></li><li><a class="toc-link" href="#character-cloth-physxskinnedcloth3d" style="padding-left:6px">Character cloth — `PhysXSkinnedCloth3D`</a></li><li><a class="toc-link" href="#grabbing-cloth-and-the-editor-preview" style="padding-left:6px">Grabbing cloth and the editor preview</a></li><li><a class="toc-link" href="#hair-physxgroom3d-experimental" style="padding-left:6px">Hair — `PhysXGroom3D` (experimental)</a></li><li><a class="toc-link" href="#soft-bodies-stock-softbody3d" style="padding-left:6px">Soft bodies — stock `SoftBody3D`</a></li><li><a class="toc-link" href="#chunk-bursts-physxchunkemitter3d" style="padding-left:6px">Chunk bursts — `PhysXChunkEmitter3D`</a></li><li><a class="toc-link" href="#destruction-physxdestructible3d" style="padding-left:6px">Destruction — `PhysXDestructible3D`</a></li><li><a class="toc-link" href="#vehicles-physxvehicle3d-physxmotorcycle3d-physxtank3d" style="padding-left:6px">Vehicles — `PhysXVehicle3D`, `PhysXMotorcycle3D`, `PhysXTank3D`</a></li><li><a class="toc-link" href="#water-physxwatersurface3d" style="padding-left:6px">Water — `PhysXWaterSurface3D`</a></li><li><a class="toc-link" href="#flowing-water-physxflowingwater3d-experimental" style="padding-left:6px">Flowing water — `PhysXFlowingWater3D` (experimental)</a></li><li><a class="toc-link" href="#boats-physxbuoyancy3d-physxboat3d-physxwaterwake3d-physxwaterspray3d" style="padding-left:6px">Boats — `PhysXBuoyancy3D`, `PhysXBoat3D`, `PhysXWaterWake3D`, `PhysXWaterSpray3D`</a></li><li><a class="toc-link" href="#active-ragdolls-joint-drives" style="padding-left:6px">Active ragdolls — joint drives</a></li><li><a class="toc-link" href="#determinism-and-multiplayer" style="padding-left:6px">Determinism and multiplayer</a></li><li><a class="toc-link" href="#known-limitations" style="padding-left:6px">Known limitations</a></li><li><a class="toc-link" href="#layout" style="padding-left:6px">Layout</a></li><li><a class="toc-link" href="#license" style="padding-left:6px">License</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

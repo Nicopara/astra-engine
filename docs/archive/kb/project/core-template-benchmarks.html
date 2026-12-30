@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Outcome (2026-11-15) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / core-template-benchmarks.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/core-template-benchmarks.md</span></div></div>
+        <h1>Outcome (2026-11-15)</h1>
+        
+        <p>The migration measured below was dropped
+(<a href="../../../archive/kb/project/core-template-storage.html">storage decision</a>). What replaced it is
+the byte hash alone: <code>hash_buffer()</code> used by HashMap/AHashMap/HashSet only
+for String and CharString keys with the default hasher (<code>hash_table_key()</code>),
+the old tables and every other hash unchanged. Same runner, same machine,
+baseline <code>HEAD</code> (<code>80a7e37566</code>), two runs of 11 alternating pairs:</p>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th style="text-align:right">Baseline p50</th>
+<th style="text-align:right">Candidate p50</th>
+<th style="text-align:right">Ratio (run 1 / run 2)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HashMap insert / hit / miss / churn</td>
+<td style="text-align:right">108.65 / 16.89 / 15.72 / 56.55</td>
+<td style="text-align:right">108.40 / 16.89 / 15.87 / 55.37</td>
+<td style="text-align:right">0.98-1.01</td>
+</tr>
+<tr>
+<td>AHashMap insert / hit / miss / churn</td>
+<td style="text-align:right">42.11 / 8.51 / 12.14 / 21.81</td>
+<td style="text-align:right">41.82 / 8.59 / 12.06 / 22.38</td>
+<td style="text-align:right">0.99-1.03</td>
+</tr>
+<tr>
+<td>HashSet insert / hit / churn</td>
+<td style="text-align:right">50.63 / 15.48 / 41.42</td>
+<td style="text-align:right">50.48 / 15.43 / 41.12</td>
+<td style="text-align:right">0.99-1.00</td>
+</tr>
+<tr>
+<td>AHashMap String hit, 16 characters</td>
+<td style="text-align:right">51.66</td>
+<td style="text-align:right">32.00</td>
+<td style="text-align:right">0.62 / 0.62</td>
+</tr>
+<tr>
+<td>AHashMap String hit, 128 characters</td>
+<td style="text-align:right">183.16</td>
+<td style="text-align:right">100.31</td>
+<td style="text-align:right">0.55 / 0.55</td>
+</tr>
+<tr>
+<td>Vector append</td>
+<td style="text-align:right">5.81</td>
+<td style="text-align:right">6.30</td>
+<td style="text-align:right">1.09 / 1.11</td>
+</tr>
+<tr>
+<td>String copy/detach, 16 / 128 characters</td>
+<td style="text-align:right">51.05 / 58.70</td>
+<td style="text-align:right">55.78 / 64.99</td>
+<td style="text-align:right">1.09-1.11</td>
+</tr>
+</tbody>
+</table>
+<p>Live bytes are identical for every case. Vector append and String
+copy/detach run code this patch does not change (<code>vector.h</code>, <code>ustring.h</code>
+and <code>cowdata.h</code> are <code>HEAD</code>'s); their +9-11% repeated in both runs and is not
+explained. It is a standalone-executable effect until an engine workload
+shows otherwise (compare the LocalVector harness artefact in
+<a href="../../../archive/kb/project/unique-array-evaluation.html">the unique-array evaluation</a>).
+Tests: full unit suite 1,474 cases / 483,264 assertions passed
+(<code>tests=yes</code> production editor build, Windows, MSVC).</p>
+<h1 id="result-dropped-migration-2026-11-10">Result (dropped migration, 2026-11-10)</h1>
+<p><strong>Do not treat this migration as a general performance upgrade.</strong> Integer-keyed
+HashMap/AHashMap/HashSet regress well beyond observed run-to-run variation, and
+their live requested allocation bytes increase approximately 50–57%. Faster byte
+hashing and String-key lookups do not offset that evidence automatically. Keep
+the migration unpublished until its container indexing design is addressed.</p>
+<h1 id="conditions">Conditions</h1>
+<ul>
+<li>Baseline: <code>172e099b95307708005dafcf719693d20b1e7088</code> (<code>HEAD</code> before migration).</li>
+<li>Candidate: working-tree migration, same production files as the source manifest
+in <code>devtools/out/core_templates_bench/manifest.json</code>. Benchmark workload SHA-256:
+<code>1cadd6779b076ccf17e0c446ff4211c71767a19090cacdb510eb587f56d952db</code>.</li>
+<li>Windows x86-64, AMD Ryzen 5 3600 (6 cores/12 threads), MSVC toolset selected by
+the installed Visual Studio environment. C++17, <code>/O2 /MT /Gy /Gw /GR-</code>,
+<code>DEBUG_ENABLED</code>, <code>TOOLS_ENABLED</code>, no LTO, linker <code>/OPT:REF /OPT:ICF</code>.</li>
+<li>One discarded warmup pair; 11 measured pairs alternating candidate/baseline
+order. No compiler/linker/SCons active during measurement. CPU affinity and
+frequency were not pinned; background activity other than builds was not
+controlled. Most map/set median absolute deviations were below 1%.</li>
+<li>Actual Godot container headers and allocation/hash source implementations;
+only the two required String methods are extracted verbatim from each variant's
+<code>ustring.cpp</code> to avoid linking unrelated engine services. Diagnostics fail the
+run; none of the measured operations are stubbed.[^runner][^workload]</li>
+<li>Integer containers: 32,768 shuffled keys. Lookup: 32 rotated passes, 1,048,576
+operations. Insert: eight create/fill/destroy cycles (reported per insertion;
+destruction included). Churn: four full erase/insert cycles, reported per
+individual erase or insert. Container setup excluded from lookup timings.</li>
+<li>String map lookup: 4,096 distinct synthetic UTF-32 keys, 16 or 128 characters
+(64 or 512 hashed bytes), 32 rotated passes. Keys are shared COW copies, as in
+engine container insertion. These are not real asset-path distributions.</li>
+<li>Vector: append 32,768 integers (32 cycles); detach 4,096 integers (1,024 cycles);
+unvalidated sort 4,096 integers (128 cycles, including allocation/copy).</li>
+<li>String copy/detach: 32,768 copies with one character mutation, source retained.</li>
+<li>Byte hashes: repeated cache-hot inputs at the listed byte lengths, unaligned
+by one byte, varying seeds. Baseline Murmur3 versus candidate length-dispatched
+wyhash/XXH3. This does <strong>not</strong> isolate wyhash versus XXH3 or establish an optimal
+256-byte dispatch threshold.</li>
+</ul>
+<h1 id="timings">Timings</h1>
+<p>Times are <strong>ns per operation</strong>. Ratio is candidate p50 / baseline p50: greater
+than 1 is slower. p95 uses nearest rank (with 11 samples, effectively the maximum).</p>
+<table>
+<thead>
+<tr>
+<th>Workload</th>
+<th style="text-align:right">Baseline p50</th>
+<th style="text-align:right">Candidate p50</th>
+<th style="text-align:right">Baseline p95</th>
+<th style="text-align:right">Candidate p95</th>
+<th style="text-align:right">Ratio</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HashMap insert</td>
+<td style="text-align:right">105.42</td>
+<td style="text-align:right">136.67</td>
+<td style="text-align:right">106.13</td>
+<td style="text-align:right">159.60</td>
+<td style="text-align:right">1.30</td>
+</tr>
+<tr>
+<td>HashMap hit</td>
+<td style="text-align:right">17.11</td>
+<td style="text-align:right">24.05</td>
+<td style="text-align:right">17.15</td>
+<td style="text-align:right">24.49</td>
+<td style="text-align:right">1.41</td>
+</tr>
+<tr>
+<td>HashMap miss</td>
+<td style="text-align:right">16.04</td>
+<td style="text-align:right">16.38</td>
+<td style="text-align:right">16.27</td>
+<td style="text-align:right">16.45</td>
+<td style="text-align:right">1.02</td>
+</tr>
+<tr>
+<td>HashMap churn</td>
+<td style="text-align:right">56.08</td>
+<td style="text-align:right">78.36</td>
+<td style="text-align:right">56.57</td>
+<td style="text-align:right">78.84</td>
+<td style="text-align:right">1.40</td>
+</tr>
+<tr>
+<td>AHashMap insert</td>
+<td style="text-align:right">45.78</td>
+<td style="text-align:right">79.25</td>
+<td style="text-align:right">46.43</td>
+<td style="text-align:right">81.29</td>
+<td style="text-align:right">1.73</td>
+</tr>
+<tr>
+<td>AHashMap hit</td>
+<td style="text-align:right">8.76</td>
+<td style="text-align:right">22.67</td>
+<td style="text-align:right">8.79</td>
+<td style="text-align:right">22.72</td>
+<td style="text-align:right">2.59</td>
+</tr>
+<tr>
+<td>AHashMap miss</td>
+<td style="text-align:right">12.30</td>
+<td style="text-align:right">16.62</td>
+<td style="text-align:right">12.34</td>
+<td style="text-align:right">16.99</td>
+<td style="text-align:right">1.35</td>
+</tr>
+<tr>
+<td>AHashMap churn</td>
+<td style="text-align:right">22.43</td>
+<td style="text-align:right">59.14</td>
+<td style="text-align:right">23.15</td>
+<td style="text-align:right">59.77</td>
+<td style="text-align:right">2.64</td>
+</tr>
+<tr>
+<td>HashSet insert</td>
+<td style="text-align:right">52.85</td>
+<td style="text-align:right">85.85</td>
+<td style="text-align:right">53.77</td>
+<td style="text-align:right">86.39</td>
+<td style="text-align:right">1.62</td>
+</tr>
+<tr>
+<td>HashSet hit</td>
+<td style="text-align:right">14.74</td>
+<td style="text-align:right">22.72</td>
+<td style="text-align:right">14.79</td>
+<td style="text-align:right">22.88</td>
+<td style="text-align:right">1.54</td>
+</tr>
+<tr>
+<td>HashSet churn</td>
+<td style="text-align:right">40.39</td>
+<td style="text-align:right">63.16</td>
+<td style="text-align:right">41.02</td>
+<td style="text-align:right">63.60</td>
+<td style="text-align:right">1.56</td>
+</tr>
+<tr>
+<td>Vector append</td>
+<td style="text-align:right">4.61</td>
+<td style="text-align:right">5.20</td>
+<td style="text-align:right">4.85</td>
+<td style="text-align:right">6.15</td>
+<td style="text-align:right">1.13</td>
+</tr>
+<tr>
+<td>Vector copy/detach, 4,096 elements</td>
+<td style="text-align:right">396.19</td>
+<td style="text-align:right">337.60</td>
+<td style="text-align:right">404.10</td>
+<td style="text-align:right">363.57</td>
+<td style="text-align:right">0.85</td>
+</tr>
+<tr>
+<td>Vector unvalidated sort, 4,096 elements</td>
+<td style="text-align:right">162,220.31</td>
+<td style="text-align:right">153,646.09</td>
+<td style="text-align:right">164,726.56</td>
+<td style="text-align:right">155,367.97</td>
+<td style="text-align:right">0.95</td>
+</tr>
+<tr>
+<td>String copy/detach, 16 characters</td>
+<td style="text-align:right">56.89</td>
+<td style="text-align:right">51.26</td>
+<td style="text-align:right">57.94</td>
+<td style="text-align:right">52.10</td>
+<td style="text-align:right">0.90</td>
+</tr>
+<tr>
+<td>AHashMap String hit, 16 characters</td>
+<td style="text-align:right">51.40</td>
+<td style="text-align:right">42.83</td>
+<td style="text-align:right">53.39</td>
+<td style="text-align:right">43.13</td>
+<td style="text-align:right">0.83</td>
+</tr>
+<tr>
+<td>String copy/detach, 128 characters</td>
+<td style="text-align:right">59.98</td>
+<td style="text-align:right">60.00</td>
+<td style="text-align:right">61.39</td>
+<td style="text-align:right">61.21</td>
+<td style="text-align:right">1.00</td>
+</tr>
+<tr>
+<td>AHashMap String hit, 128 characters</td>
+<td style="text-align:right">182.54</td>
+<td style="text-align:right">111.56</td>
+<td style="text-align:right">182.99</td>
+<td style="text-align:right">112.20</td>
+<td style="text-align:right">0.61</td>
+</tr>
+<tr>
+<td>Hash 8 bytes</td>
+<td style="text-align:right">4.81</td>
+<td style="text-align:right">4.06</td>
+<td style="text-align:right">4.86</td>
+<td style="text-align:right">4.31</td>
+<td style="text-align:right">0.85</td>
+</tr>
+<tr>
+<td>Hash 32 bytes</td>
+<td style="text-align:right">10.83</td>
+<td style="text-align:right">3.70</td>
+<td style="text-align:right">10.86</td>
+<td style="text-align:right">3.80</td>
+<td style="text-align:right">0.34</td>
+</tr>
+<tr>
+<td>Hash 128 bytes</td>
+<td style="text-align:right">37.43</td>
+<td style="text-align:right">7.08</td>
+<td style="text-align:right">37.82</td>
+<td style="text-align:right">7.16</td>
+<td style="text-align:right">0.19</td>
+</tr>
+<tr>
+<td>Hash 256 bytes</td>
+<td style="text-align:right">76.74</td>
+<td style="text-align:right">38.53</td>
+<td style="text-align:right">77.20</td>
+<td style="text-align:right">39.10</td>
+<td style="text-align:right">0.50</td>
+</tr>
+<tr>
+<td>Hash 4,096 bytes</td>
+<td style="text-align:right">1,226.46</td>
+<td style="text-align:right">167.38</td>
+<td style="text-align:right">1,235.79</td>
+<td style="text-align:right">168.36</td>
+<td style="text-align:right">0.14</td>
+</tr>
+<tr>
+<td>Hash 65,536 bytes</td>
+<td style="text-align:right">19,743.19</td>
+<td style="text-align:right">2,290.84</td>
+<td style="text-align:right">21,475.90</td>
+<td style="text-align:right">2,483.28</td>
+<td style="text-align:right">0.12</td>
+</tr>
+</tbody>
+</table>
+<p>Candidate 8-byte hashing had 6.02% MAD; do not overstate that small-key gain.
+Vector detach MAD was 2.00% baseline / 2.31% candidate. The major integer map/set
+regressions are much larger than their measured spread.</p>
+<h1 id="live-allocation-bytes">Live allocation bytes</h1>
+<p>Godot-requested live bytes at the filled container, <strong>not</strong> allocator overhead,
+peak usage or RSS. Integer input fixtures are outside Godot accounting. String
+map numbers exclude prepared key buffers; detach numbers include both source
+and detached buffers. Sizes repeated identically across all samples.</p>
+<table>
+<thead>
+<tr>
+<th>Workload/container</th>
+<th style="text-align:right">Baseline bytes</th>
+<th style="text-align:right">Candidate bytes</th>
+<th style="text-align:right">Change</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HashMap integer keys</td>
+<td style="text-align:right">1,376,316</td>
+<td style="text-align:right">2,165,135</td>
+<td style="text-align:right">+57.3%</td>
+</tr>
+<tr>
+<td>AHashMap integer keys</td>
+<td style="text-align:right">917,504</td>
+<td style="text-align:right">1,378,623</td>
+<td style="text-align:right">+50.3%</td>
+</tr>
+<tr>
+<td>HashSet integer keys</td>
+<td style="text-align:right">786,512</td>
+<td style="text-align:right">1,182,075</td>
+<td style="text-align:right">+50.3%</td>
+</tr>
+<tr>
+<td>AHashMap String keys</td>
+<td style="text-align:right">163,840</td>
+<td style="text-align:right">223,551</td>
+<td style="text-align:right">+36.4%</td>
+</tr>
+<tr>
+<td>Vector append</td>
+<td style="text-align:right">163,880</td>
+<td style="text-align:right">163,880</td>
+<td style="text-align:right">unchanged</td>
+</tr>
+<tr>
+<td>Vector detach</td>
+<td style="text-align:right">32,816</td>
+<td style="text-align:right">32,816</td>
+<td style="text-align:right">unchanged</td>
+</tr>
+<tr>
+<td>Vector sort</td>
+<td style="text-align:right">16,408</td>
+<td style="text-align:right">16,408</td>
+<td style="text-align:right">unchanged</td>
+</tr>
+<tr>
+<td>String detach, 16 characters</td>
+<td style="text-align:right">184</td>
+<td style="text-align:right">184</td>
+<td style="text-align:right">unchanged</td>
+</tr>
+<tr>
+<td>String detach, 128 characters</td>
+<td style="text-align:right">1,080</td>
+<td style="text-align:right">1,080</td>
+<td style="text-align:right">unchanged</td>
+</tr>
+</tbody>
+</table>
+<h1 id="verification-and-limits">Verification and limits</h1>
+<ul>
+<li>All 24 workloads passed fail-fast checks, cross-variant container checksums,
+repeatability and allocation cleanup. Byte-hash checksums intentionally differ.</li>
+<li>Isolated production editor with <code>tests=yes</code> built successfully after isolating
+upstream wyhash's non-inline prime helpers in the reference-test namespace.
+This test-only fix did not change the benchmarked production files.</li>
+<li>New migration tests: <strong>9 passed, 3,749,785 assertions</strong>.</li>
+<li>Focused Vector/String/HashMap/AHashMap/HashSet/Array/Dictionary/Variant selection:
+<strong>269 passed, 3,801,958 assertions</strong>, including the migration tests.</li>
+<li>No whole-engine/frame-time benchmark, full test-suite run, rendering smoke,
+.NET runtime, sanitizer or cross-platform validation was performed.</li>
+<li>The extra head table plus dense collision-chain entries are a plausible cause
+of increased memory and lookup work, but no ablation/profile isolates their
+contribution. Do not assign all regressions to robin-hood hashing itself.</li>
+</ul>
+<p>Raw samples, source manifest, build logs and JSON/CSV summaries remain in the
+ignored <code>devtools/out/core_templates_bench/</code> directory. Reproduce with the
+commands in <a href="../../../archive/devtools/README.html">developer tools</a>.[^boundary]</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#result-dropped-migration-2026-11-10" style="padding-left:-2px">Result (dropped migration, 2026-11-10)</a></li><li><a class="toc-link" href="#conditions" style="padding-left:-2px">Conditions</a></li><li><a class="toc-link" href="#timings" style="padding-left:-2px">Timings</a></li><li><a class="toc-link" href="#live-allocation-bytes" style="padding-left:-2px">Live allocation bytes</a></li><li><a class="toc-link" href="#verification-and-limits" style="padding-left:-2px">Verification and limits</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

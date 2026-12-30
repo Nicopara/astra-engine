@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Problem — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../../assets/compact.css" />
+  <script src="../../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../../index.html">Docs</a> / <a href="../../../../archive/index.html">Archive</a> / kb / ddgi / improvements / near-field-rays.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/ddgi/improvements/near-field-rays.md</span></div></div>
+        <h1>Problem</h1>
+        
+        <blockquote>
+<p><strong>Removed 2026-10-31.</strong> The rays made dark spots that moved with the
+camera; see <a href="../../../../archive/kb/ddgi/findings/near-field-camera-spots.html">the finding</a>.</p>
+</blockquote>
+<h1 id="problem">Problem</h1>
+<p>Probes hold the light at points a probe spacing apart and blend over many
+updates. Light that an object close to a surface throws on it (a red ball
+next to a white wall) shows as a soft blob around the closest probes and
+trails behind the object when it moves. Lower hysteresis and no display
+easing make it follow faster but turn every surface blotchy. See
+<a href="../../../../archive/kb/ddgi/findings/near-field-blob.html">the finding</a>.</p>
+<h1 id="what-was-built-2026-10-12-branch-dev-ddgi-quality">What was built (2026-10-12, branch <code>dev-ddgi-quality</code>)</h1>
+<p><code>rendering/global_illumination/ddgi/near_field_rays</code> (default on) and
+<code>near_field_distance</code> (2 probe spacings), with the low resolution apply:</p>
+<ol>
+<li>The low resolution apply pass writes one cosine-distributed ray per
+block (stratified over 4x4 neighboring blocks, rotated every frame)
+and the probes' irradiance at the block.</li>
+<li>The ray tracing pipeline traces the rays as it traces probe rays (same
+hit shading: emission, direct light with shadow rays, bounce data),
+up to the range (<code>RT_PARAM_DDGI_TRACE</code> 3 or 4).</li>
+<li>Resolve: hits add the probes' light at the hit (bounce light, as the
+probe bounce pass does). Rays that hit nothing within range take the
+probes' irradiance at the block: open ground gets exactly the probes'
+light, without noise.</li>
+<li>Temporal accumulation per block, reprojected with the previous camera,
+history matched by depth and normal, clamped to the 5x5 neighborhood
+(mean +- 4 standard errors + 3%), blend at least 0.06.</li>
+<li>Two passes of an edge-aware 5x5 filter (taps 1 and 2 blocks apart),
+then the result replaces the probes' irradiance in the low resolution
+data (gradients scaled by the same ratio); the upsample is unchanged.</li>
+</ol>
+<h1 id="results">Results</h1>
+<p>RTX 3060, test project, Medium:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Probes only</th>
+<th>Near-field rays</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>DDGI ms, room, 1080p</td>
+<td>1.13</td>
+<td>1.50 (apply 0.40 -&gt; 0.78)</td>
+</tr>
+<tr>
+<td>Interior flicker std / pixels</td>
+<td>0.05 / 0.00-0.03%</td>
+<td>0.07 / 0.07%</td>
+</tr>
+<tr>
+<td>Bleed view (static) flicker std</td>
+<td>0.12</td>
+<td>0.145</td>
+</tr>
+<tr>
+<td>GI mean, interior / room</td>
+<td>13.9 / 151.6</td>
+<td>13.2 / 145.5</td>
+</tr>
+<tr>
+<td>Storm game level, GI mean moving / settled</td>
+<td>12.8 / 21.3</td>
+<td>12.8 / 21.2</td>
+</tr>
+</tbody>
+</table>
+<p>In the bleed view the red on the wall sits next to the ball, on its
+sunlit side, with a red contact tint on the floor (as in the path
+tracer), and follows the ball with no trail. With probes only it is a
+soft blob around the nearest probes, partly above the ball, that lags.</p>
+<h1 id="open">Open</h1>
+<ul>
+<li>Flicker is still a bit above probes only; more rays per block or a
+variance-guided filter would lower it.</li>
+<li>One view only (XR falls back to the probes).</li>
+<li>The history is reprojected with the camera only; a moving object's own
+surface relies on the clamp.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#problem" style="padding-left:-2px">Problem</a></li><li><a class="toc-link" href="#what-was-built-2026-10-12-branch-dev-ddgi-quality" style="padding-left:-2px">What was built (2026-10-12, branch `dev-ddgi-quality`)</a></li><li><a class="toc-link" href="#results" style="padding-left:-2px">Results</a></li><li><a class="toc-link" href="#open" style="padding-left:-2px">Open</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../../assets/search-index.js"></script>
+  <script src="../../../../assets/archive-search-index.js"></script>
+  <script src="../../../../assets/archive-search.js"></script>
+</body>
+</html>

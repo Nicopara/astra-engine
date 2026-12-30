@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ground rules — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / tooling / ddgi-test-protocol.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/tooling/ddgi-test-protocol.md</span></div></div>
+        <h1>Ground rules</h1>
+        
+        <ul>
+<li>Measure the GI buffer (<code>--debug=1</code>), not the final image or the probe
+view, when the question is about DDGI itself. Other effects (AO, fog,
+exposure) change the final image.</li>
+<li>Use <code>--anim=0 --tod=0</code> so nothing moves except what the test moves.</li>
+<li>Run every number at least twice, flicker three times. Write down the
+spread, not one value. A difference smaller than the spread is no
+difference.</li>
+<li>Fail fast: the runner kills the run on <code>Parse Error</code>, <code>Failed to load script</code> or <code>SCRIPT ERROR</code>. A script error otherwise leaves a gray window
+that looks like a rendering bug.</li>
+<li>Keep one copy of the editor per variant in <code>bin/</code> (for example
+<code>godot_base.windows.editor.x86_64.exe</code> and the matching <code>.console.exe</code>).
+Then an A/B needs one build per variant, not one per test.</li>
+</ul>
+<h1 id="tests-ddgi-test-project-misc-ddgi-test-project">Tests (DDGI test project, <code>misc/ddgi_test_project</code>)</h1>
+<p>A run quits by itself only with <code>--shot</code>, <code>--measure</code>, <code>--bench</code> or
+<code>--bake</code>; with <code>--frames</code> alone the window stays open (interactive use).
+For a scripted run that needs none of them, add <code>--measure=10</code> or the
+engine argument <code>--quit-after &lt;frames&gt;</code>.</p>
+<table>
+<thead>
+<tr>
+<th>What</th>
+<th>Command (user args)</th>
+<th>Read</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Converged brightness</td>
+<td><code>--view=interior --debug=1 --frames=600 --shot=...</code></td>
+<td>Image mean; only compare at 600+ frames (see <a href="../../../archive/kb/ddgi/findings/measure-after-convergence.html">the convergence finding</a>)</td>
+</tr>
+<tr>
+<td>Response to a light change</td>
+<td><code>--view=interior --debug=1 --frames=400 --measure=300 --trace_mean=1 --sun_step=0.5</code></td>
+<td>Frames to 90% / 98% of the change, overshoot. Repeats to a few frames</td>
+</tr>
+<tr>
+<td>Error left by camera motion</td>
+<td><code>--view=outdoor --debug=1 --move=1 --frames=300 --settle=300 --shot=...</code></td>
+<td>Mean absolute difference between the moving shot and the <code>_settled</code> shot</td>
+</tr>
+<tr>
+<td>Response to a moving light</td>
+<td><code>--view=interior --debug=1 --sun_step=0 --emissive_step=1 --frames=400 --measure=600</code></td>
+<td><code>EMISSIVE_STEP</code>: frames to 50 / 90 / 98% of the way, noise floor subtracted. Repeats within about 10 frames</td>
+</tr>
+<tr>
+<td>Flicker</td>
+<td><code>--view=interior --frames=600 --measure=60</code></td>
+<td><code>flicker_std</code> (stable) and <code>flicker_px</code> (has outliers: 0.01-0.19% on an unchanged build); 6 runs</td>
+</tr>
+<tr>
+<td>Weather fade stepping</td>
+<td><code>--view=interior --debug=1 --frames=600 --weather=dir</code></td>
+<td>Per-frame 99.9th percentile of the pixel change: 1 level on the baseline. Higher means probes visibly step one by one</td>
+</tr>
+<tr>
+<td>Cost</td>
+<td><code>--gpu-profile</code> engine arg, <code>--view=room --quality=1 --res=1920x1080 --frames=200 --bench=300</code></td>
+<td><code>ddgi_ms</code> and per pass; varies about ±0.02 ms between runs</td>
+</tr>
+<tr>
+<td>Baking</td>
+<td><code>--volume=... --vspacing=0.5 --bake=path</code></td>
+<td><code>BAKE ... OK</code></td>
+</tr>
+<tr>
+<td>Bounce light on a wall, still</td>
+<td><code>--view=bleed --tod=0 --anim=0 --debug=1 --frames=300 --nf=0</code> and <code>--nf=1</code>, plus a final image</td>
+<td>Red next to the ball on the wall and floor, no blob around the probes; open floor the same with and without near-field rays</td>
+</tr>
+<tr>
+<td>Bounce light on a wall, animated</td>
+<td><code>--fixed-fps 60 --write-movie &lt;dir&gt;/f.png --quit-after 720</code>, user args <code>--view=bleed --tod=0 --hud=0 --debug=1</code></td>
+<td>Contact sheet of frames 400-700: the red follows the ball, no trail, no blotches</td>
+</tr>
+</tbody>
+</table>
+<p>Then <code>devtools/test/smoke.ps1</code> before committing.</p>
+<h1 id="startup-is-not-reproducible">Startup is not reproducible</h1>
+<p>The first 100-200 frames are not the same between identical runs.
+Hit groups compile asynchronously, so what the first probe rays see
+changes. The interior GI mean at frame 20 was 10, 16 or 30 in three
+identical runs. Don't measure convergence from startup. Measure the
+response to a change made after convergence instead (<code>--sun_step</code>).</p>
+<h1 id="a-real-game-level">A real game level</h1>
+<p>The DDGI test project is small and synthetic. Every DDGI change also runs
+in a real first-person game level (a private project, not in this
+repository). The setup: storm weather (dark, no lightning), a bright
+emissive sphere circling 5 m in front of the player, the DDGI volume
+switched to baked + realtime updates, auto exposure off, <code>--fixed-fps 60</code>.
+The sphere moves for 300 frames and stops for 300. Read the GPU time, the
+mean of the GI buffer while moving and after the stop, the frame-to-frame
+jitter, and the screenshots.</p>
+<ul>
+<li>Turn auto exposure off. It adapts over seconds and hides how fast the
+indirect light follows.</li>
+<li>Remove physics objects in the test (the demo's physics cubes are
+removed in test mode): their simulation differs between runs.</li>
+<li>Use <code>--fixed-fps 60</code> so weather, light transitions and the moving object
+advance the same amount per frame in every run.</li>
+<li>Even then, single frames differ between runs (GI mean 23.7 vs 20.3 at
+the same sphere position): rain particles and the probe schedule vary.
+Compare averages over 300 frames and the spread over 3 runs, not traces.
+A settle-time threshold of 10% or 2% of a 1-3 level change measures the
+drift noise, not the response.</li>
+</ul>
+<h1 id="bisecting-a-gpu-ordering-problem">Bisecting a GPU ordering problem</h1>
+<p>When a pass changes DDGI only through scheduling or synchronization, use
+the render graph switches in <code>rendering_device.cpp</code>: <code>GODOT_RG_REORDER=0</code>
+(no reordering) and <code>GODOT_RG_FULL_BARRIERS=1</code> (full barriers). If either
+fixes it, the graph's derived dependencies are too weak. Narrow it down
+with graph synchronization points between single passes. This is how
+<a href="../../../archive/kb/ddgi/findings/render-graph-bounce-loss.html">the bounce light loss</a> was
+pinned to ordering.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#tests-ddgi-test-project-misc-ddgi-test-project" style="padding-left:-2px">Tests (DDGI test project, `misc/ddgi_test_project`)</a></li><li><a class="toc-link" href="#startup-is-not-reproducible" style="padding-left:-2px">Startup is not reproducible</a></li><li><a class="toc-link" href="#a-real-game-level" style="padding-left:-2px">A real game level</a></li><li><a class="toc-link" href="#bisecting-a-gpu-ordering-problem" style="padding-left:-2px">Bisecting a GPU ordering problem</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dec 10 perf audit, per-frame allocations fixed — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / dec10-audit-per-frame-fixes.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/dec10-audit-per-frame-fixes.md</span></div></div>
+        <h1>Dec 10 perf audit, per-frame allocations fixed</h1>
+        
+        <p>Re-checked against HEAD on 2026-12-22.[^audit] The particle MultiMesh finding was
+already fixed (<a href="../../../archive/kb/project/particle-render-sync.html">particle render sync</a>).</p>
+<table>
+<thead>
+<tr>
+<th>Finding</th>
+<th>Now</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Particle MultiMesh buffer per frame</td>
+<td>Fixed earlier (high-water allocation, persistent buffer).</td>
+</tr>
+<tr>
+<td>Ribbon <code>mesh_clear</code> + <code>mesh_add_surface_from_arrays</code> per frame</td>
+<td>The surface is built once for a power of two of particles with <code>ARRAY_FLAG_USE_DYNAMIC_UPDATE</code> and updated with <code>mesh_surface_update_vertex_region</code> / <code>_attribute_region</code> from persistent byte buffers. Rebuilt only when the trail outgrows it. Unused vertices collapse onto the last point; the trail bounds go in as the mesh's custom AABB.</td>
+</tr>
+<tr>
+<td><code>AstraGpuUniformBus::flush_multimesh_buffer</code> copy</td>
+<td>A buffer already the allocation's size is handed over as it is (copy-on-write, no float copy). A larger one is still cut with one copy.</td>
+</tr>
+<tr>
+<td>Uniform bus quadratic dedupe</td>
+<td><code>HashMap&lt;StringName, uint32_t&gt;</code> slot index, cleared in <code>begin_frame</code>. Order of first queue and last value kept.</td>
+</tr>
+<tr>
+<td>Ballistics pool-sized buffer per step</td>
+<td>Member buffer, resized only when the pool size changes; the tail the last step drew is zeroed.</td>
+</tr>
+<tr>
+<td>Ballistics Dictionary per impact</td>
+<td>Still a Dictionary (it is the bound API), but the eight keys are static <code>String</code>s, so no key allocation per impact. The <code>TypedArray</code> on the early-out is unchanged: returning a shared empty array would let callers mutate it.</td>
+</tr>
+<tr>
+<td>Camera stack Dictionary per frame</td>
+<td><code>advance(delta)</code> plus <code>get_local_position/get_rotation/get_fov/get_clip</code> give the same pose with no Dictionary; <code>step()</code> keeps its Dictionary with static keys.</td>
+</tr>
+<tr>
+<td>Fluid MultiMesh buffer per update (vendored godot_physx)</td>
+<td>Sphere and foam buffers are members, resized only when the count changes.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="evidence">Evidence</h2>
+<p>Tests:[^test] the uniform bus keeps one slot per name and the last value; the
+ballistics buffer is resized once over 11 steps and once more when the pool
+grows; <code>advance</code> and the getters match <code>step()</code>'s Dictionary after 30 steps;
+the ribbon surface is built once over 11 frames, rebuilt once when 20 -&gt; 50
+particles outgrow 32, and its first vertex matches what the old rebuild wrote.
+The dummy renderer stores no mesh data, so the GPU-side ribbon was checked by
+stride and contents of the emitter's byte buffers, not by a render. Frame time
+was not measured for these: they remove allocations, not a measured spike.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#evidence" style="padding-left:6px">Evidence</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

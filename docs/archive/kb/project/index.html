@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Project — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / index.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/index.md</span></div></div>
+        <h1>Project</h1>
+        
+        <ul>
+<li>
+<p><a href="../../../archive/kb/project/editor-open-time.html">Editor open time - what it was spent on, and what was changed</a> - warm 26.6 to 7.9 s, cold 47.1 to 27.1 s: theme refreshes merged per frame, no dock rebuild per scene, previews on expand; exit thread hazard</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-ui-media-queries.html">Astra.UI media queries - orientation, height, aspect ratio, and, lists</a> - how <code>@media</code> switches on a resize or rotation, what changed for existing sheets, what isn't supported</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-ui-css-parity.html">Astra.UI CSS parity - state, inheritance and font-weight</a> - hover and active on ancestors, descendant restyle, inherited text properties, bold faces; ABI version 2; what still differs from CSS</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-ui-animation-text-shadow.html">Astra.UI keyframe animations and text-shadow</a> - How they work, what they cost, and what they don't cover.</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/native-terrain-columns.html">Native terrain column generation matches the managed sampler bit for bit</a> - astra_voxel_generate_terrain_columns: golden digests and 42,568 play chunks identical; 363-389 to 206-209 us per chunk on workers, throughput and frames unchanged</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/terrain-meshing-in-play.html">Terrain chunk meshing in play is already native and nearly garbage-free</a> - port of the C# meshers stopped: astra_voxel_mesh_heightfield_chunk runs every LOD chunk, C# meshers 0 samples, meshing 0.1 of 4.4 MB/s garbage</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/horde-nav-sliced-rebuild.html">Horde nav keeps steering through rebuilds; rebuilds can be sliced over frames</a> - stale field served while dirty, recenter shifts it, sliced rebuild with identical result</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/voxel-lock-scope-and-edit-index.html">astra_voxel meshes without the global lock; capsule and box edits are chunk-indexed</a> - region snapshots under the lock, file writes outside it; mesh cost independent of far edits</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/audio-decode-off-the-lock.html">astra_audio decodes streams on a worker, never under the server lock</a> - first play no longer decodes on the caller; prewarm_stream; path-keyed cache</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/dec10-audit-per-frame-fixes.html">Dec 10 perf audit, per-frame allocations fixed</a> - status of each audit finding; uniform bus, ballistics, camera stack, ribbon surface, fluid MultiMesh</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/particle-physx-collision-batch.html">Particle PhysX collision casts one ray batch per step</a> - rays need static and dynamic flags; cast from step()'s thread, never from workers the main thread waits on</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/particle-render-sync.html">Particle render sync follows the live count and skips hidden emitters</a> - high-water MultiMesh, persistent buffer, hidden emitters zeroed once</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/linux-editor-build.html">Linux editor build with Mono and CPU PhysX</a> - build prerequisites, SCons flags, GCC portability fixes and Mono glue/assembly steps</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-ui-android-library-handle.html">Astra UI native library handle fallback</a> - load <code>libgodot_android.so</code> or <code>libgodot_linuxbsd.so</code> by name when the main handle lacks <code>astra_ui</code> exports</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/active-ragdoll-motion-matching.html">Active ragdoll, reflex stack and motion matching</a> - decision record for the always-on player ragdoll: scope, physics, budget</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/active-ragdoll-drift-handoff.html">Active ragdoll drift, what to try next</a> - what is ruled out, the next experiments in order, and the traps</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-pose-warping.html">Astra pose warping</a> - native pelvis yaw, spine counter-rotation, and stride IK</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-sound-cue.html">Astra SoundCue runtime</a> - managed cue graphs, sound classes, and compatible asset migration</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/astra-animation-abi.html">Astra animation pose ABI</a> - batch local skeleton poses through an optional native interface</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/shader-permutations.html">Forward+ shader variants and pipelines compiled only where used</a> - feature groups, per-shader skipped variants, pruned transparent precompiles, full-key pipeline maps: variants per material 28 to ~4, cold stall 146 to 95 s, warm 2.4 to 0.65 s, memory 353 to 84 MB</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/scene-runtime.html">Scene runtime optimization</a> - groups, children cache, transform propagation epoch, group storage, process prefetch: instancing and churn 10-11x faster at 100k nodes, API unchanged</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/unique-array-evaluation.html">Unique array baseline and bulk-copy candidate</a> - Windows correctness passes; 12-size boundary sweep finds small-copy regressions and blocks performance acceptance</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/core-modernization-audit.html">Core modernization phase-zero checkpoint</a> - baseline/branch, compatibility gates, benchmark tools, native-map direction and resumable phase plan</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/core-template-storage.html">Packed core containers and compatible hashing</a> - dropped 2026-11-15: packed storage and robin-hood indices made numeric hash tables slower and bigger; only the String-key byte hash was kept</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/core-template-benchmarks.html">Core template migration benchmarks</a> - 24-case controlled A/B: the dropped migration, and the kept String-key byte hash (integer tables unchanged, String hits 0.55-0.62x)</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/core-cpu-profiles.html">Where engine CPU time goes in core code</a> - sampling profiles of five workloads: hash lookups 3-16%, scene instancing 21% in RID checks, locks and refcounts plus 14% heap; the callers' patterns cost more than container internals</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gravity-summed-pull.html">AstraGravityServer sums planet pulls</a> - every planet in range adds its pull, boxes still override, flat default outside every sphere of influence; probe and engine tests pass</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/overview.html">Project overview</a> - what this fork is, its sources, branches and release flow</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/modern-compact-editor-theme.html">Modern compact editor theme</a> - neutral charcoal native theme with compact spacing and restrained interaction accents</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/native-indirect-foundation.html">Native indirect foundation</a> - existing GPU submission seam, sentinel defect and per-view culling constraints</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/material-parameter-tables.html">Forward+ material parameter tables</a> - one storage-buffer slot per material, shared uniform sets; unique_10k 8,776 draws to 11, render CPU 7.5-8.1 to 0.42-0.47 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gpu-geometry-statistics.html">Native GPU geometry statistics</a> - async per-viewport culling/CLOD/HZB counters, only while polled</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/native-multimesh-culling.html">Native MultiMesh culling</a> - opt-in GPU frustum tests, stable IDs, viewport-owned commands and fallback</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/cluster-hierarchy-cooker.html">Cluster hierarchy cooker</a> - source-index LOD trees, boundary locks, checked resource and complete reference cuts</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gpu-cluster-selection.html">GPU cluster selection</a> - ancestor-veto cuts, projected-error/frustum selection and guarded native commands</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/multimesh-two-pass.html">Two-pass MultiMesh occlusion</a> - hidden-last-frame instances left out of the depth pre-pass; exact; street grid 7-12% faster, open valley 1-7% slower</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/clod-skipped-for-batched-elements.html">Cluster LOD skips repeat-batched elements</a> - shared meshes with same-shader materials batched since material tables, so no CLOD; fixed (G5): CLOD-eligible surfaces are not batched</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/clod-two-pass-zero-draws.html">CLOD two-pass costs more than it saves</a> - one indirect record per group in every pass, mostly empty; two_pass 27-32% slower than off in hzb_bench; resolved by compact command streams</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/d3d12-vrs-attachment.html">Attachment VRS on D3D12 did nothing, then used the wrong tile size</a> - rate image never bound and 8 vs 16 pixel tiles (upstream bugs too); fixed, adaptive VRS 47.5-47.9 dB on both drivers</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/skinned-crowd-costs.html">Where a skinned crowd's renderer cost goes</a> - GPU skinning is visibility-driven already (0.15 ms for 1000 characters); setup CPU about 0.5 ms regardless of view; bone AABBs kept in skeleton space</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/tlas-static-skip.html">Keep the TLAS in frames where nothing changed</a> - DDGI and path tracer skip the TLAS build when instances and BLASes are unchanged; static interior AS stage 0.094 to 0.007 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/native-property-validated-call.html">Native property access paid for MethodBind::call() checks</a> - getters and exactly typed setters through validated_call(); scene_bench script 100k 23.6 to 22.1 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/moving-instance-quantize.html">Moving instances paid six CRT fmodf calls each for their BVH bounds</a> - power-of-two quantize with floor, same values; city_extreme frame 8.55 to 8.42 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/prev-transform-table.html">Every instance table record carried a previous transform</a> - previous transforms only for instances that moved, in their own compacted table, and no lightmap UV scale; record 160 to 96 bytes, city_extreme 232 to 219 MB</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gpu-instance-data-in-shader.html">The GPU path kept a 176-byte instance copy per member</a> - the scene shader builds it from the table record, member and bucket; city_extreme 287 to 232 MB and -4% GPU time</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/vram-shrink-after-unload.html">VRAM stayed at the largest scene's size after it was unloaded</a> - slots, GPU instance buffers, CPU list instance buffers, the upload staging ring and transfer worker staging shrink; small_1k after a 100k scene 300 to 83 MB, city_extreme 415 to 287 MB</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/hzb-fused-reduce.html">The HZB build was bound by barriers between its dispatches</a> - four levels per dispatch in shared memory; small_1k HZB 0.018 to 0.010 ms, forest_map 0.033 to 0.021 ms, levels bit-identical</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/ubershader-cold-compile.html">Fork code in the ubershader made the cold shader stall longer</a> - instance data loaded once per stage, DDGI capture as a pipeline constant of its own ubershaders; ubershader driver CPU -9%, cold stall 48.4 to 44.3 s</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/global-transform-loop.html">Reading a global transform recursed once per dirty ancestor</a> - dirty ancestors updated in a loop, top down; scene_bench deep 100k 18.7 to 15.1 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/process-loop-misses.html">Scripted node processing: allocation and unprefetched lines</a> - GDScript notifications without an allocation, process loop prefetch of the script instance and Node3D transform; script 100k 36.1 to 23.6 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gpu-buffer-vram.html">VRAM of the GPU-driven systems cut</a> - buffer growth with an eighth of headroom, HZB at half resolution; city_extreme 475 to 415 MB, a 1k-node scene 80 to 72 MB (stock 69)</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/light-fill-cpu.html">Render-thread cost of many lights halved</a> - cached linear light color, radix depth sort, instanced cluster draws (and the cluster shader fix they needed); 4096 lights 0.89 to 0.47 ms CPU, same image</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/cluster-render-buffer-used-size.html">The cluster render buffer sized by the limit cost 0.27 ms</a> - the intermediate cluster buffer was cleared at the full limit every frame (172 MB at 1080p, limit 4096); now laid out for the used elements</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/light-cap-nearest.html">Lights over the cluster limit keep the nearest</a> - visible positional lights above <code>max_clustered_elements</code> were dropped in cull order; now the farthest by range are left out, with a warning</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/shadow-receiver-culling.html">Receiver culling of directional shadow casters</a> - light-space receiver masks from the camera depth skip GPU-path casters that shade nothing visible; adaptive; same image; city GPU frame 17-22% faster with every cascade per frame, neutral otherwise</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/shadow-clod.html">Cluster LOD in shadow passes</a> - every cascade, spot and cube face selects its own cut with the error in shadow-map texels; shadow stage 9-11x faster, GPU frame 2.2-2.6x in shadow_clod_bench</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/compact-clod-commands.html">Compact CLOD command streams</a> - selection and HZB kernels append only drawn groups, passes draw with a GPU count; hzb_bench GPU frame 2.2-5.5x faster on Vulkan, 1.6-3.3x on D3D12</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/adaptive-vrs.html">Adaptive variable rate shading</a> - GPU picks each tile's shading rate from the previous frame; main-viewport default; 2-5% on the valley, 3.6x on an expensive-shader floor, ~47 dB PSNR</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/gpu-occlusion-cost.html">What GPU-path occlusion costs and saves</a> - open scenes pay 0.02-0.03 ms GPU, render CPU up to 0.3 ms (second depth pass recorded again); levels save 0.9-3.4 ms GPU; defaults kept</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/mesh-occlusion.html">GPU occlusion for CPU render list meshes</a> - HZB-tested indirect draws for every opaque CPU-list mesh (lightmapped, skinned, fading...); exact images, 20 of 20 hidden meshes skipped; batches kept local, street bench GPU frame 1.043 to 0.570 ms</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/resident-clod-raster.html">Resident CLOD raster</a> - native storage, viewport commands, original vertex/material pipelines and conventional fallback</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/cluster-scene-import.html">Cluster scene import</a> - final-source cook/cache, shared meshes, unsupported fallback and optimized shadows</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/current-frame-clod-hzb.html">Current-frame CLOD HZB</a> - farthest-depth reduction, opaque-only rejection and conservative current-frame recovery</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/residency-cut-protocol.html">Residency cut protocol</a> - complete coarse fallback, evicted ancestors and GPU request feedback</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/clod-disk-paging.html">CLOD pages from disk</a> - checked page file, root-only memory, worker reads and dropped stale reads</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/far-field-gpu-voxel-levels.html">GPU voxel levels for the far field</a> - per-brick level selection in compute, indirect MultiMesh discs, exact CPU mirror</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/directional-cascade-cache.html">Far directional cascades kept between frames</a> - far cascades every 2nd/4th frame, staggered, reused while the slice fits the cached region; -1.1 to -1.5 ms in the valley</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/shadow-lod-scale.html">Coarser mesh LODs for shadow casters</a> - shadow passes use a 4x LOD threshold; -0.4 ms in the valley; grass draw order and frame timestamps tried without effect</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/world-wind.html">World wind and weather core</a> - WindServer gusts shared by foliage, cloth and bodies; Weather node, profiles, effects, borrowed scene values; weather sky and drifting clouds; rain, occlusion map, wet surfaces; ground haze and mist motes; lightning; synthesized sound; local wind zones</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/level-streaming.html">Built-in level streamer</a> - LevelStreamer3D/LevelStreamCell3D: Inspector cells, export-discovered scenes, threaded load and instantiation, bounded activation, readiness, persistent door state; exported acceptance 6/6 pass, streamed p99 equal to preloaded</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/stock-compare-2026-11.html">Stock 4.7.2 vs the fork, 2026-11-27</a> - game levels 2.9-6.0x, instances up to 15.9x, scene runtime up to 19x, PhysX GPU 2.7x over Jolt at 30k; where the fork is worse</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/message-queue-statistics.html">Message queue overflow report no longer destroys queued messages</a> - statistics() is read-only, starts at the flush position, lists top callables; fixes the SIGSEGV after &quot;Message queue out of memory&quot;</p>
+</li>
+<li>
+<p><a href="../../../archive/kb/project/uno-physx-0.5-0.6-sync.html">godot_physx sync to 0.5.0/0.6.0-beta</a> - behavior changes (motor limit 0 = no force, 500 m/s and 2700 deg/s speed caps, surface contact points, closed-room sky light, water receive_gi) and verified checks</p>
+</li>
+</ul>
+
+      </main>
+      
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

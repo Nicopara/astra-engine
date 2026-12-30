@@ -65,7 +65,7 @@
 
   // 2. Dark Galaxy PS3 Breathing Starfield + XMB Wave Canvas
   var canvas = document.getElementById('astra-galaxy-canvas');
-  if (canvas && canvas.getContext) {
+  if (canvas && canvas.getContext && !document.documentElement.classList.contains('compact-mode')) {
     var ctx = canvas.getContext('2d');
     var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var w = 0, h = 0, dpr = 1;
@@ -299,6 +299,7 @@
   }
 
   function spawnConfettiBurst(originX, originY, count, angleCenter, spread, speedMin, speedMax, palette, gravity, drag) {
+    if (document.documentElement.classList.contains('compact-mode')) return;
     for (var i = 0; i < count; i++) {
       var angle = angleCenter + (Math.random() - 0.5) * spread;
       var speed = speedMin + Math.random() * (speedMax - speedMin);

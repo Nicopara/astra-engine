@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ad Astra Engine (`astra-engine`) — Fork &amp; Build Runbook — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/compact.css" />
+  <script src="../assets/compact-init.js"></script>
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../index.html">Docs</a> / <a href="../archive/index.html">Archive</a> / ASTRA_BUILD.md</div>
+        <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>ASTRA_BUILD.md</span></div></div>
+        <h1>Ad Astra Engine (`astra-engine`) — Fork &amp; Build Runbook</h1>
+        
+        <p><code>E:\godot-dev\astra-engine</code> is the custom <strong>Ad Astra Engine</strong> fork (Godot 4.8 <code>.NET</code>/Mono + NVIDIA PhysX 5 + <code>astra_physx_abi</code> + <code>osc_gi</code> + XeSS 3.0.2 + FSR 3 + Ad Astra branding + built-in PS3 XMB particle overlay).</p>
+<blockquote>
+<p>See <a href="docs/index.html">docs/index.html</a> (or <a href="docs/txt/02-build-and-sync.txt">docs/txt/02-build-and-sync.txt</a>) for the full offline documentation stack.</p>
+</blockquote>
+<hr />
+<h2 id="1-local-folder-remote-layout">1. Local Folder &amp; Remote Layout</h2>
+<table>
+<thead>
+<tr>
+<th>Folder</th>
+<th>Remote / Repo</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>E:\godot-dev\astra-engine</code></td>
+<td><code>origin</code> → <code>https://github.com/Nicopara/astra-engine.git</code> (private, branch <code>astra-engine-0.3.0-physx</code>)</td>
+<td>Active custom engine fork &amp; build workspace</td>
+</tr>
+<tr>
+<td><code>E:\godot-dev\diginaat</code></td>
+<td><code>https://github.com/Diginaat/godot.git</code> (<code>module/osc-gi</code>)</td>
+<td>Clean stock Diginaat clone for upstream pulls</td>
+</tr>
+<tr>
+<td><code>E:\godot-dev\uno</code></td>
+<td><code>https://github.com/uno1982/godot.git</code> (<code>4.7-physx-0.3.0-beta</code>)</td>
+<td>Clean stock <code>uno1982</code> clone for <code>modules/godot_physx</code> pulls</td>
+</tr>
+</tbody>
+</table>
+<p>Remotes configured in <code>E:\godot-dev\astra-engine</code>:</p>
+<ul>
+<li><code>origin</code> → <code>https://github.com/Nicopara/astra-engine.git</code> (default branch: <code>astra-engine-0.3.0-physx</code>)</li>
+<li><code>diginaat-upstream</code> → <code>https://github.com/Diginaat/godot.git</code> (push locked to <code>no_push</code>)</li>
+<li><code>diginaat-local</code> → <code>E:/godot-dev/diginaat</code></li>
+<li><code>uno-local</code> → <code>E:/godot-dev/uno</code></li>
+</ul>
+<hr />
+<h2 id="2-upstream-sync-workflow">2. Upstream Sync Workflow</h2>
+<h3 id="syncing-from-diginaat-godot-engine-osc-gi-upscalers">Syncing from <code>Diginaat/godot</code> (engine / <code>osc_gi</code> / upscalers)</h3>
+<pre><code class="language-powershell">cd E:\godot-dev\diginaat
+git pull
+
+cd E:\godot-dev\astra-engine
+git fetch diginaat-upstream
+git merge diginaat-upstream/module/osc-gi
+</code></pre>
+<p>If a merge conflicts on branding/theme files (<code>methods.py</code>, <code>main/main_builders.py</code>, <code>editor/icons/TitleBarLogo.svg</code>, <code>editor/themes/editor_ps3_overlay.*</code>, <code>editor/settings/editor_settings.cpp</code>), keep the <code>astra-engine</code> version.</p>
+<h3 id="syncing-modules-godot-physx-from-uno1982-godot">Syncing <code>modules/godot_physx/</code> from <code>uno1982/godot</code></h3>
+<p><code>uno</code> targets Godot <strong>4.7</strong>, while <code>astra-engine</code> is on <strong>4.8</strong>. <strong>Never <code>git merge uno-local/master</code></strong> (that would pull 4.7 engine commits into 4.8). Pull only <code>modules/godot_physx</code>:</p>
+<pre><code class="language-powershell">cd E:\godot-dev\uno
+git pull
+
+cd E:\godot-dev\astra-engine
+git fetch uno-local
+git checkout uno-local/master -- modules/godot_physx
+</code></pre>
+<p>Then verify/re-apply the 4.8 compatibility adaptations in <code>modules/godot_physx/</code>:</p>
+<ul>
+<li><code>PS3DE::</code> (<code>PhysicsServer3DEnums</code>) for physics enums (keep <code>PhysXChunkEmitter3D::ChunkShape</code>'s <code>SHAPE_BOX</code>/<code>SHAPE_SPHERE</code> unqualified).</li>
+<li><code>PS3DT::</code> (<code>PhysicsServer3DTypes</code>) for <code>MotionParameters</code>, <code>MotionResult</code>, <code>MotionCollision</code>, <code>RayParameters</code>, <code>RayResult</code>, <code>PointParameters</code>, <code>ShapeParameters</code>, <code>ShapeResult</code>, <code>ShapeRestInfo</code>.</li>
+<li><code>Color::operator[]</code> instead of <code>Color.components[...]</code>.</li>
+<li>Explicit <code>#include &quot;servers/physics_3d/physics_server_3d_manager.h&quot;</code> (<code>register_types.cpp</code>) and <code>#include &quot;editor/scene/3d/node_3d_editor_viewport.h&quot;</code> (<code>pxtgi_3d.cpp</code>, <code>physx_sky_atmosphere_3d.cpp</code>, <code>pxtgi_emission_dialog.cpp</code>).</li>
+<li><code>PhysXCloth3D.use_global_wind</code> and <code>config.py</code>/<code>SCsub</code> <code>env.get(...)</code> options.</li>
+</ul>
+<h3 id="pushing-to-private-repo">Pushing to Private Repo</h3>
+<pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+git push origin astra-engine-0.3.0-physx
+</code></pre>
+<hr />
+<h2 id="3-building-the-editor-net-mono-physx-5-xess-fsr3">3. Building the Editor (<code>.NET</code> / Mono + PhysX 5 + XeSS + FSR3)</h2>
+<h3 id="scons-editor-build">SCons Editor Build</h3>
+<pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor module_mono_enabled=yes physx_sdk=E:\godot-dev\physx-sdk\physx\install\vc17win64-godot\PhysX use_xess=yes use_fsr3=yes production=yes d3d12=no accesskit=no angle=no -j 16
+</code></pre>
+<p><em>(Optional <code>flow_sdk=</code>, <code>blast_sdk=</code>, <code>physx_gpu=yes</code>, <code>alembic_sdk=</code> can be added once those SDKs are built in <code>E:\godot-dev\physx-sdk</code>.)</em></p>
+<h3 id="regenerating-mono-glue-godotsharp-assemblies">Regenerating Mono Glue &amp; <code>GodotSharp</code> Assemblies</h3>
+<p>Run after C++ API / <code>ClassDB</code> changes:</p>
+<pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+.\bin\godot.windows.editor.x86_64.mono.console.exe --headless --generate-mono-glue modules/mono/glue
+uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin
+</code></pre>
+<p><em>(Clean up <code>.venv</code> / <code>uv.lock</code> afterward if <code>uv run</code> creates them in the repo root.)</em></p>
+<blockquote>
+<p><strong>Note on <code>version_generated.gen.h</code>:</strong> If <code>methods.py</code> (<code>version_info[&quot;name&quot;]</code>) changes, SCons may not recompile <code>.cpp</code> files that include <code>core/version.h</code> (<code>editor_node.cpp</code>, <code>project_manager.cpp</code>, <code>project_dialog.cpp</code>, <code>editor_log.cpp</code>, <code>editor_version_button.cpp</code>). Delete their <code>.obj</code> files under <code>bin\obj\</code> before relinking.</p>
+</blockquote>
+<h3 id="large-world-coordinates-precision-double">Large World Coordinates (<code>precision=double</code>)</h3>
+<p>LWC is the <code>precision=double</code> SCons variant: <code>real_t</code> becomes 64-bit and
+<code>REAL_T_IS_DOUBLE</code> is defined. This is the build the planetary-scale plan
+assumes (<a href="../archive/docs/planetary_scale_procedural_city_architecture_v2.html">docs/planetary_scale_procedural_city_architecture_v2.md</a> §2.1).</p>
+<pre><code class="language-powershell">cd E:\godot-dev\astra-engine
+uvx --from scons --with zstandard scons platform=windows target=editor module_mono_enabled=yes physx_sdk=E:\godot-dev\physx-sdk\physx\install\vc17win64-godot\PhysX use_xess=yes use_fsr3=yes production=yes d3d12=no accesskit=no angle=no precision=double object_prefix=double_ -j 16
+</code></pre>
+<ul>
+<li>The double build is additive: its binaries and static libs carry <code>.double</code>
+(<code>bin\godot.windows.editor.double.x86_64.mono.exe</code>), so the single-precision
+build in <code>bin\</code> keeps working.</li>
+<li><code>object_prefix=double_</code> gives the double <code>.obj</code> files their own names in
+<code>bin\obj\</code>; object filenames otherwise carry no precision, so without it every
+toggle between the two variants is a full rebuild.</li>
+<li>The C# side must match the engine variant — glue from the <strong>double</strong> binary and
+assemblies built with <code>--precision double</code> (which sets <code>GodotFloat64</code>):</li>
+</ul>
+<pre><code class="language-powershell">.\bin\godot.windows.editor.double.x86_64.mono.console.exe --headless --generate-mono-glue modules/mono/glue
+uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin --godot-platform=windows --precision double
+</code></pre>
+<ul>
+<li><code>devtools\build\build.ps1 -Mono -Lwc</code> does all three steps; <code>-Lwc</code> alone builds
+the double editor without <code>.NET</code>. Without <code>-Lwc</code> the script is unchanged and
+builds single precision. The script takes the PhysX/XeSS/FSR3 options from
+<code>custom.py</code> (written by <code>devtools\setup\setup_dev_windows.ps1</code>, ignored by git);
+on a checkout without it, use the scons line above, which passes them directly.</li>
+<li><strong>Shared <code>bin\GodotSharp</code> hazard:</strong> <code>build_assemblies.py --precision double --godot-output-dir=bin</code>
+overwrites the single-precision <code>GodotSharp</code> that <em>every</em> binary in <code>bin\</code> loads, which makes the
+single-precision editor segfault on project autoloads. After a double build, copy the assemblies to
+<code>bin\double\GodotSharp\</code>, regenerate the single glue
+(<code>bin\godot.windows.editor.x86_64.mono.console.exe --headless --generate-mono-glue modules/mono/glue</code>)
+and rebuild the single assemblies (<code>build_assemblies.py --godot-output-dir=bin</code>). The double
+binaries live in <code>bin\double\</code> with their own <code>GodotSharp</code>; the project itself stays single-precision
+(PhysX 5 is float-only, large worlds use origin rebasing instead of LWC).</li>
+</ul>
+<hr />
+<h2 id="4-custom-branding-built-in-ps3-theme">4. Custom Branding &amp; Built-in PS3 Theme</h2>
+<ul>
+<li><strong>Engine Name:</strong> <code>version_info[&quot;name&quot;] = &quot;Ad Astra Engine&quot;</code> in <code>methods.py</code>.</li>
+<li><strong>Startup Splash &amp; Pure Black Background:</strong> <code>main/splash.png</code> (<code>800x600 RGBA</code>), <code>boot_splash_bg_color = Color(0.0, 0.0, 0.0)</code>, and <code>boot_splash_editor_bg_color = Color(0.0, 0.0, 0.0)</code> in <code>main/main_builders.py</code>.</li>
+<li><strong>App &amp; Window Icons:</strong> <code>main/app_icon.png</code> (<code>256x256</code>), <code>platform/windows/godot.ico</code>, <code>platform/windows/godot_console.ico</code>, and <code>editor/icons/TitleBarLogo.svg</code> (<code>AD ASTRA</code>).</li>
+<li><strong>Built-in PS3 XMB Theme &amp; Particle Overlay:</strong>
+<ul>
+<li><code>editor/themes/editor_ps3_overlay.{h,cpp}</code> (<code>EditorPs3Overlay</code> / <code>ArchPs3ParticlesOverlay</code>) attached to both <code>ProjectManager</code> (<code>editor/project_manager/project_manager.cpp</code>) and <code>EditorNode</code> (<code>editor/editor_node.cpp</code>, excluding <code>SubViewportContainer</code>s).</li>
+<li>Default settings in <code>editor/settings/editor_settings.cpp</code>:
+<ul>
+<li><code>interface/theme/base_color</code> = <code>Color(0.082, 0.086, 0.102)</code></li>
+<li><code>interface/theme/accent_color</code> = <code>Color(0.86, 0.90, 0.96)</code></li>
+<li><code>interface/editor/ps3_particles_enabled</code> = <code>true</code></li>
+<li><code>interface/editor/ps3_particles_intensity</code> = <code>0.28</code></li>
+<li><code>interface/editor/ps3_particles_quality_tier</code> = <code>2</code> (<code>High</code>)</li>
+</ul>
+</li>
+</ul>
+</li>
+<li><strong>Desktop Shortcut:</strong> <code>C:\Users\user\Desktop\Ad Astra Engine.lnk</code> → <code>E:\godot-dev\astra-engine\bin\godot.windows.editor.x86_64.mono.exe</code></li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-local-folder-remote-layout" style="padding-left:6px">1. Local Folder &amp; Remote Layout</a></li><li><a class="toc-link" href="#2-upstream-sync-workflow" style="padding-left:6px">2. Upstream Sync Workflow</a></li><li><a class="toc-link" href="#syncing-from-diginaat-godot-engine-osc-gi-upscalers" style="padding-left:14px">Syncing from `Diginaat/godot` (engine / `osc_gi` / upscalers)</a></li><li><a class="toc-link" href="#syncing-modules-godot-physx-from-uno1982-godot" style="padding-left:14px">Syncing `modules/godot_physx/` from `uno1982/godot`</a></li><li><a class="toc-link" href="#pushing-to-private-repo" style="padding-left:14px">Pushing to Private Repo</a></li><li><a class="toc-link" href="#3-building-the-editor-net-mono-physx-5-xess-fsr3" style="padding-left:6px">3. Building the Editor (`.NET` / Mono + PhysX 5 + XeSS + FSR3)</a></li><li><a class="toc-link" href="#scons-editor-build" style="padding-left:14px">SCons Editor Build</a></li><li><a class="toc-link" href="#regenerating-mono-glue-godotsharp-assemblies" style="padding-left:14px">Regenerating Mono Glue &amp; `GodotSharp` Assemblies</a></li><li><a class="toc-link" href="#large-world-coordinates-precision-double" style="padding-left:14px">Large World Coordinates (`precision=double`)</a></li><li><a class="toc-link" href="#4-custom-branding-built-in-ps3-theme" style="padding-left:6px">4. Custom Branding &amp; Built-in PS3 Theme</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/archive-search-index.js"></script>
+  <script src="../assets/archive-search.js"></script>
+</body>
+</html>

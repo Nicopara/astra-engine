@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Linux editor build with Mono and CPU PhysX — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / linux-editor-build.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/linux-editor-build.md</span></div></div>
+        <h1>Linux editor build with Mono and CPU PhysX</h1>
+        
+        <h2 id="prerequisites">Prerequisites</h2>
+<p>On Ubuntu, install the usual Godot Linux build packages (X11, Xi, Xcursor,
+Xinerama, GL/GLU, ALSA, PulseAudio, udev, fontconfig, freetype, yasm,
+xkbcommon, Wayland protocols, Vulkan drivers) plus <code>cmake</code> and <code>clang</code> for the
+PhysX SDK. SCons and <code>zstandard</code> can be supplied through <code>uvx</code>:</p>
+<pre><code class="language-sh">uvx --from scons --with zstandard scons --version
+</code></pre>
+<p>Use a .NET 10 SDK on <code>PATH</code> for the managed assemblies.</p>
+<h2 id="physx-sdk">PhysX SDK</h2>
+<p>Build the CPU SDK out of tree before configuring SCons with PhysX:</p>
+<pre><code class="language-sh">python3 modules/godot_physx/misc/build_physx.py --platform linuxbsd --jobs 32
+</code></pre>
+<p>This clones NVIDIA PhysX into a sibling <code>physx-sdk/</code> directory and prints the
+<code>physx_sdk=&lt;path&gt;</code> to pass to SCons. The path is the platform folder inside the
+install (<code>physx-sdk/physx/install/linux64-godot/PhysX</code>). Given the install
+root, SCons stops at once with &quot;no PhysX SDK include/ directory&quot;. GPU PhysX, Blast, Flow and Alembic are
+optional and were not built for the baseline setup.</p>
+<h2 id="editor-build">Editor build</h2>
+<pre><code class="language-sh">uvx --from scons --with zstandard scons \
+  platform=linuxbsd target=editor module_mono_enabled=yes \
+  accesskit=no angle=no \
+  physx_sdk=&lt;physx-sdk install path&gt; -j 32
+</code></pre>
+<p>For a binary that runs the game (for example the game's <code>astra-ui</code>), add
+<code>&quot;linkflags=-Wl,--export-dynamic-symbol=astra_*&quot;</code>. The managed Astra packages
+find the native <code>astra_*</code> C ABI with <code>dlsym</code> on the main program, and an
+executable exports nothing unless told to. Without the flag the binary builds
+and starts, but <code>nm -D --defined-only</code> lists only 10 glibc symbols, and the
+game logs &quot;Astra.UI could not bind its native API&quot;. With it, the list holds the
+259 <code>astra_*</code> functions too (261 from 2026-12-22, which added <code>astra_horde_flow_rebuild_channel_sliced</code> and
+<code>astra_physx_cook_triangle_mesh</code>). Compare that list with the binary being replaced: every old name must still be there.</p>
+<p>For <code>perf</code> or <code>gdb</code>, add <code>debug_symbols=yes separate_debug_symbols=yes</code>. With GCC
+<code>-g</code> doesn't change the generated code. The build writes
+<code>&lt;binary&gt;.debugsymbols</code> (about 2.2 GB) and strips the binary, which keeps a
+<code>.gnu_debuglink</code> to that file name. If the binary is renamed, rename the
+symbols file to match and re-point the link
+(<code>objcopy --remove-section=.gnu_debuglink</code> then
+<code>objcopy --add-gnu-debuglink=&lt;new&gt;.debugsymbols</code>).</p>
+<p>Do <strong>not</strong> pass <code>dev_mode=yes</code> for this tree with GCC: it enables
+<code>warnings=extra</code> and <code>werror=yes</code>, and the weather module's shared shader
+header has unused <code>static const char *</code> variables that fail the build. The
+default warning level builds successfully.</p>
+<p>Two portability fixes are required on GCC/Linux:</p>
+<ul>
+<li><code>modules/astra_lod/astra_lod_abi.cpp</code> — the parallel range invoker must not
+use <code>try</code>/<code>catch</code>; the engine is built with <code>-fno-exceptions</code>.</li>
+<li><code>modules/astra_world/astra_world_abi.cpp</code> — include <code>&lt;cerrno&gt;</code> for <code>errno</code>
+used by the seed parser.</li>
+</ul>
+<h2 id="mono-glue-and-assemblies">Mono glue and assemblies</h2>
+<p>After the editor binary is built:</p>
+<pre><code class="language-sh">./bin/godot.linuxbsd.editor.x86_64.mono --headless --generate-mono-glue modules/mono/glue
+python3 modules/mono/build_scripts/build_assemblies.py --godot-output-dir=bin
+</code></pre>
+<p>The script builds <code>GodotSharp</code> in Debug and Release (Release is written last
+into the NuGet package), then builds <code>GodotTools</code> and <code>Godot.NET.Sdk</code>.
+Packages land in <code>bin/GodotSharp/Tools/nupkgs/</code>.</p>
+<p>Regenerate the glue again whenever modules are added or enabled (for example
+when enabling PhysX), then rebuild the assemblies.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#prerequisites" style="padding-left:6px">Prerequisites</a></li><li><a class="toc-link" href="#physx-sdk" style="padding-left:6px">PhysX SDK</a></li><li><a class="toc-link" href="#editor-build" style="padding-left:6px">Editor build</a></li><li><a class="toc-link" href="#mono-glue-and-assemblies" style="padding-left:6px">Mono glue and assemblies</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

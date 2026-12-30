@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>text-shadow — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / astra-ui-animation-text-shadow.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/astra-ui-animation-text-shadow.md</span></div></div>
+        <h1>text-shadow</h1>
+        
+        <p>Follows <a href="../../../archive/kb/project/astra-ui-css-parity.html">the CSS parity work</a>. The syntax is in the module README.</p>
+<h1 id="text-shadow">text-shadow</h1>
+<ul>
+<li>The list is part of <code>AstraUIStyle</code> (<code>text_shadow_*</code>, 8 entries at the end), so struct-styled panels can use it and
+<code>astra_ui_panel_get_computed_style</code> reports it. The struct grew from 392 to 620 bytes; the ABI version is 3. Flat
+arrays, because a new struct in an ABI header needs its own layout guard and manifest entry.</li>
+<li>Blur 0 is one more text draw per shadow. A blur is 5 draws: outlines at 1, 3/4, 1/2 and 1/4 of the blur radius and
+the glyph, with opacities that add up to roughly a gaussian falloff. Godot's outline size is 4 times the radius in
+pixels (<code>FT_Stroker_Set</code> in <code>text_server_adv</code>). At a 12 px blur faint steps are visible at 2x zoom.</li>
+<li>Fonts with a fixed size (bitmap) have no outlines and get rings of 8 copies. Not tested on a screen, and neither
+are MSDF fonts, whose shader limits the outline to the font's pixel range.</li>
+<li>A shadow without a color has a stored alpha below 0, which stands for the text color. The renderer looks it up when it
+draws, so an inherited shadow follows the inheriting panel's color, as <code>currentcolor</code> does.</li>
+<li>Below full opacity, shadows and text go into a canvas group that applies the opacity once. Before, each was faded by
+itself and the outline showed through the letters. On Forward+ the result is within 1 of 255 of the exact half. On
+Compatibility, soft edges are up to 48 of 255 off and blurs look weaker; an opaque viewport's back buffer there is RGB10_A2, so a group
+has 2 bits of alpha (found in the code, not tested).</li>
+<li>The group clears the whole back buffer: 400 outlined labels at opacity 0.5 take 1.6 ms of GPU time at 760 x 480 and
+8.1 ms at 1920 x 1080, against 0.04 and 0.07 ms at full opacity, which uses no group.</li>
+<li>Panels with their own material, or inside a content warp, are still faded per draw: groups can't be nested.</li>
+</ul>
+<h1 id="canvas-groups-and-screen-textures">Canvas groups and screen textures</h1>
+<p>The renderer copies the screen once per canvas, for the first item that reads it, into the same buffer that canvas groups
+are composed in. Any reader after a group would see the group's leftovers. So the first glass panel (or the water cursor)
+drawn after a visible text group gets a copy of its own right before it (<code>update_screen_copy</code>), and later ones share it.
+Copying after the group instead doesn't work: the renderer then takes the screen as read, and glass misses what was
+drawn since.</p>
+<ul>
+<li>Which panels copy is decided each time a root is drawn, and nothing copies when no text is faded. The first version kept
+the copies on after the first fade: 20 glass panels went from 0.14 to 1.99 ms of GPU time at 1920 x 1080, 100 panels
+with a plain material from 0.03 to 1.80 ms. Now they take 0.11 and 0.03 ms after a fade, and 0.13 and 0.07 ms
+with one label faded, most of that for the label.</li>
+<li>Roots can share a canvas, and the module can't tell which do. A root whose groups appear or go away redraws the others.</li>
+<li>The module can't tell whether a panel's material reads the screen, so those get no copy. One that does, drawn after
+faded text, may see leftovers.</li>
+<li>An engine fix would cover every reader: forget the cached copy when a canvas group ends
+(<code>material_screen_texture_cached</code> in both canvas renderers). Not tried.</li>
+<li>Other canvas items in the same canvas that read the screen after the UI aren't covered, as with Godot's <code>CanvasGroup</code>.</li>
+</ul>
+<h1 id="animations">Animations</h1>
+<ul>
+<li>State is in <code>AstraUIPanel::animation</code>, allocated only for panels whose <code>animation-name</code> has keyframes. Other panels
+pay two null checks per frame.</li>
+<li>Each frame the panel's own values are put back before rules, inheritance and transitions run, and the animated ones
+go on top afterwards. So a transition never starts from an animated value, and children inherit the animated color.</li>
+<li>A frame marks paint or layout dirty only if a value changed. A finished animation redraws nothing, also with
+<code>forwards</code>, and neither does one on a panel that isn't displayed, itself or through a parent. An endless animation in
+a hidden parent costs 17 us per frame with 500 other panels, 66 us when visible and about 16 us with none at all.</li>
+<li><code>currentColor</code> follows an animated <code>color</code>: the properties set to it are saved, restored and compared with the animated
+ones. In a keyframe it is looked up each frame, as is <code>color: inherit</code>, and so is a missing 0% or 100%.</li>
+<li>It starts again when its panel is displayed or attached again, as in CSS.</li>
+<li>Sizes in different units are mixed in pixels, with percentages of the parent's inside as of the last layout. A 0 takes
+the other side's unit. <code>auto</code>, and percentages of a parent that is a grid or gets that size from its content, switch
+halfway. Without that rule a width fed back through the last layout and grew with the frame rate. A set or stretched
+parent, or one with a <code>flex-basis</code>, isn't sized by its content. Neither is a growing one (<code>flex-grow</code>), unless its
+content can widen it: without a <code>flex-basis</code> it also has to shrink, in a row that doesn't scroll or wrap. For a <code>min-width</code> in pixels the
+percentage counts from that value and not from the laid-out width, which would feed back too.</li>
+<li><code>transform: scale(0)</code> draws nothing and takes no pointer, children included. Scales up to 0.01 used to be drawn as 1.</li>
+<li>Found on the way: a change of a panel's opacity didn't repaint its children, which kept the old one. The renderer
+now compares the combined opacity. This also corrects opacity transitions.</li>
+</ul>
+<h1 id="still-different-from-css">Still different from CSS</h1>
+<ul>
+<li>No lists of animations, <code>cubic-bezier()</code>, <code>steps()</code>, <code>animation-play-state</code> or timing function per keyframe.
+A declaration with any of these in the shorthand is ignored as a whole.</li>
+<li><code>transform</code> takes one function, and moves or scales only the panel's own box: not its children, and scale doesn't
+change the size of its text. This holds for animations as it did for transitions.</li>
+<li>Colors are mixed without premultiplying, so a fade from <code>transparent</code> passes through grey. Transitions do the same.</li>
+<li>Animating <code>background-color</code> on a panel with a gradient changes only the gradient's first color.</li>
+<li><code>box-shadow</code> still doesn't parse a color with spaces in it, such as <code>rgba(0, 0, 0, 0.5)</code>; <code>text-shadow</code> does.</li>
+</ul>
+<h1 id="testing-notes">Testing notes</h1>
+<ul>
+<li><code>TESTS_ENABLED</code> is only defined for modules that ask for it in their <code>SCsub</code>; without that, test-only code in a
+module is silently left out and the link fails.</li>
+<li><code>--first</code> and <code>--last</code> of doctest have no effect through <code>--test</code>: four &quot;shards&quot; each ran the whole suite. One run
+takes about 10 s, so it needs no sharding.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#text-shadow" style="padding-left:-2px">text-shadow</a></li><li><a class="toc-link" href="#canvas-groups-and-screen-textures" style="padding-left:-2px">Canvas groups and screen textures</a></li><li><a class="toc-link" href="#animations" style="padding-left:-2px">Animations</a></li><li><a class="toc-link" href="#still-different-from-css" style="padding-left:-2px">Still different from CSS</a></li><li><a class="toc-link" href="#testing-notes" style="padding-left:-2px">Testing notes</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

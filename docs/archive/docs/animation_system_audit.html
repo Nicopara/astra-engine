@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra Engine Animation System Audit — static pass plus headless probes (branch astra-engine-0.3.0-physx, HEAD 192687146a) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <link rel="stylesheet" href="../../assets/compact.css" />
+  <script src="../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../index.html">Docs</a> / <a href="../../archive/index.html">Archive</a> / docs / animation_system_audit.md</div>
+        <div class="topbar"><span class="badge">Engine Docs</span><div class="topbar-actions"><span>docs/animation_system_audit.md</span></div></div>
+        <h1>Astra Engine Animation System Audit — static pass plus headless probes (branch astra-engine-0.3.0-physx, HEAD 192687146a)</h1>
+        
+        <h2 id="amendments">Amendments</h2>
+<p>Append-only for corrections: the body is amended only where factually wrong, and each
+change is logged here with the prior wording.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Where</th>
+<th>Change</th>
+<th>Prior wording</th>
+<th>Found by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Findings, pose warping, swing flattening</td>
+<td>First probe moved the foot bone's local offset, which the IK does not model; the numbers were invalid and were re-measured with a posed thigh.</td>
+<td>(removed)</td>
+<td>self-check, same session</td>
+</tr>
+</tbody>
+</table>
+<p>Static read of the engine source plus four headless probe scripts. No code changes, no
+build, no frame-time measurement. Each claim quotes the file at the stated line or
+reports the output of a probe listed under &quot;Probes run&quot;.</p>
+<hr />
+<h2 id="1-how-the-animation-system-works">1. How the animation system works</h2>
+<h3 id="1-1-stock-pipeline-unmodified-upstream-code">1.1 Stock pipeline (unmodified upstream code)</h3>
+<p><code>git diff diginaat-upstream/module/osc-gi HEAD</code> is empty for <code>scene/animation</code>,
+<code>scene/3d</code>, <code>scene/resources</code> and <code>servers/physics_3d</code>. The fork's renderer changes are
+upscalers and viewports (<code>fsr3</code>, <code>xess</code>, <code>render_forward_clustered</code>, <code>renderer_viewport</code>);
+no skeleton, skin or animation function differs from the base. One idle frame:</p>
+<ol>
+<li><strong>Evaluate.</strong> <code>SceneTree::process</code> runs <code>_process(false)</code> (<code>scene/main/scene_tree.cpp:808</code>).
+Every active <code>AnimationMixer</code> gets <code>NOTIFICATION_INTERNAL_PROCESS</code>
+(<code>scene/animation/animation_mixer.cpp:2418-2422</code>) and calls <code>_process_animation</code>
+(<code>:1026-1039</code>):
+<ul>
+<li><code>_blend_init</code> (<code>:1071-1126</code>) builds the track caches once per binding change
+(<code>_update_caches</code>, <code>:662</code>; bone tracks at <code>:797-866</code>) and resets the accumulators.</li>
+<li><code>_blend_pre_process</code> is virtual. <code>AnimationPlayer</code> advances its playback list
+(<code>scene/animation/animation_player.cpp:307-333</code>). <code>AnimationTree</code> walks the node
+graph from the root (<code>animation_tree.cpp:663-729</code>); each leaf emits an
+<code>AnimationInstance</code> with time, delta, weight and per-track filter weights.</li>
+<li><code>_blend_process</code> (<code>:1234</code>) samples each track of each instance
+(<code>Animation::try_position_track_interpolate</code>, <code>scene/resources/animation.cpp:1183</code>,
+<code>:1263</code>, <code>:1343</code>) and accumulates into the track caches. Method, audio and
+animation-playback tracks run here too.</li>
+<li><code>_blend_apply</code> (<code>:1913-2086</code>) writes the caches to their targets: bones through
+<code>Skeleton3D::set_bone_pose_position/rotation/scale</code> (<code>:1942-1950</code>), node transforms,
+blend shapes and indexed properties.</li>
+</ul>
+</li>
+<li><strong>Pose storage.</strong> Each <code>set_bone_pose_*</code> (<code>scene/3d/skeleton_3d.cpp:887-941</code>) stores
+the local pose and marks the bone's subtree dirty in nested-set order (<code>:545-562</code>).
+The first write in a frame queues one deferred <code>NOTIFICATION_UPDATE_SKELETON</code>
+(<code>:1002-1024</code>).</li>
+<li><strong>Modifiers.</strong> The deferred update is flushed right after the process pass
+(<code>scene_tree.cpp:811</code>). <code>NOTIFICATION_UPDATE_SKELETON</code> (<code>skeleton_3d.cpp:352-462</code>)
+recomputes dirty global poses (<code>:1157-1223</code>), backs up every bone pose, runs child
+<code>SkeletonModifier3D</code>s in order with a full dirty pass after each (<code>:1239-1277</code>), emits
+<code>skeleton_updated</code> (<code>:388</code>), uploads each bound skin to its RenderingServer skeleton as
+<code>global_pose * bind_pose</code> (<code>:390-449</code>), then restores the backed-up poses
+(<code>:451-458</code>).</li>
+<li><strong>Rendering.</strong> <code>MeshStorage::skeleton_bone_set_transform</code> writes 12 floats per bone
+(<code>servers/rendering/renderer_rd/storage_rd/mesh_storage.cpp:2618-2641</code>). Dirty
+skeleton buffers are uploaded once per frame (<code>:2720-2724</code>). <code>update_mesh_instances</code>
+(<code>:1326</code>) dispatches the skinning compute for instances culled into view
+(<code>:1382-1400</code>).</li>
+</ol>
+<p>Everything in steps 1 to 3 runs on the main thread. <code>scene/animation/*.cpp</code> and
+<code>skeleton_3d.cpp</code> contain no <code>Thread::</code>, <code>Mutex</code> or <code>WorkerThreadPool</code> use; the
+thread-local <code>ProcessState</code> in <code>animation_tree.h:142-147</code> exists only for callers that
+evaluate trees on their own threads.</p>
+<h3 id="1-2-fork-additions">1.2 Fork additions</h3>
+<table>
+<thead>
+<tr>
+<th>Piece</th>
+<th>File</th>
+<th>Where it joins the pipeline</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Pose batch ABI v1/v2</td>
+<td><code>modules/astra_animation/astra_animation_abi.cpp</code></td>
+<td>Step 2: validates a whole batch, then calls the per-bone setters</td>
+</tr>
+<tr>
+<td><code>AstraPoseWarping3D</code></td>
+<td><code>modules/astra_animation/astra_pose_warping_3d.cpp</code></td>
+<td>Step 3: a <code>TwoBoneIK3D</code> modifier (pelvis yaw, stride scale, foot locks, ground probes)</td>
+</tr>
+<tr>
+<td>Kinematics solvers (v3)</td>
+<td><code>modules/astra_animation/astra_animation_kinematics.cpp</code></td>
+<td>None: pure math plus a global actor-id pose buffer</td>
+</tr>
+<tr>
+<td>Blend helpers (v4)</td>
+<td><code>modules/astra_animation/astra_animation_abp.cpp</code></td>
+<td>None: nlerp blend, per-bone blend, 2D weights</td>
+</tr>
+<tr>
+<td>ABP schema and stepper</td>
+<td><code>managed/Abp/AstraAnimBlueprint.cs</code></td>
+<td>None: data model plus state switching</td>
+</tr>
+<tr>
+<td>Ragdoll to skeleton bridge</td>
+<td><code>managed/Rig/CustomBoneRigInstance.cs</code></td>
+<td>Step 2 (local poses) or step 4 (direct RenderingServer writes)</td>
+</tr>
+<tr>
+<td>Managed wrappers</td>
+<td><code>managed/Native/AstraAnimationAbi.cs</code>, <code>AstraAnimationKinematics.cs</code></td>
+<td>Resolve exports with <code>NativeLibrary.GetMainProgramHandle</code></td>
+</tr>
+</tbody>
+</table>
+<p>The legacy joint-drive module that existed at that commit (removed afterwards by the
+active ragdoll plan) was only skimmed: its header and the tail of its ABI source.</p>
+<h3 id="1-3-how-astra-world-uses-it">1.3 How the game project uses it</h3>
+<ul>
+<li>Player poses are authored by the game's ECS and submitted as one batch:
+<code>Packages/Game.ProceduralAnim/Bridge/AnimSubsystemBridge.cs:266</code>, with a
+per-bone managed fallback at <code>:291-292</code>. The <code>AnimationTree</code> on the player rig is
+disabled on purpose (<code>PureEcsPlayerAnimDriver.cs</code>).</li>
+<li><code>AstraPoseWarping3D</code> is created by name through <code>ClassDB</code>
+(<code>PureEcsPlayerAnimDriver.cs:508-541</code>) with <code>ground_adaptation</code> on and foot-contact
+curves passed every frame.</li>
+<li>Ragdolls go through <code>CustomBoneRigInstance</code>.</li>
+<li>The ABP types are used only by the editor studio panel
+(<code>addons/AstraAnimBlueprintStudio/AstraAbpStudioPanel.cs:28-41</code>).</li>
+</ul>
+<hr />
+<h2 id="2-findings">2. Findings</h2>
+<p>Severity reflects impact on the engine and on how the game project uses it.</p>
+<h3 id="medium-pose-warping-yaw-snaps-back-in-one-frame-when-motion-stops">[MEDIUM] Pose warping: yaw snaps back in one frame when motion stops</h3>
+<p><code>astra_pose_warping_3d.cpp:194-196</code> sets <code>yaw = 0</code> when planar speed drops below
+0.05 m/s, and <code>:163-167</code> does the same when airborne. The ramp at <code>turn_speed</code>
+(<code>:190</code>) is only used while moving. Probe B2: with <code>turn_speed = 3 rad/s</code> the pelvis
+was at -1.0472 rad while turning and at 0.0000 rad one frame after stopping; the ramp
+would need 0.35 s. The chest stays facing forward (counter-rotated spine), so the pop is
+in the pelvis and hips. A fix is to move <code>yaw</code> toward 0 with <code>turn_speed</code> in both
+branches.</p>
+<h3 id="medium-pose-warping-the-ground-stage-pulls-swing-feet-toward-the-floor">[MEDIUM] Pose warping: the ground stage pulls swing feet toward the floor</h3>
+<p><code>astra_pose_warping_3d.cpp:281-283</code> blends the foot height toward the floor by
+<code>clamp(1 - clearance / 0.08)</code> whenever a floor is found, including when the foot is not
+in contact. Probe B1 (flat floor, foot locking off):</p>
+<table>
+<thead>
+<tr>
+<th>Plant curve</th>
+<th>Thigh pitch</th>
+<th>Authored foot lift</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0.0 (swing)</td>
+<td>-0.05 to -0.20 rad</td>
+<td>0.9 / 2.0 / 3.3 / 4.8 cm</td>
+<td>pulled 0.8 / 1.5 / 1.9 / 1.9 cm down</td>
+</tr>
+<tr>
+<td>0.0 (swing)</td>
+<td>-0.30, -0.50 rad</td>
+<td>8.3 / 17.5 cm</td>
+<td>unchanged</td>
+</tr>
+<tr>
+<td>none (geometric)</td>
+<td>-0.05 to -0.15 rad</td>
+<td>0.9 / 2.0 / 3.3 cm</td>
+<td>fully on the floor</td>
+</tr>
+<tr>
+<td>none (geometric)</td>
+<td>-0.20 rad</td>
+<td>4.8 cm</td>
+<td>pulled 1.9 cm down</td>
+</tr>
+</tbody>
+</table>
+<p>A clip can say &quot;not planted&quot; and still have its foot lowered inside 8 cm of the ground.
+This matters for clips with low foot clearance, such as the crouch walks the game routes
+through this modifier. A fix is to scale the height blend by the plant weight when a
+curve is supplied and to keep the geometric rule only for clips without one.</p>
+<h3 id="medium-modifier-results-are-not-in-the-pose-that-scripts-read-afterwards">[MEDIUM] Modifier results are not in the pose that scripts read afterwards</h3>
+<p>Upstream behavior, relevant because the game reads bone positions for gameplay.
+<code>skeleton_3d.cpp:451-458</code> restores the pre-modifier local and global poses after the
+skins are uploaded. Probe B3: the pelvis yaw was -1.0472 rad during the update and
+0.0000 rad from <code>get_bone_global_pose</code> afterwards. The game reads bone positions for
+footsteps (<code>ArchFootstepAdapter.cs:188</code>, <code>CombatFootstepComponentAdapter.cs:251</code>), aim
+assist, dialogue and AI perception through <code>GetBoneGlobalPose</code>, and nothing in the game
+subscribes to <code>skeleton_updated</code> or <code>modification_processed</code>. With warping active those
+positions are the un-warped ones, which differ from the rendered foot by the foot-lock
+offset (about 0.10 m in the <code>kb/project/astra-pose-warping.md</code> pilot).</p>
+<p>Related: a bone pose written from inside a <code>skeleton_updated</code> handler is also discarded by
+that restore. Probe B4 wrote a thigh rotation from the handler; the stored rotation was
+identity on the next frame.</p>
+<h3 id="medium-the-abp-runtime-evaluates-state-switches-only">[MEDIUM] The &quot;ABP runtime&quot; evaluates state switches only</h3>
+<p><code>AstraAnimBlueprint.cs</code> defines 17 node kinds (<code>:16-35</code>), but <code>AstraAbpRuntimeInstance.Step</code>
+(<code>:349-369</code>) only decays a montage timer and picks the first matching transition.
+No code samples clips, blends node outputs or fires notifies:</p>
+<ul>
+<li><code>CrossfadeSec</code> (<code>:66</code>) is stored and set by the MCP tool (<code>AstraAbpMcp.cs:287</code>) and never read.</li>
+<li><code>ClipPlayer</code>, <code>BlendSpace1D</code>, <code>SequenceEvaluator</code>, <code>BlendByBool</code>, cached poses,
+<code>MontageSlot</code>, <code>TwoBoneIK</code>, <code>SpringBoneChain</code>, <code>TwistBone</code> and the rest have no evaluator.</li>
+<li><code>Notifies</code> (<code>:118</code>) is never fired.</li>
+<li>The only pose math is <code>BlendPoses</code>, <code>EvalBlendSpace2D</code> and <code>EvalCondition</code>
+(<code>:225-321</code>).</li>
+</ul>
+<p>The commit title and the MCP tool description call this a &quot;UE5-style ABP runtime&quot;. It is
+an authoring schema. Either describe it as such or build the evaluation on the stock
+<code>AnimationNode</code> types, which already implement these nodes.</p>
+<h3 id="medium-abp-condition-numbers-are-parsed-with-the-current-culture">[MEDIUM] ABP condition numbers are parsed with the current culture</h3>
+<p><code>AstraAnimBlueprint.cs:305</code> uses <code>double.TryParse(lr[1], out double rhs)</code>, which reads the
+machine culture. Measured with the .NET API: on <code>de-DE</code> and <code>ro-RO</code> <code>&quot;0.25&quot;</code> parses as 25,
+so the default condition <code>speed &gt; 0.25</code> becomes <code>speed &gt; 25</code>; on <code>fr-FR</code> the parse fails and
+the fallback is 0. This machine is <code>en-US</code>, so the default template works here. The parse
+needs <code>CultureInfo.InvariantCulture</code>.</p>
+<h3 id="medium-three-animation-files-exist-twice-and-the-game-references-the-engine-by-absolute-path">[MEDIUM] Three animation files exist twice and the game references the engine by absolute path</h3>
+<p><code>CustomBoneRigInstance.cs</code>, <code>CustomSkeletonAsset.cs</code> and <code>AstraAnimationAbi.cs</code> live in
+<code>modules/astra_animation/managed/</code> and again under a different namespace in
+<code>the game project/Packages/Game.EngineCore/Rig/</code>. The copies have diverged: the
+engine wrapper has <code>SlerpPoses</code>, <code>version &gt;= 2</code> and diagnostic counters, the game wrapper
+has none of them and tests <code>version == 2</code> (<code>AstraAnimationAbi.cs:69</code>). The game's pose path
+uses its own copy (<code>AnimSubsystemBridge.cs:4</code>), while two game projects also compile the
+engine's source project through a hard-coded path
+(<code>Game.ProceduralAnim.csproj:18</code>, <code>TacticalCombatAndTraversal.csproj:20</code>).
+The build breaks on any other checkout path, and a future ABI version bump would silently
+move the game to the per-bone managed fallback. One source should be kept and referenced
+through a property, as <code>Game.GodotAiMcp.csproj:14</code> already does.</p>
+<h3 id="low-medium-ragdoll-bridge-interpolates-the-root-position-but-not-the-child-positions">[LOW-MEDIUM] Ragdoll bridge interpolates the root position but not the child positions</h3>
+<p><code>CustomBoneRigInstance.cs:297-300</code> lerps the origin for root bodies and takes
+<code>current.Origin</code> for all others, while every rotation is interpolated. Read, not
+measured in motion: a ragdoll moving at speed v gives each child bone a local offset of
+up to v·dt against its parent at the start of a physics tick. That is 8.3 cm at 5 m/s and
+60 Hz, 16.7 cm at 30 Hz, against a thigh length of about 0.43 m. It would show as bones
+stretching and relaxing once per physics tick. It needs a visual check at the game's
+physics rate.</p>
+<h3 id="low-abi-version-does-not-describe-the-exported-surface">[LOW] ABI version does not describe the exported surface</h3>
+<p>The header declares version 3 and version 4 sections (<code>astra_animation_abi.h:68</code>,
+<code>:151</code>), but <code>astra_animation_abi_version()</code> returns 2 (<code>astra_animation_abi.cpp:33-35</code>),
+registration asserts 2 (<code>register_types.cpp:11</code>) and the contract test pins 2
+(<code>tests/AstraAnimationTests.cs:61</code>). The managed wrappers probe symbols instead. A bump
+to 3 or 4 is therefore safe in the engine and would break the game's copy (previous finding).</p>
+<h3 id="low-astra-animation-slerp-poses-cannot-carry-scale-or-collapsed-bones">[LOW] <code>astra_animation_slerp_poses</code> cannot carry scale or collapsed bones</h3>
+<p>The output basis is rebuilt from a quaternion (<code>astra_animation_abi.cpp:126</code>), so scale is
+always 1. Sending that output through <code>apply_skeleton_transforms_v2</code> resets bone scale,
+including the collapsed bases that the transform path exists to support. At that commit its only caller was the test program of the legacy joint-drive module,
+which has since been removed, so it now has none.</p>
+<h3 id="low-the-native-pose-buffer-can-only-grow">[LOW] The native pose buffer can only grow</h3>
+<p><code>astra_animation_kinematics.cpp:16-17</code> keeps a global map keyed by actor id with no
+per-actor removal. <code>astra_animation_clear_pose_buffers</code> has no caller in the engine or the
+game. The game does not use <code>AstraAnimationKinematics</code> at runtime, so this is latent.</p>
+<h3 id="low-native-and-managed-fallbacks-behave-differently">[LOW] Native and managed fallbacks behave differently</h3>
+<ul>
+<li>Rotation blend: nlerp in native (<code>astra_animation_abp.cpp:15-28</code>), slerp in the
+fallback (<code>AstraAnimBlueprint.cs:246</code>).</li>
+<li>Two-bone IK with degenerate input: with a zero root-to-target vector the native code falls
+back to Y (<code>astra_animation_kinematics.cpp:41</code>) and to the X then Y cross products for the
+bend direction (<code>:235-236</code>); the managed fallback uses Z and Y
+(<code>AstraAnimationKinematics.cs:252</code>, <code>:258</code>).</li>
+<li><code>ASTRA_DISABLE_ANIMATION_ABI=1</code> is honored by <code>AstraAnimationAbi.cs:65</code> only. The ABP
+evaluator (<code>AstraAnimBlueprint.cs:209-223</code>) and the kinematics wrapper
+(<code>AstraAnimationKinematics.cs:69-93</code>) ignore it, so their fallbacks cannot be forced.</li>
+</ul>
+<h3 id="low-eval-blendspace-2d-is-inverse-distance-weighting-not-a-blend-space">[LOW] <code>eval_blendspace_2d</code> is inverse-distance weighting, not a blend space</h3>
+<p><code>astra_animation_abp.cpp:83-100</code> weights every sample by <code>1 / (d² + 1e-4)</code>. All samples
+contribute at every point and there are no axis extents or triangulation, so results
+differ from <code>AnimationNodeBlendSpace2D</code>.</p>
+<h3 id="low-astraanimblueprintasset-hides-configuration-errors">[LOW] <code>AstraAnimBlueprintAsset</code> hides configuration errors</h3>
+<p><code>LoadBlueprint()</code> (<code>AstraAnimBlueprint.cs:184-191</code>) returns the default template when the
+JSON is empty and the file is missing, and <code>JsonFilePath</code> is read with <code>File.*</code> from an OS
+path (<code>:132-133</code>), which does not open <code>res://</code> files inside an exported pack.</p>
+<h3 id="low-state-machine-stepper-does-not-validate-state-ids">[LOW] State machine stepper does not validate state ids</h3>
+<p><code>AstraAbpRuntimeInstance</code> assigns <code>EntryStateId</code> (<code>:338</code>) and <code>ToStateId</code> (<code>:364</code>) without
+checking that the state exists. A typo leaves the machine in an unknown state that no
+transition can match. Transitions are first-match in list order.</p>
+<h3 id="low-kinematics-solver-limits">[LOW] Kinematics solver limits</h3>
+<ul>
+<li><code>solve_twist_bones</code> assumes a local Y twist axis (<code>astra_animation_kinematics.cpp:166-167</code>) and flips sign at <code>w &lt; 0</code> (<code>:171-173</code>), which can flicker near a 180° twist.</li>
+<li><code>solve_traversal_kinematics</code> (<code>:244-304</code>) ignores the forward vector, ground normal and <code>dt</code> inputs and returns fixed constants per mode.</li>
+<li><code>solve_spring_chain</code> (<code>:121-156</code>) has no check for non-finite input.</li>
+<li><code>retarget_fk</code> (<code>:183-205</code>) retargets rotations only; positions are not mapped.</li>
+</ul>
+<h3 id="low-pose-warping-uses-the-non-interpolated-skeleton-transform">[LOW] Pose warping uses the non-interpolated skeleton transform</h3>
+<p><code>astra_pose_warping_3d.cpp:169</code> reads <code>get_global_transform()</code> for world-space foot
+anchors. The stock IK uses <code>get_global_transform_interpolated()</code>
+(<code>scene/3d/two_bone_ik_3d.cpp:586</code>). With physics interpolation enabled, anchors would lag
+the rendered skeleton by up to one physics step. The game has physics interpolation off.</p>
+<h3 id="low-pose-warping-looks-up-bones-by-name-every-frame">[LOW] Pose warping looks up bones by name every frame</h3>
+<p><code>find_bone</code> runs each frame for the pelvis and each spine bone
+(<code>astra_pose_warping_3d.cpp:203</code>, <code>:213</code>). Each is a linear scan. Fine for one player,
+avoid for crowds.</p>
+<h3 id="info-working-tree">[INFO] Working tree</h3>
+<p><code>modules/astra_animation/astra_animation_abi.cpp:134-140</code> has an uncommitted change that
+adds explicit <code>float</code> casts in <code>astra_animation_slerp_poses</code>. Compiled in isolation with
+MSVC 14.44: the committed form produces warning C4838 (narrowing), not an error. The
+change is a cleanup; commit it or drop it.</p>
+<h3 id="info-what-is-solid">[INFO] What is solid</h3>
+<ul>
+<li>The batch ABI validates object, bone count and every value before writing
+(<code>astra_animation_abi.cpp:12-27</code>, <code>:48-54</code>, <code>:71-85</code>) and enforces the main thread.</li>
+<li>The stock pipeline is untouched, so upstream fixes apply cleanly.</li>
+<li><code>AstraPoseWarping3D</code> rejects non-finite input in every setter and clears anchors on
+takeoff, teleport and deactivation. Its regression test passes on the HEAD binary.</li>
+</ul>
+<hr />
+<h2 id="3-probes-run">3. Probes run</h2>
+<p>All ran with <code>bin/godot.windows.editor.x86_64.mono.console.exe</code> (reported as
+<code>v4.8.beta.mono.custom_build.192687146</code>) in headless mode from a scratch project outside
+the repository, so no import cache was created in the checkout. Probes B1 to B4 are one
+script, kept at <code>modules/astra_animation/tests/audit_probe_pose_warping.gd</code>; it prints
+measurements and has no pass or fail exit code.</p>
+<table>
+<thead>
+<tr>
+<th>Probe</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modules/astra_animation/tests/test_pose_warping.gd</code> (upstream command)</td>
+<td><code>AstraPoseWarping3D tests passed</code>, exit 0</td>
+</tr>
+<tr>
+<td>B1: foot height with ground adaptation, posed thigh, flat floor</td>
+<td>Table in the swing-feet finding</td>
+</tr>
+<tr>
+<td>B2: pelvis yaw before and one frame after stopping, <code>turn_speed = 3</code></td>
+<td>-1.0472 rad, then 0.0000 rad</td>
+</tr>
+<tr>
+<td>B3: pelvis yaw during the update versus stored afterwards</td>
+<td>-1.0472 rad, then 0.0000 rad</td>
+</tr>
+<tr>
+<td>B4: thigh rotation written in a <code>skeleton_updated</code> handler</td>
+<td>stored as identity on the next frame</td>
+</tr>
+<tr>
+<td>C1: <code>double.TryParse(&quot;0.25&quot;)</code> under <code>de-DE</code>, <code>ro-RO</code>, <code>fr-FR</code>, <code>en-US</code></td>
+<td>25, 25, parse failed, 0.25</td>
+</tr>
+<tr>
+<td>C2: brace initialization of <code>float</code> from <code>double</code>, MSVC 14.44</td>
+<td>warning C4838 ×3, exit 0</td>
+</tr>
+</tbody>
+</table>
+<p>Not run: the C# contract tests (<code>modules/astra_animation/tests/AstraAnimationTests.cs</code>),
+the double-precision binary, and any frame-time measurement. The ragdoll interpolation
+finding is from reading the code.</p>
+<hr />
+<h2 id="4-suggested-order-of-work">4. Suggested order of work</h2>
+<ol>
+<li>Ramp the pose-warping yaw to zero with <code>turn_speed</code> instead of resetting it.</li>
+<li>Gate the ground height blend by the plant curve.</li>
+<li>Parse ABP condition numbers with the invariant culture.</li>
+<li>Read gameplay bone positions during <code>modification_processed</code>, or accept the offset knowingly.</li>
+<li>Keep one copy of the rig bridge and reference it through a build property.</li>
+<li>Decide whether the ABP is an authoring schema or gets a real evaluator.</li>
+</ol>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#amendments" style="padding-left:6px">Amendments</a></li><li><a class="toc-link" href="#1-how-the-animation-system-works" style="padding-left:6px">1. How the animation system works</a></li><li><a class="toc-link" href="#1-1-stock-pipeline-unmodified-upstream-code" style="padding-left:14px">1.1 Stock pipeline (unmodified upstream code)</a></li><li><a class="toc-link" href="#1-2-fork-additions" style="padding-left:14px">1.2 Fork additions</a></li><li><a class="toc-link" href="#1-3-how-astra-world-uses-it" style="padding-left:14px">1.3 How the game project uses it</a></li><li><a class="toc-link" href="#2-findings" style="padding-left:6px">2. Findings</a></li><li><a class="toc-link" href="#medium-pose-warping-yaw-snaps-back-in-one-frame-when-motion-stops" style="padding-left:14px">[MEDIUM] Pose warping: yaw snaps back in one frame when motion stops</a></li><li><a class="toc-link" href="#medium-pose-warping-the-ground-stage-pulls-swing-feet-toward-the-floor" style="padding-left:14px">[MEDIUM] Pose warping: the ground stage pulls swing feet toward the floor</a></li><li><a class="toc-link" href="#medium-modifier-results-are-not-in-the-pose-that-scripts-read-afterwards" style="padding-left:14px">[MEDIUM] Modifier results are not in the pose that scripts read afterwards</a></li><li><a class="toc-link" href="#medium-the-abp-runtime-evaluates-state-switches-only" style="padding-left:14px">[MEDIUM] The &quot;ABP runtime&quot; evaluates state switches only</a></li><li><a class="toc-link" href="#medium-abp-condition-numbers-are-parsed-with-the-current-culture" style="padding-left:14px">[MEDIUM] ABP condition numbers are parsed with the current culture</a></li><li><a class="toc-link" href="#medium-three-animation-files-exist-twice-and-the-game-references-the-engine-by-absolute-path" style="padding-left:14px">[MEDIUM] Three animation files exist twice and the game references the engine by absolute path</a></li><li><a class="toc-link" href="#low-medium-ragdoll-bridge-interpolates-the-root-position-but-not-the-child-positions" style="padding-left:14px">[LOW-MEDIUM] Ragdoll bridge interpolates the root position but not the child positions</a></li><li><a class="toc-link" href="#low-abi-version-does-not-describe-the-exported-surface" style="padding-left:14px">[LOW] ABI version does not describe the exported surface</a></li><li><a class="toc-link" href="#low-astra-animation-slerp-poses-cannot-carry-scale-or-collapsed-bones" style="padding-left:14px">[LOW] `astra_animation_slerp_poses` cannot carry scale or collapsed bones</a></li><li><a class="toc-link" href="#low-the-native-pose-buffer-can-only-grow" style="padding-left:14px">[LOW] The native pose buffer can only grow</a></li><li><a class="toc-link" href="#low-native-and-managed-fallbacks-behave-differently" style="padding-left:14px">[LOW] Native and managed fallbacks behave differently</a></li><li><a class="toc-link" href="#low-eval-blendspace-2d-is-inverse-distance-weighting-not-a-blend-space" style="padding-left:14px">[LOW] `eval_blendspace_2d` is inverse-distance weighting, not a blend space</a></li><li><a class="toc-link" href="#low-astraanimblueprintasset-hides-configuration-errors" style="padding-left:14px">[LOW] `AstraAnimBlueprintAsset` hides configuration errors</a></li><li><a class="toc-link" href="#low-state-machine-stepper-does-not-validate-state-ids" style="padding-left:14px">[LOW] State machine stepper does not validate state ids</a></li><li><a class="toc-link" href="#low-kinematics-solver-limits" style="padding-left:14px">[LOW] Kinematics solver limits</a></li><li><a class="toc-link" href="#low-pose-warping-uses-the-non-interpolated-skeleton-transform" style="padding-left:14px">[LOW] Pose warping uses the non-interpolated skeleton transform</a></li><li><a class="toc-link" href="#low-pose-warping-looks-up-bones-by-name-every-frame" style="padding-left:14px">[LOW] Pose warping looks up bones by name every frame</a></li><li><a class="toc-link" href="#info-working-tree" style="padding-left:14px">[INFO] Working tree</a></li><li><a class="toc-link" href="#info-what-is-solid" style="padding-left:14px">[INFO] What is solid</a></li><li><a class="toc-link" href="#3-probes-run" style="padding-left:6px">3. Probes run</a></li><li><a class="toc-link" href="#4-suggested-order-of-work" style="padding-left:6px">4. Suggested order of work</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../assets/search-index.js"></script>
+  <script src="../../assets/archive-search-index.js"></script>
+  <script src="../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Active ragdoll, reflex stack and motion matching: integration plan — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <link rel="stylesheet" href="../../assets/compact.css" />
+  <script src="../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../index.html">Docs</a> / <a href="../../archive/index.html">Archive</a> / docs / active_ragdoll_motion_matching_plan.md</div>
+        <div class="topbar"><span class="badge">Engine Docs</span><div class="topbar-actions"><span>docs/active_ragdoll_motion_matching_plan.md</span></div></div>
+        <h1>Active ragdoll, reflex stack and motion matching: integration plan</h1>
+        
+        <p>Status: agreed and in progress. Phase 0 and the first milestone of phase 1 (articulation, actuator, balance, standing test) are complete and verified on the feature branch (2026-12-10). Next in phase 1: the real character rig, several ragdolls at once and a windowed cost measurement.</p>
+<p>Source specification: the active ragdoll and motion matching handoff spec, which is not kept in the repository.
+The decisions in section 1 were answered by the project owner on 2026-12-10.</p>
+<h2 id="1-decisions">1. Decisions</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Decision</th>
+<th>Answer</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Legacy brand references</td>
+<td>Delete the old active-ragdoll joint-drive module and every reference to its former brand. New solvers are written fresh in <code>modules/astra_animation</code> under neutral names. Breaking the animation ABI struct is accepted.</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Ragdoll physics</td>
+<td>One PhysX articulation per character.</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Who is always-on</td>
+<td>The player only in the first milestone. NPCs and crowds keep the current animation path.</td>
+</tr>
+<tr>
+<td>4</td>
+<td>What moves the player</td>
+<td>The ragdoll's pelvis is the player body. Movement, collision and camera follow it.</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Base pose source</td>
+<td>Motion matching from the start. First database: the existing clips. Falls and get-ups use static poses until more clips exist.</td>
+</tr>
+<tr>
+<td>6</td>
+<td>New clips</td>
+<td>They come later. The import and database tools are built now so clips can be added without code changes.</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Networking</td>
+<td>Out of the first milestone. Ragdoll state is not replicated.</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Physics rate</td>
+<td>60 Hz for the whole scene. Stability comes from more solver iterations on the player's articulation. The physics engine steps one scene at one rate, so a single ragdoll cannot be sub-stepped.</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Traversal</td>
+<td>Wall kick, mantle and flight return in a later phase. The first milestone is flat ground, falls and getting up.</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Code location</td>
+<td>Native C++ in <code>modules/astra_animation</code> for search, actuation and reflex math, with a C# API in <code>Astra.Animation</code>. Gameplay decisions stay in the game's ECS.</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Where changes are made</td>
+<td>A separate branch and worktree in each repository.</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Engine builds</td>
+<td>The agent runs them with the options in <code>ASTRA_BUILD.md</code>.</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Budget</td>
+<td>0.5 ms of main-thread time and 0.3 ms of GPU time per frame for the player ragdoll.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="2-what-exists-and-what-is-reused">2. What exists and what is reused</h2>
+<ul>
+<li><strong>Articulation ABI</strong> (<code>modules/astra_physx_abi/astra_physx_abi.h:147-188</code>): create, add capsule links, add to scene, destroy, <code>sync_and_drive</code> (reads link states and applies joint drive commands in one call), apply force or impulse, teleport root, sever a link. It already creates reduced-coordinate articulations with per-axis limits and force-limited drives, and sets solver iterations at creation (<code>astra_physx_abi.cpp:514</code>, currently 8 position and 2 velocity).</li>
+<li><strong>Game:</strong> <code>FeatherstoneArticulationBackend.cs</code> wraps that ABI. <code>AnimationBaker.cs</code> bakes the 34 locomotion clips into the pose store the player driver reads today. The hero rig has a humanoid bone profile, and the hit-reaction system already tracks hit zones.</li>
+<li><strong>Replaced for the player only:</strong> character-body movement, the pose writes from <code>PureEcsPlayerAnimDriver</code> and <code>AnimSubsystemBridge</code>, and the pose-warping node on the player. All of them stay in place for NPCs.</li>
+</ul>
+<h2 id="3-target-architecture">3. Target architecture</h2>
+<p>One physics tick at 60 Hz, in this order. Passes 0 to 3 only write into a command buffer. Pass 4 is the single point that touches physics.</p>
+<table>
+<thead>
+<tr>
+<th>Pass</th>
+<th>Name</th>
+<th>Engine (native)</th>
+<th>Game (C#)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Base pose</td>
+<td>Motion matching search, static pose blending, inertialization, per-tick target clamping</td>
+<td>Chooser inputs: muscle tone, grounded, disturbance, gameplay state; which database</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Balance stepping</td>
+<td>Capture point, two-bone leg IK, step arc</td>
+<td>Step trigger tuning data</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Protective reflex</td>
+<td>Hand-stepping state machine, protective curl blend</td>
+<td>None</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Hit tone and trauma</td>
+<td>Tone propagation, damping scaling, limit shift</td>
+<td>Hit events from the combat system</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Actuation</td>
+<td>Drive targets and gains, soft-limit braking, upright and height stabilizers</td>
+<td>None: one call into the articulation ABI</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li><strong>Command buffer:</strong> one entry per joint with target local rotation, stiffness scale and damping scale, as in the specification. It is a native struct array owned by the engine and filled through the C ABI.</li>
+<li><strong>Drives:</strong> each entry becomes per-axis articulation drive targets with stiffness <code>k_p·s</code>, damping <code>k_d·√s</code> and a finite maximum force.</li>
+<li><strong>Soft limits:</strong> braking torque grows quadratically in the outer band of each limit, on top of the joint's hard limit.</li>
+<li><strong>Stabilizers:</strong> upright torque and a height spring on pelvis and chest, both scaled by leg and core tone and cut when airborne.</li>
+<li><strong>Motion matching:</strong> features are the real pelvis velocity and angular velocity, foot positions and velocities relative to the pelvis, and the future trajectory. The near trajectory comes from the ragdoll's velocity, the far trajectory from stick input. The first search is a plain scan over the database; it is only replaced by an index if measurement requires it.</li>
+<li><strong>Database:</strong> a binary resource built offline by a tool from the baked clip store. It stores one local pose per bone per frame, the root motion per frame and tags such as foot plant phases. Adding clips means rebuilding the file.</li>
+<li><strong>Static poses:</strong> neutral body posture and protective curl are authored in Blender and exported by a script, as the specification requires.</li>
+</ul>
+<h2 id="4-phases">4. Phases</h2>
+<p>Each phase ends with a running check before the next one starts.</p>
+<ol start="0">
+<li><strong>Setup and cleanup.</strong> Create the branch and worktree in each repository. Delete the old active-ragdoll joint-drive module and its references. Build the editor in the engine worktree. Run the existing animation tests. Record the current player frame cost as the baseline.
+Check: tests pass in the worktree build; baseline numbers written down.</li>
+<li><strong>Articulation and actuation</strong> (specification steps 1 and 2). Build the humanoid articulation, raise its solver iterations, implement the command buffer, the bind-pose conversion, the drives, soft-limit braking and the two stabilizers.
+Check: headless scene where the ragdoll stands, survives pushes and stays inside the budget, measured by the stress test scene (section 6).</li>
+<li><strong>Base pose</strong> (step 3). Database builder, native search, inertialization, the chooser and the two static poses.
+Check: the ragdoll walks a flat course following a direction input with measurable foot sliding.</li>
+<li><strong>The player becomes the ragdoll</strong> (decision 4). Input becomes the desired trajectory, the camera follows the chest, the character body is removed for the player, and every system that read the player's old body is redirected.
+Check: in the game, the player walks, jogs, sprints, turns, stops, falls and gets up.</li>
+<li><strong>Hits, tone and trauma</strong> (step 4). Collision impulses, tone propagation across the bone graph, rotational impulses on heavy hits, shifted limits for dislocations.
+Check: a hit weakens the right limb, the ragdoll buckles, a heavy hit turns it in the air.</li>
+<li><strong>Reflexes</strong> (step 5). Capture point stepping, hand-stepping and the protective curl.
+Check: the ragdoll recovers from a shove with a step and braces or curls when thrown.</li>
+<li><strong>Handoff and performance</strong> (step 6). Disturbance scoring, airborne to settled transitions, face-up and face-down get-up routing, then a pass to bring the cost to budget.
+Check: milestone acceptance in section 5.</li>
+</ol>
+<p>Phases 3 comes before 4 and 5 on purpose. Replacing the player body is the riskiest integration, so its problems surface before reflexes are built on top of it.</p>
+<p>Later, outside this milestone: traversal moves, new clips, NPCs and networking.</p>
+<h2 id="5-milestone-acceptance">5. Milestone acceptance</h2>
+<ul>
+<li>On flat ground the player stands, walks, jogs, sprints, turns and stops through motion matching that queries the real ragdoll.</li>
+<li>The player falls when hit hard enough, settles into the neutral posture and gets up face-up and face-down.</li>
+<li>Player ragdoll cost is within 0.5 ms main thread and 0.3 ms GPU per frame.</li>
+<li>NPCs animate as before, and the existing engine and game tests still pass.</li>
+</ul>
+<h2 id="6-stress-test-scene">6. Stress test scene</h2>
+<p>A stress test project lives in <code>modules/astra_animation/tests/stress/</code>. It is its own small Godot project, so it runs headless on the worktree build without the game.</p>
+<ul>
+<li><strong>Scene:</strong> flat ground with ragdolls in a grid, an optional moving pusher, and a camera.</li>
+<li><strong>Inputs on the command line:</strong> ragdoll count, run length in seconds, push strength, database file.</li>
+<li><strong>Measured per physics tick:</strong> time in each of passes 0 to 3, the actuation call, and the motion matching search.</li>
+<li><strong>Measured per frame:</strong> physics step, idle process, render setup on the CPU, and GPU frame time.</li>
+<li><strong>Output:</strong> minimum, median, 95th percentile, 99th percentile and maximum for every counter, written to a JSON report.</li>
+<li><strong>Pass or fail:</strong> the run exits with an error when a counter is over the budget given on the command line.</li>
+<li><strong>Runs:</strong> 1 ragdoll against the player budget, then 4, 16 and 64 ragdolls to see how the cost scales for NPCs, plus a control run with no ragdoll.</li>
+</ul>
+<p>It is built in phase 1 and is the measurement for every later phase. Each phase stores its report next to this plan.</p>
+<h2 id="7-risks">7. Risks</h2>
+<ul>
+<li><strong>Contact impulses:</strong> the articulation ABI has no contact reporting. Whether articulation links report contacts through the physics module is unverified. Fallback: derive impacts from velocity changes per tick.</li>
+<li><strong>Torque for soft limits:</strong> braking needs a torque on a single link. The ABI applies forces and impulses; whether it has a torque operation is unverified.</li>
+<li><strong>Missing clips:</strong> stumble, limp, get-up and flail do not exist, so those behaviours are pose blends and procedural ramps until clips are captured.</li>
+<li><strong>Player body swap:</strong> camera, doorways, steps, spawning and every reader of the player's transform and velocity are affected. Phase 3 starts with an inventory of those readers.</li>
+<li><strong>Foot sliding:</strong> a physics puppet will not follow the matched frames exactly. Mitigation: per-phase leg stiffness and foot friction from the specification.</li>
+<li><strong>Ground friction:</strong> the ragdoll's feet against the voxel terrain collider is untested.</li>
+<li><strong>Worktree build:</strong> most XeSS files and possibly the FSR 3 libraries are not tracked in git. The worktree needs the setup script or a copy of those folders before it can build.</li>
+</ul>
+<h2 id="8-assumptions-to-confirm">8. Assumptions to confirm</h2>
+<ul>
+<li>Historical notes in the game's <code>Documentation</code> folder that use the old brand name stay as records. Code, living docs and the engine are cleaned.</li>
+<li>The pose-warping node and the pose batch ABI stay in the engine until the milestone is done. Their two known issues stay open unless something still uses them afterwards.</li>
+</ul>
+<h2 id="decisions-on-falling-and-balance-10-december-2026">Decisions on falling and balance (10 December 2026)</h2>
+<ul>
+<li>The player falls only when the game decides. Ordinary bumps never knock the
+character down; falls come from strong hits or scripted moments. The balance
+assist therefore has to hold a standing character through any ordinary shove,
+and falling is a state the game switches into, not an outcome of raw physics.</li>
+<li>Consistent means reliable: no random trips, and the character falls only in
+clear, repeatable situations.</li>
+<li>Off balance but not falling, the character catches itself with real steps
+chosen from the locomotion clips, not by leaning in place.</li>
+<li>After a fall it gets up by blending into a get-up animation from where it
+lies. Those clips do not exist yet and are added later.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#1-decisions" style="padding-left:6px">1. Decisions</a></li><li><a class="toc-link" href="#2-what-exists-and-what-is-reused" style="padding-left:6px">2. What exists and what is reused</a></li><li><a class="toc-link" href="#3-target-architecture" style="padding-left:6px">3. Target architecture</a></li><li><a class="toc-link" href="#4-phases" style="padding-left:6px">4. Phases</a></li><li><a class="toc-link" href="#5-milestone-acceptance" style="padding-left:6px">5. Milestone acceptance</a></li><li><a class="toc-link" href="#6-stress-test-scene" style="padding-left:6px">6. Stress test scene</a></li><li><a class="toc-link" href="#7-risks" style="padding-left:6px">7. Risks</a></li><li><a class="toc-link" href="#8-assumptions-to-confirm" style="padding-left:6px">8. Assumptions to confirm</a></li><li><a class="toc-link" href="#decisions-on-falling-and-balance-10-december-2026" style="padding-left:6px">Decisions on falling and balance (10 December 2026)</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../assets/search-index.js"></script>
+  <script src="../../assets/archive-search-index.js"></script>
+  <script src="../../assets/archive-search.js"></script>
+</body>
+</html>

@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Astra Engine Perf Audit — static pass (branch astra-engine-0.3.0-physx, HEAD 192687146a) — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../assets/style.css" />
+  <link rel="stylesheet" href="../../assets/compact.css" />
+  <script src="../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../index.html">Docs</a> / <a href="../../archive/index.html">Archive</a> / docs / astra_engine_perf_audit.md</div>
+        <div class="topbar"><span class="badge">Engine Docs</span><div class="topbar-actions"><span>docs/astra_engine_perf_audit.md</span></div></div>
+        <h1>Astra Engine Perf Audit — static pass (branch astra-engine-0.3.0-physx, HEAD 192687146a)</h1>
+        
+        <h2 id="amendments">Amendments</h2>
+<p>Append-only for corrections: the body is amended only where factually wrong, and each
+change is logged here with the prior wording. No text is edited to fit a measurement.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Where</th>
+<th>Change</th>
+<th>Prior wording</th>
+<th>Found by</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Findings, uniform bus</td>
+<td>The hand-off to <code>multimesh_set_buffer</code> is a CoW refcount bump, not a second byte copy; cost is one allocation + one <code>memcpy</code> per flush.</td>
+<td>&quot;an allocation plus two copies of <code>instances * 12</code> floats per flush&quot;</td>
+<td>prop-core, review turn 1</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Findings, ballistics</td>
+<td>Impact dictionaries carry <strong>eight</strong> string-keyed inserts, not five.</td>
+<td>&quot;a <code>Dictionary</code> with five string-keyed inserts&quot;</td>
+<td>prop-core, review turn 1</td>
+</tr>
+</tbody>
+</table>
+<p>Static read of the engine source. No build, no benchmark, no code changes. Every claim
+below is quotable from the file at the stated lines; nothing here is a frame-time
+measurement.</p>
+<p>Companion copy with the game-side context:
+<code>the game project/Documentation/AstraEnginePerfAudit.md</code>.</p>
+<hr />
+<h2 id="findings">Findings</h2>
+<h3 id="critical-astra-particles-multimesh-and-ribbon-buffers-rebuilt-per-frame">[CRITICAL] <code>astra_particles</code> — multimesh and ribbon buffers rebuilt per frame</h3>
+<p><code>modules/astra_particles/astra_particles_ecs.cpp:671-685</code></p>
+<pre><code class="language-cpp">		PackedFloat32Array buf;
+		buf.resize(int64_t(mm_instances) * 16);
+		float *w = buf.ptrw();
+</code></pre>
+<p><code>modules/astra_particles/astra_particles_ecs.cpp:627-661</code> (ribbon)</p>
+<pre><code class="language-cpp">		rs-&gt;mesh_clear(p_emitter-&gt;ribbon_mesh_rid);
+		verts.resize(int64_t(n) * 2);
+		cols.resize(int64_t(n) * 2);
+		uvs.resize(int64_t(n) * 2);
+...
+		rs-&gt;mesh_add_surface_from_arrays(p_emitter-&gt;ribbon_mesh_rid, RSE::PRIMITIVE_TRIANGLE_STRIP, surf);
+</code></pre>
+<p><code>buf</code> is sized to the allocation (<code>instances * 16</code> floats, 128 KiB at 2048) and filled
+only for the live count, then handed to <code>multimesh_set_buffer</code>, which copies the whole
+allocation again. Ribbon emitters discard and rebuild their GPU mesh every frame
+(<code>mesh_clear</code> + <code>mesh_add_surface_from_arrays</code>) after allocating three packed arrays and
+an <code>Array</code> of Variants. A persistent <code>PackedFloat32Array</code> member plus a vertex-buffer
+update path would remove both the per-frame allocation and the full re-upload.</p>
+<h3 id="high-astra-core-astragpuuniformbus-full-buffer-copy-per-flush">[HIGH] <code>astra_core::AstraGpuUniformBus</code> — full buffer copy per flush</h3>
+<p><code>modules/astra_core/astra_gpu_uniform_bus.cpp:74-77</code></p>
+<pre><code class="language-cpp">	Vector&lt;float&gt; vec;
+	vec.resize(expected);
+	memcpy(vec.ptrw(), p_buffer.ptr(), (size_t)expected * sizeof(float));
+	rs-&gt;multimesh_set_buffer(p_multimesh_rid, vec);
+</code></pre>
+<p>The copy exists only to satisfy <code>multimesh_set_buffer</code>'s exact-size precondition; it costs
+an allocation plus one <code>memcpy</code> of <code>instances * 12</code> floats per flush. (Review correction:
+the hand-off to <code>multimesh_set_buffer</code> is a CoW refcount bump, not a second byte copy.)
+A caller-owned buffer that is already exact-sized removes it entirely; a cached staging
+buffer keeps the <code>memcpy</code> and is therefore the weaker fix.</p>
+<h3 id="high-astra-core-astraballisticsserver-pool-sized-allocation-per-step-dictionary-per-impact">[HIGH] <code>astra_core::AstraBallisticsServer</code> — pool-sized allocation per step, Dictionary per impact</h3>
+<p><code>modules/astra_core/astra_ballistics_server.cpp:112-116</code></p>
+<pre><code class="language-cpp">	Vector&lt;float&gt; mm_buf;
+	int visible_count = 0;
+	if (p_multimesh_rid.is_valid()) {
+		mm_buf.resize((int)pool.size() * 12);
+	}
+</code></pre>
+<p><code>modules/astra_core/astra_ballistics_server.cpp:160-169</code></p>
+<pre><code class="language-cpp">				Dictionary d;
+				d[&quot;projectile_index&quot;] = (int)i;
+				d[&quot;position&quot;] = ray_res.position;
+				d[&quot;normal&quot;] = ray_res.normal;
+				d[&quot;collider_id&quot;] = (uint64_t)ray_res.collider_id;
+</code></pre>
+<p>48 KiB allocated per step at the default 1024 pool, regardless of how many projectiles are
+alive. Each impact builds a <code>Dictionary</code> with <strong>eight</strong> string-keyed inserts
+(<code>:160-168</code>; an earlier draft said five — corrected in review), each key costing a <code>String</code>
+allocation from a <code>const char*</code> literal, and the batch is returned as a
+<code>TypedArray&lt;Dictionary&gt;</code> by value — which allocates even on the early-out at <code>:101</code>.</p>
+<h3 id="high-astra-core-astracamerastack-dictionary-per-frame">[HIGH] <code>astra_core::AstraCameraStack</code> — Dictionary per frame</h3>
+<p><code>modules/astra_core/astra_camera_stack.cpp:112-117</code></p>
+<pre><code class="language-cpp">	Dictionary out;
+	out[&quot;local_position&quot;] = Vector3((real_t)(current_x - origin_x), (real_t)(current_y - origin_y), (real_t)(current_z - origin_z));
+	out[&quot;rotation&quot;] = current_rot;
+	out[&quot;fov&quot;] = current_fov;
+	out[&quot;clip&quot;] = compute_near_far_clip(current_y);
+	return out;
+</code></pre>
+<p>One Dictionary allocation, four string inserts and four Variant boxes per frame, for a
+payload of five numbers and a quaternion.</p>
+<h3 id="medium-astra-core-astragpuuniformbus-quadratic-queue-dedupe">[MEDIUM] <code>astra_core::AstraGpuUniformBus</code> — quadratic queue dedupe</h3>
+<p><code>modules/astra_core/astra_gpu_uniform_bus.cpp:28-40</code></p>
+<pre><code class="language-cpp">	for (uint32_t i = 0; i &lt; pending.size(); i++) {
+		if (pending[i].name == p_name) {
+			pending[i].value = p_value;
+			return true;
+		}
+	}
+	pending.push_back({ p_name, p_value });
+</code></pre>
+<p>n parameters queued per frame cost n(n-1)/2 <code>StringName</code> comparisons. A per-frame
+<code>HashMap&lt;StringName, int&gt;</code> index, cleared in <code>begin_frame</code>, makes it O(1).</p>
+<hr />
+<h2 id="coverage">Coverage</h2>
+<p>Quoted and read: <code>astra_particles/astra_particles_ecs.cpp</code> (render sync + emitter step),
+<code>astra_core/astra_gpu_uniform_bus.cpp</code> (whole file),
+<code>astra_core/astra_ballistics_server.cpp</code> (step path),
+<code>astra_core/astra_camera_stack.cpp</code> (step),
+<code>astra_ui/nodes/astra_ui_root.cpp</code> (process handler — clean, work delegated to the C ABI),
+<code>astra_world/astra_shader_prewarmer_3d.cpp</code> (clean, bounded by <code>frames_remaining</code>).</p>
+<p>Pattern-scanned only: <code>astra_voxel</code>, <code>astra_lod</code>, <code>astra_animation</code>, <code>astra_fire</code>,
+<code>astra_audio</code>, <code>astra_dsp</code>, <code>astra_atmosphere</code>, <code>astra_net</code>, <code>astra_mcp</code>, <code>astra_ai</code>,
+<code>astra_pcg</code>, <code>astra_euphoria</code>, <code>astra_feel</code>, <code>astra_horde_nav</code>, <code>astra_physx_abi</code>.</p>
+<p>Known unread per-frame path: <code>astra_ui/astra_ui_abi.cpp:393</code>
+<code>astra_ui_root_step_and_render</code>. Outside this audit's module scope:
+<code>modules/godot_physx/nodes/physx_particle_fluid_3d.cpp</code>, the third site of the multimesh
+fix in HEAD.</p>
+<p>This page is plain markdown and is not wired into <code>docs/index.html</code>; that needs
+<code>docs/build_docs.py</code>.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#amendments" style="padding-left:6px">Amendments</a></li><li><a class="toc-link" href="#findings" style="padding-left:6px">Findings</a></li><li><a class="toc-link" href="#critical-astra-particles-multimesh-and-ribbon-buffers-rebuilt-per-frame" style="padding-left:14px">[CRITICAL] `astra_particles` — multimesh and ribbon buffers rebuilt per frame</a></li><li><a class="toc-link" href="#high-astra-core-astragpuuniformbus-full-buffer-copy-per-flush" style="padding-left:14px">[HIGH] `astra_core::AstraGpuUniformBus` — full buffer copy per flush</a></li><li><a class="toc-link" href="#high-astra-core-astraballisticsserver-pool-sized-allocation-per-step-dictionary-per-impact" style="padding-left:14px">[HIGH] `astra_core::AstraBallisticsServer` — pool-sized allocation per step, Dictionary per impact</a></li><li><a class="toc-link" href="#high-astra-core-astracamerastack-dictionary-per-frame" style="padding-left:14px">[HIGH] `astra_core::AstraCameraStack` — Dictionary per frame</a></li><li><a class="toc-link" href="#medium-astra-core-astragpuuniformbus-quadratic-queue-dedupe" style="padding-left:14px">[MEDIUM] `astra_core::AstraGpuUniformBus` — quadratic queue dedupe</a></li><li><a class="toc-link" href="#coverage" style="padding-left:6px">Coverage</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../assets/search-index.js"></script>
+  <script src="../../assets/archive-search-index.js"></script>
+  <script src="../../assets/archive-search.js"></script>
+</body>
+</html>

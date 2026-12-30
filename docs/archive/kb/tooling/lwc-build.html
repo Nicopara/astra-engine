@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Decision — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / tooling / lwc-build.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/tooling/lwc-build.md</span></div></div>
+        <h1>Decision</h1>
+        
+        <p>Large-world coordinates are a build variant, not a setting: scons
+<code>precision=double</code> defines <code>REAL_T_IS_DOUBLE</code> and makes <code>real_t</code> 64-bit
+(<code>Vector3</code>, <code>Transform3D</code>, physics, the version banner). There is no runtime
+flag to switch, because the ABI of every <code>real_t</code> struct changes with it.</p>
+<p>The variant is chosen per build and kept beside the single-precision one,
+never in place of it.</p>
+<h1 id="keeping-the-two-variants-side-by-side">Keeping the two variants side by side</h1>
+<ul>
+<li>scons puts the precision in the binary and static-library names
+(<code>godot.windows.editor.double.x86_64.mono.exe</code>,
+<code>core.windows.editor.double.x86_64.lib</code>), so links do not collide.</li>
+<li>Object files do <strong>not</strong> carry the precision in their name. Without
+<code>object_prefix=double_</code> every toggle rewrites <code>bin/obj/</code> and costs a full
+rebuild in both directions; with it each variant keeps its own objects in
+the same tree.</li>
+<li>The C# side is shared, not per variant: <code>modules/mono/glue</code> and
+<code>bin/GodotSharp</code>. The glue must come from the binary of the same variant
+(<code>--generate-mono-glue</code>) and the assemblies must be built with
+<code>--precision double</code>, which passes <code>GodotFloat64=true</code> to <code>Godot.NET.Sdk</code>.
+Regenerating them therefore switches the whole checkout's .NET stack: a
+single-precision .NET editor needs them regenerated back before it works
+again.</li>
+</ul>
+<h1 id="what-the-double-build-broke-4-8-fork-2026-12-09">What the double build broke (4.8 fork, 2026-12-09)</h1>
+<p>First full double compile: 12 files, all in fork-owned code, none in stock
+Godot. After the fixes a full build is clean — no errors, no warnings.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>Error</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>modules/astra_animation/astra_animation_abi.cpp</code></td>
+<td>C2397, ABI transform written from <code>real_t</code> into <code>float</code> fields</td>
+</tr>
+<tr>
+<td><code>modules/astra_particles/astra_particles_ecs.cpp</code></td>
+<td>C2397, <code>AstraRayQuery</code> origin/direction brace-init</td>
+</tr>
+<tr>
+<td><code>modules/astra_ui/render/astra_ui_renderer.cpp</code></td>
+<td>C2672/C2665/C2737, <code>std::max(float, real_t)</code> and the <code>Vector2</code> built from it</td>
+</tr>
+<tr>
+<td><code>modules/godot_physx/cloth/physx_skinned_cloth_3d.cpp</code></td>
+<td>C2397, <code>distance_to()</code> into a float constraint</td>
+</tr>
+<tr>
+<td><code>modules/godot_physx/water/physx_buoyancy_3d.cpp</code></td>
+<td>C2666, <code>Math::lerp(real_t, real_t, float)</code></td>
+</tr>
+<tr>
+<td><code>modules/godot_physx/water/physx_water_surface_3d.cpp</code></td>
+<td>C2666, <code>Math::smoothstep</code> fed a <code>real_t</code> ratio</td>
+</tr>
+<tr>
+<td><code>modules/godot_physx/nodes/pxtgi_3d.cpp</code></td>
+<td>C2666, <code>Math::fposmod</code> on UVs</td>
+</tr>
+<tr>
+<td><code>modules/weather/effects/weather_{haze,motes,sky}_effect.cpp</code></td>
+<td>C2666, <code>Math::fposmod</code> on drift offsets</td>
+</tr>
+<tr>
+<td><code>scene/resources/voxel_proxy_builder.cpp</code></td>
+<td>C2666, <code>Math::pow(real_t, float)</code></td>
+</tr>
+<tr>
+<td><code>servers/rendering/renderer_rd/forward_clustered/render_raytracing.cpp</code></td>
+<td>C2666, same <code>Math::pow</code>; C4838 on the DDGI float array</td>
+</tr>
+</tbody>
+</table>
+<h1 id="rules-that-came-out-of-it">Rules that came out of it</h1>
+<ul>
+<li><strong>float32 stays float32 where it is data</strong>: ABI structs, GPU upload arrays
+and shader-mirroring math cast at the boundary (<code>(float)value</code>). Letting
+them follow <code>real_t</code> is what the errors above were.</li>
+<li><strong>One type per <code>Math::</code> call</strong>: <code>fposmod</code>, <code>lerp</code>, <code>smoothstep</code>, <code>pow</code> and
+<code>std::max</code>/<code>min</code> have float and double overloads, so one <code>real_t</code> argument
+next to one <code>float</code> argument is ambiguous in a double build. Cast the
+arguments to agree — <code>(real_t)</code> when the math is world math, <code>(float)</code> when
+the value is float32 data.</li>
+<li><strong>Braced initializers are the loud ones</strong>: <code>{ x, y, z }</code> and
+<code>float a[3] = { ... }</code> turn <code>real_t</code>→<code>float</code> narrowing into an error
+(C2397/C4838), while copy-init with <code>=</code> only warns. Prefer an explicit
+cast over relying on the warning.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#keeping-the-two-variants-side-by-side" style="padding-left:-2px">Keeping the two variants side by side</a></li><li><a class="toc-link" href="#what-the-double-build-broke-4-8-fork-2026-12-09" style="padding-left:-2px">What the double build broke (4.8 fork, 2026-12-09)</a></li><li><a class="toc-link" href="#rules-that-came-out-of-it" style="padding-left:-2px">Rules that came out of it</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

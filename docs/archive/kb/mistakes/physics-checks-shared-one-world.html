@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Physics checks left their bodies in the world for the next one — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / mistakes / physics-checks-shared-one-world.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/mistakes/physics-checks-shared-one-world.md</span></div></div>
+        <h1>Physics checks left their bodies in the world for the next one</h1>
+        
+        <h2 id="what-happened">What happened</h2>
+<p>Two checks of the ragdoll suite (standing still, and falling when told) failed
+and were recorded as failures of unknown cause. Only the three newest checks
+freed what they spawned. Every other ragdoll stayed standing at the origin, and
+the next check spawned a new one inside it. The standing check saw an ankle
+rolled 20 degrees past its joint limit; the falling check saw a limp body held
+up by its neighbours.</p>
+<p>With an empty world before each spawn, the standing error went from 0.376 rad to
+0.095 rad.</p>
+<h2 id="which-change-fixes-which-check">Which change fixes which check</h2>
+<p>Control runs, same day: the test and ragdoll code from before the fix, with the
+two candidate changes switched on one at a time. Editor binary with the impulse
+already sent as a force, which
+<a href="../../../archive/kb/mistakes/impulse-on-articulation-link.html">matches the old call</a>.</p>
+<table>
+<thead>
+<tr>
+<th>Changed</th>
+<th>Standing joint error (limit 0.35 rad)</th>
+<th>Pelvis up dot after a fall (limit 0.5)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>nothing</td>
+<td>0.373, fails</td>
+<td>0.996, fails</td>
+</tr>
+<tr>
+<td>empty world before each spawn</td>
+<td>0.094, passes</td>
+<td>0.061, passes</td>
+</tr>
+<tr>
+<td>limit brake as drive damping</td>
+<td>0.376, fails</td>
+<td>-0.174, passes</td>
+</tr>
+<tr>
+<td>both</td>
+<td>0.095, passes</td>
+<td>0.054, passes</td>
+</tr>
+</tbody>
+</table>
+<p>The standing failure has one cause, the second ragdoll. The fall failure goes
+away with either change.</p>
+<p>The earlier figure of 0.19 rad for standing was measured the same way, with the
+ragdoll of the joint-following check still at the origin. It is not a baseline,
+and the gap between 0.19 and 0.373 is not a regression of the ragdoll itself.</p>
+<h2 id="why-it-was-hard-to-see">Why it was hard to see</h2>
+<p>Self-collision is off inside one articulation but not between two, and headless
+runs show nothing. A symptom that looks like solver weakness (a drive that ten
+times the stiffness does not move) can be a second body in the way. Joint
+armature also hid the symptom, which made it look like the fix. It does fix
+<a href="../../../archive/kb/mistakes/rejected-armature-with-the-bug-it-masked.html">a different problem</a>.</p>
+<h2 id="rule">Rule</h2>
+<p>Every physics check starts from an empty world: free what earlier checks spawned
+in the spawn helper, not at the end of each check. When a physics result makes no
+sense, list what else is in the space before tuning the solver.</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#what-happened" style="padding-left:6px">What happened</a></li><li><a class="toc-link" href="#which-change-fixes-which-check" style="padding-left:6px">Which change fixes which check</a></li><li><a class="toc-link" href="#why-it-was-hard-to-see" style="padding-left:6px">Why it was hard to see</a></li><li><a class="toc-link" href="#rule" style="padding-left:6px">Rule</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

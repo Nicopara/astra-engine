@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent instructions — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../assets/style.css" />
+  <link rel="stylesheet" href="../assets/compact.css" />
+  <script src="../assets/compact-init.js"></script>
+</head>
+<body data-base="../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../index.html">Docs</a> / <a href="../archive/index.html">Archive</a> / AGENTS.md</div>
+        <div class="topbar"><span class="badge">Guides</span><div class="topbar-actions"><span>AGENTS.md</span></div></div>
+        <h1>Agent instructions</h1>
+        
+        <p>This is <strong>Ad Astra Engine</strong> (<code>astra-engine-0.3.0-physx</code>), a private custom Godot 4.8
+<code>.NET</code>/Mono engine fork combining <code>Diginaat/godot</code> (OSC-GI, XeSS, FSR3, NVIDIA PT/DLSS)
+and <code>uno1982/godot</code>'s <code>modules/godot_physx/</code> (PhysX 5), plus <code>astra_physx_abi</code>,
+Ad Astra branding, and the built-in PS3 XMB overlay.</p>
+<p>Before updating, merging, building, or debugging it, read
+<a href="../archive/ASTRA_BUILD.html">ASTRA_BUILD.md</a> first (and <a href="../archive/CUSTOM_BUILD.html">CUSTOM_BUILD.md</a> for
+upstream Diginaat context).</p>
+<h2 id="ad-astra-workflow-improvements">Ad Astra workflow improvements</h2>
+<ul>
+<li><strong>3-folder fork separation:</strong> Keep <code>E:\godot-dev\diginaat</code> (stock Diginaat) and
+<code>E:\godot-dev\uno</code> (stock <code>uno1982</code>) clean; perform all custom work, builds, and
+pushes in <code>E:\godot-dev\astra-engine</code> (<code>origin</code> → <code>Nicopara/astra-engine</code>,
+<code>diginaat-upstream</code> locked with <code>no_push</code>).</li>
+<li><strong>Safe upstream syncs:</strong> Merge <code>diginaat-upstream/module/osc-gi</code> for engine/OSC-GI/upscaler
+updates, and vendor only <code>modules/godot_physx/</code> from <code>uno-local/master</code> (never
+whole-tree merge 4.7 <code>uno</code> into 4.8). Re-verify <code>PS3DE::</code> / <code>PS3DT::</code> 4.8 deltas.</li>
+<li><strong>Reproducible Windows <code>.NET</code> builds:</strong> Run SCons via
+<code>uvx --from scons --with zstandard scons ...</code>, regenerate Mono glue and rebuild
+<code>GodotSharp</code> via <code>uv run --python 3.12 modules\mono\build_scripts\build_assemblies.py --godot-output-dir=bin</code>,
+and delete stale <code>bin\obj\</code> files for <code>version.h</code> dependents if <code>methods.py</code> changes.</li>
+<li><strong>Built-in branding &amp; PS3 overlay:</strong> Keep <code>EditorPs3Overlay</code> (<code>editor/themes/editor_ps3_overlay.{h,cpp}</code>)
+non-blocking (<code>call_deferred(&quot;move_child&quot;, ...)</code>), pure-black splash (<code>main/main_builders.py</code>),
+and Ad Astra icons/name (<code>methods.py</code>, <code>TitleBarLogo.svg</code>, <code>main/app_icon.png</code>, <code>platform/windows/godot*.ico</code>).</li>
+<li><strong>Game project separation:</strong> Keep the the game project project in its own game workspace; do not copy game assets into this engine fork.</li>
+</ul>
+<p>After every sync, update the &quot;Sync state log&quot; table in <code>CUSTOM_BUILD.md</code>.</p>
+<p>Path tracer work (test scene, supported features, step plan, findings) is tracked in
+<a href="PATHTRACER_TESTING.md">PATHTRACER_TESTING.md</a>. Read it before touching the path
+tracer, and update its step table and findings log as you go.</p>
+<p>Scene runtime work (data-oriented Node / SceneTree / Node3D optimization) is
+tracked in <a href="docs/scene-runtime/MEMORY.md">docs/scene-runtime/MEMORY.md</a>:
+architecture, roadmap, benchmarks. Read it before working on it.</p>
+<p>Weather and wind (<code>modules/weather/</code>) are tracked in <a href="WEATHER.md">WEATHER.md</a>:
+design, step table, tests and findings. Keep it current with each step.</p>
+<p>The built-in level streamer (<code>modules/level_streaming/</code>) is described in
+<a href="docs/level-streaming.md">docs/level-streaming.md</a>, with its acceptance
+test. Run that test after changing the module or the export hook.</p>
+<p>OSC-GI, the on-surface radiance cache GI (<code>modules/osc_gi/</code>, in
+development), has its own rules in
+<a href="modules/osc_gi/AGENTS.md">modules/osc_gi/AGENTS.md</a> and docs in
+<a href="../archive/modules/osc_gi/docs/README.html">modules/osc_gi/docs</a>. Read both first.</p>
+<p>GPU-driven renderer work (Forward+ modernization) is tracked in
+<a href="docs/renderer/MEMORY.md">docs/renderer/MEMORY.md</a>: current phase, next step,
+links to the architecture audit, roadmap and benchmarks. Read it before
+working on it and update it at the end of each session.</p>
+<p>Everything the project learns (research, findings, decisions, improvement
+ideas, measurements) goes into the knowledge base in <a href="../archive/kb/index.html">kb/</a>, an
+Open Knowledge Format (OKF) v0.2 bundle. Read <a href="../archive/kb/kb-howto.html">kb/kb-howto.md</a>,
+and update the bundle and its log in the same commit as the work. Read
+<a href="../archive/kb/mistakes/index.html">kb/mistakes/</a> and <a href="../archive/kb/successes/index.html">kb/successes/</a>
+before testing or measuring, and add to them whenever something goes wrong
+or clearly works.</p>
+<p>Shared lessons and working rules for agents are in <a href="AGENT_MEMORY.md">AGENT_MEMORY.md</a>.
+Keep it current and public-safe (no personal names, paths or private projects).</p>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#ad-astra-workflow-improvements" style="padding-left:6px">Ad Astra workflow improvements</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../assets/search-index.js"></script>
+  <script src="../assets/archive-search-index.js"></script>
+  <script src="../assets/archive-search.js"></script>
+</body>
+</html>

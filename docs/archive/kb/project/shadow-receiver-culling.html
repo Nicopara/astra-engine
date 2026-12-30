@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Problem — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / shadow-receiver-culling.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/shadow-receiver-culling.md</span></div></div>
+        <h1>Problem</h1>
+        
+        <p>A directional cascade draws every caster inside its light frustum. The
+scene cull already clips that frustum to the camera slice swept toward the
+light (upstream <code>RenderingLightCuller</code>), but it knows nothing about
+occlusion: in a city, the props and buildings behind the first row of
+houses cast shadows onto streets nobody sees. Roadmap item G4.</p>
+<h1 id="design">Design</h1>
+<p><code>shadow_receivers.glsl</code> builds one mask per cascade the GPU path draws
+this frame, after the depth pre-pass (phase 2 included) and before the
+shadow cull in <code>_gpu_instances_shadow_flush()</code>:</p>
+<ul>
+<li>A 64 x 64 grid over the cascade's shadow map (32 texels of a 2048
+cascade per cell) plus two 8 x 8 coarse grids. A cell holds the farthest
+light distance of any receiver in it (<code>atomicMax</code> on the float bits, with
+a plain load first: most cells already hold a larger value, which cut the
+build from 0.10 to 0.03 ms in the aerial view).</li>
+<li>One thread per 4 x 4 pixel block reads the block's nearest and farthest
+depth. The part of that depth range inside the cascade's view depths
+(<code>RenderShadowData::camera_receiver_near/far</code>, with split blending the
+previous cascade's range too) is a frustum piece; its light-space
+rectangle, dilated by one cell (more than any filter kernel or normal
+offset) plus the soft-shadow blocker search, takes the largest light
+distance of its 8 corners. 16-pixel tiles smeared receivers over the
+space between a near facade and the far street (almost nothing culled);
+4 x 4 blocks keep that local.</li>
+<li>Empty pixels (sky) mark nothing. Visible transparent instances
+(<code>RENDER_LIST_ALPHA</code>, not in the depth pre-pass) mark their AABB
+(<code>MODE_BOXES</code>). With volumetric fog, or more than 4096 transparent
+instances, each block marks the whole view ray from the cascade's near
+depth (fog samples the shadow in front of surfaces).</li>
+<li>Large footprints (over 64 fine cells) mark only coarse cells. The caster
+test (<code>receivers_reachable()</code> in <code>shadow_receivers_inc.glsl</code>, called by
+<code>gpu_instance_cull.glsl</code> in <code>MODE_SHADOW_BATCH</code>) projects the member's
+world AABB into light space and keeps it if any cell of its footprint
+holds a receiver at least as far from the light as the box's nearest
+point (minus two cells of depth margin). Non-finite values keep the
+caster.</li>
+</ul>
+<p>Not culled: cascades kept between frames (<code>far_cascade_update_interval</code>,
+by default cascades 2 and 3 of 4): a cached cascade must hold the casters
+of the receivers of later frames. Spot and omni shadows, the CPU list's
+casters (passes under <code>gpu_instances/shadow_min_casters</code>), MultiMesh and
+CLOD casters are not tested. No mask without the HZB conditions (no MSAA,
+no custom fragment depth or stencil, single view) or with more than 64
+cascades. The validation check (<code>gpu_instances/validate</code>) turns the mask
+off for the pass it checks, so its counts stay exact.</p>
+<p>Adaptive: the cull counts the casters it tested and the primitives the
+masks culled (stats words 2 and 3, read back with the shadow statistics).
+When a view's last masks culled fewer than 2^20 primitives (about what the
+masks cost to build at 1080p), it builds none for 30 frames, then tries
+again. Culled fractions mislead: in the default city street view the masks
+culled 65% of the 429 casters of the near cascades and still lost 0.02 ms.</p>
+<p>Setting: <code>rendering/lights_and_shadows/directional_shadow/receiver_culling</code>
+(default on). The image is the same with it on or off.</p>
+<h1 id="measured">Measured</h1>
+<p>City of 24 x 24 blocks, 14,400 objects (buildings and 576-triangle props),
+sun with 4 cascades to 300 m, <code>shadow_receivers.tscn -- --bench</code>, RTX 5070,
+Vulkan, 1920x1080. GPU frame p50 (and shadow stage p50), ms, two
+alternating repeats of 240 frames, final (adaptive) version:</p>
+<table>
+<thead>
+<tr>
+<th>View</th>
+<th>Default (far cascades cached), off / on</th>
+<th>Every cascade per frame, off / on</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>street</td>
+<td>0.669 / 0.669</td>
+<td>0.764 / 0.609 (shadows 0.387 / 0.232)</td>
+</tr>
+<tr>
+<td>rooftop</td>
+<td>0.679 / 0.678</td>
+<td>0.830 / 0.647 (shadows 0.465 / 0.281)</td>
+</tr>
+<tr>
+<td>aerial</td>
+<td>1.136 / 1.136</td>
+<td>1.203 / 1.203</td>
+</tr>
+<tr>
+<td>fog (street, volumetric fog)</td>
+<td>0.747 / 0.748</td>
+<td>0.841 / 0.695 (shadows 0.388 / 0.240)</td>
+</tr>
+</tbody>
+</table>
+<p>Mask build when used: 0.035-0.049 ms (fog marks whole view rays). Before
+the plain load in front of each <code>atomicMax</code> the aerial build took 0.097 ms
+and made that view 4% slower; before the adaptive rule the default street
+view lost 0.02 ms.</p>
+<p>With every cascade rendered per frame, receiver culling beats the default
+cache in the street (0.609 against 0.669 p50, 0.775 against 0.930 p95)
+and the rooftop (0.647 against 0.679), without the cache's delayed far
+shadows of moving objects. The valley (<code>forest_bench.ps1</code>, open terrain)
+is neutral with receiver culling either way, but rendering every cascade
+per frame costs it 0.15-0.31 ms, so the cache stays the default
+(<code>far_cascade_update_interval</code> 4).</p>
+<p>Valley, GPU p50 ms, receiver culling off / on:</p>
+<table>
+<thead>
+<tr>
+<th>View, mode</th>
+<th>Default interval 4</th>
+<th>Interval 1</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0, source</td>
+<td>1.049 / 1.051</td>
+<td>1.202 / 1.215</td>
+</tr>
+<tr>
+<td>1, source</td>
+<td>1.965 / 1.973</td>
+<td>2.276 / 2.277</td>
+</tr>
+<tr>
+<td>2, source</td>
+<td>1.463 / 1.465</td>
+<td>1.631 / 1.637</td>
+</tr>
+<tr>
+<td>1, culling</td>
+<td>-</td>
+<td>2.161 / 2.160</td>
+</tr>
+</tbody>
+</table>
+<h1 id="tests">Tests</h1>
+<p><code>devtools/test/large_world.ps1</code> runs <code>shadow_receivers.tscn</code> (check mode,
+every cascade per frame): street, rooftop, aerial and fog views, a
+translucent pane over the street; the images with and without receiver
+culling must not differ by more than 2/255 in any pixel
+(<code>SHADOW_RECEIVERS_TEST_PASS</code>; all views are bit-identical except fog,
+77.7 dB, whose temporal filter differs below that).</p>
+<h1 id="remaining-work">Remaining work</h1>
+<ul>
+<li>
+<p>An adaptive cascade cache: a far cascade that receiver culling thins out
+a lot could render every frame instead of being cached (the city), while
+open terrain keeps the cache.</p>
+</li>
+<li>
+<p>Cull the CPU list's casters (needs the mask on the CPU a frame late,
+which is not conservative under camera motion) and MultiMesh shadow
+instances (same test in the MultiMesh shadow cull).</p>
+</li>
+<li>
+<p>Spot lights: a mask in the spot's perspective space.</p>
+</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#design" style="padding-left:-2px">Design</a></li><li><a class="toc-link" href="#measured" style="padding-left:-2px">Measured</a></li><li><a class="toc-link" href="#tests" style="padding-left:-2px">Tests</a></li><li><a class="toc-link" href="#remaining-work" style="padding-left:-2px">Remaining work</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>

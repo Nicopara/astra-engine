@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" class="compact-mode" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>What was wrong, and the fix — Ad Astra Engine Docs</title>
+  <link rel="stylesheet" href="../../../assets/style.css" />
+  <link rel="stylesheet" href="../../../assets/compact.css" />
+  <script src="../../../assets/compact-init.js"></script>
+</head>
+<body data-base="../../../">
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">AA</div>
+        <div><div class="brand-title">AD ASTRA ENGINE</div><div class="brand-sub">Offline Docs &bull; Godot 4.8 + .NET 10</div></div>
+      </div>
+      <div class="search-box"><input id="astra-search-input" class="search-input" type="search" placeholder="Search all docs..." autocomplete="off" /><div id="astra-search-results" class="search-results"></div></div>
+      <div class="zoom-bar"><a class="zoom-btn" href="../../../index.html">Core Docs</a></div>
+      <nav aria-label="Documentation">
+        <div class="nav-group-label">Architecture</div><ul class="nav-list"><li><a class="nav-link" data-slug="index" href="../../../index.html"><span>Overview &amp; Architecture</span></a></li></ul><div class="nav-group-label">Operations</div><ul class="nav-list"><li><a class="nav-link" data-slug="build-and-sync" href="../../../pages/build-and-sync.html"><span>Build, Remotes &amp; Branding</span></a></li></ul><div class="nav-group-label">Engine SDKs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-mcp" href="../../../pages/astra-mcp.html"><span>Astra.Mcp 2.0 (MCP 2026-07-28)</span></a></li><li><a class="nav-link" data-slug="astra-audio" href="../../../pages/astra-audio.html"><span>AstraAudio &amp; Astra.Dsp (Acoustics &amp; Synth)</span></a></li><li><a class="nav-link" data-slug="astra-ui" href="../../../pages/astra-ui.html"><span>Astra.UI (Yoga + C# + Roslyn Razor)</span></a></li><li><a class="nav-link" data-slug="astra-net" href="../../../pages/astra-net.html"><span>Astra.Net (ECS Multiplayer &amp; Delta Sync)</span></a></li><li><a class="nav-link" data-slug="astra-ai" href="../../../pages/astra-ai.html"><span>Astra.Ai &amp; Astra.HordeNav (AI, EQS, Collectives &amp; FlowField Crowds)</span></a></li><li><a class="nav-link" data-slug="astra-feel" href="../../../pages/astra-feel.html"><span>Astra.Feel (Game Feel, Trauma &amp; Impact Feedback)</span></a></li></ul><div class="nav-group-label">Native ABIs</div><ul class="nav-list"><li><a class="nav-link" data-slug="animation-and-physx" href="../../../pages/animation-and-physx.html"><span>Animation &amp; PhysX 5 ABIs</span></a></li><li><a class="nav-link" data-slug="astra-abp" href="../../../pages/astra-abp.html"><span>Astra.Animation &amp; ABP (Pose Warping, Kinematics &amp; Anim Blueprints)</span></a></li></ul><div class="nav-group-label">World &amp; Rendering</div><ul class="nav-list"><li><a class="nav-link" data-slug="rendering-and-world" href="../../../pages/rendering-and-world.html"><span>Rendering, GI, Upscalers &amp; Weather</span></a></li><li><a class="nav-link" data-slug="astra-core-and-world" href="../../../pages/astra-core-and-world.html"><span>AstraCore &amp; AstraWorld (Gravity, Streaming &amp; Sim)</span></a></li><li><a class="nav-link" data-slug="astra-particles-and-slang" href="../../../pages/astra-particles-and-slang.html"><span>AstraParticles &amp; Slang Tooling (ECS VFX)</span></a></li><li><a class="nav-link" data-slug="astra-fire" href="../../../pages/astra-fire.html"><span>AstraFire (Modular Fire Propagation)</span></a></li><li><a class="nav-link" data-slug="astra-atmosphere" href="../../../pages/astra-atmosphere.html"><span>Astra.Atmosphere (3D Spherical Planets &amp; Aerodynamics)</span></a></li><li><a class="nav-link" data-slug="astra-voxel" href="../../../pages/astra-voxel.html"><span>Astra.Voxel (Spherical SDF Planets, Meshing &amp; Biomes)</span></a></li><li><a class="nav-link" data-slug="astra-pcg" href="../../../pages/astra-pcg.html"><span>Astra.Pcg (Environment Assembly &amp; Scatter)</span></a></li></ul><div class="nav-group-label">Performance</div><ul class="nav-list"><li><a class="nav-link" data-slug="core-performance" href="../../../pages/core-performance.html"><span>Core Modernization &amp; Performance</span></a></li></ul><div class="nav-group-label">Roadmap</div><ul class="nav-list"><li><a class="nav-link" data-slug="todo-hypothetical" href="../../../pages/todo-hypothetical.html"><span>To Do — Hypothetical</span></a></li></ul><div class="nav-group-label">Docs</div><ul class="nav-list"><li><a class="nav-link" data-slug="astra-lod" href="../../../pages/astra-lod.html"><span>Astra.Lod — Adaptive LOD, 8-Band Impostors &amp; Terrain Height/Foliage</span></a></li></ul>
+      <div class="nav-group-label">Knowledge Base</div>
+      <details class="nav-folder"><summary>All Notes &amp; Archive</summary><ul class="nav-list">
+        <li><a class="nav-link" href="../../../archive/index.html"><span>Index (all docs)</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-project"><span>Project notes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-mistakes"><span>Mistakes &amp; fixes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-research"><span>Research</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-ddgi"><span>DDGI</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-kb-successes"><span>Successes</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-engine-docs"><span>Engine docs</span></a></li>
+        <li><a class="nav-link" href="../../../archive/index.html#g-module-readmes"><span>Module READMEs</span></a></li>
+      </ul></details>
+      </nav>
+      <div class="sidebar-footer"><a class="pill-link" href="../../../archive/index.html">All Notes Archive</a></div>
+    </aside>
+    <div class="main-shell">
+      <main class="main">
+        <div class="breadcrumb"><a href="../../../index.html">Docs</a> / <a href="../../../archive/index.html">Archive</a> / kb / project / astra-ui-css-parity.md</div>
+        <div class="topbar"><span class="badge">Knowledge Base</span><div class="topbar-actions"><span>kb/project/astra-ui-css-parity.md</span></div></div>
+        <h1>What was wrong, and the fix</h1>
+        
+        <ul>
+<li><strong><code>:hover</code> and <code>:active</code></strong> were set on the innermost panel only, so <code>.card:hover</code> went off over the card's
+own text. The root now keeps the chain of hovered and of pressed panels and diffs it on every pointer event.
+Enter and leave events still name only the innermost panel.</li>
+<li><strong>Descendants</strong> weren't restyled on a state change, so <code>.btn:hover .label</code> never applied. The stylesheet keeps
+the parts of its rules that need a state on an ancestor; the subtree restyles only if the panel can match one. A
+first version checked only the state, so every press restyled the whole tree through the root panel.</li>
+<li><strong>Inheritance</strong> ran only for <code>p</code>, <code>span</code>, <code>b</code>, <code>strong</code> and <code>em</code>, and read the parent in HashMap order. Styles now
+resolve parent-first, and each step a panel copies color, font size, weight and font from its parent unless it sets
+them itself. It follows a parent's color transition too.</li>
+<li><strong><code>font-weight</code></strong> didn't exist, and two <code>@font-face</code> rules for one family overwrote each other, so the last one
+(often the bold face) was used for all text. See the module README for the rules now.</li>
+<li><strong>Values the parser rejected</strong> used to leave white and 16 px, which hid that <code>#fff</code> and <code>1rem</code> weren't parsed. With
+inheritance they took the parent's value instead. <code>#rgb</code>, <code>#rgba</code>, the CSS color names, <code>rem</code> and <code>em</code> are now
+parsed, and an unknown value leaves the default again. Godot's color table has the X11 values for <code>gray</code>, <code>green</code>,
+<code>maroon</code> and <code>purple</code>; the CSS ones are its <code>WEB_</code> entries.</li>
+<li><strong>Bold without a bold face</strong> uses an emboldened <code>FontVariation</code>. A variation around another variation ignores the
+inner one's spacing and axes, so a font that is a variation is copied and the copy emboldened. The copy is rebuilt
+when the original emits <code>changed</code>, since later edits don't reach it.</li>
+<li><strong><code>inherit</code>, <code>unset</code> and <code>currentColor</code></strong> are read after <code>var()</code> is resolved. Each inherited property records where
+its value comes from (nothing, only unknown values, a value, the parent), and stronger declarations replace the
+record. Separate lists of applied and rejected properties couldn't express &quot;a later <code>inherit</code> wins&quot;.</li>
+<li><strong><code>currentColor</code></strong> in background, gradient, border and shadow colors follows the panel's text color every step. With a
+transition it eases towards the text color's target; following the eased color made it lag behind.</li>
+<li><strong><code>font-size: clamp()</code></strong> once refused the whole declaration when a bound was in <code>vw</code>, <code>vh</code>, <code>%</code> or <code>calc()</code>, although
+such bounds had been ignored before and the middle value used. Viewport units and percentages now resolve every step,
+so they follow a resize; a bound that can't be parsed is ignored. Splitting at every comma also broke bounds with
+<code>min()</code> or <code>max()</code>; sizes are now parsed as nested functions, and <code>clamp(a, b, c)</code> is <code>max(a, min(b, c))</code>.
+Parsing recurses, and a review overflowed an 8 MB stack with 10000 nested <code>clamp()</code>, so more than 32 are refused. A middle value in <code>calc()</code> is still refused.</li>
+<li><strong><code>font-size: 0em</code></strong> computes to zero, but text of 1 px or less is still drawn at 16 px, as before. The first version used 0 to mean &quot;no em&quot;.</li>
+<li>Found on the way: a change of only the font size left Yoga's cached text size in place. It is now measured again.</li>
+</ul>
+<h1 id="abi">ABI</h1>
+<p><code>AstraUIStyle</code> grew from 388 to 392 bytes (<code>font_weight</code> at the end) and the ABI version went from 1 to 2. An
+engine and managed assemblies from different sides of this change refuse each other, and the UI stays off, so
+games must update both. <code>astra_ui_panel_get_computed_style</code> is new: 49 exported <code>astra_ui_*</code> symbols, 48 before.</p>
+<h1 id="cost">Cost</h1>
+<p>One root of 301 panels and about 100 rules, two of them <code>.card:hover .label</code> and <code>.card:active .label</code>, headless,
+mean of 50 changes, three alternating runs: a hover takes 0.040-0.047 ms and a press 0.035-0.037 ms, against 0.022-0.030 and
+0.019-0.022 ms before these fixes. An idle step takes 0.006-0.007 ms, against 0.001-0.002 ms, because each step now
+checks what every panel inherits.</p>
+<h1 id="still-different-from-css">Still different from CSS</h1>
+<ul>
+<li>A panel styled by a struct (the built-in checkbox, slider and select) doesn't inherit color, size or weight.</li>
+<li>Changing a panel's class, or moving it to another parent, doesn't re-match rules on its descendants.</li>
+<li><code>inherit</code> and <code>unset</code> work only on <code>color</code>, <code>font-size</code>, <code>font-family</code> and <code>font-weight</code>. <code>bolder</code> and <code>lighter</code> aren't
+parsed.</li>
+<li>A family keeps one regular and one bold face, and the last one declared wins; a weight range counts as 400. Bold
+faces are found by the regular face's path, so two families that share a regular file share a bold one too.</li>
+<li>Seen in the captures, not investigated: a panel with <code>border-radius</code> draws the same background color much darker
+than one without. It was so before this change.</li>
+<li><code>modules/astra_ui/demo</code> doesn't compile as shipped: GodotSharp contains Astra.UI, and the demo references the
+<code>Astra.UI</code> project as well. The GPU check used a copy without that reference.</li>
+</ul>
+
+      </main>
+      <aside class="toc-rail" aria-label="On This Page"><div class="toc-title">On This Page</div><ul class="toc-list"><li><a class="toc-link" href="#abi" style="padding-left:-2px">ABI</a></li><li><a class="toc-link" href="#cost" style="padding-left:-2px">Cost</a></li><li><a class="toc-link" href="#still-different-from-css" style="padding-left:-2px">Still different from CSS</a></li></ul></aside>
+    </div>
+  </div>
+  <script src="../../../assets/search-index.js"></script>
+  <script src="../../../assets/archive-search-index.js"></script>
+  <script src="../../../assets/archive-search.js"></script>
+</body>
+</html>
