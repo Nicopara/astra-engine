@@ -55,10 +55,11 @@ A custom &lt;strong&gt;Godot 4.8 .NET / Mono&lt;/strong&gt; engine fork for ambi
 <li><strong>Ad Astra branding</strong> — the pure-black splash, Ad Astra icons, and the built-in PS3 XMB-style editor overlay.</li>
 </ul>
 <p><strong>Who it is for:</strong> teams and solo developers building large-scale 3D games and simulations in Godot with C#/.NET, who want production-grade physics, ray-traced lighting and path tracing, streaming worlds, and ready-made engine subsystems with a C#-first API. This fork is the engine behind the Ad Astra game stack; if you just need stock Godot, upstream Godot is the simpler choice.</p>
+<p><strong>Status:</strong> DDGI support is not fully baked — probe GI is still experimental.</p>
 <h2 id="features">Features</h2>
 <h3 id="rendering-lighting-and-upscaling">Rendering, lighting and upscaling</h3>
 <ul>
-<li><strong>OSC-GI + DDGI</strong> — on-surface radiance cache GI (<code>modules/osc_gi/</code>, in development) with two-level primary/secondary radiance entries that reuse the renderer's ray-tracing state, <code>DDGIVolume</code> probe GI, budgeted <code>ReflectionProbe</code> updates, and <code>PlanarReflector3D</code>.</li>
+<li><strong>OSC-GI + DDGI</strong> — on-surface radiance cache GI (<code>modules/osc_gi/</code>, in development) with two-level primary/secondary radiance entries that reuse the renderer's ray-tracing state, <code>DDGIVolume</code> probe GI, budgeted <code>ReflectionProbe</code> updates, and <code>PlanarReflector3D</code>. DDGI support is not fully baked yet — probe GI is still experimental.</li>
 <li><strong>NVIDIA path tracing</strong> — <code>RenderForwardClusteredPT</code> with DLSS Super Resolution, Ray Reconstruction and Reflex through Streamline (<code>use_streamline=yes</code>).</li>
 <li><strong>Upscalers</strong> — Intel XeSS 3.0.2 (<code>use_xess=yes</code>) and AMD FidelityFX FSR (4.1.2 / 3.1 / 2.x, <code>use_fsr3=yes</code>, <code>fsr_version=auto</code>) in <code>ViewportScaling3D</code>, next to DLSS and FSR 2.2; the SDK runtime libraries are loaded dynamically and fail soft when absent.</li>
 <li><strong>PS3 XMB editor theme</strong> — the built-in <code>EditorPs3Overlay</code> particles/theme overlay and Ad Astra editor branding.</li>
@@ -290,6 +291,7 @@ uv run --python 3.12 modules/mono/build_scripts/build_assemblies.py --godot-outp
 <p>The DLSS / Ray Reconstruction / Frame Generation / Reflex and Streamline runtime files are <strong>not included</strong> in this repository or its releases. Everything else works without them: the editor runs, the path tracer still works (without DLSS denoising), and upscaling falls back. If you want DLSS, download the <a href="https://github.com/NVIDIA-RTX/Streamline/releases/tag/v2.10.0">NVIDIA Streamline SDK 2.10.0</a>, copy <code>sl.interposer.dll</code>, the <code>sl.*.dll</code> plugins, the <code>nvngx_dlss*.dll</code> models and <code>NvLowLatencyVk.dll</code> next to the editor executable, and accept NVIDIA's license terms. See <a href="THIRD_PARTY_LICENSES.md#nvidia-dlss-reflex-and-streamline-runtime-files-not-included">THIRD_PARTY_LICENSES.md</a>.</p>
 <h2 id="offline-documentation-stack-docs">Offline documentation stack (<code>docs/</code>)</h2>
 <p>The repository carries a self-contained offline documentation site and archive. Open <a href="docs/index.html">docs/index.html</a> directly in any browser (<code>file:///</code> works) or read the plain-text mirrors.</p>
+<p><strong>Online docs:</strong> <a href="https://nicopara.github.io/astra-engine/">https://nicopara.github.io/astra-engine/</a></p>
 <ul>
 <li>
 <p><strong>Offline HTML manual:</strong> <a href="docs/index.html">docs/index.html</a> plus <a href="docs/pages/">docs/pages/</a> — instant offline search, compact reading theme, SVG diagrams, keyboard jump, and interactive quiz pages.</p>

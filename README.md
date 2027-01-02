@@ -18,11 +18,13 @@ Ad Astra Engine (`astra-engine`, version 0.11.0) is a fork of Godot 4.8 that com
 
 **Who it is for:** teams and solo developers building large-scale 3D games and simulations in Godot with C#/.NET, who want production-grade physics, ray-traced lighting and path tracing, streaming worlds, and ready-made engine subsystems with a C#-first API. This fork is the engine behind the Ad Astra game stack; if you just need stock Godot, upstream Godot is the simpler choice.
 
+**Status:** DDGI support is not fully baked — probe GI is still experimental.
+
 ## Features
 
 ### Rendering, lighting and upscaling
 
-- **OSC-GI + DDGI** — on-surface radiance cache GI (`modules/osc_gi/`, in development) with two-level primary/secondary radiance entries that reuse the renderer's ray-tracing state, `DDGIVolume` probe GI, budgeted `ReflectionProbe` updates, and `PlanarReflector3D`.
+- **OSC-GI + DDGI** — on-surface radiance cache GI (`modules/osc_gi/`, in development) with two-level primary/secondary radiance entries that reuse the renderer's ray-tracing state, `DDGIVolume` probe GI, budgeted `ReflectionProbe` updates, and `PlanarReflector3D`. DDGI support is not fully baked yet — probe GI is still experimental.
 - **NVIDIA path tracing** — `RenderForwardClusteredPT` with DLSS Super Resolution, Ray Reconstruction and Reflex through Streamline (`use_streamline=yes`).
 - **Upscalers** — Intel XeSS 3.0.2 (`use_xess=yes`) and AMD FidelityFX FSR (4.1.2 / 3.1 / 2.x, `use_fsr3=yes`, `fsr_version=auto`) in `ViewportScaling3D`, next to DLSS and FSR 2.2; the SDK runtime libraries are loaded dynamically and fail soft when absent.
 - **PS3 XMB editor theme** — the built-in `EditorPs3Overlay` particles/theme overlay and Ad Astra editor branding.
