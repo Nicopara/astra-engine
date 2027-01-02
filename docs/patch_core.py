@@ -30,8 +30,8 @@ def patch(path: Path, prefix: str):
         if old in s:
             s = s.replace(
                 old,
-                old + f'\n  <link rel="stylesheet" href="{prefix}assets/compact.css" />\n'
-                      f'  <script src="{prefix}assets/compact-init.js"></script>',
+                old + f'\n  <link rel="stylesheet" href="{prefix}assets/compact.css?v=2" />\n'
+                      f'  <script src="{prefix}assets/compact-init.js?v=2"></script>',
                 1,
             )
             changed = True

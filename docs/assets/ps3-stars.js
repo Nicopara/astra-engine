@@ -9,6 +9,7 @@
     var canvas = document.createElement('canvas');
     canvas.id = 'ps3-stars';
     canvas.setAttribute('aria-hidden', 'true');
+    canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;z-index:0;pointer-events:none;';
     document.body.appendChild(canvas);
 
     var ctx = canvas.getContext('2d');
