@@ -142,6 +142,8 @@ The DLSS / Ray Reconstruction / Frame Generation / Reflex and Streamline runtime
 
 The repository carries a self-contained offline documentation site and archive. Open [docs/index.html](docs/index.html) directly in any browser (`file:///` works) or read the plain-text mirrors.
 
+**Online docs:** <https://nicopara.github.io/astra-engine/>
+
 - **Offline HTML manual:** [docs/index.html](docs/index.html) plus [docs/pages/](docs/pages/) — instant offline search, compact reading theme, SVG diagrams, keyboard jump, and interactive quiz pages.
 - **~300-page archive:** [docs/archive/index.html](docs/archive/index.html) mirrors the repository Markdown notes (module READMEs, devtools, `kb/` notes, runbooks) as browsable HTML with its own archive search index.
 - **Plain-text mirrors:** every manual page in [docs/txt/](docs/txt/) and the all-in-one [docs/astra-engine-all.txt](docs/astra-engine-all.txt).
