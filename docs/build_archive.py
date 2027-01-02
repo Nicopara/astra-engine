@@ -171,6 +171,7 @@ def page_html(title: str, rel: str, body: str, headings, core_nav: str, prefix: 
   <link rel="stylesheet" href="{prefix}assets/style.css" />
   <link rel="stylesheet" href="{prefix}assets/compact.css" />
   <script src="{prefix}assets/compact-init.js"></script>
+  <script src="{prefix}assets/ps3-stars.js" defer></script>
 </head>
 <body data-base="{prefix}">
   <div class="layout">
@@ -315,6 +316,7 @@ def main():
   <link rel="stylesheet" href="{index_prefix}assets/style.css" />
   <link rel="stylesheet" href="{index_prefix}assets/compact.css" />
   <script src="{index_prefix}assets/compact-init.js"></script>
+  <script src="{index_prefix}assets/ps3-stars.js" defer></script>
 </head>
 <body data-base="{index_prefix}">
   <div class="layout">
